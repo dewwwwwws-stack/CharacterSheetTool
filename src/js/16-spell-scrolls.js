@@ -6,7 +6,6 @@
 //  - a "which spell is on this scroll?" picker, opened when a scroll is added
 //    and from the item's Choose Spell button
 //  - the scroll's own save DC / attack bonus / ability-check DC, read from
-//    the DMG'24 Spell Scroll (Level N) catalog text for that level
 //  - Read the scroll: the scroll is used up (quantity -1) and the spell card
 //    opens with the scroll's numbers - on the item card, a Spells tab panel
 //    and in Quick Play next to the other spells with that casting time.
@@ -19,7 +18,6 @@ function isSpellScroll(item) {
   if (!item || (item.type || '').toLowerCase() !== 'scroll') return false;
   return item.key === 'spell_scroll' || /^spell_scroll_(cantrip|level_\d)$/.test(item.key || '') || !!item.scrollSpellKey;
 }
-// DMG'24 "Spell Scroll (Level 3)" etc. can only hold a spell of that level
 function scrollFixedLevel(item) {
   const k = item?.key || '';
   if (k === 'spell_scroll_cantrip') return 0;
@@ -32,7 +30,10 @@ function scrollNumbers(level) {
   const t = String(def?.desc || '');
   const m = /spell save DC is (\d+), and the attack bonus is \+(\d+)/i.exec(t);
   const c = /make a DC (\d+) ability check/i.exec(t);
-  return { dc: m ? +m[1] : null, atk: m ? +m[2] : null, checkDc: c ? +c[1] : null };
+  if (m) return { dc: +m[1], atk: +m[2], checkDc: c ? +c[1] : 10 + level };
+  // Spell Scroll table (SRD 5.2): save DC and attack bonus by spell level
+  const T = [[13, 5], [13, 5], [13, 5], [15, 7], [15, 7], [17, 9], [17, 9], [18, 10], [18, 10], [19, 11]][level] || [null, null];
+  return { dc: T[0], atk: T[1], checkDc: 10 + level };
 }
 function _scMaxSlotLevel() {
   try {
@@ -48,7 +49,7 @@ function _scOnMyList(sp) {
 // Everything the sheet needs to show about a scroll's spell
 function getScrollInfo(item) {
   if (!isSpellScroll(item) || !item.scrollSpellKey) return null;
-  const spell = PHB_SPELL_LIST.find(s => s.key === item.scrollSpellKey); if (!spell) return null;
+  const spell = SRD_SPELL_LIST.find(s => s.key === item.scrollSpellKey); if (!spell) return null;
   const level = item.scrollSpellLevel ?? spell.level;
   const n = scrollNumbers(level);
   const onList = _scOnMyList(spell);
@@ -92,7 +93,7 @@ function openScrollScribe(uid, mode = 'save', opts = {}) {
   const fixed = scrollFixedLevel(item);
   const curKey = mode === 'pending' ? (typeof _miPendingScrollSpellKey !== 'undefined' ? _miPendingScrollSpellKey : null) : item.scrollSpellKey;
   const curLv = mode === 'pending' ? (typeof _miPendingScrollSpellLevel !== 'undefined' ? _miPendingScrollSpellLevel : null) : item.scrollSpellLevel;
-  const casts = classes.length > 0 && PHB_SPELL_LIST.some(s => (s.classes || []).some(c => classes.includes(String(c).toLowerCase())));
+  const casts = classes.length > 0 && SRD_SPELL_LIST.some(s => (s.classes || []).some(c => classes.includes(String(c).toLowerCase())));
   _scDraft = { item, mode, opts, who, classes, fixed, key: curKey || null, level: curLv ?? null, q: '', lvF: fixed != null ? String(fixed) : '', mineOnly: casts && (!isDM || !!who) };
   document.getElementById('sc-overlay')?.remove();
   const ov = document.createElement('div'); ov.id = 'sc-overlay';
@@ -132,7 +133,7 @@ function _scRenderList() {
   const ov = document.getElementById('sc-overlay'), d = _scDraft; if (!ov || !d) return;
   const q = d.q.trim().toLowerCase();
   const mine = d.classes || [];
-  const list = PHB_SPELL_LIST.filter(s => (d.fixed == null || s.level === d.fixed)
+  const list = SRD_SPELL_LIST.filter(s => (d.fixed == null || s.level === d.fixed)
       && (d.lvF === '' || String(s.level) === d.lvF)
       && (!d.mineOnly || !mine.length || (s.classes || []).some(c => mine.includes(String(c).toLowerCase())))
       && (!q || s.name.toLowerCase().includes(q)))
@@ -141,7 +142,7 @@ function _scRenderList() {
   box.innerHTML = list.length ? list.slice(0, 700).map(s => `<div data-sc-key="${_scE(s.key)}" style="padding:8px 10px;cursor:pointer;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:8px;font-size:13px;${d.key === s.key ? 'background:var(--bg3);color:var(--accent)' : ''}"><span>${_scE(s.name)}</span><span style="color:var(--text3);flex-shrink:0">${s.level === 0 ? 'cantrip' : 'level ' + s.level} · ${_scE(s.school || '')}</span></div>`).join('')
     : '<div style="padding:10px;color:var(--text3)">No spell matches.</div>';
   box.querySelectorAll('[data-sc-key]').forEach(n => n.onclick = () => {
-    d.key = n.dataset.scKey; const sp = PHB_SPELL_LIST.find(s => s.key === d.key);
+    d.key = n.dataset.scKey; const sp = SRD_SPELL_LIST.find(s => s.key === d.key);
     d.level = d.fixed != null ? d.fixed : sp.level; _scRenderList();
   });
   _scRenderDetail();
@@ -149,7 +150,7 @@ function _scRenderList() {
 function _scRenderDetail() {
   const ov = document.getElementById('sc-overlay'), d = _scDraft; if (!ov || !d) return;
   const det = ov.querySelector('#sc-detail'), go = ov.querySelector('#sc-go');
-  const sp = d.key ? PHB_SPELL_LIST.find(s => s.key === d.key) : null;
+  const sp = d.key ? SRD_SPELL_LIST.find(s => s.key === d.key) : null;
   if (!sp) { det.innerHTML = '<div style="color:var(--text3)">Pick a spell above.</div>'; go.disabled = true; go.style.opacity = '.5'; return; }
   go.disabled = false; go.style.opacity = '';
   if (d.fixed != null) d.level = d.fixed;
@@ -173,7 +174,7 @@ function _scRenderDetail() {
 }
 function _scConfirm() {
   const ov = document.getElementById('sc-overlay'), d = _scDraft; if (!ov || !d || !d.key) return;
-  const sp = PHB_SPELL_LIST.find(s => s.key === d.key); if (!sp) return;
+  const sp = SRD_SPELL_LIST.find(s => s.key === d.key); if (!sp) return;
   const level = d.fixed != null ? d.fixed : Math.max(sp.level, d.level ?? sp.level);
   if (d.mode === 'grant') { ov.remove(); _scDraft = null; d.opts.onPick && d.opts.onPick(sp.key, level); return; }
   if (d.mode === 'pending') {
@@ -213,8 +214,6 @@ function readSpellScroll(uid) {
 }
 window.readSpellScroll = readSpellScroll;
 
-// ── wizards: copy the scroll's spell into the spellbook ────────────────
-// Wizard "Copying a Spell into the Book": a level 1+ Wizard spell of a level
 // you can prepare; 2 hours and 50 GP per spell level. Spell Scroll text: an
 // Intelligence (Arcana) check (DC by spell level), and whether it succeeds or
 // fails, the scroll is destroyed. The check is rolled at the table.

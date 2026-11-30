@@ -56,7 +56,7 @@
     pactAt = {};
     try {
       (buildKnownSpellRows() || []).forEach(r => {
-        const sp = PHB_SPELL_LIST.find(x => x.key === r.key);
+        const sp = SRD_SPELL_LIST.find(x => x.key === r.key);
         const lv = typeof getPactCastLevel === 'function' ? getPactCastLevel(r, sp) : 0;
         if (lv) pactAt[r.key] = lv;
       });
@@ -71,7 +71,7 @@
     } catch (e) { return []; }
   }
   function castBar(key, levels) {
-    const sp = (typeof PHB_SPELL_LIST !== 'undefined' ? PHB_SPELL_LIST : []).find(x => x.key === key);
+    const sp = (typeof SRD_SPELL_LIST !== 'undefined' ? SRD_SPELL_LIST : []).find(x => x.key === key);
     if (!sp || !sp.level) return '';
     if (!/Using a Higher-Level Spell Slot|At Higher Levels/i.test(String(sp.descFull || sp.desc || ''))) return '';
     const opts = levels.filter(l => l >= sp.level);
@@ -84,7 +84,7 @@
     return `<div class="sp-castat" onclick="event.stopPropagation()">Cast at: ${all.map(l => `<button type="button" class="${l === cur ? 'on' : ''}" onclick="spCastAt('${key}', ${l})">level ${l}${l === pact ? ' (Pact Magic)' : ''}</button>`).join('')}</div>`;
   }
   function fillText(d, key, levels) {
-    const sp = (typeof PHB_SPELL_LIST !== 'undefined' ? PHB_SPELL_LIST : []).find(x => x.key === key);
+    const sp = (typeof SRD_SPELL_LIST !== 'undefined' ? SRD_SPELL_LIST : []).find(x => x.key === key);
     const lvl = (sp && castAt[key] > sp.level) ? castAt[key] : (pactAt[key] || 0);
     const html = (typeof _qpSpellFullHtml === 'function') ? _qpSpellFullHtml(key, lvl) : fullHtml(key);
     d.innerHTML = castBar(key, levels) + html;
@@ -97,7 +97,7 @@
   };
   function fullHtml(key) {
     if (typeof _qpSpellFullHtml === 'function') return _qpSpellFullHtml(key, 0);
-    const sp = (typeof PHB_SPELL_LIST !== 'undefined' ? PHB_SPELL_LIST : []).find(x => x.key === key);
+    const sp = (typeof SRD_SPELL_LIST !== 'undefined' ? SRD_SPELL_LIST : []).find(x => x.key === key);
     return sp ? String(sp.descFull || sp.desc || '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])).replace(/\n/g, '<br>') : '';
   }
   function decorate() {

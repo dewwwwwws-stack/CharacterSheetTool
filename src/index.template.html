@@ -9,10 +9,7 @@
 <style>{{INCLUDE css/01-root-variables.css}}</style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<style>{{INCLUDE css/02-media-max-width-760px-map-player-host-he.css}}</style>
-<style>{{INCLUDE css/03-parties-the-party-s-place-on-the-map.css}}</style>
-<style>{{INCLUDE css/04-step-61-a-tidier-top-bar.css}}</style>
-<style>{{INCLUDE css/05-evolve-window-the-dm-s-own-property.css}}</style>
+<style>{{INCLUDE css/04-top-bar.css}}</style>
 </head>
 <body>
 
@@ -43,7 +40,7 @@
       </select>
 
       <label class="field-label">PIN</label>
-      <input class="field-input" id="login-pin" type="password" placeholder="Enter PIN"
+      <input class="field-input" id="login-pin" type="password" autocomplete="off" data-lpignore="true" data-1p-ignore placeholder="Enter PIN"
         maxlength="12" onkeydown="if(event.key==='Enter') doLogin()"/>
 
       <button class="btn-primary" id="login-btn" onclick="doLogin()">Enter</button>
@@ -54,7 +51,7 @@
         Storage: <span id="storage-chip">This browser only</span>
       </button>
       <div style="font-family:var(--font-ui);font-size:9px;line-height:1.5;color:var(--text3);margin-top:12px;text-align:center">
-        Includes material from the System Reference Document 5.2 by Wizards of the Coast LLC,
+        Includes material from the System Reference Documents 5.1 and 5.2 by Wizards of the Coast LLC,
         licensed under <a href="https://creativecommons.org/licenses/by/4.0/legalcode" target="_blank" rel="noopener" style="color:inherit">CC-BY-4.0</a>.
         Not affiliated with or endorsed by Wizards of the Coast.
       </div>
@@ -63,7 +60,7 @@
         <button class="login-link" onclick="openModal('create-char-modal')" type="button">
           New character? <span>Create one</span>
         </button>
-        <button class="login-link" onclick="openDMPanelFromLogin()" type="button">
+        <button class="login-link" id="login-dm-link" style="display:none" onclick="openDMPanelFromLogin()" type="button">
           DM? <span>Admin panel</span>
         </button>
         <button class="login-link" onclick="openPartyOverviewFromLogin()" type="button">
@@ -236,36 +233,7 @@
             <div id="exh-note" style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-top:6px;min-height:14px;letter-spacing:.5px;line-height:1.6"></div>
           </div>
 
-          <div class="panel" style="margin-top:10px">
-            <div class="panel-title">Contamination</div>
-            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-              <span id="cont-level-badge" style="font-family:var(--font-ui);font-size:10px;color:var(--text2)">Level 0</span>
-              <span onclick="openModal('contamination-info-modal')" title="Contamination rules" style="cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:8px;margin:-8px">
-                <span style="font-size:11px;color:var(--text3);border:1px solid var(--border);border-radius:50%;width:15px;height:15px;display:inline-flex;align-items:center;justify-content:center;pointer-events:none">i</span>
-              </span>
-            </div>
-            <div class="exh-pips" id="cont-pips"></div>
-            <div id="cont-note" style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-top:6px;min-height:14px;letter-spacing:.5px;line-height:1.6"></div>
-            <div style="border-top:1px solid var(--border);margin-top:10px;padding-top:8px">
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
-                <span style="font-family:var(--font-ui);font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--text3)">Mutations</span>
-                <button class="tbtn" style="font-size:9px;padding:2px 8px" onclick="openMutationLookupModal()">🎲 Add</button>
-              </div>
-              <div id="cont-mutations-list" style="display:flex;flex-direction:column;gap:6px"></div>
-            </div>
-          </div>
 
-          <div class="panel" style="margin-top:10px">
-            <div class="panel-title">Drunkenness</div>
-            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-              <span id="drunk-level-badge" style="font-family:var(--font-ui);font-size:10px;color:var(--text2)">Level 0</span>
-              <span onclick="openConditionInfoModal('Drunkenness')" title="Drunkenness rules" style="cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:8px;margin:-8px">
-                <span style="font-size:11px;color:var(--text3);border:1px solid var(--border);border-radius:50%;width:15px;height:15px;display:inline-flex;align-items:center;justify-content:center;pointer-events:none">i</span>
-              </span>
-            </div>
-            <div class="exh-pips" id="drunk-pips"></div>
-            <div id="drunk-note" style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-top:6px;min-height:14px;letter-spacing:.5px;line-height:1.6"></div>
-          </div>
         </div>
 
         <!-- COL 2 -->
@@ -602,7 +570,7 @@
             <div id="cond-profs-expanded" style="display:none;margin-top:6px">
             <div id="conditions-grid"></div>
             <div style="display:flex;gap:6px;margin-top:8px">
-              <input class="info-input" id="custom-condition-input" placeholder="Custom condition (e.g. Contamination)…" style="flex:1;font-size:11px" onkeydown="if(event.key==='Enter')addCustomCondition()"/>
+              <input class="info-input" id="custom-condition-input" placeholder="Custom condition…" style="flex:1;font-size:11px" onkeydown="if(event.key==='Enter')addCustomCondition()"/>
               <button class="tbtn" style="font-size:10px" onclick="addCustomCondition()">+ Add</button>
             </div>
             </div>
@@ -897,7 +865,7 @@
               </div>
             </div>
             <div style="margin-top:4px;display:flex;align-items:center;justify-content:space-between;gap:6px">
-              <span style="font-family:var(--font-ui);font-size:10px;color:var(--text3)" title="50 coins of any denomination weigh 1 lb, per the PHB">Weight: <span id="currency-weight">0 lb</span></span>
+              <span style="font-family:var(--font-ui);font-size:10px;color:var(--text3)" title="50 coins of any denomination weigh 1 lb">Weight: <span id="currency-weight">0 lb</span></span>
               <span id="currency-container-picker-wrap"></span>
             </div>
             <button class="tbtn" style="width:100%;justify-content:center;font-size:10px;margin-top:6px" onclick="openGiveCurrencyModal()" title="Give coins to a party member">🎁 Give Currency</button>
@@ -1159,7 +1127,6 @@
         <label style="font-family:var(--font-ui);font-size:10px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;display:block;margin-bottom:6px">CHOOSE COMPANION TYPE</label>
         <div id="companion-choice-btns" style="display:flex;gap:8px;flex-wrap:wrap"></div>
       </div>
-      <div id="battle-familiar-panel" style="display:none;margin-bottom:16px"></div>
       <div id="companion-blocks" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px"></div>
     </div>
   </div>
@@ -1275,7 +1242,7 @@
     <div id="dm-pin-gate">
       <div class="info-field">
         <label class="field-label">DM PIN</label>
-        <input class="info-input" id="dm-pin-input" type="password" placeholder="Enter DM PIN…" maxlength="12"
+        <input class="info-input" id="dm-pin-input" type="password" autocomplete="off" data-lpignore="true" data-1p-ignore placeholder="Enter DM PIN…" maxlength="12"
           onkeydown="if(event.key==='Enter') verifyDMPin()"/>
       </div>
       <button class="btn-primary" onclick="verifyDMPin()">Unlock</button>
@@ -1461,7 +1428,7 @@
         <div style="font-family:var(--font-ui);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);margin-bottom:10px">DM PIN</div>
         <div class="info-field">
           <label class="field-label">New DM PIN</label>
-          <input class="info-input" id="dm-new-pin" type="password" placeholder="New PIN…" maxlength="12"/>
+          <input class="info-input" id="dm-new-pin" type="password" autocomplete="off" data-lpignore="true" data-1p-ignore placeholder="New PIN…" maxlength="12"/>
         </div>
         <button class="btn-primary" onclick="setDMPin()" style="margin-bottom:8px">Update DM PIN</button>
         <div id="dm-admin-status" style="font-family:var(--font-ui);font-size:11px;margin-top:4px;min-height:16px;"></div>
@@ -1656,7 +1623,7 @@
       <span class="modal-close" onclick="closeModal('custom-background-modal')">✕</span>
     </div>
     <div style="font-family:var(--font-ui);font-size:11px;color:var(--text3);margin-bottom:12px">
-      Follows the 2024 PHB "Parts of a Background" rules (p177). Ability scores are informational only, same as every other background here - apply the actual +2/+1 (or +1/+1/+1) when you set your final ability scores.
+      Follows the SRD 5.2 background rules. Ability scores are informational only, same as every other background here - apply the actual +2/+1 (or +1/+1/+1) when you set your final ability scores.
     </div>
 
     <div class="info-field" style="margin-bottom:10px">
@@ -1691,7 +1658,7 @@
       <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
         <label class="field-label" style="margin-bottom:0">Plus gold:</label>
         <input class="info-input" type="number" min="0" id="cbg-gold-a" style="width:80px"/>
-        <span style="font-family:var(--font-ui);font-size:10px;color:var(--text3)">(Option B is always 50 GP flat, per PHB)</span>
+        <span style="font-family:var(--font-ui);font-size:10px;color:var(--text3)">(Option B is always 50 GP flat)</span>
       </div>
     </div>
 
@@ -1969,73 +1936,10 @@
   </div>
 </div>
 
-<div class="modal-overlay hidden" id="disciplines-modal" style="background:rgba(0,0,0,.6);backdrop-filter:blur(3px)">
-  <div class="modal-box" style="max-width:680px;max-height:calc(85vh / var(--zoom, 1));display:flex;flex-direction:column;padding:0">
-    <div style="padding:16px 20px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;flex-shrink:0">
-      <div>
-        <div class="modal-title" style="border:none;padding:0;margin:0">Psionic Disciplines</div>
-        <div id="disciplines-modal-count" style="font-family:var(--font-ui);font-size:11px;color:var(--text3);margin-top:2px"></div>
-      </div>
-      <button class="tbtn" style="margin-left:auto" onclick="closeModal('disciplines-modal')">✕ Close</button>
-    </div>
-    <div id="disciplines-modal-body" style="overflow-y:auto;padding:16px 20px;flex:1"></div>
-  </div>
-</div>
 
-<div class="modal-overlay hidden" id="arcane-shot-modal" style="background:rgba(0,0,0,.6);backdrop-filter:blur(3px)">
-  <div class="modal-box" style="max-width:680px;max-height:calc(85vh / var(--zoom, 1));display:flex;flex-direction:column;padding:0">
-    <div style="padding:16px 20px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;flex-shrink:0">
-      <div>
-        <div class="modal-title" style="border:none;padding:0;margin:0">Arcane Shot Options</div>
-        <div id="arcane-shot-modal-count" style="font-family:var(--font-ui);font-size:11px;color:var(--text3);margin-top:2px"></div>
-      </div>
-      <button class="tbtn" style="margin-left:auto" onclick="closeModal('arcane-shot-modal')">✕ Close</button>
-    </div>
-    <div id="arcane-shot-modal-body" style="overflow-y:auto;padding:16px 20px;flex:1"></div>
-  </div>
-</div>
 
-<div class="modal-overlay hidden" id="replicate-magic-item-modal" style="background:rgba(0,0,0,.6);backdrop-filter:blur(3px)">
-  <div class="modal-box" style="max-width:680px;max-height:calc(85vh / var(--zoom, 1));display:flex;flex-direction:column;padding:0">
-    <div style="padding:16px 20px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;flex-shrink:0">
-      <div>
-        <div class="modal-title" style="border:none;padding:0;margin:0">Replicate Magic Item - Arcane Plans</div>
-        <div id="rmi-modal-count" style="font-family:var(--font-ui);font-size:11px;color:var(--text3);margin-top:2px"></div>
-      </div>
-      <button class="tbtn" style="margin-left:auto" onclick="closeModal('replicate-magic-item-modal')">✕ Close</button>
-    </div>
-    <div style="padding:12px 20px 0;flex-shrink:0">
-      <input type="text" id="rmi-search" class="choice-input" style="width:100%" placeholder="Search eligible items by name..." oninput="renderReplicateMagicItemModal()">
-    </div>
-    <div id="rmi-modal-body" style="overflow-y:auto;padding:12px 20px 16px;flex:1"></div>
-  </div>
-</div>
 
-<div class="modal-overlay hidden" id="mutable-form-modal" style="background:rgba(0,0,0,.6);backdrop-filter:blur(3px)">
-  <div class="modal-box" style="max-width:600px;max-height:calc(85vh / var(--zoom, 1));display:flex;flex-direction:column;padding:0">
-    <div style="padding:16px 20px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;flex-shrink:0">
-      <div>
-        <div class="modal-title" style="border:none;padding:0;margin:0">Mutable Form</div>
-        <div id="mutable-form-meta" style="font-family:var(--font-ui);font-size:11px;color:var(--text3);margin-top:2px"></div>
-      </div>
-      <button class="tbtn" style="margin-left:auto" onclick="closeModal('mutable-form-modal')">✕ Close</button>
-    </div>
-    <div id="mutable-form-body" style="overflow-y:auto;padding:16px 20px;flex:1"></div>
-  </div>
-</div>
 
-<div class="modal-overlay hidden" id="starry-form-modal" style="background:rgba(0,0,0,.6);backdrop-filter:blur(3px)">
-  <div class="modal-box" style="max-width:600px;max-height:calc(85vh / var(--zoom, 1));display:flex;flex-direction:column;padding:0">
-    <div style="padding:16px 20px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;flex-shrink:0">
-      <div>
-        <div class="modal-title" style="border:none;padding:0;margin:0">Starry Form</div>
-        <div id="starry-form-meta" style="font-family:var(--font-ui);font-size:11px;color:var(--text3);margin-top:2px"></div>
-      </div>
-      <button class="tbtn" style="margin-left:auto" onclick="closeModal('starry-form-modal')">✕ Close</button>
-    </div>
-    <div id="starry-form-body" style="overflow-y:auto;padding:16px 20px;flex:1"></div>
-  </div>
-</div>
 
 <div class="modal-overlay hidden" id="arcane-recovery-modal" style="background:rgba(0,0,0,.6);backdrop-filter:blur(3px)">
   <div class="modal-box" style="max-width:480px;max-height:calc(85vh / var(--zoom, 1));display:flex;flex-direction:column;padding:0">
@@ -2164,26 +2068,7 @@
   </div>
 </div>
 
-<div class="modal-overlay hidden" id="vestige-domain-preview-modal">
-  <div class="modal-box" style="max-width:700px;max-height:calc(80vh / var(--zoom, 1));display:flex;flex-direction:column">
-    <div class="modal-title">
-      Vestige Domain Spells
-      <span class="modal-close" onclick="closeModal('vestige-domain-preview-modal')">&#x2715;</span>
-    </div>
-    <div id="vdp-body" style="overflow-x:auto;overflow-y:auto"></div>
-  </div>
-</div>
 
-<div class="modal-overlay hidden" id="mutation-detail-modal">
-  <div class="modal-box" style="max-width:460px">
-    <div class="modal-title">
-      <span id="mdm-title">Mutation</span>
-      <span class="modal-close" onclick="closeModal('mutation-detail-modal')">&#x2715;</span>
-    </div>
-    <div id="mdm-roll" style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-bottom:8px"></div>
-    <div id="mdm-body" style="font-family:var(--font-body);font-size:13px;color:var(--text2);line-height:1.6"></div>
-  </div>
-</div>
 
 <div class="modal-overlay hidden" id="summon-image-modal">
   <div class="modal-box" style="max-width:400px">
@@ -2317,7 +2202,7 @@
     </div>
     <div class="info-field">
       <label class="field-label">New PIN (4–12 characters)</label>
-      <input class="info-input" id="dm-reset-new-pin" type="password" placeholder="Temporary PIN…" maxlength="12"
+      <input class="info-input" id="dm-reset-new-pin" type="password" autocomplete="off" data-lpignore="true" data-1p-ignore placeholder="Temporary PIN…" maxlength="12"
         onkeydown="if(event.key==='Enter') confirmDMPINReset()"/>
     </div>
     <button class="btn-primary" id="dm-reset-btn" onclick="confirmDMPINReset()">Set PIN</button>
@@ -2344,6 +2229,10 @@
       </div>
     </div>
 
+    <label id="st-dm-row" style="display:none;margin-bottom:14px;font-family:var(--font-ui);font-size:11px;color:var(--text2);cursor:pointer">
+      <input type="checkbox" id="st-dm" onchange="storageSetDm(this.checked)"/> I'm the DM of this group - show the DM panel on this browser
+    </label>
+
     <details style="margin-bottom:12px">
       <summary style="cursor:pointer;font-family:var(--font-ui);font-size:12px;color:var(--accent)">Play with a group (connect a Supabase project)</summary>
       <div style="font-family:var(--font-ui);font-size:11px;color:var(--text2);line-height:1.6;margin:8px 0">
@@ -2354,6 +2243,9 @@
       <div class="info-field"><label class="field-label">Group name (optional)</label><input class="info-input" id="st-name" placeholder="e.g. Thursday group" maxlength="60"/></div>
       <div class="info-field"><label class="field-label">Project URL</label><input class="info-input" id="st-url" placeholder="https://xxxx.supabase.co"/></div>
       <div class="info-field"><label class="field-label">Publishable key (or legacy anon key)</label><input class="info-input" id="st-key" placeholder="sb_publishable_... or eyJ..."/></div>
+      <label style="display:block;margin:4px 0 2px;font-family:var(--font-ui);font-size:11px;color:var(--text2);cursor:pointer">
+        <input type="checkbox" id="st-dm-new"/> I'm the DM (show the DM panel on this browser)
+      </label>
       <button class="btn-primary" onclick="storageConnectGroup()" style="margin-top:6px">Connect</button>
     </details>
 
@@ -2364,7 +2256,7 @@
       <button class="tbtn" id="st-local-btn" onclick="storageUseLocal()" style="display:none">Use this browser only</button>
     </div>
     <div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-top:8px;line-height:1.5">
-      To move from this browser to a group: download a backup, connect the group, unlock the DM panel once (this sets the DM PIN), then restore the backup.
+      To move from this browser to a group: download a backup, connect the group as its DM, unlock the DM panel once (this sets the DM PIN), then restore the backup.
     </div>
     <div id="st-status" style="font-family:var(--font-ui);font-size:11px;margin-top:10px;min-height:14px"></div>
   </div>
@@ -2382,15 +2274,15 @@
     </div>
     <div class="info-field">
       <label class="field-label">Current PIN</label>
-      <input class="info-input" id="pin-current" type="password" placeholder="Current PIN…" maxlength="12"/>
+      <input class="info-input" id="pin-current" type="password" autocomplete="off" data-lpignore="true" data-1p-ignore placeholder="Current PIN…" maxlength="12"/>
     </div>
     <div class="info-field">
       <label class="field-label">New PIN (4–12 characters)</label>
-      <input class="info-input" id="pin-new" type="password" placeholder="New PIN…" maxlength="12"/>
+      <input class="info-input" id="pin-new" type="password" autocomplete="off" data-lpignore="true" data-1p-ignore placeholder="New PIN…" maxlength="12"/>
     </div>
     <div class="info-field">
       <label class="field-label">Confirm New PIN</label>
-      <input class="info-input" id="pin-confirm" type="password" placeholder="Confirm new PIN…" maxlength="12"
+      <input class="info-input" id="pin-confirm" type="password" autocomplete="off" data-lpignore="true" data-1p-ignore placeholder="Confirm new PIN…" maxlength="12"
         onkeydown="if(event.key==='Enter') submitPINChange()"/>
     </div>
     <button class="btn-primary" id="pin-change-btn" onclick="submitPINChange()">Update PIN</button>
@@ -2446,27 +2338,6 @@
 </div>
 
 <!-- ── Custom Spell Modal ────────────────────────────────── -->
-<!-- ── Contamination Rules Modal ────────────────────────────── -->
-<!-- ── Mutation Lookup Modal ─────────────────────────────────── -->
-<div class="modal-overlay hidden" id="mutation-lookup-modal">
-  <div class="modal-box" style="max-width:420px">
-    <div class="modal-title">
-      🎲 Add Mutation
-      <span class="modal-close" onclick="closeModal('mutation-lookup-modal')">✕</span>
-    </div>
-    <div style="font-family:var(--font-ui);font-size:11px;color:var(--text3);margin-bottom:10px">
-      Roll d100 at the table, then enter the result here to look it up.
-    </div>
-    <div class="info-field">
-      <label class="field-label">d100 Result</label>
-      <input class="info-input" id="mut-roll-input" type="number" min="1" max="100" placeholder="1–100" oninput="previewMutationLookup()"/>
-    </div>
-    <div id="mut-lookup-preview" style="min-height:60px;background:var(--bg3);border-radius:var(--radius);padding:10px;margin-bottom:10px;font-family:var(--font-ui);font-size:11px;color:var(--text3)">
-      Enter a result above to see the mutation.
-    </div>
-    <button class="btn-primary" id="mut-add-btn" onclick="confirmAddMutation()" disabled>Add to My Mutations</button>
-  </div>
-</div>
 
 <div class="modal-overlay hidden" id="condition-info-modal">
   <div class="modal-box" style="max-width:520px;max-height:calc(80vh / var(--zoom, 1));overflow-y:auto">
@@ -2501,57 +2372,6 @@
   </div>
 </div>
 
-<div class="modal-overlay hidden" id="contamination-info-modal">
-  <div class="modal-box" style="max-width:560px;max-height:calc(85vh / var(--zoom, 1));overflow-y:auto">
-    <div class="modal-title">
-      Contamination
-      <span class="modal-close" onclick="closeModal('contamination-info-modal')">✕</span>
-    </div>
-    <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);margin-bottom:12px;letter-spacing:.5px;text-transform:uppercase">Monsters of Drakkenheim, p374 - homebrew</div>
-    <div style="font-family:var(--font-body);font-size:13px;color:var(--text);line-height:1.65">
-      <p>While you have Contamination, you experience the following effects.</p>
-
-      <p><strong style="color:var(--gold)">Contamination Levels.</strong> This condition is cumulative. Each time you receive it, you gain one or more levels of Contamination. You undergo a Monstrous Transformation if your Contamination level reaches 6.</p>
-
-      <p><strong style="color:var(--gold)">Contamination Symptoms.</strong> A Contaminated creature suffers the symptoms from its current level as well as all lower levels. Conditions gained from Contamination end when those Contamination levels end. There is no other way to remove conditions caused by symptoms of Contamination.</p>
-
-      <table style="width:100%;border-collapse:collapse;margin:8px 0;font-size:12px">
-        <tr style="border-bottom:1px solid var(--border)"><th style="text-align:left;padding:4px 8px 4px 0;color:var(--text3);font-weight:600">Lv</th><th style="text-align:left;padding:4px 0;color:var(--text3);font-weight:600">Symptoms</th></tr>
-        <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px 4px 0;vertical-align:top">1</td><td style="padding:4px 0">None</td></tr>
-        <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px 4px 0;vertical-align:top">2</td><td style="padding:4px 0">Halve the Hit Points you regain when you expend Hit Dice during a Short Rest</td></tr>
-        <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px 4px 0;vertical-align:top">3</td><td style="padding:4px 0">You do not regain Hit Points when you finish a Long Rest</td></tr>
-        <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px 4px 0;vertical-align:top">4</td><td style="padding:4px 0">You have the Weakened condition</td></tr>
-        <tr style="border-bottom:1px solid var(--border)"><td style="padding:4px 8px 4px 0;vertical-align:top">5</td><td style="padding:4px 0">You have the Dazed condition</td></tr>
-        <tr><td style="padding:4px 8px 4px 0;vertical-align:top;color:var(--red)">6</td><td style="padding:4px 0;color:var(--red)">Monstrous Transformation!</td></tr>
-      </table>
-
-      <p><strong style="color:var(--gold)">Mutations.</strong> Each time you gain a Contamination level, roll 1d6. If the result is equal to or lower than your current Contamination level, you gain a randomly determined mutation by rolling on the Mutations table. The effects of the mutation remain while you have Contamination levels. Unless otherwise specified, a creature can't gain the same mutation more than once. If a duplicate result is rolled, the GM chooses a different one or rolls again.</p>
-
-      <p><strong style="color:var(--gold)">Long Rests.</strong> Each time you finish a Long Rest while you have 1 or more Contamination levels, roll 1d20. On a 1, you gain a Contamination level.</p>
-
-      <p><strong style="color:var(--gold)">Removing Contamination Levels.</strong> Only specific magic can remove Contamination levels:</p>
-      <ul style="margin:4px 0 4px 20px;padding:0">
-        <li>The Purge Contamination spell.</li>
-        <li>Heal removes all Contamination levels and mutations in addition to its other effects.</li>
-      </ul>
-      <p>Contamination is not a curse, poison, or disease. Spells such as Lesser Restoration, Protection from Poison, and Remove Curse do not remove Contamination levels.</p>
-      <p>Being raised from the dead reduces a creature's Contamination level by 1.</p>
-      <p>When your Contamination level reaches 0, the condition ends, as well as the effects of all mutations.</p>
-      <p>Skin, hair, fingernails, and toenails lost to mutations regrow normally once Contamination is removed. However, a Regenerate spell or similar magic is needed to restore any other body parts (such as teeth, limbs, or eyes) lost due to Contamination. Appendages or limbs that develop as a result of mutations wither and fall off when Contamination is removed, and other warped body parts are restored to their original form.</p>
-
-      <p><strong style="color:var(--gold)">Dying with Contamination Levels.</strong> If you die while you have one or more Contamination levels, your corpse reanimates as a Haze Husk 24 hours later. A creature with six or more class levels or hit dice rises as a Haze Wight instead.</p>
-
-      <p><strong style="color:var(--red)">Monstrous Transformation!</strong> If you end your turn with six or more Contamination Levels, you permanently transform into a horrific monster controlled by the Game Master.</p>
-      <p>The Game Master chooses the new form, which is most often an Aberration or Monstrosity of some kind such as a Gibbering Mouther, Delerium Dreg, or Pyknic Maunder.</p>
-      <p>Your game statistics are entirely replaced by those of the chosen monster, including the new form's Hit Points and Hit Dice.</p>
-      <p>All Contamination levels are removed, though the GM may grant additional traits to the new form similar to any beneficial mutations gained from Contamination Levels.</p>
-      <p>The Game Master determines what remains of the original creature's personality and memories, if anything. Regardless, the creature falls under the Game Master's control.</p>
-
-      <p><strong style="color:var(--gold)">Reversing the Transformation.</strong> A Wish spell or similar magic can restore a single transformed creature to its previous form, removing all Contamination and restoring the original creature's personality and memories. This is considered a stressful use of the Wish spell, and thus there is a 33 percent chance that the caster will be unable to cast Wish ever again if they use the spell in this manner.</p>
-      <p style="color:var(--text3)">Note that the means of reversing a monstrous transformation are completely unknown at the outset of the campaign. A Monstrous Transformation is widely regarded as permanent.</p>
-    </div>
-  </div>
-</div>
 
 <!-- ── Grant Free Spell Modal ────────────────────────────── -->
 <div class="modal-overlay hidden" id="grant-free-spell-modal">
@@ -2588,7 +2408,7 @@
     </div>
     <div class="info-field">
       <label class="field-label">Name</label>
-      <input class="info-input" id="cs-name" placeholder="e.g. Purge Contamination" maxlength="80"/>
+      <input class="info-input" id="cs-name" placeholder="e.g. Cleanse Curse" maxlength="80"/>
     </div>
     <div style="display:flex;gap:8px">
       <div class="info-field" style="flex:1">
@@ -3485,99 +3305,6 @@
   </div>
 </div>
 
-<div class="modal-overlay hidden" id="circle-magic-modal">
-  <div class="modal-box" style="max-width:760px;max-height:calc(82vh / var(--zoom, 1));overflow-y:auto">
-    <div class="modal-title">
-      <span>Circle Casting</span>
-      <span class="modal-close" onclick="closeModal('circle-magic-modal')">&#x2715;</span>
-    </div>
-    <div style="font-family:var(--font-body);font-size:13px;color:var(--text2);line-height:1.5;display:flex;flex-direction:column;gap:16px">
-
-      <div>
-        <div style="font-family:var(--font-ui);font-size:13px;font-weight:700;letter-spacing:.3px;color:var(--accent);border-bottom:2px solid var(--accent);padding-bottom:4px;margin-bottom:6px">What Is a Circle Spell?</div>
-        <p style="margin:0">When a group of spellcasters collectively channel their magic into a single spell, they can enhance and augment the spell's magic in powerful ways. A spell cast in this way is known as a Circle spell.</p>
-      </div>
-
-      <div>
-        <div style="font-family:var(--font-ui);font-size:13px;font-weight:700;letter-spacing:.3px;color:var(--accent);border-bottom:2px solid var(--accent);padding-bottom:4px;margin-bottom:6px">Eligible Spells</div>
-        <p style="margin:0">Any spell that has a casting time of an action or 1 minute or longer and is cast using a spell slot can be cast as a Circle spell. To cast a Circle spell, follow the usual rules for spellcasting, as described in the Player's Handbook, as well as the following rules for Circle spells.</p>
-      </div>
-
-      <div>
-        <div style="font-family:var(--font-ui);font-size:13px;font-weight:700;letter-spacing:.3px;color:var(--accent);border-bottom:2px solid var(--accent);padding-bottom:4px;margin-bottom:6px">Casting a Circle Spell</div>
-        <p style="margin:0 0 8px">A Circle spell has one primary caster ("you" in these rules). Unless otherwise specified, you as the primary caster decide the spell's targets, maintain Concentration if required by the spell's Duration entry, provide the spell's components, expend the slot for casting the spell, and decide any of the other options noted in the spell's description. The spell's effects originate from you.</p>
-
-        <div style="font-weight:700;color:var(--accent);margin-bottom:3px">Initiating a Circle Spell</div>
-        <p style="margin:0 0 6px">You take a Magic action to initiate casting a Circle spell. When you do so, choose which Circle casting option (see "Circle Casting Options" below) you're using for this casting; you must also meet any of the other requirements described in that option's text. Until the Circle spell's casting is complete (see below), you must maintain Concentration on the spell.</p>
-        <p style="margin:0 0 8px">If a Reaction would trigger when a creature casts a spell&mdash;such as the Reaction taken to cast Counterspell&mdash;it also triggers when you take this action to initiate a Circle spell.</p>
-
-        <div style="font-weight:700;color:var(--accent);margin-bottom:3px">Secondary Casters</div>
-        <p style="margin:0 0 6px">Casting a Circle spell requires that one or more other spellcasters, called secondary casters, lend their magic to the spell. A secondary caster must have either the Spellcasting or Pact Magic feature to participate in a Circle spell.</p>
-        <p style="margin:0 0 8px">After you initiate the spell, each secondary caster takes the Magic action to contribute to the spell. A secondary caster can take this action only while within 30 feet of you and before the start of your next turn.</p>
-
-        <div style="font-weight:700;color:var(--accent);margin-bottom:3px">Completing the Casting</div>
-        <p style="margin:0 0 6px">If the spell has a casting time of an action, the Circle spell's effects occur immediately after the final secondary caster takes the required action to contribute to the spell. You decide which secondary caster is the final one.</p>
-        <p style="margin:0 0 8px">If the spell has a casting time of 1 minute or more, you and each secondary caster must take the Magic action on each of your turns for the entire casting time, and you must each maintain Concentration while you do so. In this case, if any caster's Concentration is broken, the spell fails.</p>
-
-        <div style="background:var(--bg3);border-left:3px solid var(--text3);border-radius:0 var(--radius) var(--radius) 0;padding:8px 10px;font-size:12px">
-          <div style="font-weight:700;color:var(--text3);margin-bottom:3px">NPC Secondary Casters</div>
-          <div>Some Circle spells require secondary casters to expend one or more spell slots to participate in the spell's casting. At the DM's discretion, NPCs capable of casting spells&mdash;such as spellcasters hired in settlements&mdash;can meet this requirement by expending one or more limited uses of any spells of the same level or higher in place of the required spell slots.</div>
-        </div>
-      </div>
-
-      <div>
-        <div style="font-family:var(--font-ui);font-size:13px;font-weight:700;letter-spacing:.3px;color:var(--accent);border-bottom:2px solid var(--accent);padding-bottom:4px;margin-bottom:6px">Spell Failure</div>
-        <p style="margin:0">If a Circle spell fails, nothing happens. You don't expend a spell slot, and any Material components aren't consumed. To cast the spell again, you must start over.</p>
-      </div>
-
-      <div>
-        <div style="font-family:var(--font-ui);font-size:13px;font-weight:700;letter-spacing:.3px;color:var(--accent);border-bottom:2px solid var(--accent);padding-bottom:4px;margin-bottom:6px">Circle Casting Options</div>
-        <p style="margin:0 0 6px">The following options provide ways to enhance a spell when casting it as a Circle spell. You can use only one Circle casting option on a spell at a time.</p>
-        <p style="margin:0 0 10px">Some spells have a "Casting as a Circle Spell" section in their description. Instead of using one of the following options, you can create the effect described in that section when casting the spell as a Circle spell. Such effects are often uniquely powerful and specific to their respective spells.</p>
-
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">
-          <div style="background:var(--bg3);border-left:3px solid var(--accent);border-radius:0 var(--radius) var(--radius) 0;padding:8px 10px">
-            <div style="font-weight:700;color:var(--accent);margin-bottom:3px">Augment</div>
-            <div>When you cast a spell with a range of at least 5 feet, you can increase the range of the spell by 1,000 feet per secondary caster contributing to the spell, up to a maximum of a 1-mile increase.</div>
-          </div>
-          <div style="background:var(--bg3);border-left:3px solid var(--red);border-radius:0 var(--radius) var(--radius) 0;padding:8px 10px">
-            <div style="font-weight:700;color:var(--red);margin-bottom:3px">Distribute</div>
-            <div>When you cast a spell that requires Concentration, you can distribute the mental load of the spell among you and the secondary casters. Once the casting is complete, you and all secondary casters can maintain Concentration on this spell. As long as at least one caster who contributed to the spell maintains this Concentration, the spell's effects remain active.</div>
-          </div>
-          <div style="background:var(--bg3);border-left:3px solid var(--green);border-radius:0 var(--radius) var(--radius) 0;padding:8px 10px">
-            <div style="font-weight:700;color:var(--green);margin-bottom:3px">Expand</div>
-            <div>When you cast a spell that creates an area of effect, you can increase one dimension of the spell's area of effect for this casting by 10 feet per secondary caster contributing to the spell. For example, if a spell creates a 20-foot-radius Sphere, casting it as a Circle spell with two secondary casters would increase the radius to 40 feet. A spell that creates a Line that is 5 feet wide and 300 feet long, cast as a Circle spell with two secondary casters, could make a Line that is either 25 feet wide or 320 feet long.<br><br>Each secondary caster contributing to the spell must expend a spell slot (no action required). If the spell fails, these spell slots aren't expended.</div>
-          </div>
-          <div style="background:var(--bg3);border-left:3px solid var(--amber);border-radius:0 var(--radius) var(--radius) 0;padding:8px 10px">
-            <div style="font-weight:700;color:var(--amber);margin-bottom:3px">Prolong</div>
-            <div>When you cast a spell that has a duration of 1 minute or longer, you can increase the duration of the spell depending on the number of secondary casters contributing to the spell, as detailed in the table below.<br><br>Each secondary caster contributing to the spell must expend a spell slot (no action required). If the spell fails, these spell slots aren't expended.</div>
-          </div>
-          <div style="background:var(--bg3);border-left:3px solid var(--accent);border-radius:0 var(--radius) var(--radius) 0;padding:8px 10px">
-            <div style="font-weight:700;color:var(--accent);margin-bottom:3px">Safeguard</div>
-            <div>When you cast a spell that creates an area of effect, you can carve out a safe zone within that area of effect that is unaffected by the spell for its duration. This safe zone consists of a number of 5-foot Cubes equal to your spellcasting ability modifier plus the number of secondary casters contributing to the spell (minimum of one Cube). You can arrange the Cubes as you like, but each Cube must be contiguous with at least one other Cube.<br><br>If the spell's area of effect can be moved, the safe zone moves with it.</div>
-          </div>
-          <div style="background:var(--bg3);border-left:3px solid var(--red);border-radius:0 var(--radius) var(--radius) 0;padding:8px 10px">
-            <div style="font-weight:700;color:var(--red);margin-bottom:3px">Supplant</div>
-            <div>When you cast a spell that requires at least one Material component with a specified cost that is consumed by the spell, you can reduce the minimum cost of one such Material component by 50 GP per each secondary caster contributing to the spell. For example, casting Revivify as a Circle spell with two secondary casters would reduce the Material component's minimum cost to 200 GP.<br><br>Each secondary caster contributing to the spell must expend a spell slot of a level greater than or equal to the spell's level (no action required). If the spell fails, these spell slots aren't expended.</div>
-          </div>
-        </div>
-
-        <table style="width:100%;border-collapse:collapse;margin-top:10px;font-size:12px">
-          <thead><tr>
-            <th style="text-align:left;padding:4px 8px;border-bottom:1px solid var(--amber);color:var(--amber);font-family:var(--font-ui);font-size:10px;text-transform:uppercase">Secondary Casters</th>
-            <th style="text-align:left;padding:4px 8px;border-bottom:1px solid var(--amber);color:var(--amber);font-family:var(--font-ui);font-size:10px;text-transform:uppercase">The Spell Increases Duration By...</th>
-          </tr></thead>
-          <tbody>
-            <tr><td style="padding:4px 8px;border-bottom:1px solid var(--border2)">1&ndash;3</td><td style="padding:4px 8px;border-bottom:1px solid var(--border2)">1 hour</td></tr>
-            <tr><td style="padding:4px 8px;border-bottom:1px solid var(--border2)">4&ndash;6</td><td style="padding:4px 8px;border-bottom:1px solid var(--border2)">8 hours</td></tr>
-            <tr><td style="padding:4px 8px;border-bottom:1px solid var(--border2)">7+</td><td style="padding:4px 8px;border-bottom:1px solid var(--border2)">24 hours</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-    </div>
-  </div>
-</div>
 
 <div class="modal-overlay hidden" id="armor-edit-modal">
   <div class="modal-box" style="max-width:480px">
@@ -3715,21 +3442,21 @@
     </div>
   </div>
 
-<script type="application/json" id="data-phb-spell-list">{{INCLUDE data/data-phb-spell-list.json}}</script>
-<script type="application/json" id="data-phb-subclasses">{{INCLUDE data/data-phb-subclasses.json}}</script>
-<script type="application/json" id="data-phb-feats">{{INCLUDE data/data-phb-feats.json}}</script>
-<script type="application/json" id="data-phb-classes">{{INCLUDE data/data-phb-classes.json}}</script>
+<script type="application/json" id="data-srd-spell-list">{{INCLUDE data/data-srd-spell-list.json}}</script>
+<script type="application/json" id="data-srd-subclasses">{{INCLUDE data/data-srd-subclasses.json}}</script>
+<script type="application/json" id="data-srd-feats">{{INCLUDE data/data-srd-feats.json}}</script>
+<script type="application/json" id="data-srd-classes">{{INCLUDE data/data-srd-classes.json}}</script>
 <script type="application/json" id="data-au-magic-items">{{INCLUDE data/data-au-magic-items.json}}</script>
-<script type="application/json" id="data-phb-gear">{{INCLUDE data/data-phb-gear.json}}</script>
+<script type="application/json" id="data-srd-gear">{{INCLUDE data/data-srd-gear.json}}</script>
 <script type="application/json" id="data-rules-glossary">{{INCLUDE data/data-rules-glossary.json}}</script>
-<script type="application/json" id="data-phb-races">{{INCLUDE data/data-phb-races.json}}</script>
-<script type="application/json" id="data-phb-backgrounds">{{INCLUDE data/data-phb-backgrounds.json}}</script>
+<script type="application/json" id="data-srd-races">{{INCLUDE data/data-srd-races.json}}</script>
+<script type="application/json" id="data-srd-backgrounds">{{INCLUDE data/data-srd-backgrounds.json}}</script>
 <script type="application/json" id="data-item-key-aliases">{{INCLUDE data/data-item-key-aliases.json}}</script>
 <script type="application/json" id="data-item-bases">{{INCLUDE data/data-item-bases.json}}</script>
 <script type="application/json" id="data-item-retired-dm-edits">{{INCLUDE data/data-item-retired-dm-edits.json}}</script>
-<script type="application/x-deflate-base64" id="data-dmg-magic-items" data-json-bytes="385044">{{INCLUDE data/data-dmg-magic-items.b64}}</script>
+<script type="application/x-deflate-base64" id="data-srd-magic-items" data-json-bytes="385044">{{INCLUDE data/data-srd-magic-items.b64}}</script>
 <script>{{INCLUDE js/00-store.js}}</script>
-<script>{{INCLUDE js/01-use-strict.js}}</script>
+<script>{{INCLUDE js/01-core.js}}</script>
 
 <div class="modal-overlay hidden" id="skill-setup-modal">
   <div class="modal-box" style="max-width:540px;max-height:calc(92vh / var(--zoom, 1));max-height:calc(92dvh / var(--zoom, 1));overflow-y:auto">
@@ -3767,11 +3494,11 @@
     </div>
     <div class="info-field">
       <label class="field-label">Set PIN (4–12 characters)</label>
-      <input class="info-input" id="new-char-pin" type="password" placeholder="Choose a PIN…" maxlength="12"/>
+      <input class="info-input" id="new-char-pin" type="password" autocomplete="off" data-lpignore="true" data-1p-ignore placeholder="Choose a PIN…" maxlength="12"/>
     </div>
     <div class="info-field">
       <label class="field-label">Confirm PIN</label>
-      <input class="info-input" id="new-char-pin2" type="password" placeholder="Confirm PIN…" maxlength="12"
+      <input class="info-input" id="new-char-pin2" type="password" autocomplete="off" data-lpignore="true" data-1p-ignore placeholder="Confirm PIN…" maxlength="12"
         onkeydown="if(event.key==='Enter') createCharacter()"/>
     </div>
     <button class="btn-primary" id="create-char-btn" onclick="createCharacter()" style="margin-top:4px">Create Character</button>
@@ -3821,59 +3548,57 @@
   </div>
 </div>
 
-<script>{{INCLUDE js/02-pdf-export-fills-the-cleaned-mpmb-fillab.js}}</script>
-<script>{{INCLUDE js/03-update-check-keeps-players-on-the-latest.js}}</script>
-<script>{{INCLUDE js/04-simulacrum-2024-rules.js}}</script>
-<script>{{INCLUDE js/05-wish-2024-rules.js}}</script>
-<script>{{INCLUDE js/06-quick-play-a-simplified-one-page-way-to.js}}</script>
-<script>{{INCLUDE js/07-quick-play-pdf-the-quick-play-page-as-a.js}}</script>
-<script>{{INCLUDE js/08-spell-storing-ring-of-spell-storing-vanc.js}}</script>
-<script>{{INCLUDE js/09-species-text-1-1-trait-wording-exactly-a.js}}</script>
-<script>{{INCLUDE js/10-theme-pack-2-six-more-theme-families-eac.js}}</script>
-<script>{{INCLUDE js/11-quick-play-look-experiment-the-quick-pla.js}}</script>
-<script>{{INCLUDE js/12-topbar-theme-dm-panel-theme.js}}</script>
+<script>{{INCLUDE js/02-pdf-export.js}}</script>
+<script>{{INCLUDE js/03-update-check.js}}</script>
+<script>{{INCLUDE js/04-simulacrum.js}}</script>
+<script>{{INCLUDE js/05-wish.js}}</script>
+<script>{{INCLUDE js/06-quick-play.js}}</script>
+<script>{{INCLUDE js/07-quick-play-pdf.js}}</script>
+<script>{{INCLUDE js/08-spell-storing.js}}</script>
+<script>{{INCLUDE js/09-species-text.js}}</script>
+<script>{{INCLUDE js/10-theme-pack.js}}</script>
+<script>{{INCLUDE js/11-quick-play-look.js}}</script>
+<script>{{INCLUDE js/12-topbar-theme.js}}</script>
 <script>{{INCLUDE js/13-sheet-zoom.js}}</script>
 <script>{{INCLUDE js/14-spells-tab-full-text.js}}</script>
 <script>{{INCLUDE js/15-party-view-look.js}}</script>
 <script>{{INCLUDE js/16-spell-scrolls.js}}</script>
 <script>{{INCLUDE js/17-goliath-giant-ancestry-counter.js}}</script>
-<script>{{INCLUDE js/18-spell-list-file-the-spell-catalog-lives.js}}</script>
-<script>{{INCLUDE js/19-publish-custom-spells-a-spell-made-with.js}}</script>
+<script>{{INCLUDE js/18-spell-list-file.js}}</script>
+<script>{{INCLUDE js/19-publish-custom-spells.js}}</script>
 <script>{{INCLUDE js/20-phone-layout.js}}</script>
-<script>{{INCLUDE js/21-dice-3d-the-dice-roller-s-optional-3d-di.js}}</script>
-<script>{{INCLUDE js/22-dice-roller-optional-digital-dice.js}}</script>
-<script>{{INCLUDE js/23-species-override-the-dm-s-per-character.js}}</script>
-<script>{{INCLUDE js/24-species-engine-species-audit-oct-2026-fr.js}}</script>
-<script>{{INCLUDE js/25-markdown-in-modals-headings-pipe-tables.js}}</script>
-<script>{{INCLUDE js/27-feat-engine-wiring-for-feats-read-from-e.js}}</script>
-<script>{{INCLUDE js/28-backgrounds-step-33-choose-one-origin-fe.js}}</script>
-<script>{{INCLUDE js/29-spells-step-34-a-character-s-saved-copie.js}}</script>
-<script>{{INCLUDE js/30-spell-upcasting-damage-step-35-spell-upc.js}}</script>
-<script>{{INCLUDE js/31-spell-effects-step-36-spells-that-change.js}}</script>
-<script>{{INCLUDE js/32-summons-step-37-summon-spells-that-weren.js}}</script>
-<script>{{INCLUDE js/33-summon-creatures-step-38-stat-blocks-sup.js}}</script>
-<style>{{INCLUDE css/06-spell-glyph-panel-step-39-all-colours-fr.css}}</style>
-<script>{{INCLUDE js/34-spell-glyph-theme-step-39-the-glyph-is-p.js}}</script>
-<style>{{INCLUDE css/07-sp-glyph-thumb-width-26px-height-26px-ve.css}}</style>
-<script>{{INCLUDE js/35-spell-glyph-thumbnails-step-41-a-tiny-gl.js}}</script>
-<script>{{INCLUDE js/36-items-step-42-the-item-catalogue-follows.js}}</script>
+<script>{{INCLUDE js/21-dice-3d.js}}</script>
+<script>{{INCLUDE js/22-dice-roller.js}}</script>
+<script>{{INCLUDE js/23-species-override.js}}</script>
+<script>{{INCLUDE js/24-species-engine.js}}</script>
+<script>{{INCLUDE js/25-markdown-in-modals.js}}</script>
+<script>{{INCLUDE js/27-feat-engine.js}}</script>
+<script>{{INCLUDE js/28-backgrounds.js}}</script>
+<script>{{INCLUDE js/29-spells.js}}</script>
+<script>{{INCLUDE js/30-spell-upcasting.js}}</script>
+<script>{{INCLUDE js/31-spell-effects.js}}</script>
+<script>{{INCLUDE js/32-summons.js}}</script>
+<script>{{INCLUDE js/33-summon-creatures.js}}</script>
+<style>{{INCLUDE css/06-spell-glyph-panel.css}}</style>
+<script>{{INCLUDE js/34-spell-glyph-theme.js}}</script>
+<style>{{INCLUDE css/07-spell-glyph-thumbs.css}}</style>
+<script>{{INCLUDE js/35-spell-glyph-thumbnails.js}}</script>
+<script>{{INCLUDE js/36-items.js}}</script>
 <script type="application/json" id="data-item-dm-fixes">{{INCLUDE data/data-item-dm-fixes.json}}</script>
-<script>{{INCLUDE js/37-item-effects-step-43-what-an-item-does-t.js}}</script>
+<script>{{INCLUDE js/37-item-effects.js}}</script>
 <script type="application/json" id="data-gear-fx">{{INCLUDE data/data-gear-fx.json}}</script>
-<script>{{INCLUDE js/38-gear-28-oct-mundane-items-work-like-magi.js}}</script>
-<script type="application/json" id="data-evolving-items">{{INCLUDE data/data-evolving-items.json}}</script>
-<script>{{INCLUDE js/39-evolving-magic-items-step-46-arcana-unle.js}}</script>
-<script>{{INCLUDE js/40-weapons-armour-step-47-characters-saved.js}}</script>
-<script>{{INCLUDE js/41-dm-item-edits-reach-every-copy-step-48.js}}</script>
-<script>{{INCLUDE js/42-conditions-step-49-every-condition-on-th.js}}</script>
-<script>{{INCLUDE js/43-rest-uses-audit-step-51-limited-use-subc.js}}</script>
-<style>{{INCLUDE css/08-creature-cards-step-55-everything-from-t.css}}</style>
-<script>{{INCLUDE js/45-creature-cards-step-55-the-summon-famili.js}}</script>
-<script>{{INCLUDE js/46-dm-custom-feats-step-57.js}}</script>
-<style>{{INCLUDE css/09-vault-step-75.css}}</style>
-<script>{{INCLUDE js/56-vault-step-75-the-dm-s-full-screen-libra.js}}</script>
+<script>{{INCLUDE js/38-gear.js}}</script>
+<script>{{INCLUDE js/40-weapons-armour.js}}</script>
+<script>{{INCLUDE js/41-dm-item-edits.js}}</script>
+<script>{{INCLUDE js/42-conditions.js}}</script>
+<script>{{INCLUDE js/43-rest-uses.js}}</script>
+<style>{{INCLUDE css/08-creature-cards.css}}</style>
+<script>{{INCLUDE js/45-creature-cards.js}}</script>
+<script>{{INCLUDE js/46-dm-custom-feats.js}}</script>
+<style>{{INCLUDE css/09-vault.css}}</style>
+<script>{{INCLUDE js/56-vault.js}}</script>
 <script>{{INCLUDE js/57-srd-feature-effects.js}}</script>
 <script>{{INCLUDE js/58-srd-item-effects.js}}</script>
-<script>{{INCLUDE js/59-preview-guard-read-only-enforcement-for.js}}</script>
+<script>{{INCLUDE js/59-preview-guard.js}}</script>
 </body>
 </html>

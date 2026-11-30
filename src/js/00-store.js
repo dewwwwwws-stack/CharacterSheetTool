@@ -283,6 +283,9 @@ const Store = (() => {
       return ok;
     },
     rememberPin(hash, filename) { rememberPin(hash, filename === '_dm.json' ? 'dm' : filename ? pathOf(filename) : null); },
+    // DM tools are opt-in, per group, per browser
+    get dmEnabled() { return !!supa && safeLS.get('charsheet.dm:' + cfg.url) === '1'; },
+    setDmEnabled(on) { if (supa) { if (on) safeLS.set('charsheet.dm:' + cfg.url, '1'); else safeLS.del('charsheet.dm:' + cfg.url); } },
     pinFor(filename) { return pins[filename === '_dm.json' ? 'dm' : pathOf(filename)] || null; },
 
     // settings
@@ -344,6 +347,8 @@ function openStorageSettings() {
   document.getElementById('st-invite-row').style.display = isGroup ? '' : 'none';
   document.getElementById('st-invite').value = isGroup ? Store.inviteLink() : '';
   document.getElementById('st-local-btn').style.display = isGroup ? '' : 'none';
+  document.getElementById('st-dm-row').style.display = isGroup ? 'block' : 'none';
+  document.getElementById('st-dm').checked = Store.dmEnabled;
   document.getElementById('st-status').textContent = '';
   openModal('storage-modal');
 }
@@ -355,12 +360,29 @@ async function storageConnectGroup() {
   try {
     await Store.testGroup(url, key);
     const c = Store.useGroup(url, key, name);
+    if (document.getElementById('st-dm-new')?.checked) safeSetDm(c.url);
     st.style.color = 'var(--green)';
     st.textContent = 'Connected. Reloading…';
     document.getElementById('st-invite').value = Store.inviteLink(c);
     setTimeout(() => location.reload(), 600);
   } catch (e) {
     st.style.color = 'var(--red)'; st.textContent = e.message;
+  }
+}
+function safeSetDm(url) { try { localStorage.setItem('charsheet.dm:' + url, '1'); } catch (e) {} }
+function storageSetDm(on) {
+  Store.setDmEnabled(on);
+  applyDMVisibility();
+  toast(on ? 'DM panel turned on for this group' : 'DM panel hidden', 'ok');
+}
+// The DM panel only exists for a connected group whose DM turned it on in Storage.
+function applyDMVisibility() {
+  const on = Store.dmEnabled;
+  const link = document.getElementById('login-dm-link');
+  if (link) link.style.display = on ? '' : 'none';
+  if (!on) {
+    const b = document.getElementById('dm-topbar-btn'); if (b) b.style.display = 'none';
+    const v = document.getElementById('view-as-player-btn'); if (v) v.style.display = 'none';
   }
 }
 function storageUseLocal() {
@@ -400,9 +422,10 @@ async function storageRestoreBackup(file) {
     if (!r.failed.length) setTimeout(() => location.reload(), 900);
   } catch (e) { st.style.color = 'var(--red)'; st.textContent = 'Restore failed: ' + e.message; }
 }
-Object.assign(window, { openStorageSettings, storageConnectGroup, storageUseLocal, storageCopyInvite, storageDownloadBackup, storageRestoreBackup });
+Object.assign(window, { storageSetDm, applyDMVisibility, openStorageSettings, storageConnectGroup, storageUseLocal, storageCopyInvite, storageDownloadBackup, storageRestoreBackup });
 document.addEventListener('DOMContentLoaded', () => {
   const el = document.getElementById('storage-chip');
   if (el) el.textContent = storeDescribe();
+  applyDMVisibility();
   if (Store.joinedNow && typeof toast === 'function') setTimeout(() => toast(`Joined ${Store.groupName || 'the group'}`, 'ok'), 400);
 });

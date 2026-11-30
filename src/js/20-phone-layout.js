@@ -200,10 +200,10 @@ html.m-ui #m-backdrop.on { display: block; position: fixed; inset: 0; z-index: 1
   function classLine(c) {
     try {
       const cls = (typeof getAllClasses === 'function' ? getAllClasses() : []).filter(e => e.class);
-      const nm = k => (typeof PHB_CLASSES !== 'undefined' && PHB_CLASSES[String(k).toLowerCase()]?.name) || (String(k).charAt(0).toUpperCase() + String(k).slice(1));
+      const nm = k => (typeof SRD_CLASSES !== 'undefined' && SRD_CLASSES[String(k).toLowerCase()]?.name) || (String(k).charAt(0).toUpperCase() + String(k).slice(1));
       let s = cls.map(e => `${nm(e.class)} ${e.levels?.length || 0}`).join(' / ');
       if (cls.length === 1 && (cls[0].subclass || c.subclass)) s += ' · ' + (cls[0].subclass || c.subclass);
-      const race = c.race ? ((typeof PHB_RACES !== 'undefined' && PHB_RACES[c.race]?.name) || c.race) : '';
+      const race = c.race ? ((typeof SRD_RACES !== 'undefined' && SRD_RACES[c.race]?.name) || c.race) : '';
       return [s, race].filter(Boolean).join(' · ');
     } catch (e) { return ''; }
   }
@@ -235,7 +235,7 @@ html.m-ui #m-backdrop.on { display: block; position: fixed; inset: 0; z-index: 1
     document.documentElement.classList.toggle('m-dicetop', !window._previewMode);
     top.innerHTML = `
       <div class="m-r1">
-        <div class="m-who"><div class="m-name">${esc(typeof stripNameMarkup === 'function' ? stripNameMarkup(c.charName || '-') : (c.charName || '-'))}</div><div class="m-cls">${esc(classLine(c))}</div>${typeof calCharDateLine === 'function' ? calCharDateLine(c) : ''}</div>
+        <div class="m-who"><div class="m-name">${esc(typeof stripNameMarkup === 'function' ? stripNameMarkup(c.charName || '-') : (c.charName || '-'))}</div><div class="m-cls">${esc(classLine(c))}</div>${('')}</div>
         <span class="m-sync" id="m-sync" aria-hidden="true"></span>
         <button class="m-ib" onclick="mOpenCond()" aria-label="Conditions and exhaustion">${svg('alert')}${n ? `<span class="m-badge">${n}</span>` : ''}</button>
         <button class="m-ib" onclick="mOpenRest()" aria-label="Rest">${svg('moon')}</button>
@@ -784,13 +784,13 @@ html.m-ui #qp-body .qp-table { width: 100%; }
     (Q.slots.levels || []).filter(l => l.max).forEach(l => { const left = l.max - (l.used || 0); slots.push(slotRow(`Level ${l.level}`, '', l.max, left, on => `qpSlot(${l.level}, ${on ? 1 : -1}, false)`)); });
     if (Q.slots.warlock?.max) { const w = Q.slots.warlock, left = w.max - (w.used || 0); slots.push(slotRow(`Pact slots \u00b7 level ${w.slotLevel}`, ' \u00b7 back on a Short Rest', w.max, left, on => `qpSlot(${w.slotLevel}, ${on ? 1 : -1}, true)`)); }
     const all = Q.spells.slice().sort((a, b) => a.level - b.level || String(a.name).localeCompare(String(b.name)));
-    const keep = s => spFilter === 'all' || (spFilter === 'cantrip' && !s.level) || (spFilter === 'levelled' && s.level > 0) || (spFilter === 'ritual' && (s.ritualOnly || PHB_SPELL_LIST.find(x => x.key === s.key)?.ritual)) || (spFilter === 'conc' && s.conc);
+    const keep = s => spFilter === 'all' || (spFilter === 'cantrip' && !s.level) || (spFilter === 'levelled' && s.level > 0) || (spFilter === 'ritual' && (s.ritualOnly || SRD_SPELL_LIST.find(x => x.key === s.key)?.ritual)) || (spFilter === 'conc' && s.conc);
     const list = all.filter(keep);
     let rows = '', lv = null;
     const slotLeft = {}; (Q.slots.levels || []).forEach(l => { if (l.max) slotLeft[l.level] = `${l.max - (l.used || 0)}/${l.max} slots`; });
     list.forEach(s => {
       if (s.level !== lv) { lv = s.level; rows += `<div class="m-lvl" data-lvl="${lv}"><span>${lv ? 'Level ' + lv : 'Cantrips'}</span><span>${lv ? (slotLeft[lv] || '') : 'at will'}</span></div>`; }
-      const sp = PHB_SPELL_LIST.find(x => x.key === s.key) || {};
+      const sp = SRD_SPELL_LIST.find(x => x.key === s.key) || {};
       let math = ''; try { math = (s.stored || s.scroll) ? '' : (_qpSpellMathHtml(s.key, (_qp.up[s.key] > s.level) ? _qp.up[s.key] : (s.pact || s.level)) || ''); } catch (e) {}
       const meta = [timeLabel(sp.time), rangeLabel(sp.range), s.pact ? `cast at ${s.pact}` : '', s.source].filter(Boolean).join(' \u00b7 ');
       const tags = (s.conc ? '<span class="m-tag" title="Concentration">C</span>' : '') + ((s.ritualOnly || sp.ritual) ? '<span class="m-tag" title="Ritual">R</span>' : '');
@@ -948,8 +948,8 @@ html.m-ui #page-dm > div { padding: 0 !important; }
     Object.values(c.featSlots || {}).forEach(s => { if (s?.feat) { times[s.feat] = (times[s.feat] || 0) + 1; if (!seen.has(s.feat)) { seen.add(s.feat); feats.push(s.feat); } } });
     (c.feats || []).forEach(f => { const n = f?.name || f; if (n && !seen.has(n)) { seen.add(n); feats.push(n); } });
     const featRows = feats.map(n => `<button class="m-li" onclick="openFeatInfoModal(${esc(JSON.stringify(n))})"><span class="m-lt"><span class="m-ln">${esc(n)}${times[n] > 1 ? ` <small style="color:var(--text2);font-weight:400">×${times[n]}</small>` : ''}</span></span>${svg('chev', 18, 2)}</button>`).join('');
-    const race = c.race ? ((typeof PHB_RACES !== 'undefined' && PHB_RACES[c.race]?.name) || c.race) : '';
-    const bg = c.background ? ((typeof PHB_BACKGROUNDS !== 'undefined' && PHB_BACKGROUNDS[c.background]?.name) || c.background) : '';
+    const race = c.race ? ((typeof SRD_RACES !== 'undefined' && SRD_RACES[c.race]?.name) || c.race) : '';
+    const bg = c.background ? ((typeof SRD_BACKGROUNDS !== 'undefined' && SRD_BACKGROUNDS[c.background]?.name) || c.background) : '';
     const langs = String(c.languages || '').split(/\n|,/).map(x => x.trim()).filter(Boolean).map(x => x.charAt(0).toUpperCase() + x.slice(1)).join(', ');
     const about = [['Species', race], ['Background', bg], ['Alignment', c.alignment], ['Languages', langs], ['Tools', String(c.proficiencies || '').replace(/\n/g, ', ')], ['Player', c.playerName]].filter(([, v]) => v);
     host.innerHTML = `
@@ -990,7 +990,7 @@ html.m-ui #page-dm > div { padding: 0 !important; }
   }
   const groupsOf = chars => { try { return groupCharsByCampaign(chars, camps()); } catch (e) { return [{ id: '', name: 'Characters', chars }]; } };
   const capF = s => s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : '';
-  const clsOf = c => { const cl = (c.classes || []).filter(e => e.class); if (cl.length) { const s = cl.map(e => `${(typeof PHB_CLASSES !== 'undefined' && PHB_CLASSES[String(e.class).toLowerCase()]?.name) || capF(e.class)} ${e.levels?.length || 0}`).join(' / '); return cl.length === 1 && cl[0].subclass ? s + ' · ' + cl[0].subclass : s; } return `${capF(c.class)} ${c.level || ''}`.trim(); };
+  const clsOf = c => { const cl = (c.classes || []).filter(e => e.class); if (cl.length) { const s = cl.map(e => `${(typeof SRD_CLASSES !== 'undefined' && SRD_CLASSES[String(e.class).toLowerCase()]?.name) || capF(e.class)} ${e.levels?.length || 0}`).join(' / '); return cl.length === 1 && cl[0].subclass ? s + ' · ' + cl[0].subclass : s; } return `${capF(c.class)} ${c.level || ''}`.trim(); };
   function pcCard(id, c, fn, opts = {}) {
     const cur = parseInt(c.hp_current, 10) || 0, max = parseInt(c.hp_max, 10) || 0;
     const chips = [];

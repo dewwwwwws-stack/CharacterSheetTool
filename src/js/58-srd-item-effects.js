@@ -5,7 +5,6 @@
 // win). Field meanings: see ITEM EFFECTS (module 37) and SPELL EFFECTS
 // (module 31). Two fields are added here:
 //   speedMin   Speed becomes at least this much (Boots of Striding and Springing)
-//   wDmgIf     { names: [...weapon names], dmg }: + damage with those weapons
 // Items that only do something in the story (bags, decks, summoning horns)
 // keep their text and need nothing here.
 // ═══════════════════════════════════════════════════════════════════════
@@ -43,7 +42,7 @@ const SRD_ITEM_FX = {
 };
 window.SRD_ITEM_FX = SRD_ITEM_FX;
 function applySrdItemFx() {
-  (typeof DMG_MAGIC_ITEMS !== 'undefined' ? DMG_MAGIC_ITEMS : []).forEach(it => {
+  (typeof SRD_MAGIC_ITEMS !== 'undefined' ? SRD_MAGIC_ITEMS : []).forEach(it => {
     const add = SRD_ITEM_FX[it.key]; if (!add || it._srdFx) return;
     it._srdFx = true;
     if (add.desc) it.desc = add.desc;
@@ -57,7 +56,6 @@ function applySrdItemFx() {
   });
   try { _miCatCache = null; } catch (e) {}
 }
-// the catalogue is unpacked lazily (ensureDmgItems / after page load): apply as soon as it is filled
 if (typeof _dmgItemsFill === 'function') {
   const _o = _dmgItemsFill;
   _dmgItemsFill = function () { const r = _o.apply(this, arguments); try { applySrdItemFx(); } catch (e) { console.error('SRD item effects', e); } return r; };
@@ -83,7 +81,6 @@ if (typeof _sfxSpeed === 'function') {
   };
   window._sfxSpeed = _sfxSpeed;
 }
-// ── wDmgIf: + damage with named weapons (Bracers of Archery) ──
 if (typeof calcWeaponAttack === 'function') {
   const _w = calcWeaponAttack;
   calcWeaponAttack = function (entry) {
