@@ -1,0 +1,11 @@
+
+/* Parties: the party's place on the map */
+.map-camp-loc { display: flex; align-items: center; gap: 10px; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 5px 12px 5px 5px; cursor: pointer; font: inherit; color: var(--text); text-align: left; transition: border-color .15s, background .15s; margin-right: auto; margin-left: 4px; max-width: 100%; }
+.map-camp-loc:hover { border-color: var(--po-col, var(--accent)); background: var(--accent-bg); }
+.mcl-map { width: 132px; height: 66px; flex: none; border-radius: 8px; background-color: var(--bg); background-repeat: no-repeat; position: relative; border: 1px solid var(--border); overflow: hidden; }
+.mcl-map i { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--po-col, var(--accent)); border: 2px solid #fff; box-shadow: 0 0 0 2px rgba(0,0,0,.4), 0 0 12px var(--po-col, var(--accent)); }
+.mcl-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.mcl-txt b { font-family: var(--font-label); font-size: 12px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mcl-txt b::before { content: '📍 '; }
+.mcl-txt small { font-family: var(--font-ui); font-size: 10px; color: var(--text3); letter-spacing: .3px; }
+@container sheet (max-width:600px) { .map-camp-loc { margin: 0; } }
