@@ -48,7 +48,7 @@ Added in `src/js/58-srd-item-effects.js`: Belt of Giant Strength versions, Boots
 
 ## Rules choices
 
-The sheet follows the SRD rules, with no house rules. A Critical Hit rolls the damage dice twice. A natural 1 or 20 only counts on attack rolls.
+The sheet follows the SRD rules. A Critical Hit rolls the damage dice twice. A natural 1 or 20 only counts on attack rolls.
 
 ## Data checked against the SRD
 

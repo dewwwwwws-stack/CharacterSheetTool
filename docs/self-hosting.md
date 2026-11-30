@@ -33,8 +33,10 @@ Use one of these:
 
    Never paste the **secret** or **service_role** key into the sheet.
 2. Open the sheet. On the login screen, click **Storage**, then **Play with a group**.
-3. Paste the URL and key, give the group a name if you like, and click **Connect**.
+3. Paste the URL and key, give the group a name if you like, tick **I'm the DM**, and click **Connect**.
 4. Open **DM? Admin panel** and enter the DM PIN you want. **The first PIN entered becomes the DM PIN,** so do this straight away.
+
+The DM panel only appears on a browser connected to a group, and only after **I'm the DM** is ticked in **Storage**. Players never see it. If you connected without ticking it, open **Storage** and tick it there.
 
 ## 5. Invite your players
 
@@ -50,7 +52,7 @@ Characters made before you set up the group are still in your browser's local st
 2. Connect the group (step 4), and unlock the DM panel once.
 3. **Storage > Restore backup** and pick the file.
 
-Each character keeps its PIN. The DM PIN from the backup replaces the one you just set.
+Each character keeps its PIN.
 
 ## How the security works
 

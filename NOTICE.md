@@ -1,14 +1,16 @@
 # Notices
 
-## System Reference Document 5.2
+## System Reference Documents 5.1 and 5.2
 
 This work includes material from the System Reference Document 5.2 ("SRD 5.2") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
+
+This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards of the Coast LLC, available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
 
 The SRD material in `src/data/` has been adapted: descriptions are condensed for the sheet, and entries are reshaped into the sheet's own data format.
 
 ## 5e-bits / 5e-database
 
-The list of SRD 5.2 entries, and the magic item descriptions, were taken from [5e-bits/5e-database](https://github.com/5e-bits/5e-database) (MIT License, © Adrian Padua, Christopher Ward), which reproduces SRD 5.2 content under the licence above.
+The lists of SRD entries, and the magic item descriptions, were taken from [5e-bits/5e-database](https://github.com/5e-bits/5e-database) (MIT License, © Adrian Padua, Christopher Ward), which reproduces SRD 5.1 and SRD 5.2 content under the licences above.
 
 ## Trademarks
 

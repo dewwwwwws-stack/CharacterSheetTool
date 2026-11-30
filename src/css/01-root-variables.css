@@ -990,7 +990,7 @@ body.preview-readonly #mi-detail-edit-row * {
    Previously positioned via JS (position:fixed, left/top computed once
    per modal-open by measuring the modal's getBoundingClientRect()). That
    worked around position:absolute being invisibly clipped inside this
-   app's Obsidian-plugin iframe embedding, but the image's screen
+   an iframe embedding, but the image's screen
    position was a snapshot taken at open-time, not a live relationship to
    the modal, producing a visible lag/jitter on resize. Fixed by making
    the image a normal in-flow sibling of .modal/.modal-box instead - no
@@ -1679,7 +1679,7 @@ body.preview-readonly #mi-detail-edit-row * {
      everywhere, especially in the DM panel), so a plain stylesheet rule
      wouldn't win against those without !important. This matters more here
      than in a normal mobile tab: when embedded as an iframe (e.g. an
-     Obsidian Publish note), the iframe's own fixed dimensions don't zoom
+     an embedding page), the iframe's own fixed dimensions don't zoom
      along with the page, so the auto-zoom visibly clips and misaligns
      content rather than just zooming the whole visible area cleanly. */
   input, select, textarea { font-size: 16px !important; }

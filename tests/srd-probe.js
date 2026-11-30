@@ -25,7 +25,7 @@ const CHECKS=require('./srd-checks.js');
       Object.assign(ch,{class:s.cls,subclass:s.sub||'',level:s.lv,race:s.race||'human',background:s.bg||'',abilities:Object.assign({str:10,dex:10,con:10,int:10,wis:10,cha:10},s.ab||{}),
         classes:[{class:s.cls,subclass:s.sub||'',levels:Array.from({length:s.lv},(_,i)=>i+1)}], magicItems:[], feats:[], featSlots:{}, class_choices:s.choices||{}, resources:{}, hp_max:0, hp_method:'average'});
       delete ch.abilityLayers;
-      const saves=(PHB_CLASSES[s.cls]||{}).saves||[]; ch._classSaves=saves.slice(); ch.save_profs={}; saves.forEach(k=>ch.save_profs[k]=true);
+      const saves=(SRD_CLASSES[s.cls]||{}).saves||[]; ch._classSaves=saves.slice(); ch.save_profs={}; saves.forEach(k=>ch.save_profs[k]=true);
       Object.assign(ch, s.extra||{});
       for(const it of (s.items||[])){ const r=addMagicItemToCharacter(ch,it.key); if(!r.added) return 'item '+it.key+' '+r.reason; const m=ch.magicItems[ch.magicItems.length-1]; if(it.attune) m.attuned=true; if(it.equip) m.equipped=true; if(it.version!==undefined) m.itemVersion=it.version; }
       await Store.putFile(id+'.json',ch,null); return null;

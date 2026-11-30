@@ -69,13 +69,13 @@ add('paladin L10 Aura of Courage: frightened immunity', { cls: 'paladin', sub: '
 add('paladin Devotion L7 Aura of Devotion: charmed immunity', { cls: 'paladin', sub: 'Devotion', lv: 7 }, J("((_sfxActive().find(a => a.name === 'Aura of Devotion') || {}).f || {}).condImm?.[0]"), eq('v', 'charmed'));
 add('paladin L6 no Aura of Courage yet', { cls: 'paladin', sub: 'Devotion', lv: 6 }, J("_sfxActive().some(a => a.name === 'Aura of Courage')"), eq('v', false));
 add('Sacred Weapon toggle: +Cha to hit', { cls: 'paladin', sub: 'Devotion', lv: 3, ab: { cha: 16 } }, J("(window._previewMode = false, setFeatureEffect('sacred_weapon', true), ((_sfxActive().find(a => a.name === 'Sacred Weapon') || {}).f || {}).wAtk)"), eq('v', 3));
-add('Disciple of Life: Cure Wounds +3 at level 1', { cls: 'cleric', sub: 'Life Domain', lv: 3 }, J("(_qpSpellMath(PHB_SPELL_LIST.find(s => s.key === 'cure_wounds'), 3, 1) || {}).heal?.extra"), eq('v', 3));
-add('Disciple of Life: upcast at level 3 gives +5', { cls: 'cleric', sub: 'Life Domain', lv: 5 }, J("(_qpSpellMath(PHB_SPELL_LIST.find(s => s.key === 'cure_wounds'), 5, 3) || {}).heal?.extra"), eq('v', 5));
-add('no Disciple of Life for other clerics', { cls: 'cleric', lv: 3 }, J("(_qpSpellMath(PHB_SPELL_LIST.find(s => s.key === 'cure_wounds'), 3, 1) || {}).heal?.extra || 0"), eq('v', 0));
-add('Supreme Healing at Life 17', { cls: 'cleric', sub: 'Life Domain', lv: 17 }, J("(_qpSpellMath(PHB_SPELL_LIST.find(s => s.key === 'cure_wounds'), 17, 1) || {}).heal?.maxed"), eq('v', true));
-add("Hunter's Mark is the SRD 1st-level concentration spell", { cls: 'ranger', lv: 1 }, J("(s => s.level + '|' + s.conc)(PHB_SPELL_LIST.find(s => s.key === 'hunters_mark'))"), eq('v', '1|true'));
-add("Hunter's Mark d6 at ranger 5", { cls: 'ranger', sub: 'Hunter', lv: 5 }, J("(_qpSpellMath(PHB_SPELL_LIST.find(s => s.key === 'hunters_mark'), 5, 1) || {}).dmg?.[0]?.die"), eq('v', 6));
-add('Foe Slayer: Hunter\'s Mark d10 at ranger 20', { cls: 'ranger', sub: 'Hunter', lv: 20 }, J("(_qpSpellMath(PHB_SPELL_LIST.find(s => s.key === 'hunters_mark'), 20, 1) || {}).dmg?.[0]?.die"), eq('v', 10));
+add('Disciple of Life: Cure Wounds +3 at level 1', { cls: 'cleric', sub: 'Life Domain', lv: 3 }, J("(_qpSpellMath(SRD_SPELL_LIST.find(s => s.key === 'cure_wounds'), 3, 1) || {}).heal?.extra"), eq('v', 3));
+add('Disciple of Life: upcast at level 3 gives +5', { cls: 'cleric', sub: 'Life Domain', lv: 5 }, J("(_qpSpellMath(SRD_SPELL_LIST.find(s => s.key === 'cure_wounds'), 5, 3) || {}).heal?.extra"), eq('v', 5));
+add('no Disciple of Life for other clerics', { cls: 'cleric', lv: 3 }, J("(_qpSpellMath(SRD_SPELL_LIST.find(s => s.key === 'cure_wounds'), 3, 1) || {}).heal?.extra || 0"), eq('v', 0));
+add('Supreme Healing at Life 17', { cls: 'cleric', sub: 'Life Domain', lv: 17 }, J("(_qpSpellMath(SRD_SPELL_LIST.find(s => s.key === 'cure_wounds'), 17, 1) || {}).heal?.maxed"), eq('v', true));
+add("Hunter's Mark is the SRD 1st-level concentration spell", { cls: 'ranger', lv: 1 }, J("(s => s.level + '|' + s.conc)(SRD_SPELL_LIST.find(s => s.key === 'hunters_mark'))"), eq('v', '1|true'));
+add("Hunter's Mark d6 at ranger 5", { cls: 'ranger', sub: 'Hunter', lv: 5 }, J("(_qpSpellMath(SRD_SPELL_LIST.find(s => s.key === 'hunters_mark'), 5, 1) || {}).dmg?.[0]?.die"), eq('v', 6));
+add('Foe Slayer: Hunter\'s Mark d10 at ranger 20', { cls: 'ranger', sub: 'Hunter', lv: 20 }, J("(_qpSpellMath(SRD_SPELL_LIST.find(s => s.key === 'hunters_mark'), 20, 1) || {}).dmg?.[0]?.die"), eq('v', 10));
 add("Dark One's Blessing = Cha + warlock level", { cls: 'warlock', sub: 'The Fiend', lv: 5, ab: { cha: 16 } }, J('darkOnesBlessingAmount()'), eq('v', 8));
 add('Boots of Striding and Springing: Speed at least 30', { cls: 'fighter', lv: 1, extra: { speedOverrides: { walk: 25 } }, items: [it('boots_of_striding_and_springing')] }, { sp: 'O.speed()' }, eq('sp', 30));
 add('Gloves of Swimming and Climbing: climb = speed', { cls: 'fighter', lv: 1, items: [it('gloves_of_swimming_and_climbing')] }, J("_sfxMove('climb', 30)"), eq('v', 30));
@@ -84,7 +84,7 @@ add('Periapt of Health: 1 charge, heals 2d4+2', { cls: 'fighter', lv: 1, items: 
 add('Potion of Gaseous Form has its own SRD text', { cls: 'fighter', lv: 1 }, J("(ensureDmgItems(), getMagicItemDef('potion_of_gaseous_form')).desc.slice(0, 90)"), contains('v', /Gaseous Form/));
 add('Handy Haversack is in the catalogue', { cls: 'fighter', lv: 1 }, J("(ensureDmgItems(), (getMagicItemDef('heward_s_handy_haversack') || {}).name)"), eq('v', 'Handy Haversack'));
 add('+1 Weapon is in the catalogue', { cls: 'fighter', lv: 1 }, J("(ensureDmgItems(), (getMagicItemDef('weapon___1___2__or__3') || {}).name)"), eq('v', 'Weapon'));
-add('Rules glossary has no house rules', { cls: 'fighter', lv: 1 }, J("Object.keys(typeof RULES_GLOSSARY !== 'undefined' ? RULES_GLOSSARY : {}).filter(k => /house rule/.test(k)).length"), eq('v', 0));
+add('Rules glossary is loaded', { cls: 'fighter', lv: 1 }, J("Object.keys(typeof RULES_GLOSSARY !== 'undefined' ? RULES_GLOSSARY : {}).length > 50"), eq('v', true));
 // ── species, sweep 2 ────────────────────────────────────────────────────
 const RD = "((r, sr) => JSON.stringify({dv: Math.max(r.darkvision || 0, (sr || {}).darkvision || 0), sp: r.speed, res: [...new Set([...(r.dmgres || []), ...((sr || {}).dmgres || [])])], shown: O.resist()}))(getRaceData(currentChar.race), getSubraceData(currentChar.race, currentChar.subrace))";
 const spells = "JSON.stringify((getRacialBonusSpells() || []).map(x => x.key))";
@@ -119,6 +119,6 @@ add('Bard table: d12 Inspiration from 15, prepared spells column', { cls: 'bard'
 add('Barbarian table: 6 rages at level 20', { cls: 'barbarian', lv: 20 }, J("CLASS_SCALING_TABLES.barbarian.rows[19].rages"), eq('v', '6'));
 add('Wizard prepares 25 spells at 20', { cls: 'wizard', lv: 20 }, J("getClassPreparedMax('wizard', 20)"), eq('v', 25));
 add('Druid cantrips: 3 at 4, 4 at 10', { cls: 'druid', lv: 10 }, J("getClassCantripsMax('druid', 4, '') + '|' + getClassCantripsMax('druid', 10, '')"), eq('v', '3|4'));
-add('Trident 1d8 Piercing, versatile 1d10', { cls: 'fighter', lv: 1 }, J("(w => w.damage.count + 'd' + w.damage.die + ' ' + w.damage.type + '|' + w.versatile_die)(PHB_WEAPONS.find(w => w.key === 'trident'))"), contains('v', /^1d8 piercing\|(1d10|d10|10)$/i));
-add('Hide is Medium armour, AC 12', { cls: 'fighter', lv: 1 }, J("(a => a.type + '|' + a.ac)(PHB_ARMOUR.find(a => a.key === 'hide'))"), eq('v', 'medium|12'));
+add('Trident 1d8 Piercing, versatile 1d10', { cls: 'fighter', lv: 1 }, J("(w => w.damage.count + 'd' + w.damage.die + ' ' + w.damage.type + '|' + w.versatile_die)(SRD_WEAPONS.find(w => w.key === 'trident'))"), contains('v', /^1d8 piercing\|(1d10|d10|10)$/i));
+add('Hide is Medium armour, AC 12', { cls: 'fighter', lv: 1 }, J("(a => a.type + '|' + a.ac)(SRD_ARMOUR.find(a => a.key === 'hide'))"), eq('v', 'medium|12'));
 module.exports = C;
