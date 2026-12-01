@@ -46743,6 +46743,7 @@ function exitPartyOverview() {
 window.exitPartyOverview = exitPartyOverview;
 
 function openPartyOverview() {
+  if (!Store.dmEnabled) return;
   const hadSession = _teardownPreviewState();
   if (hadSession && typeof updateCharSummary === 'function') updateCharSummary();
   switchPage('party-overview');
@@ -46751,6 +46752,7 @@ function openPartyOverview() {
 window.openPartyOverview = openPartyOverview;
 
 function openPartyOverviewFromLogin() {
+  if (!Store.dmEnabled) return;
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('app').classList.add('visible');
   // Same reasoning as openDMPanelFromLogin - no character is loaded here,

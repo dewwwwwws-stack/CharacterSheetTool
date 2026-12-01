@@ -63,7 +63,7 @@
         <button class="login-link" id="login-dm-link" style="display:none" onclick="openDMPanelFromLogin()" type="button">
           DM? <span>Admin panel</span>
         </button>
-        <button class="login-link" onclick="openPartyOverviewFromLogin()" type="button">
+        <button class="login-link" id="login-party-link" style="display:none" onclick="openPartyOverviewFromLogin()" type="button">
           👁 <span>View Parties</span>
         </button>
       </div>
@@ -101,7 +101,7 @@
       <button class="tbtn" id="vault-lib-btn" onclick="vaultLibrary()" title="Browse spells, feats, items, classes, species and backgrounds">📚 Library</button>
       <button class="tbtn" id="dm-topbar-btn" onclick="openDMPanelDirect()" title="DM Panel" style="display:none;border-color:var(--gold);color:var(--gold)">⚔ DM</button>
       <button class="tbtn" id="view-as-player-btn" onclick="toggleViewAsPlayer()" title="Temporarily hide DM-only controls (edit pencils, Grants buttons, DM badges) to see exactly what a player sees" style="display:none;border-color:var(--gold);color:var(--gold)">👁 View As Player</button>
-      <button class="tbtn" onclick="openPartyOverview()" title="Party Overview">👁 Parties</button>
+      <button class="tbtn" id="topbar-party-btn" style="display:none" onclick="openPartyOverview()" title="Party Overview">👁 Parties</button>
       <div style="position:relative">
         <button class="tbtn" onclick="toggleThemePicker()" title="Choose color theme">🎨</button>
         <div id="theme-picker-panel" class="hidden" style="position:absolute;top:calc(100% + 6px);right:0;z-index:600;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);padding:10px;width:240px">

@@ -2869,7 +2869,7 @@ body.preview-readonly #mi-detail-edit-row * {
         <button class="login-link" id="login-dm-link" style="display:none" onclick="openDMPanelFromLogin()" type="button">
           DM? <span>Admin panel</span>
         </button>
-        <button class="login-link" onclick="openPartyOverviewFromLogin()" type="button">
+        <button class="login-link" id="login-party-link" style="display:none" onclick="openPartyOverviewFromLogin()" type="button">
           👁 <span>View Parties</span>
         </button>
       </div>
@@ -2907,7 +2907,7 @@ body.preview-readonly #mi-detail-edit-row * {
       <button class="tbtn" id="vault-lib-btn" onclick="vaultLibrary()" title="Browse spells, feats, items, classes, species and backgrounds">📚 Library</button>
       <button class="tbtn" id="dm-topbar-btn" onclick="openDMPanelDirect()" title="DM Panel" style="display:none;border-color:var(--gold);color:var(--gold)">⚔ DM</button>
       <button class="tbtn" id="view-as-player-btn" onclick="toggleViewAsPlayer()" title="Temporarily hide DM-only controls (edit pencils, Grants buttons, DM badges) to see exactly what a player sees" style="display:none;border-color:var(--gold);color:var(--gold)">👁 View As Player</button>
-      <button class="tbtn" onclick="openPartyOverview()" title="Party Overview">👁 Parties</button>
+      <button class="tbtn" id="topbar-party-btn" style="display:none" onclick="openPartyOverview()" title="Party Overview">👁 Parties</button>
       <div style="position:relative">
         <button class="tbtn" onclick="toggleThemePicker()" title="Choose color theme">🎨</button>
         <div id="theme-picker-panel" class="hidden" style="position:absolute;top:calc(100% + 6px);right:0;z-index:600;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);padding:10px;width:240px">
@@ -6641,8 +6641,10 @@ function storageSetDm(on) {
 // The DM panel only exists for a connected group whose DM turned it on in Storage.
 function applyDMVisibility() {
   const on = Store.dmEnabled;
-  const link = document.getElementById('login-dm-link');
-  if (link) link.style.display = on ? '' : 'none';
+  for (const id of ['login-dm-link', 'login-party-link', 'topbar-party-btn']) {
+    const el = document.getElementById(id);
+    if (el) el.style.display = on ? '' : 'none';
+  }
   if (!on) {
     const b = document.getElementById('dm-topbar-btn'); if (b) b.style.display = 'none';
     const v = document.getElementById('view-as-player-btn'); if (v) v.style.display = 'none';
@@ -53438,6 +53440,7 @@ function exitPartyOverview() {
 window.exitPartyOverview = exitPartyOverview;
 
 function openPartyOverview() {
+  if (!Store.dmEnabled) return;
   const hadSession = _teardownPreviewState();
   if (hadSession && typeof updateCharSummary === 'function') updateCharSummary();
   switchPage('party-overview');
@@ -53446,6 +53449,7 @@ function openPartyOverview() {
 window.openPartyOverview = openPartyOverview;
 
 function openPartyOverviewFromLogin() {
+  if (!Store.dmEnabled) return;
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('app').classList.add('visible');
   // Same reasoning as openDMPanelFromLogin - no character is loaded here,
@@ -61183,7 +61187,7 @@ html.m-ui #m-backdrop.on { display: block; position: fixed; inset: 0; z-index: 1
     const pg = activePage();
     let tabs;
     if (hasSheet()) tabs = [['play', 'Play', "switchPage('quickplay')"], ['spells', 'Spells', "switchPage('m-spells')"], ['bag', 'Bag', "switchPage('m-bag')"], ['char', 'Character', "switchPage('m-char')"], ['more', 'More', "switchPage('m-more')"]];
-    else tabs = [['party', 'Parties', 'openPartyOverview()']].concat(typeof isDM !== 'undefined' && isDM ? [['dm', 'DM', 'openDMPanelDirect()']] : []).concat([['more', 'More', "switchPage('m-more')"]]);
+    else tabs = (Store.dmEnabled ? [['party', 'Parties', 'openPartyOverview()']] : []).concat(typeof isDM !== 'undefined' && isDM ? [['dm', 'DM', 'openDMPanelDirect()']] : []).concat([['more', 'More', "switchPage('m-more')"]]);
     // a Summons / Forms tab only for a character that has a companion, summons or Wild Shape
     const al = hasSheet() ? alliesLabel() : '';
     if (al) { PARENT_NAME['m-allies'] = al; tabs.splice(4, 0, ['allies', al, "switchPage('m-allies')"]); }
@@ -61237,12 +61241,12 @@ html.m-ui #m-backdrop.on { display: block; position: fixed; inset: 0; z-index: 1
       if (tabShown('tab-forms')) rows.push(row('Forms', '', "switchPage('forms')"));
       secs.push(['Character', rows]);
     }
-    const table = [row('Parties', 'Your party at a glance', 'openPartyOverview()')];
+    const table = Store.dmEnabled ? [row('Parties', 'Your party at a glance', 'openPartyOverview()')] : [];
     if (typeof isDM !== 'undefined' && isDM) table.push(row('DM panel', '', 'openDMPanelDirect()'));
     const vap = $('view-as-player-btn');
     if (vap && vap.style.display !== 'none') table.push(row(vap.textContent.replace(/[^\w\s]/g, '').trim() || 'View as player', 'Hide DM-only controls', 'toggleViewAsPlayer()'));
     if (window._previewMode) table.unshift(row('Back to Parties', 'Leave this read-only preview', 'exitPreviewMode()'));
-    secs.push(['Table', table]);
+    if (table.length) secs.push(['Table', table]);
     const sheet = [];
     if (hasSheet() && !window._previewMode) sheet.push(row('Save now', '', 'saveChar()'));
     if (hasSheet()) sheet.push(row('Export PDF', 'Quick Play or the full sheet', 'exportCharacterPdf()'));

@@ -267,7 +267,7 @@ html.m-ui #m-backdrop.on { display: block; position: fixed; inset: 0; z-index: 1
     const pg = activePage();
     let tabs;
     if (hasSheet()) tabs = [['play', 'Play', "switchPage('quickplay')"], ['spells', 'Spells', "switchPage('m-spells')"], ['bag', 'Bag', "switchPage('m-bag')"], ['char', 'Character', "switchPage('m-char')"], ['more', 'More', "switchPage('m-more')"]];
-    else tabs = [['party', 'Parties', 'openPartyOverview()']].concat(typeof isDM !== 'undefined' && isDM ? [['dm', 'DM', 'openDMPanelDirect()']] : []).concat([['more', 'More', "switchPage('m-more')"]]);
+    else tabs = (Store.dmEnabled ? [['party', 'Parties', 'openPartyOverview()']] : []).concat(typeof isDM !== 'undefined' && isDM ? [['dm', 'DM', 'openDMPanelDirect()']] : []).concat([['more', 'More', "switchPage('m-more')"]]);
     // a Summons / Forms tab only for a character that has a companion, summons or Wild Shape
     const al = hasSheet() ? alliesLabel() : '';
     if (al) { PARENT_NAME['m-allies'] = al; tabs.splice(4, 0, ['allies', al, "switchPage('m-allies')"]); }
@@ -321,12 +321,12 @@ html.m-ui #m-backdrop.on { display: block; position: fixed; inset: 0; z-index: 1
       if (tabShown('tab-forms')) rows.push(row('Forms', '', "switchPage('forms')"));
       secs.push(['Character', rows]);
     }
-    const table = [row('Parties', 'Your party at a glance', 'openPartyOverview()')];
+    const table = Store.dmEnabled ? [row('Parties', 'Your party at a glance', 'openPartyOverview()')] : [];
     if (typeof isDM !== 'undefined' && isDM) table.push(row('DM panel', '', 'openDMPanelDirect()'));
     const vap = $('view-as-player-btn');
     if (vap && vap.style.display !== 'none') table.push(row(vap.textContent.replace(/[^\w\s]/g, '').trim() || 'View as player', 'Hide DM-only controls', 'toggleViewAsPlayer()'));
     if (window._previewMode) table.unshift(row('Back to Parties', 'Leave this read-only preview', 'exitPreviewMode()'));
-    secs.push(['Table', table]);
+    if (table.length) secs.push(['Table', table]);
     const sheet = [];
     if (hasSheet() && !window._previewMode) sheet.push(row('Save now', '', 'saveChar()'));
     if (hasSheet()) sheet.push(row('Export PDF', 'Quick Play or the full sheet', 'exportCharacterPdf()'));

@@ -378,8 +378,10 @@ function storageSetDm(on) {
 // The DM panel only exists for a connected group whose DM turned it on in Storage.
 function applyDMVisibility() {
   const on = Store.dmEnabled;
-  const link = document.getElementById('login-dm-link');
-  if (link) link.style.display = on ? '' : 'none';
+  for (const id of ['login-dm-link', 'login-party-link', 'topbar-party-btn']) {
+    const el = document.getElementById(id);
+    if (el) el.style.display = on ? '' : 'none';
+  }
   if (!on) {
     const b = document.getElementById('dm-topbar-btn'); if (b) b.style.display = 'none';
     const v = document.getElementById('view-as-player-btn'); if (v) v.style.display = 'none';
