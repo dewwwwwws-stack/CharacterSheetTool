@@ -1,0 +1,21 @@
+{
+  "name": "atlas-spell-effects",
+  "version": "1.15.8",
+  "description": "Spell effects, JB2A animations, areas and light on Atlas VTT maps, plus optional D&D 5e attack, save and damage rolls. Cast and attack from statblocks.",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build": "esbuild src/main.ts --bundle --format=cjs --platform=browser --target=chrome120 --external:obsidian --external:electron --legal-comments=none --outfile=main.js",
+    "dev": "npm run build -- --watch",
+    "check": "tsc --noEmit",
+    "lint": "eslint src"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "typescript": "^5.6.0",
+    "obsidian": "latest",
+    "eslint": "^9.0.0",
+    "typescript-eslint": "^8.0.0",
+    "eslint-plugin-obsidianmd": "^0.1.9"
+  }
+}
