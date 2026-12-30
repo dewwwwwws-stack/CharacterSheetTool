@@ -25,9 +25,11 @@ const Content = (() => {
   const idOf = (k, e) => k + '|' + lc(k === 'subclass' || k === 'creature' ? e.key || e.k : e.name);
   const LIST = { spell: () => SRD_SPELL_LIST, invocation: () => SRD_INVOCATIONS, maneuver: () => SRD_MANEUVERS, metamagic: () => SRD_METAMAGIC, weapon: () => SRD_WEAPONS, armour: () => SRD_ARMOUR, gear: () => SRD_GEAR, item: () => SRD_MAGIC_ITEMS };
   const TABLE = { background: () => SRD_BACKGROUNDS, race: () => SRD_RACES, class: () => SRD_CLASSES, subclass: () => SRD_SUBCLASSES, feat: () => SRD_FEATS };
+  const seen = {};   // names and keys already in a list, so adding thousands of entries stays quick
   function put(kind, e) {
     const o = Object.assign({}, e, FLAG);
-    if (LIST[kind]) { const L = LIST[kind](); if (L.some(x => (e.key && x.key === e.key) || lc(x.clean || x.name) === lc(e.name))) return false; L.push(o); return true; }
+    if (LIST[kind]) { const L = LIST[kind](); let S = seen[kind]; if (!S || S.L !== L || S.n !== L.length) { S = seen[kind] = { L, n: L.length, has: new Set() }; for (const x of L) S.has.add('k' + x.key).add('n' + lc(x.clean || x.name)); }
+      const n = 'n' + lc(e.name); if ((e.key && S.has.has('k' + e.key)) || S.has.has(n)) return false; L.push(o); S.n = L.length; S.has.add(n).add('n' + lc(o.clean || o.name)); if (e.key) S.has.add('k' + e.key); return true; }
     const T = TABLE[kind] && TABLE[kind](); if (!T) return false;
     if (kind === 'feat') {
       const k = e.key; if (T[k]) return false; T[k] = Object.assign({}, e.feat, FLAG); const nm = typeof _feCodeKey === 'function' ? _feCodeKey(e.name) : k;
@@ -53,7 +55,7 @@ const Content = (() => {
     + 'CONDITION_INFO DISCIPLINE_DESCS DM_ITEM_FIXES FEATURE_GRANTED_SPELLS FEAT_ASI_CHOICES FEAT_ENGINE FEAT_EXTRA_CHOICES '
     + 'FEAT_RESISTANCE_CHOICES FEAT_RESISTANCE_TABLE FIGHTING_STYLE_DESCS GEAR_FX HZ_FALLBACK HZ_SPELLS ITEM_BASES '
     + 'ITEM_KEY_ALIASES MULTICLASS_PROFICIENCIES ORIGIN_FEATS RACE_SKILL_POOLS RACIAL_BONUS_SPELLS RACIAL_RESOURCES RULES_GLOSSARY '
-    + 'SPECIES_MECH SPECIES_MECH2 SPECIES_TEXT SPELL_FEATS SPELL_FX SPELL_SLOT_TABLES SPELL_UPCAST '
+    + 'SPECIES_MECH SPECIES_MECH2 SPECIES_TEXT SPELL_FEATS SPELL_STORING_ITEMS SPELL_FX SPELL_SLOT_TABLES SPELL_UPCAST '
     + 'SRD_CLASS_CHOICES SRD_CLASS_RESOURCES SRD_FEATS_FULL SRD_LANGUAGE_CATEGORIES SRD_SUBCLASS_RESOURCES SUBCLASS_CONDITION_IMMUNITY_TABLE SUBCLASS_DAMAGE_IMMUNITY_TABLE '
     + 'SUBCLASS_FIXED_GRANTS SUBCLASS_INLINE_TABLES SUBCLASS_RESISTANCE_TABLE SUBCLASS_SENSE_TABLE SUBCLASS_SPELLCASTING SUBCLASS_UNARMORED_DEFENSE SUMMON_CREATURES '
     + 'SUMMON_SPELL_DEFS SUPPLEMENTAL_SUBCLASS_RESOURCES VALUABLES_CATALOG MOUNTS_VEHICLES_CATALOG VERMIN_SWARMS WEAPON_PROPERTIES _FE_BY_NAME').split(' '));
@@ -72,7 +74,7 @@ const Content = (() => {
   // a stored module: its text is kept as it came, so its fingerprint can be checked every time
   async function openModule(rec) {
     const d = JSON.parse(rec.text), ok = APPROVED.has(await sha(rec.text)), m = revive(ok ? d : ContentRead.clean(d), ok);
-    return Object.assign({}, rec, { id: /^[\w':. +-]{1,40}$/.test(d.id) ? d.id : String(m.id || m.name), name: String(m.name || m.id), startsOff: m.startsOff === true, by: m.by || '', native: true, trusted: ok, rows: (m.rows || []).filter(r => r && NAME[r.kind] && r.e && r.e.name).map(r => { r.e._b = /^[\w':. +-]{1,40}$/.test(d.id) ? d.id : String(m.id || m.name); r.e._own = !!r.e.key; return r; }), tables: m.tables || {}, lists: m.lists || {}, opts: m.opts || [], texts: m.texts || {}, patch: m.patch || {}, code: ok && Array.isArray(m.code) ? m.code : [], deep: m.deep || {}, overrides: m.overrides || {}, dm: m.dm || {} });
+    return Object.assign({}, rec, { id: /^[\w':. +-]{1,40}$/.test(d.id) ? d.id : String(m.id || m.name), name: String(m.name || m.id), startsOff: m.startsOff === true, by: m.by || '', native: true, trusted: ok, rows: (m.rows || []).filter(r => r && NAME[r.kind] && r.e && r.e.name).map(r => { r.e._b = /^[\w':. +-]{1,40}$/.test(d.id) ? d.id : String(m.id || m.name); r.e._own = !!r.e.key; return r; }), tables: m.tables || {}, lists: m.lists || {}, opts: m.opts || [], texts: m.texts || {}, patch: m.patch || {}, code: ok && Array.isArray(m.code) ? m.code : [], deep: m.deep || {}, overrides: m.overrides || {}, dm: m.dm || {}, packed: d.creatures && typeof d.creatures.z === 'string' ? { n: +d.creatures.n || 0, z: d.creatures.z, names: (m.creatures.names || []).map(String) } : null });
   }
   const OWN_NAMES = new Set(Object.keys(_FE_BY_NAME));
   let undo = []; const ran = new Set();
@@ -93,6 +95,7 @@ const Content = (() => {
     for (const o of b.opts || []) { const C = SRD_CLASS_CHOICES[o.cls]; if (!C) continue; if (o.def) { if (!C.some(x => x.id === o.def.id)) { C.push(o.def); undo.push(() => { const i = C.indexOf(o.def); if (i >= 0) C.splice(i, 1); }); } } else { const d = C.find(x => x.id === o.id); if (d && Array.isArray(d.options)) { d.options.push(o.option); undo.push(() => { const i = d.options.indexOf(o.option); if (i >= 0) d.options.splice(i, 1); }); } } }
   }
   function takeAllOut() {
+    for (const k of Object.keys(seen)) delete seen[k];
     undo.reverse().forEach(f => { try { f(); } catch (e) {} }); undo = [];
     for (const L of Object.values(LIST)) { const a = L(); for (let i = a.length - 1; i >= 0; i--) if (a[i]._add) a.splice(i, 1); }
     for (const [k, s] of Object.entries(SRD_SUBCLASSES)) if (s._add) { const c = SRD_CLASSES[k.split('/')[0]]; if (c && c.subclasses) c.subclasses = c.subclasses.filter(n => n !== s.name); }
@@ -106,7 +109,17 @@ const Content = (() => {
     if (!_VB.list) return; const want = new Map(books.filter(b => b.on).map(b => ['add:' + b.id, b]));
     for (const f of beastsIn) if (!want.has(f)) { delete _VB.books[f]; _VB.list = _VB.list.filter(e => e.f !== f); }
     beastsIn = new Set([...beastsIn].filter(f => want.has(f)));
-    for (const [f, b] of want) if (!beastsIn.has(f)) { const L = b.rows.filter(r => r.kind === 'creature').map(r => r.e); beastsIn.add(f); if (L.length) creaturesAdd(L, f); }
+    for (const [f, b] of want) if (!beastsIn.has(f)) { const L = b.rows.filter(r => r.kind === 'creature').map(r => r.e).concat(unpack(b)); beastsIn.add(f); if (L.length) creaturesAdd(L, f); }
+    // the free creatures step back for the same ones from a Monster Manual module, while that is on
+    const nm = n => lc(n).replace(/[‘’]/g, "'"), by = new Map(); for (const e of _VB.list) if (e.a === "MM'25" || e.a === "MM'14") by.set(e.a + '|' + nm(e.n), e.k);
+    for (const e of _VB.list) { const a = /\|srd52$/.test(e.k) ? "MM'25" : /\|srd51$/.test(e.k) ? "MM'14" : ''; if (a && !e.rp) { const n = nm(e.n), k = by.get(a + '|' + n) || (n.includes(', ') && by.get(a + '|' + n.split(', ')[0])); if (k) e.rp = k; } }
+  }
+  // a module's creatures are kept packed: its file stays small, and they are only read when something asks for them
+  function unpack(b) {
+    if (!b.packed) return []; if (b._beasts) return b._beasts;
+    try { const bin = atob(b.packed.z), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+      const L = JSON.parse(new TextDecoder().decode(_inflateRaw(a))); b._beasts = (b.trusted ? L : ContentRead.clean(L)).filter(e => e && e.k && e.n && e.sb); } catch (e) { console.warn('[content] creatures of', b.id, e.message); b._beasts = []; }
+    return b._beasts;
   }
   { const _o = _vBeastFill; _vBeastFill = function () { const first = !_VB.list; _o.apply(this, arguments); if (first) beasts(); }; window._vBeastFill = _vBeastFill; }
 
@@ -187,7 +200,7 @@ const Content = (() => {
     note = { ok: added.map(a => `${a.b.name}: ${counts(a.b)}`), msg: [...bad, ...got.problems, ...msg], none: !added.length };
     return added;
   }
-  const counts = b => { const n = {}; b.rows.forEach(r => { n[r.kind] = (n[r.kind] || 0) + 1; }); return ORDER.filter(k => n[k]).map(k => plural(n[k], k)).join(', '); };
+  const counts = b => { const n = {}; b.rows.forEach(r => { n[r.kind] = (n[r.kind] || 0) + 1; }); if (b.packed) n.creature = (n.creature || 0) + b.packed.n; const g = Object.keys((b.tables || {}).RULES_GLOSSARY || {}).length; return ORDER.filter(k => n[k]).map(k => plural(n[k], k)).concat(g ? [`${num(g)} rules ${g > 1 ? 'entries' : 'entry'}`] : []).join(', '); };
   const working = async fn => { if (busy) return; busy = true; note = null; draw(); await new Promise(r => setTimeout(r, 30)); try { await fn(); } catch (e) { note = { ok: [], msg: [e.message], none: true }; } busy = false; draw(); };
   const addFiles = L => working(async () => { const T = []; for (const f of L) T.push({ name: f.name, text: await f.text() }); await addTexts(T); });
   const addLink = u => working(async () => {
@@ -202,8 +215,8 @@ const Content = (() => {
   const E = document.createElement('div'); E.id = 'content-modal'; E.className = 'modal-overlay hidden';
   E.innerHTML = '<div class="modal-box" style="max-width:640px;max-height:calc(88vh / var(--zoom, 1));display:flex;flex-direction:column"><div class="modal-title">Add content<span class="modal-close" role="button" tabindex="0" aria-label="Close">✕</span></div><div class="ct-body" style="overflow-y:auto;flex:1;min-height:0"></div></div>'; document.body.appendChild(E);
   const body = E.querySelector('.ct-body');
-  const details = b => { const by = {}; b.rows.forEach(r => (by[r.kind] = by[r.kind] || []).push(r.e)); return ORDER.filter(k => by[k]).map(k => { const L = by[k].sort((x, y) => x.name.localeCompare(y.name)), part = L.filter(e => e._w && (e._w.todo || []).length).length;
-    return `<p><b>${esc(plural(L.length, k))}</b> ${esc(L.slice(0, 80).map(e => e.name).join(', '))}${L.length > 80 ? ` and ${num(L.length - 80)} more` : ''}${part && k !== 'creature' ? `<br><small>${part === L.length ? 'Some effects' : `Some effects of ${part}`} are text to read, not worked out by the sheet.</small>` : ''}</p>`; }).join(''); };
+  const details = b => { const by = {}; b.rows.forEach(r => (by[r.kind] = by[r.kind] || []).push(r.e)); if (b.packed) { by.creature = (by.creature || []).concat(b.packed.names.map(name => ({ name }))); by.creature.all = b.packed.n + by.creature.length - b.packed.names.length; } return ORDER.filter(k => by[k]).map(k => { const L = by[k].sort((x, y) => x.name.localeCompare(y.name)), all = by[k].all || L.length, part = L.filter(e => e._w && (e._w.todo || []).length).length;
+    return `<p><b>${esc(plural(all, k))}</b> ${esc(L.slice(0, 80).map(e => e.name).join(', '))}${all > 80 ? ` and ${num(all - 80)} more` : ''}${part && k !== 'creature' ? `<br><small>${part === L.length ? 'Some effects' : `Some effects of ${part}`} are text to read, not worked out by the sheet.</small>` : ''}</p>`; }).join(''); };
   function draw() {
     const keep = body.scrollTop, link = body.querySelector('#ct-link'), typed = link && !note ? link.value : '';
     body.innerHTML = `<p class="ct-in">The sheet comes with the free SRD rules. Add books and homebrew you have as files in the 5e.tools format (.json). They stay in this browser.</p>

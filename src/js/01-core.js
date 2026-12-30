@@ -12060,8 +12060,9 @@ async function loadDMItemOverrides(fresh) {
     // Only fall back to empty state if we've never successfully loaded at
     // all this session - otherwise just keep the last-known-good copy and
     // let the next periodic poll retry.
-    console.warn('[DM items] failed to load overrides, keeping previous state:', e.message);
+    if (e.status !== 404) console.warn('[DM items] failed to load overrides, keeping previous state:', e.message);
     if (!_dmItemsLoadedOnce) { _dmItemOverrides = {}; _dmItemsSHA = null; }
+    if (e.status === 404) _dmItemsLoadedOnce = true;
   }
   // Refresh anything currently visible that reads the catalog
   if (typeof renderMagicItemBrowser === 'function') renderMagicItemBrowser();
