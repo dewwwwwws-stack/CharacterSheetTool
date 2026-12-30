@@ -697,7 +697,7 @@ html.m-ui #m-backdrop.on { display: block; position: fixed; inset: 0; z-index: 1
   function dragToClose(handle, box, ov) {
     let y0 = null, dy = 0;
     handle.addEventListener('pointerdown', e => {
-      if (!isOn() || box.scrollTop > 0 || e.target.closest('button, input, select, textarea, a')) return;
+      if (!isOn() || box.scrollTop > 0 || e.target.closest('button, input, select, textarea, a, .modal-close, [onclick], [role=button]')) return;   // capturing here would take a mouse click away from them
       y0 = e.clientY; dy = 0; box.style.transition = 'none';
       try { handle.setPointerCapture(e.pointerId); } catch (err) {}
     });
