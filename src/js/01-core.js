@@ -27043,8 +27043,7 @@ function renderAttacksPanel() {
     const isRangerForHM = getAllClasses().some(e => e.class?.toLowerCase() === 'ranger' && (e.levels?.length || 0) >= 1)
       || (currentChar?.class || '').toLowerCase() === 'ranger';
     if (isRangerForHM) {
-      const _hm0 = (SRD_SPELL_LIST.find(s => s.key === 'hunters_mark') || {}).level === 0, _hmLv = typeof getLevel === 'function' ? getLevel() : 1;
-      const hmDie = _hm0 ? (_hmLv >= 17 ? '1d12' : _hmLv >= 11 ? '1d10' : _hmLv >= 5 ? '1d8' : '1d6') : (typeof getClassLevelCount === 'function' ? getClassLevelCount('ranger') : 0) >= 20 ? '1d10' : '1d6';
+      const hmDie = (typeof getClassLevelCount === 'function' ? getClassLevelCount('ranger') : 0) >= 20 ? '1d10' : '1d6';
 
       if (hasAnyAttack) {
         const sep = document.createElement('div');
@@ -27067,7 +27066,7 @@ function renderAttacksPanel() {
       hmRow.innerHTML = `
         <div>
           <div class="attack-name">Hunter's Mark</div>
-          <div class="attack-sub" style="display:flex;align-items:center;gap:5px">Bonus Action · ${_hm0 ? 'Cantrip' : '1st level · Concentration'} · Favored Enemy
+          <div class="attack-sub" style="display:flex;align-items:center;gap:5px">Bonus Action · 1st level · Concentration · Favored Enemy
             ${_hmAbbr ? `<span style="display:flex;align-items:center;gap:3px;font-size:8px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:${_hmColor}" title="${_hmSchool}"><span style="width:6px;height:6px;border-radius:50%;background:${_hmColor};display:inline-block;flex-shrink:0"></span>${_hmAbbr}</span>` : ''}
           </div>
         </div>
@@ -42273,11 +42272,6 @@ function getBgAsiRuleViolation() {
   // (+2 and +1, or +1 to all three). Returns a warning, or null.
   const bgAbilities = getBGSuggestedAbilities();
   if (!bgAbilities.length) return null;
-  if ((window.TABLE_RULES || {}).background === 'loose') {
-    const two = _bgASISlots.find(s => s.bonus === 2), all = _bgASISlots.filter(s => s.ability);
-    if (two && two.ability && !bgAbilities.includes(two.ability)) return 'The +2 must be one of your background\'s ability scores - only the +1 can be a secondary one.';
-    return !two && all.length === _bgASISlots.length && all.filter(s => bgAbilities.includes(s.ability)).length < 2 ? 'At least 2 of the 3 increases must be from your background\'s ability scores.' : null;
-  }
   const off = _bgASISlots.find(s => s.ability && !bgAbilities.includes(s.ability));
   return off ? 'Background increases must go to the background\'s own ability scores.' : null;
 }
@@ -42320,7 +42314,7 @@ function renderBGASIAssigns() {
     sel.innerHTML = '<option value="">- Choose ability -</option>';
 
     ABILITIES.forEach(ab => {
-      if (usedElsewhere.includes(ab) || (!bgAbilities.includes(ab) && (window.TABLE_RULES || {}).background !== 'loose')) return; // taken by another slot, or not the background's
+      if (usedElsewhere.includes(ab) || !bgAbilities.includes(ab)) return; // taken by another slot, or not the background's
       const opt = document.createElement('option');
       opt.value = ab;
       opt.textContent = AB_FULL[ab];

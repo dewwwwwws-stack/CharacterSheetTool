@@ -72,7 +72,7 @@ const Content = (() => {
   // a stored module: its text is kept as it came, so its fingerprint can be checked every time
   async function openModule(rec) {
     const d = JSON.parse(rec.text), ok = APPROVED.has(await sha(rec.text)), m = revive(ok ? d : ContentRead.clean(d), ok);
-    return Object.assign({}, rec, { id: String(m.id || m.name), name: String(m.name || m.id), startsOff: m.startsOff === true, by: m.by || '', native: true, trusted: ok, rows: (m.rows || []).filter(r => r && NAME[r.kind] && r.e && r.e.name).map(r => { r.e._b = String(m.id || m.name); r.e._own = !!r.e.key; return r; }), tables: m.tables || {}, lists: m.lists || {}, opts: m.opts || [], texts: m.texts || {}, patch: m.patch || {}, code: ok && Array.isArray(m.code) ? m.code : [], deep: m.deep || {}, overrides: m.overrides || {}, dm: m.dm || {} });
+    return Object.assign({}, rec, { id: /^[\w':. +-]{1,40}$/.test(d.id) ? d.id : String(m.id || m.name), name: String(m.name || m.id), startsOff: m.startsOff === true, by: m.by || '', native: true, trusted: ok, rows: (m.rows || []).filter(r => r && NAME[r.kind] && r.e && r.e.name).map(r => { r.e._b = /^[\w':. +-]{1,40}$/.test(d.id) ? d.id : String(m.id || m.name); r.e._own = !!r.e.key; return r; }), tables: m.tables || {}, lists: m.lists || {}, opts: m.opts || [], texts: m.texts || {}, patch: m.patch || {}, code: ok && Array.isArray(m.code) ? m.code : [], deep: m.deep || {}, overrides: m.overrides || {}, dm: m.dm || {} });
   }
   const OWN_NAMES = new Set(Object.keys(_FE_BY_NAME));
   let undo = []; const ran = new Set();
@@ -163,11 +163,12 @@ const Content = (() => {
   }
   async function addTexts(L) {   // [{ name, text, from }]
     const files = [], bad = [];
-    const mods = [];
-    for (const f of L) try { if (f.text.length > MAX) throw new Error('too big'); const d = JSON.parse(f.text.replace(/^\uFEFF/, '')); if (d && d.format === 'charsheet-modules' && Array.isArray(d.modules)) mods.push(...d.modules.map(text => ({ text }))); else if (d && d.format === 'charsheet-module') mods.push({ text: f.text }); else files.push({ name: f.name, data: d, from: f.from }); } catch (e) { bad.push(`${f.name}: ${e.message === 'too big' ? 'too big for the sheet to read' : 'not a .json file the sheet can read'}`); }
+    const mods = [], gone = [];   // gone: modules an older version of the bundle had
+    for (const f of L) try { if (f.text.length > MAX) throw new Error('too big'); const d = JSON.parse(f.text.replace(/^\uFEFF/, '')); if (d && d.format === 'charsheet-modules' && Array.isArray(d.modules)) { if (Array.isArray(d.replaces)) gone.push(...d.replaces.map(String)); mods.push(...d.modules.map(text => ({ text }))); } else if (d && d.format === 'charsheet-module') mods.push({ text: f.text }); else files.push({ name: f.name, data: d, from: f.from }); } catch (e) { bad.push(`${f.name}: ${e.message === 'too big' ? 'too big for the sheet to read' : 'not a .json file the sheet can read'}`); }
     let got = { books: [], problems: [], look: null }; 
     if (files.length) { takeAllOut(); try { const ids = new Set(files.flatMap(f => ((f.data && f.data.spell) || []).map(x => x && x.source))); got = ContentRead.read(files, books.filter(b => !ids.has(b.id)).flatMap(b => b.rows.filter(r => r.kind === 'spell').map(r => r.e))); } finally { apply(); } }
     const added = [], left = []; let again = false;
+    for (const b of books.filter(b => b.native && gone.includes(b.id))) { await db.del(b.id); if (ran.has(b.id)) again = true; books = books.filter(x => x !== b); beastsIn.delete('add:' + b.id); }
     for (const m of mods) try { const b = await openModule({ text: m.text, on: true, at: Date.now() }), was = books.find(x => x.id === b.id); if (was) { b.at = was.at; b.on = was.on; if (ran.has(b.id)) again = true; } else if (b.startsOff) b.on = false; await db.put({ id: b.id, on: b.on, at: b.at, text: b.text }); if (was) books[books.indexOf(was)] = b; else books.push(b); beastsIn.delete('add:' + b.id); added.push({ b, n: b.rows.length, was: !!was }); } catch (e) { bad.push(e.message); }
     for (const b of got.books) {
       left.push(...b.left); if (!b.rows.length) continue; const was = books.find(x => x.id === b.id);

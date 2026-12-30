@@ -59,8 +59,7 @@
     const dice = []; let total = 0, flat = 0, maxed = 0;
     terms.forEach((t, ti) => {
       if (t.flat != null) { total += t.sign * t.flat; flat += t.sign * t.flat; return; }
-      const top = o.crunchy && (window.TABLE_RULES || {}).crits === 'max'; if (top) { maxed += t.sign * t.n * t.die; total += t.sign * t.n * t.die; }   // a table that counts a crit's own dice at their highest
-      const vals = Array.from({ length: o.crunchy && !top ? t.n * 2 : t.n }, () => rnd(t.die));   // a Critical Hit rolls the damage dice twice
+      const vals = Array.from({ length: o.crunchy ? t.n * 2 : t.n }, () => rnd(t.die));   // a Critical Hit rolls the damage dice twice
       const order = vals.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]);
       const keep = new Set(vals.map((_, i) => i));
       if (t.keep && t.k) {

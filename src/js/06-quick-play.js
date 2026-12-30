@@ -116,7 +116,6 @@ function _qpFormula(w, Q, crit, offhand) {
   const sa = _qpSA(Q), mod = offhand && !Q.twf ? Math.min(0, w.mod) : w.mod;
   if (!crit) return `${w.count}d${w.die}${mod ? _qpSign(mod) : ''}${sa ? ` + ${sa}d6` : ''}`;
   const extra = Q.piercer && w.piercing ? 1 : 0;
-  if ((window.TABLE_RULES || {}).crits === 'max') return `${w.count * w.die + mod + sa * 6} + ${w.count + extra}d${w.die}${sa ? ` + ${sa}d6` : ''}`;
   return `${w.count * 2 + extra}d${w.die}${mod ? _qpSign(mod) : ''}${sa ? ` + ${sa * 2}d6` : ''}`;
 }
 // Add-up helper: the player rolls real dice and types the total of the dice;
@@ -128,11 +127,11 @@ function qpAddUp() {
   const dice = parseInt(document.getElementById('qp-add-dice')?.value, 10);
   const out = document.getElementById('qp-add-out'); if (!out) return;
   const sa = _qpSA(Q);
-  const _mx = crit && (window.TABLE_RULES || {}).crits === 'max', flat = w.mod + (_mx ? w.count * w.die + sa * 6 : 0);
-  const roll = crit ? `${w.count * (_mx ? 1 : 2) + (Q.piercer && w.piercing ? 1 : 0)}d${w.die}${sa ? ` + ${sa * (_mx ? 1 : 2)}d6` : ''}` : `${w.count}d${w.die}${sa ? ` + ${sa}d6` : ''}`;
+  const flat = w.mod;
+  const roll = crit ? `${w.count * 2 + (Q.piercer && w.piercing ? 1 : 0)}d${w.die}${sa ? ` + ${sa * 2}d6` : ''}` : `${w.count}d${w.die}${sa ? ` + ${sa}d6` : ''}`;
   out.innerHTML = isNaN(dice)
     ? `Roll <b>${roll}</b>, add the dice up and type the total.`
-    : `<span class="qp-big">${dice + flat}</span> <span class="qp-dim">${_qpE(w.type)} damage = your dice ${dice} ${flat >= 0 ? '+' : '-'} ${Math.abs(flat)}${crit ? (_mx ? ' (highest dice + modifier)' : ' (dice rolled twice + modifier)') : ''}</span>`;
+    : `<span class="qp-big">${dice + flat}</span> <span class="qp-dim">${_qpE(w.type)} damage = your dice ${dice} ${flat >= 0 ? '+' : '-'} ${Math.abs(flat)}${crit ? ' (dice rolled twice + modifier)' : ''}</span>`;
 }
 window.qpAddUp = qpAddUp;
 function qpSetSneak(on) { _qp.sneak = !!on; renderQuickPlay(); }
@@ -817,7 +816,7 @@ function renderQuickPlay() {
       ${Q.sneakDice ? `<label class="qp-dim"><input type="checkbox" ${_qp.sneak ? 'checked' : ''} onchange="qpSetSneak(this.checked)"> include Sneak Attack (${sa}d6)</label>
         ${Q.rogue >= 5 && _qp.sneak ? `<span class="qp-dim"> \u00b7 Cunning Strike dice spent: <button class="qp-mini" onclick="qpSetCunning(${_qp.cunning - 1})">-</button> ${_qp.cunning} <button class="qp-mini" onclick="qpSetCunning(${_qp.cunning + 1})">+</button></span>` : ''}` : ''}
       ${Q.weapons.length ? `<table class="qp-table"><tr><th>Weapon</th><th>To hit</th><th>Damage</th><th>Crit${Q.piercer ? ' (incl. Piercer)' : ''}</th></tr>${wRows}</table>` : ''}
-      <div class="qp-dim" style="margin-top:4px">${(window.TABLE_RULES || {}).crits === 'max' ? 'Crit: the big number is every die at its highest plus your modifier; roll the dice shown and add them on.' : 'Crit: roll the damage dice twice (shown) and add your modifier once.'}${Q.piercer ? ' Piercer: once per turn you can reroll one piercing damage die; on a crit you roll one extra weapon die (included above).' : ''}</div>
+      <div class="qp-dim" style="margin-top:4px">Crit: roll the damage dice twice (shown) and add your modifier once.${Q.piercer ? ' Piercer: once per turn you can reroll one piercing damage die; on a crit you roll one extra weapon die (included above).' : ''}</div>
       <div class="qp-result"><b>Add it up:</b>
         <select id="qp-add-w" class="info-input" style="width:auto;display:inline-block" onchange="qpAddUp()">${Q.weapons.map((w, i) => `<option value="${i}">${_qpE(w.name)}</option>`).join('')}</select>
         <label class="qp-dim"><input type="checkbox" id="qp-add-crit" onchange="qpAddUp()"> crit</label>

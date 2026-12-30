@@ -3,8 +3,7 @@
 // Casting the spell makes a frozen copy of the caster or another PC as its
 // own character file, controlled by the caster:
 //   - Construct, half the original's Hit Point maximum, can't cast Simulacrum
-//   - it has a spellbook like the original's (house ruling), but otherwise
-//     no equipment (no items, armour, coins, gems, ammo - nothing carried)
+//   - it has no equipment (no items, armour, coins, gems, ammo - nothing carried)
 //   - can't gain levels, can't take Short or Long Rests (spent slots and
 //     uses stay spent)
 //   - HP only restored by the caster repairing it: 100 GP per HP
@@ -87,7 +86,7 @@ function buildSimulacrumFrom(source, caster) {
   delete s.hideFromSelector;
 
   // equipment doesn't copy over
-  s.equipment = (s.equipment || []).filter(i => /^spellbook$/i.test(String((i && i.name) || i || '').trim())).slice(0, 1); s.magicItems = []; s.magic_items = []; s.valuables = []; s.armorOwned = [];
+  s.equipment = []; s.magicItems = []; s.magic_items = []; s.valuables = []; s.armorOwned = [];
   s.currency = { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 };
   s.ammo = {}; s.ammoCustom = {}; s.ammoBonus = {}; s.mountsVehicles = [];
   s.weapons = (s.weapons || []).filter(w => w.naturalWeapon || w.weaponKey === 'unarmed_strike');
@@ -113,7 +112,7 @@ function buildSimulacrumFrom(source, caster) {
   // can't cast Simulacrum
   const noSim = arr => (arr || []).filter(x => (typeof x === 'string' ? x : x?.key) !== 'simulacrum');
   if (s.spells) {
-    s.spells.known = noSim(s.spells.known); s.spells.prepared = noSim(s.spells.prepared); s.spells.spellbook = noSim(s.spells.spellbook);
+    s.spells.known = noSim(s.spells.known); s.spells.prepared = noSim(s.spells.prepared); s.spells.spellbook = [];
     Object.keys(s.spells.featSpells || {}).forEach(k => { s.spells.featSpells[k] = noSim(s.spells.featSpells[k]); });
   }
 
@@ -230,7 +229,7 @@ async function openCreateSimulacrum() {
   ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px';
   ov.innerHTML = `<div style="background:var(--bg2,#1d1a26);border:1px solid var(--border,#444);border-radius:10px;max-width:440px;width:100%;padding:18px;color:var(--text,#ddd);font-family:var(--font-ui,sans-serif);font-size:12px">
     <div style="font-family:var(--font-label);letter-spacing:1px;font-size:13px;margin-bottom:10px">CREATE SIMULACRUM</div>
-    <div style="color:var(--text3);margin-bottom:10px;line-height:1.5">A copy with half the HP maximum. It has a spellbook if the original uses one, but no other equipment. It can't rest or level up.</div>
+    <div style="color:var(--text3);margin-bottom:10px;line-height:1.5">A copy with half the HP maximum. It has no equipment, not even a spellbook. It can't rest or level up.</div>
     <label style="display:block;margin-bottom:4px">Who is being copied?</label>
     <select id="sim-target" class="info-input" style="width:100%;margin-bottom:10px">
       <option value="${caster.id}">Yourself (${caster.charName || ''})</option>
@@ -275,7 +274,7 @@ async function openDMSimulacrum() {
   ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px';
   ov.innerHTML = `<div style="background:var(--bg2,#1d1a26);border:1px solid var(--border,#444);border-radius:10px;max-width:520px;width:100%;max-height:calc(90vh / var(--zoom, 1));overflow-y:auto;padding:18px;color:var(--text,#ddd);font-family:var(--font-ui,sans-serif);font-size:12px">
     <div style="font-family:var(--font-label);letter-spacing:1px;font-size:13px;margin-bottom:4px">ADD SIMULACRUM (DM)</div>
-    <div style="color:var(--text3);margin-bottom:10px">Controlled by ${c.charName}. Half HP maximum, no equipment except a spellbook.</div>
+    <div style="color:var(--text3);margin-bottom:10px">Controlled by ${c.charName}. Half HP maximum, no equipment.</div>
     <label style="display:block;margin-bottom:4px">A copy of...</label>
     <select id="dsim-kind" class="info-input" style="width:100%;margin-bottom:10px">
       <option value="self">${c.charName} (themselves)</option>
