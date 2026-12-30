@@ -26,7 +26,7 @@ function _sgStoreSave() {
   _sgStoreTimer = setTimeout(() => {
     try {
       const st = _sgStoreGet(), keys = Object.keys(st);
-      if (keys.length > 1500) keys.slice(0, keys.length - 1500).forEach(k => delete st[k]);   // keep it small
+      let size = 0; for (const k of keys.slice().reverse()) { size += k.length + String(st[k]).length; if (size > 1.2e6) delete st[k]; }   // keep it small: the newest ones
       localStorage.setItem(_SG_STORE, JSON.stringify(st));
     } catch (e) {}
   }, 800);

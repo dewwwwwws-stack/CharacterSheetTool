@@ -246,6 +246,7 @@ function _lpOpenNote() {
   if (ns) bits.push(`${ns} spell${ns === 1 ? '' : 's'}`);
   const earlier = Math.max(0, (x.cantMax - x.cantHave) - nc) + Math.max(0, (x.spMax - x.spHave) - ns);
   if (earlier) bits.push(`(plus ${earlier} spell${earlier === 1 ? '' : 's'} / cantrip${earlier === 1 ? '' : 's'} not chosen at earlier levels)`);
+  if (earlier && bits.length === 1) return `<div class="lp-todo">From earlier levels, still to choose: ${earlier} spell${earlier === 1 ? '' : 's'} / cantrip${earlier === 1 ? '' : 's'}</div>`;
   return bits.length ? `<div class="lp-todo">Still to choose at this level: ${_lpE(bits.join(' · '))}</div>` : `<div class="lp-todo lp-good">Everything new at this level is planned.</div>`;
 }
 // spells for this level: chosen in the spell library (the level's class list, up to the spell level it will have)

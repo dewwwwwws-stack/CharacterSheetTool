@@ -7531,13 +7531,16 @@ function _isUnsaved() {
   return !(_lastSaved && _lastSaved.id === currentChar.id && _lastSaved.sha === currentCharSHA && _lastSaved.json === _charJson());
 }
 window._isUnsaved = _isUnsaved;
-function _writeDraft() {
+function _writeDraft(again) {
   if (!currentChar?.id || window._previewMode || window._featSpellApplyOverride) return;
   try {
     const base = (_syncBase && _syncBase.id === currentChar.id) ? _syncBase : null;
     localStorage.setItem(_draftKey(currentChar.id), JSON.stringify({ v: 1, at: Date.now(), sha: currentCharSHA,
       baseSha: base?.sha || null, base: base?.obj || null, char: currentChar }));
-  } catch (e) { console.warn('[save] could not keep a copy on this device', e.message); }
+  } catch (e) {
+    if (!again) { try { localStorage.removeItem('sgThumbs.v4'); } catch (x) {} return _writeDraft(true); }   // make room, then once more
+    console.warn('[save] could not keep a copy on this device', e.message);
+  }
 }
 function _readDraft(id) { try { const d = JSON.parse(localStorage.getItem(_draftKey(id)) || 'null'); return d && d.char ? d : null; } catch (e) { return null; } }
 function _clearDraft(id) { try { localStorage.removeItem(_draftKey(id)); } catch (e) {} }
@@ -12113,7 +12116,7 @@ async function loadDMFeatGrants() {
     _dmFeatGrantsSHA = sha;
     _dmFeatGrantsLoadedOnce = true;
   } catch (e) {
-    console.warn('[DM feat grants] failed to load, keeping previous state:', e.message);
+    if (e.status !== 404) console.warn('[DM feat grants] failed to load, keeping previous state:', e.message);
     if (!_dmFeatGrantsLoadedOnce) { _dmFeatGrants = {}; _dmFeatGrantsSHA = null; }
   }
   // Refresh anything currently visible that depends on active grants
@@ -12565,7 +12568,7 @@ async function loadDMTextOverrides() {
     _dmTextSHA = sha;
     _dmTextLoadedOnce = true;
   } catch (e) {
-    console.warn('[DM text overrides] failed to load, keeping previous state:', e.message);
+    if (e.status !== 404) console.warn('[DM text overrides] failed to load, keeping previous state:', e.message);
     // This used to be console-only, which meant a failed load here was
     // completely invisible in the actual UI: every spell/feat/feature
     // would just silently show its plain catalog text - identical to
@@ -48816,7 +48819,7 @@ function renderQuickStartClassStep(body) {
     <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;max-height:260px;overflow-y:auto;margin-bottom:12px">
       ${classNames.map(c => `
         <div class="tbtn" style="text-align:left;justify-content:flex-start;padding:8px 10px;${c===currentCls?'border-color:var(--accent);color:var(--accent)':''}"
-          onclick="selectQuickStartClass('${c}')">${(SRD_CLASSES[c]?.name || (c.charAt(0).toUpperCase()+c.slice(1))).replace(/[<>&]/g,'')}${SRD_CLASSES[c]?._5e && SRD_CLASSES[c].source ? `<span style="margin-left:auto;font-size:9px;color:var(--text3)">${String(SRD_CLASSES[c].source).replace(/[<>&]/g,'')}</span>` : ''}</div>
+          onclick="selectQuickStartClass('${c}')">${(SRD_CLASSES[c]?.name || (c.charAt(0).toUpperCase()+c.slice(1))).replace(/[<>&]/g,'')}${SRD_CLASSES[c]?._5e && SRD_CLASSES[c].source ? ` <span style="margin-left:auto;padding-left:8px;font-size:11px;color:var(--text3)">${String(SRD_CLASSES[c].source).replace(/[<>&]/g,'')}</span>` : ''}</div>
       `).join('')}
     </div>
     <button class="tbtn" style="width:100%;justify-content:center" onclick="openQuickStartLevelPlan()">Multiclass instead - open full Level Plan</button>
