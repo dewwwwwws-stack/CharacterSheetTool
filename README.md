@@ -38,6 +38,8 @@ Not there yet:
 
 A `charsheet-module` file holds entries in the sheet's own format together with what they do: uses per rest, choices, spell grants, summons, resistances and so on. A `charsheet-modules` file holds several. They are added the same way.
 
+A module can hold links to pictures of its items and creatures. Only `https` links are used, and a picture loads from its own site when it is shown. This repository holds no pictures or picture links of its own.
+
 A module can also carry small pieces of script. Those only run when the SHA-256 of the whole file is listed in `src/data/approved-modules.json`, which is part of the build. Any other file, or an approved one that was changed, is read as plain data and its script is dropped. The list holds fingerprints only; no module files are in this repository.
 
 Only add content you have the right to use.

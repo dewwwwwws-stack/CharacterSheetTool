@@ -74,9 +74,13 @@ const Content = (() => {
   // a stored module: its text is kept as it came, so its fingerprint can be checked every time
   async function openModule(rec) {
     const d = JSON.parse(rec.text), ok = APPROVED.has(await sha(rec.text)), m = revive(ok ? d : ContentRead.clean(d), ok);
-    return Object.assign({}, rec, { id: /^[\w':. +-]{1,40}$/.test(d.id) ? d.id : String(m.id || m.name), name: String(m.name || m.id), startsOff: m.startsOff === true, by: m.by || '', native: true, trusted: ok, rows: (m.rows || []).filter(r => r && NAME[r.kind] && r.e && r.e.name).map(r => { r.e._b = /^[\w':. +-]{1,40}$/.test(d.id) ? d.id : String(m.id || m.name); r.e._own = !!r.e.key; return r; }), tables: m.tables || {}, lists: m.lists || {}, opts: m.opts || [], texts: m.texts || {}, patch: m.patch || {}, code: ok && Array.isArray(m.code) ? m.code : [], deep: m.deep || {}, overrides: m.overrides || {}, dm: m.dm || {}, packed: d.creatures && typeof d.creatures.z === 'string' ? { n: +d.creatures.n || 0, z: d.creatures.z, names: (m.creatures.names || []).map(String) } : null });
+    return Object.assign({}, rec, { id: /^[\w':. +-]{1,40}$/.test(d.id) ? d.id : String(m.id || m.name), name: String(m.name || m.id), startsOff: m.startsOff === true, by: m.by || '', native: true, trusted: ok, rows: (m.rows || []).filter(r => r && NAME[r.kind] && r.e && r.e.name).map(r => { r.e._b = /^[\w':. +-]{1,40}$/.test(d.id) ? d.id : String(m.id || m.name); r.e._own = !!r.e.key; return r; }), tables: m.tables || {}, lists: m.lists || {}, opts: m.opts || [], texts: m.texts || {}, patch: m.patch || {}, code: ok && Array.isArray(m.code) ? m.code : [], deep: m.deep || {}, overrides: m.overrides || {}, dm: m.dm || {}, packed: d.creatures && typeof d.creatures.z === 'string' ? { n: +d.creatures.n || 0, z: d.creatures.z, names: (m.creatures.names || []).map(String) } : null, pics: d.pics && typeof d.pics === 'object' ? d.pics : {} });
   }
   const OWN_NAMES = new Set(Object.keys(_FE_BY_NAME));
+  // links to pictures a module brings: only plain https addresses, and only for things without a picture of their own
+  const PICS = new Map(), okPic = u => typeof u === 'string' && u.length < 400 && /^https:\/\/[^\s"'<>\\`]+$/.test(u.replace(/'/g, '%27')) ? u.replace(/'/g, '%27') : '';
+  { const _u = itemImageUrl; itemImageUrl = function (key) { return _u.apply(this, arguments) || (key && PICS.get(String(key))) || ''; }; window.itemImageUrl = itemImageUrl; }
+  { const _b = _imgBust, own = u => [...PICS.values()].includes(u); _imgBust = function (u) { return u && own(u) ? u : _b.apply(this, arguments); }; window._imgBust = _imgBust; }
   let undo = []; const ran = new Set();
   // texts the owner reworded (house rules): read through the sheet's own text-override lookup
   function reword(b) { for (const [k, v] of Object.entries(b.overrides || {})) if (typeof v === 'string' && _dmTextOverrides[k] === undefined) { _dmTextOverrides[k] = v; undo.push(() => { if (_dmTextOverrides[k] === v) delete _dmTextOverrides[k]; }); } }
@@ -89,13 +93,14 @@ const Content = (() => {
     const into = (T, more) => { for (const [k, v] of Object.entries(more)) { if (!Object.prototype.hasOwnProperty.call(T, k)) { T[k] = v; undo.push(() => { if (T[k] === v) delete T[k]; }); } else if (Array.isArray(T[k]) && v && Array.isArray(v.__add)) for (const x of v.__add) { const L = T[k]; if (L.some(y => y && y.id === x.id)) continue; L.push(x); undo.push(() => { const i = L.indexOf(x); if (i >= 0) L.splice(i, 1); }); } else if (T[k] && typeof T[k] === 'object' && v && typeof v === 'object') into(T[k], v); } };
     for (const [n, more] of Object.entries(b.deep || {})) { const T = tableOf(n); if (T && !Array.isArray(T)) into(T, more); }
     reword(b);
+    if (b.on) for (const [k, v] of Object.entries(b.pics || {})) { const u = okPic(v); if (u && !PICS.has(k)) PICS.set(k, u); }
     for (const [k, v] of Object.entries(b.texts || {})) if (typeof v === 'string' && !_BT[k]) { _BT[k] = v; undo.push(() => { delete _BT[k]; }); }
     for (const [n, L] of Object.entries(b.lists || {})) { const T = tableOf(n); if (Array.isArray(T)) for (const x of L) { if (typeof x === 'string' && T.includes(x)) continue; T.push(x); undo.push(() => { const i = T.indexOf(x); if (i >= 0) T.splice(i, 1); }); } else if (T instanceof Set) for (const x of L) if (!T.has(x)) { T.add(x); undo.push(() => T.delete(x)); } }
     for (const [n, P] of Object.entries(b.patch || {})) { const L = n === 'SRD_SPELL_LIST' ? SRD_SPELL_LIST : null; if (L) for (const [k, v] of Object.entries(P)) { const i = L.findIndex(x => x.key === k); if (i < 0) continue; const was = L[i], now = Object.assign({}, was, v); for (const q of Object.keys(v)) if (q.endsWith('+')) { delete now[q]; now[q.slice(0, -1)] = [...new Set([...(was[q.slice(0, -1)] || []), ...v[q]])]; } L[i] = now; undo.push(() => { const j = L.indexOf(now); if (j >= 0) L[j] = was; }); } }
     for (const o of b.opts || []) { const C = SRD_CLASS_CHOICES[o.cls]; if (!C) continue; if (o.def) { if (!C.some(x => x.id === o.def.id)) { C.push(o.def); undo.push(() => { const i = C.indexOf(o.def); if (i >= 0) C.splice(i, 1); }); } } else { const d = C.find(x => x.id === o.id); if (d && Array.isArray(d.options)) { d.options.push(o.option); undo.push(() => { const i = d.options.indexOf(o.option); if (i >= 0) d.options.splice(i, 1); }); } } }
   }
   function takeAllOut() {
-    for (const k of Object.keys(seen)) delete seen[k];
+    for (const k of Object.keys(seen)) delete seen[k]; PICS.clear();
     undo.reverse().forEach(f => { try { f(); } catch (e) {} }); undo = [];
     for (const L of Object.values(LIST)) { const a = L(); for (let i = a.length - 1; i >= 0; i--) if (a[i]._add) a.splice(i, 1); }
     for (const [k, s] of Object.entries(SRD_SUBCLASSES)) if (s._add) { const c = SRD_CLASSES[k.split('/')[0]]; if (c && c.subclasses) c.subclasses = c.subclasses.filter(n => n !== s.name); }
@@ -118,7 +123,7 @@ const Content = (() => {
   function unpack(b) {
     if (!b.packed) return []; if (b._beasts) return b._beasts;
     try { const bin = atob(b.packed.z), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
-      const L = JSON.parse(new TextDecoder().decode(_inflateRaw(a))); b._beasts = (b.trusted ? L : ContentRead.clean(L)).filter(e => e && e.k && e.n && e.sb); } catch (e) { console.warn('[content] creatures of', b.id, e.message); b._beasts = []; }
+      const L = JSON.parse(new TextDecoder().decode(_inflateRaw(a))); b._beasts = (b.trusted ? L : ContentRead.clean(L)).filter(e => e && e.k && e.n && e.sb); b._beasts.forEach(e => { if (e.tk) e.tk = okPic(e.tk) || undefined; }); } catch (e) { console.warn('[content] creatures of', b.id, e.message); b._beasts = []; }
     return b._beasts;
   }
   { const _o = _vBeastFill; _vBeastFill = function () { const first = !_VB.list; _o.apply(this, arguments); if (first) beasts(); }; window._vBeastFill = _vBeastFill; }
