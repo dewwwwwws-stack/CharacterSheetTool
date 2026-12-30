@@ -111,7 +111,7 @@ function lpNewAt(L) {
   const bIds = new Set(B.slots.map(s => s.id));
   const slots = A.slots.filter(s => !bIds.has(s.id) && !s.locked && (s.type === 'general' || s.type === 'epic' || s.type === 'origin' || s.type === 'featonly'));
   const choices = A.defs.map(def => ({ def, n: Math.max(0, (A.max[def.id] || 0) - (B.max[def.id] || 0)) })).filter(x => x.n > 0);
-  const wiz = cls === 'wizard';
+  const wiz = _clsIs(cls, 'wizard');
   const r = { L, cls, lv: A.lv, sub: A.sub, slots, choices, casting: A.casting, spellLv: A.spellLv, list: A.list, chBefore: A.ch, fsBefore: A.fs,
     cantrips: Math.max(0, A.cant - B.cant), spells: wiz ? 0 : Math.max(0, A.prep - B.prep), book: wiz ? (A.lv === 1 ? 6 : 2) : 0,
     needSub: A.lv >= LP_SUB_LV && B.lv < LP_SUB_LV && !((currentChar.classes || []).find(e => String(e.class || '').toLowerCase() === cls)?.subclass) };

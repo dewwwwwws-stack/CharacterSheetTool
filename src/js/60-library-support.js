@@ -258,7 +258,7 @@ function _vSpellTotalsHtml() {
     const nm = (SRD_CLASSES[sc.cls] || {}).name || (sc.cls.charAt(0).toUpperCase() + sc.cls.slice(1)), lv = sc.level || 1;
     const cMax = typeof getClassCantripsMax === 'function' ? getClassCantripsMax(sc.cls, lv, sc.sub) : 0, cN = _getKnownSpellsForClass(sc.cls, true).length;
     const pMax = getClassPreparedMax(sc.cls, lv), pN = _getKnownSpellsForClass(sc.cls, false).length;
-    const wiz = sc.cls === 'wizard', book = wiz ? ((c.spells && c.spells.spellbook) || []).filter(s => s.level > 0).length : 0;
+    const wiz = _clsIs(sc.cls, 'wizard'), book = wiz ? ((c.spells && c.spells.spellbook) || []).filter(s => s.level > 0).length : 0;
     return `<span style="display:inline-flex;gap:6px;align-items:center"><b style="color:var(--text)">${_bgEsc(nm)}${sc.type === 'third' && sc.sub ? ' (' + _bgEsc(sc.sub) + ')' : ''}</b>${cMax ? chip('Cantrips', cN, cMax) : ''}${wiz ? chip('Spellbook', book, null) : ''}${pMax ? chip(isSwapOnLR(sc.cls) ? 'Prepared' : 'Spells known', pN, pMax) : ''}</span>`;
   }).join('')}</div>`;
 }

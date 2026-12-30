@@ -787,7 +787,7 @@ function vaultPickLevelUpSpells() {
     label(r) { const x = (_V._lu || new Map()).get(r.key); return x && x.add ? (/^add$/i.test(x.add) ? '+ Add spell' : x.add) : 'Already granted'; },
     act(r) { const x = (_V._lu || new Map()).get(r.key); if (x && x.add) luAddSpell(r.key); },
     tools() { const L = cls(); return (L.length > 1 ? L.map(c => `<button class="tbtn${c.cls === _luSelectedClass ? ' vt-on' : ''}" onclick="setLuClass('${c.cls}');vaultLuRefresh()">${cap(c.cls)}</button>`).join('') + '<span style="width:10px"></span>' : '') +
-      (_luSelectedClass === 'wizard' ? '' : `<button class="tbtn${_luMode === 'spell' ? ' vt-on' : ''}" onclick="setLuMode('spell');vaultLuRefresh()">Spells</button>`) + `<button class="tbtn${_luMode === 'cantrip' ? ' vt-on' : ''}" onclick="setLuMode('cantrip');vaultLuRefresh()">Cantrips</button>`; },
+      (_clsIs(_luSelectedClass, 'wizard') ? '' : `<button class="tbtn${_luMode === 'spell' ? ' vt-on' : ''}" onclick="setLuMode('spell');vaultLuRefresh()">Spells</button>`) + `<button class="tbtn${_luMode === 'cantrip' ? ' vt-on' : ''}" onclick="setLuMode('cantrip');vaultLuRefresh()">Cantrips</button>`; },
     panel() { let sub = ''; try { sub = _getLuSubtitle(); } catch (e) {}
       const cur = _getLuCurrentSpells();
       return `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px"><span style="color:var(--text3);margin-right:6px">${_itE(String(sub || '').replace(/<[^>]*>/g, ''))}</span>

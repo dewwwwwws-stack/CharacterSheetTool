@@ -1,7 +1,7 @@
 // wording a content module brings along ('' without it)
 const _BT = {};
 function _bt(id) { return _BT[id] || ''; }
-function _wowIs(x, base) { x = String(x || '').toLowerCase().trim(); return x === base || ({ warrior: 'fighter', shaman: 'barbarian', hunter: 'ranger', priest: 'cleric', mage: 'wizard', evoker: 'sorcerer' })[x] === base; }
+function _clsIs(x, base) { x = String(x || '').toLowerCase().trim(); return x === base || ({ warrior: 'fighter', shaman: 'barbarian', hunter: 'ranger', priest: 'cleric', mage: 'wizard', evoker: 'sorcerer' })[x] === base; }
 
 'use strict';
 
@@ -6729,7 +6729,7 @@ function renderMiDetailSpellbookGrants(item) {
   if (!el) return;
   const grants = (item.grantedSpells || []).filter(gs => gs.grantType === 'spellbook');
   if (!grants.length || item.attunement && !item.attuned) { el.style.display = 'none'; el.innerHTML = ''; return; }
-  const isWiz = _wowIs((typeof getSpellcastingClass === 'function' ? getSpellcastingClass() : ''), 'wizard');
+  const isWiz = _clsIs((typeof getSpellcastingClass === 'function' ? getSpellcastingClass() : ''), 'wizard');
   if (!isWiz) { el.style.display = 'none'; el.innerHTML = ''; return; }
 
   const inBook = new Set((currentChar?.spells?.spellbook || []).map(s => s.key));
@@ -7216,8 +7216,8 @@ function enterApp() {
   // Migrate wizard spells from known[] to spellbook[] (legacy data fix)
   _safe('migrateWizardSpells', () => {
     if (!currentChar?.spells) return;
-    const isWizard = (currentChar.classes||[]).some(e => e.class?.toLowerCase() === 'wizard')
-                  || (currentChar.class||'').toLowerCase() === 'wizard';
+    const isWizard = (currentChar.classes||[]).some(e => _clsIs(e.class?.toLowerCase(), 'wizard'))
+                  || _clsIs((currentChar.class||'').toLowerCase(), 'wizard');
     if (!isWizard) return;
     const toMigrate = (currentChar.spells.known||[]).filter(s => s.level > 0);
     if (!toMigrate.length) return;
@@ -14513,7 +14513,7 @@ function getOrderSkillBonus(skillKey) {
   }
   // to the check equal to your Wisdom modifier (minimum of +1)."
   if (['deception','intimidation','performance','persuasion'].includes(skillKey) && getAllClasses().some(e =>
-      (e.class||'').toLowerCase().trim() === 'ranger' && /fey wanderer/i.test(e.subclass||'') && (e.levels?.length || 0) >= 3)) {
+      _clsIs((e.class||'').toLowerCase().trim(), 'ranger') && /fey wanderer/i.test(e.subclass||'') && (e.levels?.length || 0) >= 3)) {
     return bonus;
   }
   // bonus to the check equal to your Intelligence modifier (minimum of +1)."
@@ -14525,7 +14525,7 @@ window.getOrderSkillBonus = getOrderSkillBonus;
 /** The Enchanter's Enchanting Conversationalist skill (its key), at Wizard 3+, or ''. */
 function _enchanterConvSkill() {
   if (!currentChar) return '';
-  const on = getAllClasses().some(e => (e.class||'').toLowerCase().trim() === 'wizard' && /enchant/i.test(e.subclass||'') && ((e.levels?.length || parseInt(e.level || 0) || 0) >= 3));
+  const on = getAllClasses().some(e => _clsIs((e.class||'').toLowerCase().trim(), 'wizard') && /enchant/i.test(e.subclass||'') && ((e.levels?.length || parseInt(e.level || 0) || 0) >= 3));
   if (!on) return '';
   const name = currentChar.class_choices?.enchanter_conversation_skill;
   const pick = Array.isArray(name) ? name[0] : name;
@@ -14534,7 +14534,7 @@ function _enchanterConvSkill() {
 /** What the extra skill bonus above is called, for the skill's working-out. */
 function getOrderSkillBonusName(skillKey) {
   if (_enchanterConvSkill() === skillKey) return 'Enchanting Conversationalist';
-  if (['deception','intimidation','performance','persuasion'].includes(skillKey) && getAllClasses().some(e => (e.class||'').toLowerCase().trim() === 'ranger' && /fey wanderer/i.test(e.subclass||''))) return 'Otherworldly Glamour';
+  if (['deception','intimidation','performance','persuasion'].includes(skillKey) && getAllClasses().some(e => _clsIs((e.class||'').toLowerCase().trim(), 'ranger') && /fey wanderer/i.test(e.subclass||''))) return 'Otherworldly Glamour';
   return hasClass('cleric') ? 'Thaumaturge' : 'Magician';
 }
 
@@ -15037,7 +15037,7 @@ function applyClassWeaponArmorGrants() {
     if (_g) grants.push(_g);
     const subKey = e.subclass ? getSubclassKey(e.class, e.subclass) : null;
     if (subKey && CLASS_WEAPON_ARMOR_GRANTS_SUBCLASS[subKey]) grants.push(CLASS_WEAPON_ARMOR_GRANTS_SUBCLASS[subKey]);
-    if (clsKey === 'cleric' && choices.divine_order === 'protector') {
+    if (_clsIs(clsKey, 'cleric') && choices.divine_order === 'protector') {
       grants.push({ armor: ['Heavy Armor'], weapons: ['Martial Weapons'] });
     }
     if (clsKey === 'druid' && choices.primal_order === 'Warden') {
@@ -15643,19 +15643,19 @@ function getClassInitiativeBonus(abs, prof) {
     const subKey   = (subclass || '').toLowerCase();
 
     // Gloom Stalker Ranger - "Dread Ambusher" at level 3: add WIS modifier
-    if (clsKey === 'ranger' && subKey.includes('gloom stalker') && clsLevel >= 3) {
+    if (_clsIs(clsKey, 'ranger') && subKey.includes('gloom stalker') && clsLevel >= 3) {
       const mod = abilityMod(abs.wis);
       if (mod !== 0) { total += mod; parts.push(`Gloom Stalker WIS ${mod >= 0 ? '+' : ''}${mod}`); }
     }
 
     // Chronurgy Magic Wizard - "Temporal Awareness" at level 2: add INT modifier
-    if (clsKey === 'wizard' && subKey.includes('chronurgy') && clsLevel >= 2) {
+    if (_clsIs(clsKey, 'wizard') && subKey.includes('chronurgy') && clsLevel >= 2) {
       const mod = abilityMod(abs.int);
       if (mod !== 0) { total += mod; parts.push(`Chronurgy INT ${mod >= 0 ? '+' : ''}${mod}`); }
     }
 
     // War Magic Wizard - "Tactical Wit" at level 2: add INT modifier
-    if (clsKey === 'wizard' && subKey.includes('war magic') && clsLevel >= 2) {
+    if (_clsIs(clsKey, 'wizard') && subKey.includes('war magic') && clsLevel >= 2) {
       const mod = abilityMod(abs.int);
       if (mod !== 0) { total += mod; parts.push(`War Magic INT ${mod >= 0 ? '+' : ''}${mod}`); }
     }
@@ -15919,7 +15919,7 @@ function calcSpeed() {
 
   // Wild Heart Barbarian's Aspect of the Wilds (level 6): Panther grants a
   // Climb Speed equal to Speed, Salmon grants a Swim Speed equal to Speed.
-  const wildHeartEntry = getAllClasses().find(e => (e.class||'').toLowerCase().trim() === 'barbarian' && (e.subclass||'').toLowerCase().includes('wild heart'));
+  const wildHeartEntry = getAllClasses().find(e => _clsIs((e.class||'').toLowerCase().trim(), 'barbarian') && (e.subclass||'').toLowerCase().includes('wild heart'));
   const wildHeartAspectLv = wildHeartEntry?.levels?.length || 0;
   const aspectOfWilds = (currentChar.class_choices?.aspect_of_the_wilds || '').toLowerCase();
   const pantherClimb = (wildHeartAspectLv >= 6 && aspectOfWilds === 'panther') ? final : 0;
@@ -15928,7 +15928,7 @@ function calcSpeed() {
   const _seaEntry = getAllClasses().find(e => (e.class||'').toLowerCase().trim() === 'druid' && /circle of the sea/i.test(e.subclass||''));
   const seaSwim = (_seaEntry?.levels?.length || 0) >= 6 ? final : 0;
   // Storm Herald's Storm Soul (Sea, level 6): a Swim Speed equal to your Speed
-  const _stormEntry = getAllClasses().find(e => (e.class||'').toLowerCase().trim() === 'barbarian' && (e.subclass||'').toLowerCase().includes('storm herald'));
+  const _stormEntry = getAllClasses().find(e => _clsIs((e.class||'').toLowerCase().trim(), 'barbarian') && (e.subclass||'').toLowerCase().includes('storm herald'));
   const stormSeaSwim = ((_stormEntry?.levels?.length || 0) >= 6 && (currentChar.class_choices?.storm_herald_env || '').toLowerCase() === 'sea') ? final : 0;
 
   // Species Climb Speed equal to Speed (e.g. Dhampir's Spider Climb) -
@@ -16661,7 +16661,7 @@ function calcHPMax(method) {
 // Subclass features that raise the Hit Point maximum: Draconic Resilience (Sorcerer 3: +3, then +1 per Sorcerer level)
 function getSubclassHpBonus() {
   if (!currentChar) return 0;
-  const e = getAllClasses().find(x => (x.class || '').toLowerCase().trim() === 'sorcerer');
+  const e = getAllClasses().find(x => _clsIs((x.class || '').toLowerCase().trim(), 'sorcerer'));
   const lv = getClassLevelCount('sorcerer');
   return (e && /draconic/i.test(e.subclass || '') && lv >= 3) ? lv : 0;
 }
@@ -17727,7 +17727,7 @@ function syncRageResistances() {
   let grantList = [];
   if (currentChar._rageActive) {
     grantList = ['bludgeoning', 'piercing', 'slashing'];
-    const barbEntry = getAllClasses().find(e => (e.class||'').toLowerCase().trim() === 'barbarian');
+    const barbEntry = getAllClasses().find(e => _clsIs((e.class||'').toLowerCase().trim(), 'barbarian'));
     const subclass = (barbEntry?.subclass || '').toLowerCase();
     const barbLv = barbEntry?.levels?.length || 0;
     // Path of Lament's Otherworldly Anguish (level 10+): "Resistance to
@@ -17743,7 +17743,7 @@ function syncRageResistances() {
   }
   // Path of Aether Transformation's Aether Rage (Aetherial Expanse, level 3+): Immunity to Poison and Force damage while raging
   { const prevImm = currentChar._autoGrantedRageImmunities || []; let immList = [];
-    if (currentChar._rageActive) { const be = getAllClasses().find(e => (e.class||'').toLowerCase().trim() === 'barbarian');
+    if (currentChar._rageActive) { const be = getAllClasses().find(e => _clsIs((e.class||'').toLowerCase().trim(), 'barbarian'));
       if (be && /aether transformation/i.test(be.subclass || '') && (be.levels?.length || 0) >= 3) immList = ['poison', 'force']; }
     prevImm.forEach(k => { if (!immList.includes(k) && currentChar.damageStates[k] === 'immune') delete currentChar.damageStates[k]; });
     immList.forEach(k => { if (!currentChar.damageStates[k] || currentChar.damageStates[k] === 'resistant') currentChar.damageStates[k] = 'immune'; });
@@ -17966,7 +17966,7 @@ function syncFeatureSenses() {
       const aspect = (currentChar.class_choices?.aspect_of_the_wilds || '').toLowerCase();
       if (aspect === 'owl') {
         const wildHeartLv = allClasses
-          .filter(e => (e.class||'').toLowerCase().trim() === 'barbarian' && (e.subclass||'').toLowerCase().includes('wild heart'))
+          .filter(e => _clsIs((e.class||'').toLowerCase().trim(), 'barbarian') && (e.subclass||'').toLowerCase().includes('wild heart'))
           .reduce((max, e) => Math.max(max, e.levels?.length||0), 0);
         if (wildHeartLv >= 6) stackingBonus += 60;
       }
@@ -19863,7 +19863,7 @@ function renderSpellStats() {
       const slotLabel = ['','1st','2nd','3rd','4th','5th'][wLevel] || wLevel+'th';
       noteEl.textContent = `Pact Magic: ${slotLabel}-level slots, recover on Short Rest. Swap one spell per level up.`;
     } else if (isSwapOnLR(sc.cls)) {
-      const wiz5 = sc.cls === 'wizard' && sc.level >= 5;
+      const wiz5 = _clsIs(sc.cls, 'wizard') && sc.level >= 5;
       noteEl.textContent = `Prepared limit: ${prepBreakdown} = ${Math.max(1,prepMax)} max. Swap freely on Long Rest.`
         + (wiz5 ? ' Memorize Spell: swap one prepared spell on Short Rest.' : '');
     } else if (isSwapOnLU(sc.cls)) {
@@ -21029,9 +21029,9 @@ function getClassCantripsMax(cls, lv, sub) {
   // EK / AT: override fighter/rogue to 2 cantrips at subclass
   // Eldritch Knight: two Wizard cantrips, another at Fighter 10.
   // Arcane Trickster: three (Mage Hand and two others), another at Rogue 10.
-  if (cls === 'fighter' && sub.includes('eldritch')) return lv >= 10 ? 3 : lv >= 3 ? 2 : 0;
+  if (_clsIs(cls, 'fighter') && sub.includes('eldritch')) return lv >= 10 ? 3 : lv >= 3 ? 2 : 0;
   if (cls === 'rogue' && sub.includes('arcane')) return lv >= 10 ? 4 : lv >= 3 ? 3 : 0;
-  const _thaum = cls === 'cleric' && currentChar?.class_choices?.divine_order === 'thaumaturge' ? 1 : 0;
+  const _thaum = _clsIs(cls, 'cleric') && currentChar?.class_choices?.divine_order === 'thaumaturge' ? 1 : 0;
   return (table[Math.min(lv, 20) - 1] || 0) + _thaum;
 }
 
@@ -21067,7 +21067,7 @@ function getClassPreparedMax(cls, lv) {
   const type = cd.spellcasting?.type;
   let classMax = 0;
 
-  if (cls === 'sorcerer') {
+  if (_clsIs(cls, 'sorcerer')) {
     classMax = SORCERER_PREPARED_TABLE_2024[Math.min(lv, SORCERER_PREPARED_TABLE_2024.length) - 1] || 0;
   } else if (cls === 'bard' || cls === 'psion') {
     classMax = FULL_PREPARED_TABLE_2024[Math.min(lv, FULL_PREPARED_TABLE_2024.length) - 1] || 0;
@@ -21076,7 +21076,7 @@ function getClassPreparedMax(cls, lv) {
   } else if (isSwapOnLU(cls)) {
     const table = cd.spellcasting?.spellsKnown || [];
     classMax = table[Math.min(lv, table.length) - 1] || 0;
-  } else if (cls === 'wizard') {
+  } else if (_clsIs(cls, 'wizard')) {
     classMax = WIZARD_PREPARED_TABLE_2024[Math.min(lv, WIZARD_PREPARED_TABLE_2024.length) - 1] || 0;
   } else if (TABLE_2024_CLASSES.includes(cls)) {
     const table = type === 'full' ? FULL_PREPARED_TABLE_2024 : HALF_PREPARED_TABLE_2024;
@@ -21546,8 +21546,8 @@ function buildKnownSpellRows() {
   // the same way Shadow Arts grants Darkness: always shown, always counts as
   // prepared (pipType 'subclass'), and never counts against spells known.
   (() => {
-    const isRanger = getAllClasses().some(e => e.class?.toLowerCase() === 'ranger' && (e.levels?.length || 0) >= 1)
-      || (currentChar?.class || '').toLowerCase() === 'ranger';
+    const isRanger = getAllClasses().some(e => _clsIs(e.class?.toLowerCase(), 'ranger') && (e.levels?.length || 0) >= 1)
+      || _clsIs((currentChar?.class || '').toLowerCase(), 'ranger');
     if (!isRanger) return;
     const key = 'hunters_mark';
     if (_shownKeys.has(key)) return;
@@ -21826,7 +21826,7 @@ function addSpellToKnown(spellKey, source) {
 // 13/15/17) - this was previously entirely uncapped, so a spellbook
 // could grow arbitrarily past what RAW allows.
 function getSpellbookMax() {
-  const entry = getAllClasses().find(e => (e.class||'').toLowerCase().trim() === 'wizard');
+  const entry = getAllClasses().find(e => _clsIs((e.class||'').toLowerCase().trim(), 'wizard'));
   if (!entry) return 0;
   const lv = entry.levels?.length || 0;
   if (lv < 1) return 0;
@@ -21966,7 +21966,7 @@ function renderClassManageBar() {
   const owner = resolveSpellRowClasses(rows);
   const cards = classes.map(c => {
     const cls = c.cls;
-    const isWiz = cls === 'wizard';
+    const isWiz = _clsIs(cls, 'wizard');
     const max = getClassPreparedMax(cls, c.level);
     if (max <= 0) return ''; // e.g. a 1st/2nd-level Eldritch Knight/Arcane Trickster with no spells yet
     const current = rows.filter(r => r.level > 0 && !r.locked && r.pipType === 'prepared' && owner.get(r.key) === cls).length;
@@ -23003,7 +23003,7 @@ function isWeaponProficient(weaponKey, weaponType) {
     // Divine Order (Cleric) "Protector" / Primal Order (Druid) "Warden" -
     // a base-class radio choice, not a subclass, so it isn't covered by the
     // subclass lookup above. Both grant Martial weapon proficiency.
-    if (cls === 'cleric' && choices.divine_order === 'protector' && weaponType === 'Martial') return true;
+    if (_clsIs(cls, 'cleric') && choices.divine_order === 'protector' && weaponType === 'Martial') return true;
     if (cls === 'druid'  && choices.primal_order === 'Warden'    && weaponType === 'Martial') return true;
   }
   return false;
@@ -26544,7 +26544,7 @@ function renderScalingTableParts(cls, sub, clsLevel) {
   // progression - stays additional/conditional exactly as before. No
   // Features column here: the base Fighter table above already covers
   // every base-class feature by level.
-  if (key === 'fighter' && subL.includes('battle master')) {
+  if (_clsIs(key, 'fighter') && subL.includes('battle master')) {
     parts.push(renderScalingTableHTML(CLASS_SCALING_TABLES['fighter_battle_master'], null, key, currentLv));
   }
 
@@ -26932,7 +26932,7 @@ function renderAttacksPanel() {
     // was entirely missing before, not just from the tooltip but from the
     // damage number itself. Checked against the school actually recorded
     // in SRD_SPELL_LIST rather than assuming which cantrips count.
-    const evokerLv = (getAllClasses().find(e => (e.class||'').toLowerCase()==='wizard' && (e.subclass||'').toLowerCase()==='evoker')?.levels?.length) || 0;
+    const evokerLv = (getAllClasses().find(e => _clsIs((e.class||'').toLowerCase(), 'wizard') && (e.subclass||'').toLowerCase()==='evoker')?.levels?.length) || 0;
     const hasEmpoweredEvocation = evokerLv >= 10;
     const intMod = abilityMod(getAbilities().int);
 
@@ -27041,8 +27041,8 @@ function renderAttacksPanel() {
 
   // ── Ranger: Hunter's Mark (always prepared via Favored Enemy; Foe Slayer makes the die a d10 at Ranger 20) ──
   {
-    const isRangerForHM = getAllClasses().some(e => e.class?.toLowerCase() === 'ranger' && (e.levels?.length || 0) >= 1)
-      || (currentChar?.class || '').toLowerCase() === 'ranger';
+    const isRangerForHM = getAllClasses().some(e => _clsIs(e.class?.toLowerCase(), 'ranger') && (e.levels?.length || 0) >= 1)
+      || _clsIs((currentChar?.class || '').toLowerCase(), 'ranger');
     if (isRangerForHM) {
       const hmDie = (typeof getClassLevelCount === 'function' ? getClassLevelCount('ranger') : 0) >= 20 ? '1d10' : '1d6';
 
@@ -35505,7 +35505,7 @@ function getSubclassChoiceDefs(cls, sub, clsLevel) {
   const level = clsLevel; // alias for readability
 
   // Draconic: Elemental Affinity choice
-  if (cls === 'sorcerer' && subLower === 'draconic sorcery' && level >= 6) {
+  if (_clsIs(cls, 'sorcerer') && subLower === 'draconic sorcery' && level >= 6) {
     defs.push({
       id: 'draconic_affinity',
       label: 'Elemental Affinity',
@@ -35517,7 +35517,7 @@ function getSubclassChoiceDefs(cls, sub, clsLevel) {
     });
   }
   // Divine Soul: Divine Magic affinity choice
-  if (cls === 'sorcerer' && subLower === 'divine soul' && level >= 1) {
+  if (_clsIs(cls, 'sorcerer') && subLower === 'divine soul' && level >= 1) {
     defs.push({
       id: 'divine_soul_affinity',
       label: 'Divine Magic Affinity',
@@ -35529,7 +35529,7 @@ function getSubclassChoiceDefs(cls, sub, clsLevel) {
     });
   }
   // Bladesinger: Training in War & Song - proficiency in Acrobatics, Athletics, Performance, or Persuasion
-  if (cls === 'wizard' && subLower.includes('bladesing') && level >= 3) {
+  if (_clsIs(cls, 'wizard') && subLower.includes('bladesing') && level >= 3) {
     defs.push({
       id: 'bladesinger_skill_prof',
       label: 'Training in War & Song',
@@ -35544,7 +35544,7 @@ function getSubclassChoiceDefs(cls, sub, clsLevel) {
 
   // Druid Land: terrain type
   // ── Fighter subclass proficiency choices (skills / tools) ──
-  if (cls === 'fighter' && level >= 3) {
+  if (_clsIs(cls, 'fighter') && level >= 3) {
     const _sk = (id, label, pool, desc) => defs.push({ id, label, minLevel: 3, type: 'skill-select', count: 1, pool, desc, wires: ['skill_prof'] });
     if (subLower === 'battle master') {
       defs.push({ id: 'bm_student_of_war_tool', label: "Student of War - Artisan's Tools", minLevel: 3, type: 'dropdown',
@@ -35614,14 +35614,14 @@ function getSubclassChoiceDefs(cls, sub, clsLevel) {
   }
 
   // ── Enchanter (Wizard): Enchanting Conversationalist ──
-  if (cls === 'wizard' && (subLower.includes('enchant')) && level >= 3) {
+  if (_clsIs(cls, 'wizard') && (subLower.includes('enchant')) && level >= 3) {
     defs.push({ id: 'enchanter_conversation_skill', label: 'Enchanting Conversationalist - Skill', minLevel: 3, type: 'skill-select', count: 1,
       pool: ['Deception','Intimidation','Persuasion'],
       desc: _bt('0e052632'), wires: ['skill_prof'] });
   }
 
   // Battle Master: maneuver selections
-  if (cls === 'fighter' && subLower === 'battle master' && level >= 3) {
+  if (_clsIs(cls, 'fighter') && subLower === 'battle master' && level >= 3) {
     const count = level >= 15 ? 9 : level >= 10 ? 7 : level >= 7 ? 5 : 3;
     defs.push({
       id: 'maneuvers',
@@ -35691,7 +35691,7 @@ function getSubclassChoiceDefs(cls, sub, clsLevel) {
   }
 
   // ── Drakewarden (Ranger) ────────────────────────────────────
-  if (cls === 'ranger' && subLower.includes('drakewarden') && level >= 3) {
+  if (_clsIs(cls, 'ranger') && subLower.includes('drakewarden') && level >= 3) {
     defs.push({
       id: 'draconic_essence',
       label: 'Draconic Essence',
@@ -35704,7 +35704,7 @@ function getSubclassChoiceDefs(cls, sub, clsLevel) {
   }
 
   // ── Hunter (Ranger) ─────────────────────────────────────────
-  if (cls === 'ranger' && subLower === 'hunter' && level >= 3) {
+  if (_clsIs(cls, 'ranger') && subLower === 'hunter' && level >= 3) {
     defs.push({
       id: 'hunters_prey',
       label: "Hunter's Prey",
@@ -35715,7 +35715,7 @@ function getSubclassChoiceDefs(cls, sub, clsLevel) {
       wires: ['display']
     });
   }
-  if (cls === 'ranger' && subLower === 'hunter' && level >= 7) {
+  if (_clsIs(cls, 'ranger') && subLower === 'hunter' && level >= 7) {
     defs.push({
       id: 'defensive_tactics',
       label: 'Defensive Tactics',
@@ -35738,14 +35738,14 @@ function getSubclassChoiceDefs(cls, sub, clsLevel) {
 
   // ── Arcana Domain (Cleric) - Student of Arcana: Magical Knowledge ──
   // (the two Wizard cantrips are the arcana_domain_wizard_cantrips choice)
-  if (cls === 'cleric' && subLower.includes('arcana') && level >= 3) {
+  if (_clsIs(cls, 'cleric') && subLower.includes('arcana') && level >= 3) {
     defs.push({ id: 'arcana_magical_knowledge', label: 'Student of Arcana - Magical Knowledge', minLevel: 3, type: 'skill-select', count: 1,
       pool: ['Arcana','History','Insight','Medicine','Persuasion','Religion'],
       desc: _bt('1ecf7a23'), wires: ['skill_prof'] });
   }
 
   // ── Arcane Archer Lore (Fighter/Arcane Archer) - cantrip + skills ──
-  if (cls === 'fighter' && subLower.includes('arcane archer') && level >= 3) {
+  if (_clsIs(cls, 'fighter') && subLower.includes('arcane archer') && level >= 3) {
     defs.push({
       id: 'arcane_archer_lore_cantrip',
       label: 'Arcane Archer Lore - Cantrip',
@@ -35791,7 +35791,7 @@ function getSubclassChoiceDefs(cls, sub, clsLevel) {
   }
 
   // ── Nature Domain (Cleric) - 1 Druid cantrip ────────────────
-  if (cls === 'cleric' && subLower.includes('nature') && level >= 1) {
+  if (_clsIs(cls, 'cleric') && subLower.includes('nature') && level >= 1) {
     defs.push({
       id: 'nature_domain_cantrip',
       label: 'Acolyte of Nature - Druid Cantrip',
@@ -35808,25 +35808,25 @@ function getSubclassChoiceDefs(cls, sub, clsLevel) {
       desc: _bt('2c00525e'), wires: ['skill_prof'] });
   }
   // ── Order Domain (Cleric) - Bonus Proficiencies skill ──
-  if (cls === 'cleric' && subLower.includes('order') && level >= 1) {
+  if (_clsIs(cls, 'cleric') && subLower.includes('order') && level >= 1) {
     defs.push({ id: 'order_domain_skill', label: 'Bonus Proficiencies - Skill', minLevel: 1, type: 'skill-select', count: 1,
       pool: ['Intimidation','Persuasion'],
       desc: _bt('82dc30d9'), wires: ['skill_prof'] });
   }
   // ── Peace Domain (Cleric) - Implement of Peace ──
-  if (cls === 'cleric' && subLower.includes('peace') && level >= 1) {
+  if (_clsIs(cls, 'cleric') && subLower.includes('peace') && level >= 1) {
     defs.push({ id: 'peace_domain_skill', label: 'Implement of Peace', minLevel: 1, type: 'skill-select', count: 1,
       pool: ['Insight','Performance','Persuasion'],
       desc: _bt('7a1174f8'), wires: ['skill_prof'] });
   }
   // ── Death Domain (Cleric) - Reaper cantrip ──
-  if (cls === 'cleric' && subLower.includes('death') && level >= 1) {
+  if (_clsIs(cls, 'cleric') && subLower.includes('death') && level >= 1) {
     defs.push({ id: 'death_reaper_cantrip', label: 'Reaper - Necromancy Cantrip', minLevel: 1, type: 'magical-secrets', count: 1,
       cantripOnly: true, sourceLists: ['artificer','bard','cleric','druid','paladin','psion','ranger','sorcerer','warlock','wizard'],
       desc: _bt('abb3d163'), wires: ['display'] });
   }
   // ── Knowledge Domain (Cleric) - Blessings of Knowledge, Unfettered Mind ──
-  if (cls === 'cleric' && subLower.includes('knowledge') && level >= 3) {
+  if (_clsIs(cls, 'cleric') && subLower.includes('knowledge') && level >= 3) {
     defs.push({ id: 'knowledge_artisan_tool', label: "Blessings of Knowledge - Artisan's Tools", minLevel: 3, type: 'dropdown',
       options: (getToolProfCategories()["Artisan's Tools"] || []).slice().sort(),
       desc: _bt('046353f8'), wires: ['display'] });
@@ -35838,7 +35838,7 @@ function getSubclassChoiceDefs(cls, sub, clsLevel) {
       desc: _bt('7a75c58f'), wires: ['display'] });
   }
   // ── Freedom Domain (Cleric) - Unstoppable ──
-  if (cls === 'cleric' && subLower.includes('freedom') && level >= 6) {
+  if (_clsIs(cls, 'cleric') && subLower.includes('freedom') && level >= 6) {
     defs.push({ id: 'freedom_unstoppable_save', label: 'Unstoppable - Saving Throw (only if you already had Dexterity)', minLevel: 6, type: 'dropdown',
       options: ['Strength','Constitution','Intelligence','Wisdom','Charisma'],
       desc: _bt('63b378e6'), wires: ['display'] });
@@ -35868,13 +35868,13 @@ function getSubclassChoiceDefs(cls, sub, clsLevel) {
   }
 
   // ── Ranger Fighting Style: Druidic Warrior - two Druid cantrips ──
-  if (cls === 'ranger' && level >= 2 && currentChar?.class_choices?.fighting_style_ranger === 'Druidic Warrior') {
+  if (_clsIs(cls, 'ranger') && level >= 2 && currentChar?.class_choices?.fighting_style_ranger === 'Druidic Warrior') {
     defs.push({ id: 'druidic_warrior_picks', label: 'Druidic Warrior - Druid Cantrips', minLevel: 2, type: 'magical-secrets', count: 2,
       cantripOnly: true, sourceLists: ['druid'],
       desc: "You learn two Druid cantrips of your choice. Guidance and Starry Wisp are recommended. The chosen cantrips count as Ranger spells for you, and Wisdom is your spellcasting ability for them. Whenever you gain a Ranger level, you can replace one of these cantrips with another Druid cantrip.", wires: ['display'] });
   }
   // ── Fey Wanderer: Otherworldly Glamour skill ──
-  if (cls === 'ranger' && subLower.includes('fey wanderer') && level >= 3) {
+  if (_clsIs(cls, 'ranger') && subLower.includes('fey wanderer') && level >= 3) {
     defs.push({ id: 'fey_glamour_skill', label: 'Otherworldly Glamour - Skill', minLevel: 3, type: 'skill-select', count: 1,
       pool: ['Deception','Performance','Persuasion'],
       desc: _bt('04b1d133'), wires: ['skill_prof'] });
@@ -35896,7 +35896,7 @@ function getSubclassChoiceDefs(cls, sub, clsLevel) {
   }
 
   // ── Storm Herald (Barbarian) ────────────────────────────────
-  if (cls === 'barbarian' && subLower.includes('storm herald') && level >= 3) {
+  if (_clsIs(cls, 'barbarian') && subLower.includes('storm herald') && level >= 3) {
     defs.push({
       id: 'storm_herald_env',
       label: 'Storm Herald - Environment',
@@ -35909,7 +35909,7 @@ function getSubclassChoiceDefs(cls, sub, clsLevel) {
   }
 
   // ── Path of the Zealot (Barbarian) ──────────────────────────
-  if (cls === 'barbarian' && subLower.includes('zealot') && level >= 3) {
+  if (_clsIs(cls, 'barbarian') && subLower.includes('zealot') && level >= 3) {
     defs.push({
       id: 'zealot_fury_type',
       label: 'Divine Fury - Damage Type',
@@ -35922,7 +35922,7 @@ function getSubclassChoiceDefs(cls, sub, clsLevel) {
   }
 
   // ── Path of the Giant (Barbarian): Giant Power cantrip ──────
-  if (cls === 'barbarian' && subLower.includes('giant') && level >= 3) {
+  if (_clsIs(cls, 'barbarian') && subLower.includes('giant') && level >= 3) {
     defs.push({
       id: 'giant_power_cantrip',
       label: 'Giant Power - Cantrip',
@@ -35935,7 +35935,7 @@ function getSubclassChoiceDefs(cls, sub, clsLevel) {
   }
 
   // ── Path of the Giant (Barbarian) ───────────────────────────
-  if (cls === 'barbarian' && subLower.includes('giant') && level >= 6) {
+  if (_clsIs(cls, 'barbarian') && subLower.includes('giant') && level >= 6) {
     defs.push({
       id: 'elemental_cleaver_type',
       label: 'Elemental Cleaver - Damage Type',
@@ -35948,7 +35948,7 @@ function getSubclassChoiceDefs(cls, sub, clsLevel) {
   }
 
   // ── Lunar Sorcery (Sorcerer): current lunar phase ──
-  if (cls === 'sorcerer' && subLower.includes('lunar') && level >= 1) {
+  if (_clsIs(cls, 'sorcerer') && subLower.includes('lunar') && level >= 1) {
     defs.push({ id: 'lunar_phase', label: 'Lunar Embodiment - Phase', minLevel: 1, type: 'dropdown',
       options: ['Full Moon','New Moon','Crescent Moon'],
       desc: _bt('fb3d6d61'), wires: ['display'] });
@@ -35962,7 +35962,7 @@ function getSubclassChoiceDefs(cls, sub, clsLevel) {
   }
 
   // ── Ancestral Sorcery (Sorcerer) ────────────────────────────
-  if (cls === 'sorcerer' && subLower.includes('ancestral') && level >= 3) {
+  if (_clsIs(cls, 'sorcerer') && subLower.includes('ancestral') && level >= 3) {
     defs.push({
       id: 'ancestral_skill',
       label: "Ancestor's Lore - Bonus Skill",
@@ -36344,7 +36344,7 @@ function computeSpellbookPickCaps() {
   const wizLv = typeof getClassLevelCount === 'function' ? getClassLevelCount('wizard') : 0;
   if (!wizLv) return { baseCaps: [], savantCaps: [], levelSteps: [], school: null, subclassName: null, wizLv: 0 };
 
-  const entry = getAllClasses().find(e => (e.class || '').toLowerCase().trim() === 'wizard');
+  const entry = getAllClasses().find(e => _clsIs((e.class || '').toLowerCase().trim(), 'wizard'));
   const subclassName = entry?.subclass || null;
   const subKey = subclassName ? getSubclassKey('wizard', subclassName) : null;
   let school = null;
@@ -36407,7 +36407,7 @@ function computeExpectedSpellbookCounts() {
   for (let i = slots.length - 1; i >= 0; i--) { if (slots[i] > 0) { maxPrepLevel = i + 1; break; } }
 
   let savantTarget = 0, school = null, subclassName = null;
-  const entry = getAllClasses().find(e => (e.class || '').toLowerCase().trim() === 'wizard');
+  const entry = getAllClasses().find(e => _clsIs((e.class || '').toLowerCase().trim(), 'wizard'));
   subclassName = entry?.subclass || null;
   const subKey = subclassName ? getSubclassKey('wizard', subclassName) : null;
   if (subKey && wizLv >= 3) {
@@ -37806,7 +37806,7 @@ function applyChoiceEffects() {
   currentChar._autoSubclassSaves = [];
   try {
     const _gloom = (typeof getAllClasses === 'function' ? getAllClasses() : []).some(e =>
-      (e.class || '').toLowerCase().trim() === 'ranger' && /gloom stalker/i.test(e.subclass || ''));
+      _clsIs((e.class || '').toLowerCase().trim(), 'ranger') && /gloom stalker/i.test(e.subclass || ''));
     if (_gloom && (getClassLevelCount('ranger') || 0) >= 7 && !currentChar.save_profs.wis) {
       currentChar.save_profs.wis = true;
       currentChar._autoSubclassSaves.push('wis');
@@ -38048,7 +38048,7 @@ function applyChoiceEffects() {
     const extraByClass = EXTRA_ATTACK_CLASSES[eCls];
     if (!extraByClass) return;
     if (eCls === 'bard' && !eSub.includes('valor') && !eSub.includes('sword')) return;
-    if (eCls === 'wizard' && !eSub.includes('bladesing')) return;
+    if (_clsIs(eCls, 'wizard') && !eSub.includes('bladesing')) return;
     if (eCls === 'artificer' && !eSub.includes('battle smith') && !eSub.includes('armorer')) return;
     if (eCls === 'psion' && !eSub.includes('metamorph')) return;
     const validLevels = Object.keys(extraByClass).map(Number).filter(l => l <= eLv);
@@ -38623,7 +38623,7 @@ function getPortentDieCount() {
   getAllClasses().forEach(entry => {
     const eCls = entry.class?.toLowerCase().trim();
     const eSub = (entry.subclass || '').toLowerCase();
-    if (eCls === 'wizard' && eSub.includes('divin')) {
+    if (_clsIs(eCls, 'wizard') && eSub.includes('divin')) {
       const lv = entry.levels?.length || 0;
       count = lv >= 14 ? 3 : 2;
     }
@@ -48440,7 +48440,7 @@ function renderQuickStartSpellsStep(body) {
   // class was simply never shown here at all.
   const sections = scClasses.map(sc => {
     const clsName = sc.cls.charAt(0).toUpperCase() + sc.cls.slice(1);
-    if (sc.cls === 'wizard') {
+    if (_clsIs(sc.cls, 'wizard')) {
       // Wizards don't fit the generic known-list modal - same reason it's
       // hidden for them on the main sheet (see the comment by
       // sp-levelup-btn): their spellbook is a separate, larger pool from
@@ -48499,7 +48499,7 @@ function quickStartOpenSpellModal(cls) {
   // dedicated Spellbook Setup button instead, so hide the tab here rather
   // than exposing a flow that doesn't match how their spells actually work.
   const spellTab = document.getElementById('lu-tab-spell');
-  if (spellTab) spellTab.style.display = (_wowIs((cls || _getLuSpellClass()), 'wizard')) ? 'none' : '';
+  if (spellTab) spellTab.style.display = (_clsIs((cls || _getLuSpellClass()), 'wizard')) ? 'none' : '';
 }
 window.quickStartOpenSpellModal = quickStartOpenSpellModal;
 
@@ -49159,7 +49159,7 @@ function quickStartNext() {
     const _sc = typeof getAllSpellcastingClasses === 'function' ? getAllSpellcastingClasses() : [];
     const _none = _sc.filter(sc => {
       const picked = _getKnownSpellsForClass(sc.cls, true).length + _getKnownSpellsForClass(sc.cls, false).length
-        + (sc.cls === 'wizard' ? (currentChar.spells?.spellbook || []).length : 0);
+        + (_clsIs(sc.cls, 'wizard') ? (currentChar.spells?.spellbook || []).length : 0);
       return picked === 0;
     });
     if (_none.length) toast(`No spells chosen yet for ${_none.map(sc => sc.cls.charAt(0).toUpperCase() + sc.cls.slice(1)).join(', ')} - you can always pick them later on the Spells tab.`, 'info');

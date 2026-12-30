@@ -43,7 +43,7 @@ function _hzSave() { try { autoSave(); } catch (e) {} }
 // ── the character ───────────────────────────────────────────────────────
 function hzNecro() {
   try {
-    const e = getAllClasses().find(c => String(c.class || '').toLowerCase().trim() === 'wizard' && /necromanc/i.test(c.subclass || ''));
+    const e = getAllClasses().find(c => _clsIs(String(c.class || '').toLowerCase().trim(), 'wizard') && /necromanc/i.test(c.subclass || ''));
     if (!e) return null;
     const lv = (e.levels || []).length, key = getSubclassKey('wizard', String(e.subclass).toLowerCase());
     const au = !!(key && SRD_SUBCLASSES[key] && SRD_SUBCLASSES[key].source === 'AU');
@@ -66,7 +66,7 @@ function _hzSpellKeys() {   // every spell the character can cast, from the same
   try { add(getInvocationGrantedSpells()); } catch (e) {}
   try { add(getSummonSpells()); } catch (e) {}
   try { (currentChar.magicItems || []).forEach(it => { if (it && it.scrollSpellKey) out.add(it.scrollSpellKey); }); } catch (e) {}
-  try { (FEATURE_GRANTED_SPELLS || []).forEach(([sub, lv, , keys]) => { const [c, sb] = String(sub).split('/'); const e = getAllClasses().find(x => _wowIs(String(x.class || '').toLowerCase().trim(), c) && (!sb || getSubclassKey(c, String(x.subclass || '').toLowerCase()) === sub)); if (e && (e.levels || []).length >= lv) (keys || []).forEach(k => out.add(k)); }); } catch (e) {}
+  try { (FEATURE_GRANTED_SPELLS || []).forEach(([sub, lv, , keys]) => { const [c, sb] = String(sub).split('/'); const e = getAllClasses().find(x => _clsIs(String(x.class || '').toLowerCase().trim(), c) && (!sb || getSubclassKey(c, String(x.subclass || '').toLowerCase()) === sub)); if (e && (e.levels || []).length >= lv) (keys || []).forEach(k => out.add(k)); }); } catch (e) {}
   return out;
 }
 function hordeTabWanted() {

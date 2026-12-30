@@ -86,7 +86,7 @@ function _lpSim(L, fn, skip) {
         r.openChoices = r.choices.reduce((s, { def, n: k }) => { const v = def.type === 'invocation-select' ? (typeof parseInvocations === 'function' ? parseInvocations().filter(x => !x.fromFeat) : []) : def.type === 'magical-secrets' && !Array.isArray(ch[def.id]) ? ((currentChar.spells || {}).featSpells || {})[def.id] || [] : ch[def.id];
           if (def.id === 'magical_secrets') return s;   // Magical Secrets widens the lists you can prepare from: offered, never owed
           const have = Array.isArray(v) ? v.length : v ? 1 : 0; const max = _lpMax(def, r.lv); return s + Math.min(k, Math.max(0, max - have)); }, 0);   // only what this level adds
-        if (r.casting) { try { r.cantHave = _getKnownSpellsForClass(r.cls, true).length; r.cantMax = getClassCantripsMax(r.cls, r.lv, r.sub) || 0; r.spHave = _getKnownSpellsForClass(r.cls, false).length; r.spMax = r.cls === 'wizard' ? 0 : (getClassPreparedMax(r.cls, r.lv) || 0); } catch (e) {} }
+        if (r.casting) { try { r.cantHave = _getKnownSpellsForClass(r.cls, true).length; r.cantMax = getClassCantripsMax(r.cls, r.lv, r.sub) || 0; r.spHave = _getKnownSpellsForClass(r.cls, false).length; r.spMax = _clsIs(r.cls, 'wizard') ? 0 : (getClassPreparedMax(r.cls, r.lv) || 0); } catch (e) {} }
       }, -1); } catch (e) { console.warn('[level plan] open', e); }
     return r; }; window.lpNewAt = lpNewAt; }
 function _lpOpen(N) {
@@ -254,13 +254,13 @@ function _lpSpellBox() {
   const base = new Set([...(sb.base.spells?.known || []), ...(sb.base.spells?.spellbook || [])].map(s => s.key));
   const sp = currentChar.spells || {}, added = [...(sp.known || []), ...(sp.spellbook || [])].filter(s => !base.has(s.key));
   const tot = typeof _vSpellTotalsHtml === 'function' ? _vSpellTotalsHtml() : '';
-  return `${tot}<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><button class="vt-give" style="flex:none;padding:6px 14px" onclick="lpPickSpells()">📚 Choose ${n.cls === 'wizard' ? 'spellbook spells' : 'spells'} in the library</button>
+  return `${tot}<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><button class="vt-give" style="flex:none;padding:6px 14px" onclick="lpPickSpells()">📚 Choose ${_clsIs(n.cls, 'wizard') ? 'spellbook spells' : 'spells'} in the library</button>
     <span class="lp-dim">${_lpE(_lpClsName(n.cls))} list${n.spellLv ? `, up to level ${n.spellLv}` : ''}${n.cantrips ? ` · ${n.cantrips} new cantrip${n.cantrips === 1 ? '' : 's'}` : ''}${n.spells ? ` · ${n.spells} more spell${n.spells === 1 ? '' : 's'}` : ''}${n.book ? ` · ${n.book} spellbook spells` : ''}</span></div>
     ${added.length ? `<div class="lp-feats" style="margin-top:8px">${added.map(s => `<span>${_lpE(s.name || s.key)}${s.level === 0 ? ' (cantrip)' : ''} <a title="Remove" data-k="${_lpE(s.key)}" onclick="lpUnplanSpell(this.dataset.k)">✕</a></span>`).join('')}</div>` : ''}`;
 }
 function lpPickSpells() {
   const sb = LP.sb, n = LP.cache && LP.cache[LP.sel]; if (!sb || !n) return;
-  const cls = n.cls, wiz = cls === 'wizard', lists = (() => { try { return [spellListOf(cls), cls]; } catch (e) { return [cls]; } })();
+  const cls = n.cls, wiz = _clsIs(cls, 'wizard'), lists = (() => { try { return [spellListOf(cls), cls]; } catch (e) { return [cls]; } })();
   const base = new Set([...(sb.base.spells?.known || []), ...(sb.base.spells?.spellbook || [])].map(s => s.key));
   const mine = k => [...(currentChar.spells?.known || []), ...(currentChar.spells?.spellbook || [])].some(s => s.key === k) && !base.has(k);
   vaultPick({ tab: 'spells', title: `Level ${sb.L}: ${_lpClsName(cls)} spells`, stay: true, panel: () => (typeof _vSpellTotalsHtml === 'function' ? _vSpellTotalsHtml() : ''),

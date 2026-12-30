@@ -186,7 +186,7 @@
   }
   function champCrit() {
     try {
-      const f = (getAllClasses() || []).find(e => String(e.class || '').toLowerCase() === 'fighter');
+      const f = (getAllClasses() || []).find(e => _clsIs(String(e.class || '').toLowerCase(), 'fighter'));
       const lv = f?.levels?.length || 0;
       if (lv >= 3 && /champion/i.test(f.subclass || '')) return lv >= 15 ? 18 : 19;
     } catch (e) {}
