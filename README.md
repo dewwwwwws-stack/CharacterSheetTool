@@ -18,13 +18,23 @@ You can also download `dist/CharacterSheet.html` and open it from your own compu
 
 ## What's in it
 
-The game content comes from the openly licensed **System Reference Documents 5.1 and 5.2**: 12 classes with one subclass each, 9 species, 4 backgrounds, 339 spells, the SRD feats, 256 magic items and 378 creatures. See [NOTICE.md](NOTICE.md) for the attribution. Content from other books is not included.
+The game content comes from the openly licensed **System Reference Documents 5.1 and 5.2**: 12 classes with one subclass each, 9 species, 4 backgrounds, 339 spells, the SRD feats, 256 magic items and 378 creatures. See [NOTICE.md](NOTICE.md) for the attribution. Content from other books is not included, but you can add your own.
 
 Not there yet:
 
 - The 2014 rules (SRD 5.1) as a ruleset of their own. Characters use the 2024 rules; only creatures that SRD 5.2 dropped come from 5.1.
-- Adding your own content from a file.
 - Sharing characters with a group.
+
+## Adding content
+
+**Add content**, on the first page and in the sheet's menu, takes files or links in the 5e.tools format (`.json`). Spells, feats, backgrounds, species, classes, subclasses, invocations, maneuvers, Metamagic, items and creatures go into the sheet's own lists. Each book becomes a module you can switch off or remove.
+
+- Files stay in your browser. The sheet doesn't come with any and doesn't upload them.
+- The sheet's own SRD entries win: a name it already has is left as it was.
+- Numbers it can read (hit dice, spell lists, uses per rest, resistances, item bonuses and charges) work. Other effects are text to read.
+- Backgrounds and subclasses from before 2024 are adjusted the way the 2024 rules suggest.
+
+Only add content you have the right to use.
 
 The code is released under the MIT licence ([LICENSE](LICENSE)). This project is unofficial and is not affiliated with or endorsed by Wizards of the Coast.
 
@@ -35,6 +45,7 @@ src/index.template.html   the page, with {{INCLUDE ...}} markers
 src/js/                   scripts, loaded in order (00-store.js is the storage layer)
 src/css/                  stylesheets
 src/data/                 bundled SRD data
+src/js/88-content-read.js reads content files; 89-content.js keeps them and puts them on the sheet
 tools/build.py            bundles everything into dist/CharacterSheet.html
 tools/check.py            stops a build that contains a key or a blocked name
 tools/lint.js             finds names that are used but never defined (needs acorn, acorn-walk)
@@ -47,6 +58,7 @@ python3 tools/build.py && python3 tools/check.py
 node tests/srd-probe.js dist/CharacterSheet.html   # numbers against the SRD rules
 node tests/play.js                                 # a new player's first session
 node tests/quickstart.js                           # Quick Start with taps, at phone size
+node tests/content.js                              # Add content, with an invented book
 node tests/crawl.js                                # every class, level and tab
 ```
 

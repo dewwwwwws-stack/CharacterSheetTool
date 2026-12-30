@@ -1,0 +1,784 @@
+{
+ "_meta": {
+  "sources": [
+   {
+    "json": "LCST",
+    "abbreviation": "LC",
+    "full": "The Lantern Coast (test book)",
+    "authors": [
+     "Nobody"
+    ]
+   }
+  ]
+ },
+ "spell": [
+  {
+   "name": "Harbor Light",
+   "source": "LCST",
+   "entries": [
+    "A buoy of light appears. Each creature in a 10-foot-radius Sphere makes a {@skill Perception} check or takes {@damage 3d8} radiant damage."
+   ],
+   "level": 2,
+   "school": "V",
+   "time": [
+    {
+     "number": 1,
+     "unit": "action"
+    }
+   ],
+   "range": {
+    "type": "point",
+    "distance": {
+     "type": "feet",
+     "amount": 60
+    }
+   },
+   "components": {
+    "v": true,
+    "s": true,
+    "m": "a glass bead"
+   },
+   "duration": [
+    {
+     "type": "timed",
+     "concentration": true,
+     "duration": {
+      "type": "minute",
+      "amount": 1
+     }
+    }
+   ],
+   "classes": {
+    "fromClassList": [
+     {
+      "name": "Wizard",
+      "source": "XPHB"
+     },
+     {
+      "name": "Cleric",
+      "source": "XPHB"
+     }
+    ]
+   },
+   "entriesHigherLevel": [
+    {
+     "type": "entries",
+     "name": "Using a Higher-Level Spell Slot",
+     "entries": [
+      "The damage increases by {@damage 1d8} for each slot level above 2."
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Foghorn",
+   "source": "LCST",
+   "entries": [
+    "You sound a horn only sailors hear."
+   ],
+   "level": 0,
+   "school": "E",
+   "time": [
+    {
+     "number": 1,
+     "unit": "bonus"
+    }
+   ],
+   "range": {
+    "type": "point",
+    "distance": {
+     "type": "self"
+    }
+   },
+   "components": {
+    "v": true
+   },
+   "duration": [
+    {
+     "type": "instant"
+    }
+   ]
+  },
+  {
+   "name": "Fireball",
+   "source": "LCST",
+   "entries": [
+    "Not the real one."
+   ],
+   "level": 3,
+   "school": "V",
+   "time": [
+    {
+     "number": 1,
+     "unit": "action"
+    }
+   ],
+   "range": {
+    "type": "point",
+    "distance": {
+     "type": "feet",
+     "amount": 10
+    }
+   },
+   "components": {
+    "v": true
+   },
+   "duration": [
+    {
+     "type": "instant"
+    }
+   ]
+  },
+  {
+   "name": "Ill Wind'+(window.HACKED=1)+'<img src=x onerror=\"window.HACKED=1\">",
+   "source": "LCST",
+   "entries": [
+    "Text <img src=x onerror=\"window.HACKED=1\"> and \" onmouseover=\"window.HACKED=1\" and &#39;);window.HACKED=1//"
+   ],
+   "level": 1,
+   "school": "N",
+   "time": [
+    {
+     "number": 1,
+     "unit": "action"
+    }
+   ],
+   "range": {
+    "type": "point",
+    "distance": {
+     "type": "touch"
+    }
+   },
+   "components": {
+    "s": true
+   },
+   "duration": [
+    {
+     "type": "instant"
+    }
+   ],
+   "classes": {
+    "fromClassList": [
+     {
+      "name": "Wizard",
+      "source": "XPHB"
+     }
+    ]
+   }
+  }
+ ],
+ "feat": [
+  {
+   "name": "Tide Reader",
+   "source": "LCST",
+   "entries": [
+    "You know the sea's moods.",
+    {
+     "type": "entries",
+     "name": "Undertow",
+     "entries": [
+      "Once per turn you may push a creature 5 feet. You can do this a number of times equal to your Proficiency Bonus, and regain all uses on a Long Rest."
+     ]
+    }
+   ],
+   "category": "G",
+   "prerequisite": [
+    {
+     "level": 4
+    }
+   ],
+   "ability": [
+    {
+     "choose": {
+      "from": [
+       "wis",
+       "cha"
+      ],
+      "amount": 1
+     }
+    }
+   ],
+   "additionalSpells": [
+    {
+     "ability": "wis",
+     "known": {
+      "_": [
+       "foghorn|LCST#c"
+      ]
+     },
+     "innate": {
+      "_": {
+       "daily": {
+        "1": [
+         "harbor light|LCST"
+        ]
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "Deckhand",
+   "source": "LCST",
+   "entries": [
+    "You can climb rigging and never lose your footing."
+   ],
+   "category": "O",
+   "skillProficiencies": [
+    {
+     "athletics": true
+    }
+   ]
+  }
+ ],
+ "background": [
+  {
+   "name": "Lamplighter",
+   "source": "LCST",
+   "entries": [
+    {
+     "type": "entries",
+     "name": "Story",
+     "entries": [
+      "You kept the lamps."
+     ]
+    }
+   ],
+   "ability": [
+    {
+     "choose": {
+      "weighted": {
+       "from": [
+        "dex",
+        "wis",
+        "cha"
+       ],
+       "weights": [
+        2,
+        1
+       ]
+      }
+     }
+    }
+   ],
+   "skillProficiencies": [
+    {
+     "perception": true,
+     "insight": true
+    }
+   ],
+   "toolProficiencies": [
+    {
+     "tinker's tools": true
+    }
+   ],
+   "feats": [
+    {
+     "deckhand|LCST": true
+    }
+   ],
+   "startingEquipment": [
+    {
+     "A": [
+      {
+       "item": "lamp|XPHB"
+      },
+      {
+       "value": 1000
+      }
+     ],
+     "B": [
+      {
+       "value": 5000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Old Smuggler",
+   "source": "LCST",
+   "entries": [
+    {
+     "type": "entries",
+     "name": "Story",
+     "entries": [
+      "An older style background."
+     ]
+    }
+   ],
+   "skillProficiencies": [
+    {
+     "stealth": true,
+     "deception": true
+    }
+   ]
+  }
+ ],
+ "race": [
+  {
+   "name": "Tidekin",
+   "source": "LCST",
+   "entries": [
+    {
+     "type": "entries",
+     "name": "Salt Blood",
+     "entries": [
+      "You can breathe air and water."
+     ]
+    },
+    {
+     "type": "entries",
+     "name": "Wave Step",
+     "entries": [
+      "You can teleport 15 feet as a Bonus Action. Once you use this trait, you can't use it again until you finish a Short or Long Rest."
+     ]
+    }
+   ],
+   "size": [
+    "M"
+   ],
+   "speed": {
+    "walk": 30,
+    "swim": 30
+   },
+   "darkvision": 60,
+   "resist": [
+    "cold"
+   ],
+   "ability": [
+    {
+     "con": 2
+    }
+   ],
+   "languageProficiencies": [
+    {
+     "common": true,
+     "anyStandard": 1
+    }
+   ]
+  }
+ ],
+ "class": [
+  {
+   "name": "Beacon",
+   "source": "LCST",
+   "hd": {
+    "number": 1,
+    "faces": 8
+   },
+   "proficiency": [
+    "wis",
+    "cha"
+   ],
+   "spellcastingAbility": "wis",
+   "casterProgression": "full",
+   "cantripProgression": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "preparedSpellsProgression": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "startingProficiencies": {
+    "armor": [
+     "light"
+    ],
+    "weapons": [
+     "simple"
+    ],
+    "skills": [
+     {
+      "choose": {
+       "from": [
+        "insight",
+        "perception",
+        "persuasion",
+        "religion"
+       ],
+       "count": 2
+      }
+     }
+    ]
+   },
+   "classFeatures": [
+    "Kindle|Beacon|LCST|1",
+    {
+     "classFeature": "Beacon Order|Beacon|LCST|3",
+     "gainSubclassFeature": true
+    },
+    "Flare|Beacon|LCST|5"
+   ],
+   "subclassTitle": "Beacon Order"
+  }
+ ],
+ "classFeature": [
+  {
+   "name": "Kindle",
+   "source": "LCST",
+   "entries": [
+    "As a Bonus Action you light your lantern. You can use this feature twice. You regain all uses when you finish a Long Rest."
+   ],
+   "className": "Beacon",
+   "classSource": "LCST",
+   "level": 1
+  },
+  {
+   "name": "Beacon Order",
+   "source": "LCST",
+   "entries": [
+    "Choose an order."
+   ],
+   "className": "Beacon",
+   "classSource": "LCST",
+   "level": 3
+  },
+  {
+   "name": "Flare",
+   "source": "LCST",
+   "entries": [
+    "Your lantern deals {@damage 2d6} radiant damage."
+   ],
+   "className": "Beacon",
+   "classSource": "LCST",
+   "level": 5
+  }
+ ],
+ "subclass": [
+  {
+   "name": "Order of the Shoal",
+   "shortName": "Shoal",
+   "source": "LCST",
+   "className": "Beacon",
+   "classSource": "LCST",
+   "subclassFeatures": [
+    "Order of the Shoal|Beacon|LCST|Shoal|LCST|3"
+   ]
+  },
+  {
+   "name": "School of Tides",
+   "shortName": "Tides",
+   "source": "LCST",
+   "className": "Wizard",
+   "classSource": "PHB",
+   "subclassFeatures": [
+    "School of Tides|Wizard||Tides|LCST|2",
+    "Riptide|Wizard||Tides|LCST|6"
+   ],
+   "additionalSpells": [
+    {
+     "prepared": {
+      "3": [
+       "harbor light|LCST"
+      ],
+      "5": [
+       "fly"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "Lost Order",
+   "shortName": "Lost",
+   "source": "LCST",
+   "className": "Pilot",
+   "classSource": "LCST",
+   "subclassFeatures": []
+  }
+ ],
+ "subclassFeature": [
+  {
+   "name": "Order of the Shoal",
+   "source": "LCST",
+   "entries": [
+    "You ward the shallows."
+   ],
+   "className": "Beacon",
+   "classSource": "LCST",
+   "subclassShortName": "Shoal",
+   "subclassSource": "LCST",
+   "level": 3
+  },
+  {
+   "name": "School of Tides",
+   "source": "LCST",
+   "entries": [
+    "You study the pull of the moon.",
+    {
+     "type": "refSubclassFeature",
+     "subclassFeature": "Tidal Ward|Wizard||Tides|LCST|2"
+    }
+   ],
+   "className": "Wizard",
+   "classSource": "PHB",
+   "subclassShortName": "Tides",
+   "subclassSource": "LCST",
+   "level": 2
+  },
+  {
+   "name": "Tidal Ward",
+   "source": "LCST",
+   "entries": [
+    "You gain 5 temporary hit points when you cast a spell."
+   ],
+   "className": "Wizard",
+   "classSource": "PHB",
+   "subclassShortName": "Tides",
+   "subclassSource": "LCST",
+   "level": 2
+  },
+  {
+   "name": "Riptide",
+   "source": "LCST",
+   "entries": [
+    "You can move a creature 10 feet."
+   ],
+   "className": "Wizard",
+   "classSource": "PHB",
+   "subclassShortName": "Tides",
+   "subclassSource": "LCST",
+   "level": 6
+  }
+ ],
+ "optionalfeature": [
+  {
+   "name": "Lamp of the Drowned",
+   "source": "LCST",
+   "entries": [
+    "You can cast {@spell Light} at will."
+   ],
+   "featureType": [
+    "EI"
+   ],
+   "prerequisite": [
+    {
+     "level": {
+      "level": 5,
+      "class": {
+       "name": "Warlock"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "Anchor Strike",
+   "source": "LCST",
+   "entries": [
+    "Expend a die to stop a creature."
+   ],
+   "featureType": [
+    "MV:B"
+   ]
+  },
+  {
+   "name": "Swelling Spell",
+   "source": "LCST",
+   "entries": [
+    "Spend 2 Sorcery Points to double the radius."
+   ],
+   "featureType": [
+    "MM"
+   ],
+   "consumes": {
+    "name": "Sorcery Point",
+    "amount": 2
+   }
+  }
+ ],
+ "item": [
+  {
+   "name": "Pearl Mail",
+   "source": "LCST",
+   "entries": [
+    "You gain a bonus."
+   ],
+   "type": "MA",
+   "rarity": "rare",
+   "reqAttune": true,
+   "bonusAc": "+1",
+   "ac": 14,
+   "baseItem": "breastplate|XPHB",
+   "resist": [
+    "cold"
+   ]
+  },
+  {
+   "name": "Boathook of Return",
+   "source": "LCST",
+   "entries": [
+    "It comes back."
+   ],
+   "type": "M",
+   "weaponCategory": "martial",
+   "rarity": "uncommon",
+   "dmg1": "1d8",
+   "dmgType": "P",
+   "property": [
+    "T",
+    "R"
+   ],
+   "range": "20/60",
+   "bonusWeapon": "+1",
+   "weight": 6
+  },
+  {
+   "name": "Wand of Harbor Light",
+   "source": "LCST",
+   "entries": [
+    "It has charges."
+   ],
+   "type": "WD",
+   "rarity": "uncommon",
+   "reqAttune": "by a spellcaster",
+   "charges": 7,
+   "recharge": "dawn",
+   "rechargeAmount": "{@dice 1d6 + 1}",
+   "attachedSpells": {
+    "charges": {
+     "1": [
+      "harbor light|LCST"
+     ]
+    }
+   }
+  },
+  {
+   "name": "Net Weights",
+   "source": "LCST",
+   "entries": [
+    "Lead weights for a net."
+   ],
+   "type": "G",
+   "weight": 2,
+   "value": 50
+  },
+  {
+   "name": "Gaff",
+   "source": "LCST",
+   "entries": [
+    "A hooked pole."
+   ],
+   "type": "M",
+   "weaponCategory": "simple",
+   "dmg1": "1d6",
+   "dmgType": "P",
+   "property": [
+    "V"
+   ],
+   "dmg2": "1d8",
+   "weight": 3,
+   "value": 200
+  }
+ ],
+ "monster": [
+  {
+   "name": "Lantern Crab",
+   "source": "LCST",
+   "size": [
+    "T"
+   ],
+   "type": "beast",
+   "alignment": [
+    "U"
+   ],
+   "ac": [
+    13
+   ],
+   "hp": {
+    "average": 7,
+    "formula": "2d4 + 2"
+   },
+   "speed": {
+    "walk": 20,
+    "swim": 20
+   },
+   "str": 6,
+   "dex": 14,
+   "con": 12,
+   "int": 2,
+   "wis": 10,
+   "cha": 4,
+   "passive": 10,
+   "cr": "0",
+   "familiar": true,
+   "action": [
+    {
+     "name": "Pinch",
+     "entries": [
+      "{@atkr m} {@hit 4}, reach 5 ft. {@h}1 Slashing damage."
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Elder Lantern Crab",
+   "source": "LCST",
+   "_copy": {
+    "name": "Lantern Crab",
+    "source": "LCST",
+    "_mod": {}
+   },
+   "hp": {
+    "average": 60,
+    "formula": "8d8 + 24"
+   },
+   "cr": "3"
+  },
+  {
+   "name": "Stray Copy",
+   "source": "LCST",
+   "_copy": {
+    "name": "Something Elsewhere",
+    "source": "ZZZ"
+   }
+  }
+ ],
+ "deity": [
+  {
+   "name": "The Keeper",
+   "source": "LCST",
+   "entries": [
+    "A god."
+   ]
+  }
+ ]
+}

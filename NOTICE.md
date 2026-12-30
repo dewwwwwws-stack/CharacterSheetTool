@@ -12,6 +12,10 @@ The SRD material in `src/data/` has been adapted: descriptions are condensed for
 
 The lists of SRD entries, the magic item descriptions and the creatures were taken from [5e-bits/5e-database](https://github.com/5e-bits/5e-database) (MIT License, © Adrian Padua, Christopher Ward), which reproduces SRD 5.1 and SRD 5.2 content under the licences above.
 
+## 5etools
+
+`src/js/88-content-read.js` contains the entry-copying code from [5etools](https://github.com/5etools-mirror-3/5etools-src) (MIT License). No 5etools data is included.
+
 ## Dice sounds
 
 The dice sounds are cut from Kenney's Casino Audio and Impact Sounds packs (https://kenney.nl), released under CC0 1.0.

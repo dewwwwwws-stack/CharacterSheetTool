@@ -42,7 +42,7 @@
           ${menuFor === c.id ? `<div class="hm-menu" role="menu"><button type="button" role="menuitem" data-a="copy">Make a copy</button><button type="button" role="menuitem" data-a="file">Save as a file</button><button type="button" role="menuitem" data-a="del" class="bad">Delete</button></div>` : ''}</article>`; }).join('')}
         <button type="button" class="hm-new" data-a="new"><b>＋</b><span>New character</span></button></div>
       ${old ? `<p class="hm-note">${last ? 'It has been a while since your last backup.' : 'You haven’t backed up yet.'} Clearing this browser’s data would delete your characters. <button type="button" data-a="backup">Back up now</button></p>` : ''}
-      <nav><button type="button" data-a="import">Open a file</button><button type="button" data-a="backup" ${list.length ? '' : 'disabled'}>Back up all</button><input type="file" id="hm-file" accept=".json,application/json" multiple hidden></nav>
+      <nav><button type="button" data-a="content">Add content</button><button type="button" data-a="import">Open a file</button><button type="button" data-a="backup" ${list.length ? '' : 'disabled'}>Back up all</button><input type="file" id="hm-file" accept=".json,application/json" multiple hidden></nav>
       <footer>Includes material from the System Reference Documents 5.1 and 5.2 by Wizards of the Coast LLC, licensed under <a href="https://creativecommons.org/licenses/by/4.0/legalcode" target="_blank" rel="noopener">CC-BY-4.0</a>. Not affiliated with or endorsed by Wizards of the Coast.</footer>`;
   }
   const save = (name, data) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
@@ -51,6 +51,7 @@
   async function openChar(id) {
     if (busy) return; busy = true;
     try {
+      await Content.ready;
       if (typeof _teardownPreviewState === 'function') _teardownPreviewState();
       const { content, sha } = await Store.getFile(`${id}.json`); currentChar = content; currentChar.id = id; currentCharSHA = sha; isDM = false;
       LS.set('opened:' + id, Date.now()); enterApp(); switchPage('main');
@@ -71,6 +72,7 @@
       if (d && d.format === 'charsheet-backup' && Array.isArray(d.files)) {
         const have = new Set(list.map(c => `chars/${c.id}.json`)), clash = d.files.filter(f => have.has(f.path));
         if (clash.length && !confirm(`${clash.map(f => (f.json && f.json.charName) || 'A character').slice(0, 5).join(', ')} ${clash.length > 1 ? 'are' : 'is'} already here. Replace with the version in ${file.name}?`)) continue;
+        if (Array.isArray(d.content) && d.content.length) await Content.restore(d.content);
         const r = await Store.restore(d); n += d.files.filter(f => /^chars\/[^_]/.test(f.path)).length; if (r.failed.length) bad.push(`${file.name}: ${r.failed[0]}`);
       } else if (d && (d.charName || d.classes) && typeof d === 'object') {       // one character's own file
         const id = newId(d.charName); d.id = id; delete d.pinHash; await Store.putFile(`${id}.json`, d, null); n++;
@@ -86,9 +88,10 @@
     menuFor = null;
     if (a === 'theme') return toggleTheme();
     if (a === 'new') return makeNew();
+    if (a === 'content') return Content.show();
     if (a === 'import') return $('hm-file').click();
     try {
-      if (a === 'backup') { const d = await Store.backup(); save(`Character backup ${new Date().toISOString().slice(0, 10)}.json`, d); LS.set('backupAt', Date.now()); draw(); return toast(`Backed up ${list.length} character${list.length === 1 ? '' : 's'}`, 'ok'); }
+      if (a === 'backup') { const d = await Store.backup(); d.content = await Content.dump(); save(`Character backup ${new Date().toISOString().slice(0, 10)}.json`, d); LS.set('backupAt', Date.now()); draw(); return toast(`Backed up ${list.length} character${list.length === 1 ? '' : 's'}`, 'ok'); }
       if (a === 'file') { save(`${fileName(c.charName)}.json`, { format: 'charsheet-backup', version: 1, at: new Date().toISOString(), files: await parts(id) }); draw(); return; }
       if (a === 'copy') { await copy(id); return load(); }
       if (a === 'del') { if (!confirm(`Delete ${c.charName}? This can’t be undone. To keep a copy, choose “Save as a file” first.`)) return draw();
@@ -128,9 +131,9 @@ ${R} .hm-ic{flex:none;width:44px;height:44px;border:0;background:none;border-rad
 ${R} .hm-menu{position:absolute;right:8px;top:calc(50% + 24px);z-index:5;display:flex;flex-direction:column;min-width:170px;padding:6px;background:var(--bg);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-lg)}${R} .hm-menu button{min-height:42px;padding:0 12px;border:0;background:none;text-align:left;border-radius:8px;font-size:14.5px}${R} .hm-menu button:hover{background:var(--bg3)}${R} .hm-menu .bad{color:var(--red)}
 ${R} .hm-new{min-height:86px;display:flex;align-items:center;justify-content:center;gap:10px;border:1.5px dashed var(--border);border-radius:14px;background:none;font-size:16px;font-weight:600;color:var(--accent)}${R} .hm-new b{font-size:22px;font-weight:400}${R} .hm-new:hover{background:var(--accent-bg,var(--bg2));border-color:var(--accent)}
 ${R} .hm-note{margin:20px 0 0;padding:12px 14px;border-radius:10px;background:var(--bg2);font-size:14px;line-height:1.5;color:var(--text2)}${R} .hm-note button{border:0;background:none;padding:0;color:var(--accent);font-weight:600;text-decoration:underline}${R} .hm-err{color:var(--red)}
-${R} nav{display:flex;gap:10px;margin-top:24px}${R} nav button{min-height:44px;padding:0 18px;border:1px solid var(--border);border-radius:10px;background:var(--bg2);font-size:14.5px;font-weight:600}${R} nav button:hover:not(:disabled){border-color:var(--accent)}${R} nav button:disabled{opacity:.45;cursor:default}
+${R} nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}${R} nav button{min-height:44px;padding:0 18px;border:1px solid var(--border);border-radius:10px;background:var(--bg2);font-size:14.5px;font-weight:600}${R} nav button:hover:not(:disabled){border-color:var(--accent)}${R} nav button:disabled{opacity:.45;cursor:default}
 ${R} footer{margin-top:40px;font-size:12px;line-height:1.55;color:var(--text3);max-width:70ch}${R} footer a{color:inherit}
 body:has(#login-screen:not([style*="none"])) #dr-fab{display:none}
-@media (max-width:600px){${R}{padding:28px 16px 32px}${R} h1{font-size:26px}${R} .hm-grid{grid-template-columns:1fr}${R} nav button{flex:1}}`; document.head.appendChild(st);
-  load();
+@media (max-width:600px){${R}{padding:28px 16px 32px}${R} h1{font-size:26px}${R} .hm-grid{grid-template-columns:1fr}${R} nav button{flex:1 1 auto;padding:0 12px;white-space:nowrap}}`; document.head.appendChild(st);
+  Content.ready.then(load);
 })();
