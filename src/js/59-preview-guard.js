@@ -1,9 +1,7 @@
-
 // ═══════════════════════════════════════════════════════════════════════
 // PREVIEW GUARD - read-only enforcement for Party Overview sheet previews
 // While window._previewMode is set, a capture-phase guard decides every
 // click / key / form event before any handler on the sheet can see it:
-// only "look, don't touch" actions get through (opening detail and info
 // modals, switching tabs, closing things, expanding sections). Anything
 // not on the allow-list is dropped. The CSS below only makes the allowed
 // things hoverable; the guard is the actual enforcement, and Store.putFile

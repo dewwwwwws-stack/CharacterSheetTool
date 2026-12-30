@@ -1,4 +1,3 @@
-
 // ═══════════════════════════════════════════════════════════
 // The DM makes new feats in the DM panel (Feats tab > + New feat): name, type, prerequisite, text, who can take
 // it, and what it does (spells - fixed or picked from a list -, ability choices for them, trackers, an optional
@@ -76,7 +75,9 @@ function _cfRefreshSheet() {
 }
 async function loadDMCustomFeats() {
   try {
-    const { content, sha } = await Store.getFile('_dm_custom_feats.json');
+    const { content, sha } = await Store.read('_dm_custom_feats.json');
+    if (_cfLoaded && _cfSha === sha && _sameLoad('feats', sha)) return;
+    _sameLoad('feats', sha);
     _cfFeats = (content && content.feats) || {}; _cfSha = sha;
   } catch (e) { if (e.status === 404) { _cfFeats = {}; _cfSha = null; } else console.warn('[custom feats] not loaded:', e.message); }
   _cfLoaded = true;
@@ -122,7 +123,6 @@ function _cfFromExisting(key) {
   return { name: clean, desc: (typeof getEffectiveText === 'function' ? getEffectiveText('feat:' + p.name, p.desc) : p.desc) || '', type: p.type, prereq: p.prereq || '', mech };
 }
 
-// The text: the sheet keeps feat paragraphs as "a | b"; the editor shows one per line (a blank line between),
 // tables and ##### headings as they are.
 function _cfTextToEditor(t) { return String(t || '').split(' | ').join('\n\n'); }
 function _cfTextFromEditor(t) {

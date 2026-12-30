@@ -1,4 +1,3 @@
-
 // ═══════════════════════════════════════════════════════════════════════
 // MARKDOWN IN MODALS - headings, pipe tables, lists, rules and quotes in
 // text). Used by renderItemMarkdown (item, valuables, gear and spell
@@ -84,7 +83,6 @@ function mdBlocksToHtml(text, opts) {
       if (_mdIsTableLine(l)) {
         let j = i; while (j < lines.length && _mdIsTableLine(lines[j])) j++;
         const run = lines.slice(i, j);
-        // a lone "| ..." line inside a paragraph stays text unless it's the whole block
         if (run.length >= 2 || lines.length === 1) { flush(); out.push(mdTableHtml(run, inl)); i = j; continue; }
       }
       if (_mdHr(l)) { flush(); out.push('<hr style="border:0;border-top:1px solid var(--border);margin:10px 0">'); i++; continue; }

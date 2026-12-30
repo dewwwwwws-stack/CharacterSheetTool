@@ -1,7 +1,5 @@
-
 // ═══════════════════════════════════════════════════════════════════════
 // UPDATE CHECK - keeps players on the latest deployed version.
-// GitHub Pages serves this file with Last-Modified = deploy time, and
 // document.lastModified is the Last-Modified of the copy actually running
 // tab that has simply been open since before the last commit).
 //   - On opening: if the server has a newer copy, refresh the browser cache

@@ -1,4 +1,3 @@
-
 // ═══════════════════════════════════════════════════════════════════════
 // QUICK PLAY LOOK (experiment) - the Quick Play tab's visual style on every tab
 // Styling only: nothing here changes what the sheet does, what it saves or
@@ -8,16 +7,20 @@
 //   - To make Classic the default again: change SHEET_LOOK_DEFAULT below.
 //   - To remove the experiment entirely: delete this one <script> block.
 // ═══════════════════════════════════════════════════════════════════════
-const SHEET_LOOK_DEFAULT = 'square';   // 'square' (Quick Play look, squared), 'qp' (Quick Play look, rounded) or 'classic'
-function getSheetLook() { const v = sheetPref('look'); return ['classic', 'qp', 'square'].includes(v) ? v : SHEET_LOOK_DEFAULT; }
+const SHEET_LOOK_DEFAULT = 'new';   // 'new' (the 2027 redesign, step 95), 'square' (Quick Play look, squared), 'qp' (Quick Play look, rounded) or 'classic'
+function getSheetLook() { const v = sheetPref('look'); return ['new', 'classic', 'qp', 'square'].includes(v) ? v : SHEET_LOOK_DEFAULT; }
 function applySheetLook() {
-  document.body.classList.toggle('qp-look', getSheetLook() !== 'classic');
-  document.body.classList.toggle('qp-square', getSheetLook() === 'square');
+  // phones have one layout, in the New style; the older styles are for bigger screens
+  const ph = document.documentElement.classList.contains('m-ui'), lk = ph ? 'new' : getSheetLook();
+  document.body.classList.toggle('qp-look', lk !== 'classic');
+  document.body.classList.toggle('qp-square', lk === 'square');
+  document.body.classList.toggle('ui-new', lk === 'new');
+  try { if (window.uiApply) uiApply(); } catch (e) { console.warn('[new look]', e); }
   document.querySelectorAll('#sheet-look-row [data-look]').forEach(b => b.classList.toggle('on', b.dataset.look === getSheetLook()));
   try { if (typeof qpPinBar === 'function') qpPinBar(); } catch (e) {}
 }
 onSheetPrefsChange(applySheetLook);
-function setSheetLook(v) { setSheetPref('look', ['classic', 'qp', 'square'].includes(v) ? v : SHEET_LOOK_DEFAULT); applySheetLook();
+function setSheetLook(v) { setSheetPref('look', ['new', 'classic', 'qp', 'square'].includes(v) ? v : SHEET_LOOK_DEFAULT); applySheetLook();
   try { if (typeof populateFeaturesTab === 'function' && currentChar) populateFeaturesTab(); } catch (e) {} }
 // Features tab, Quick Play look only: each class progression table folds
 // away behind a one-line summary of the character's current level, so the
@@ -272,7 +275,7 @@ body.qp-square .modal-close:hover{border-color:var(--red)}
 /* the Sheet style switch itself */
 #sheet-look-row{border-top:1px solid var(--border);margin-top:10px;padding-top:8px}
 #sheet-look-row .lbl{font-family:var(--font-ui);font-size:9px;letter-spacing:.5px;text-transform:uppercase;color:var(--text3);margin-bottom:6px}
-#sheet-look-row .opts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+#sheet-look-row .opts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #sheet-look-row button{min-height:32px;padding:5px 8px;border:1px solid var(--border);border-radius:14px;background:var(--bg3);color:var(--text2);font-family:var(--font-ui);font-size:11px;cursor:pointer}
 #sheet-look-row button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
 @container sheet (max-width:820px) {
@@ -284,7 +287,7 @@ body.qp-square .modal-close:hover{border-color:var(--red)}
   const panel = document.getElementById('theme-picker-panel');
   if (panel && !document.getElementById('sheet-look-row')) {
     const row = document.createElement('div'); row.id = 'sheet-look-row';
-    row.innerHTML = `<div class="lbl">Sheet style (this device)</div><div class="opts"><button data-look="square" onclick="setSheetLook('square')">Square</button><button data-look="qp" onclick="setSheetLook('qp')">Rounded</button><button data-look="classic" onclick="setSheetLook('classic')">Classic</button></div>`;
+    row.innerHTML = `<div class="lbl">Sheet style</div><div class="opts"><button data-look="new" onclick="setSheetLook('new')">New</button><button data-look="square" onclick="setSheetLook('square')">Square</button><button data-look="qp" onclick="setSheetLook('qp')">Rounded</button><button data-look="classic" onclick="setSheetLook('classic')">Classic</button></div>`;
     panel.appendChild(row);
   }
   // fold the progression tables whenever the Features tab is (re)built

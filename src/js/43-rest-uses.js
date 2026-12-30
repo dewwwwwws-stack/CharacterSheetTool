@@ -1,4 +1,3 @@
-
 // ═══════════════════════════════════════════════════════════════════════════
 // Each entry names its feature (featureName), so the tracker shows the feature's
 // own text. Counts and rests as the feature text says; nothing else changes.
@@ -15,7 +14,6 @@
 })();
 
 // Dawn / Dusk: how many uses come back. A recovery note like "regains 1d6+4" is rolled (never more than were
-// used); "regains all", or no number, gives everything back. Returns the new used count and a note for the message.
 function _restRegain(def, used) {
   let note = def.recoveryNote;
   if (!note && Array.isArray(currentChar?.customResources)) note = (currentChar.customResources.find(r => r.id === def.id) || {}).recoveryNote;

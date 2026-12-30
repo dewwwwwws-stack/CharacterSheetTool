@@ -1,4 +1,3 @@
-
 // ═══════════════════════════════════════════════════════════
 // A character's magic item is a copy made when it was added. When the DM edits that item in the catalogue
 //  - whenever a sheet opens or the DM's edits arrive (live, self-repairing: a copy made before an edit catches up);

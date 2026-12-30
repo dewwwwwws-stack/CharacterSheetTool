@@ -11,7 +11,7 @@ const CHECKS=require('./srd-checks.js');
   const p=await ctx.newPage(); p.on('dialog',d=>d.accept()); const perr=[]; p.on('pageerror',e=>perr.push(e.message));
   await p.goto(FILE); await p.waitForTimeout(2500);
   await p.evaluate(()=>openModal('create-char-modal'));
-  await p.fill('#new-char-name','Probe'); await p.fill('#new-player-name','P'); await p.fill('#new-char-pin','1234'); await p.fill('#new-char-pin2','1234');
+  await p.fill('#new-char-name','Probe'); await p.evaluate(()=>['new-char-pin','new-char-pin2','new-player-name'].forEach(i=>{document.getElementById(i).value='1234'}));
   await p.click('#create-char-btn'); await p.waitForTimeout(3000);
   await p.evaluate(()=>document.querySelectorAll('.modal-overlay:not(.hidden)').forEach(m=>closeModal(m.id)));
   const base=await p.evaluate(()=>JSON.parse(JSON.stringify(currentChar)));

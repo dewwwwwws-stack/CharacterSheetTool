@@ -1,4 +1,3 @@
-
 // ═══════════════════════════════════════════════════════════════════════
 // PARTY VIEW LOOK
 // Party Overview drawn with the Quick Play card style: each party is a card

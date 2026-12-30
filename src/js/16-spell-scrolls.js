@@ -1,4 +1,3 @@
-
 // ═══════════════════════════════════════════════════════════════════════
 // SPELL SCROLLS
 // A Spell Scroll holds one spell (item.scrollSpellKey / scrollSpellLevel)
@@ -309,7 +308,7 @@ function _scRowHtml(i, opts = {}) {
 function _scRefresh() {
   try { if (typeof renderMagicItemsPanel === 'function') renderMagicItemsPanel(); } catch (e) {}
   try { renderScrollsSpellPanel(); } catch (e) {}
-  try { if (typeof renderQuickPlay === 'function' && document.getElementById('page-quickplay')?.classList.contains('active')) renderQuickPlay(); } catch (e) {}
+  try { if (typeof renderQuickPlay === 'function' && window._qpOpen?.()) renderQuickPlay(); } catch (e) {}
 }
 // Spells tab: one panel listing every scroll the character carries
 function renderScrollsSpellPanel() {
@@ -323,7 +322,7 @@ function renderScrollsSpellPanel() {
     anchor.insertAdjacentElement('afterend', el);
   }
   list.sort((a, b) => a.level - b.level || a.spell.name.localeCompare(b.spell.name));
-  el.innerHTML = `<div style="font-family:var(--font-label);letter-spacing:1px;font-size:11px;margin-bottom:4px">SPELL SCROLLS <span style="color:var(--text3);letter-spacing:0;font-family:var(--font-ui)">· the scroll's own save DC and attack bonus · used up when read</span></div>`
+  el.innerHTML = `<div style="font-family:var(--font-label);letter-spacing:1px;font-size:11px;margin-bottom:4px">Spell Scrolls <span style="color:var(--text3);letter-spacing:0;font-family:var(--font-ui)">· the scroll's own save DC and attack bonus · used up when read</span></div>`
     + list.map((i, n) => _scRowHtml(i, { first: n === 0 })).join('');
 }
 window.renderScrollsSpellPanel = renderScrollsSpellPanel;

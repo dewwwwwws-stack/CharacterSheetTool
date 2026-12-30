@@ -1,4 +1,3 @@
-
 // ═══════════════════════════════════════════════════════════════════════
 // SPECIES TEXT (1:1) - trait wording exactly as supplied by the DM
 // is typed by hand. For each species below this replaces the sheet's older
@@ -6,7 +5,6 @@
 // size, speed and Darkvision range from the same file, and gives each
 // lineage / ancestry (subrace) its own line or table row from that text.
 // A trait that keeps its name keeps its level gate and usage pill.
-// "Ability Scores" lines are deliberately not carried over: in 5.5e
 // ability score increases come from the background, not the species.
 // ═══════════════════════════════════════════════════════════════════════
 // header values come from the same file; only what the text states

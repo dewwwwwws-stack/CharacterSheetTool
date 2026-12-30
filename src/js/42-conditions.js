@@ -1,4 +1,3 @@
-
 // ═══════════════════════════════════════════════════════════
 //  - conditions that bring others: Paralyzed / Petrified / Stunned -> Incapacitated; Unconscious -> Incapacitated
 //    + Prone; Frozen -> Immobilized + Defenseless; Shocked -> Dazed + Defenseless; a condition you're immune to

@@ -1,4 +1,3 @@
-
 // ═══════════════════════════════════════════════════════════
 // spell's own "Using a Higher-Level Spell Slot" / "At Higher Levels" text
 // a "Cast at level N" line in the spell window.

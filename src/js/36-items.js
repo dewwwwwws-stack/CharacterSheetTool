@@ -1,9 +1,7 @@
-
 // ═══════════════════════════════════════════════════════════
 //  - One entry per item. Items that come in several strengths or versions
 //    ("+1/+2/+3 Weapon", "Potions of Healing") have rarity 'var' (Varies) and
 //    a list of `versions`; items made from many weapons/armours list their
-//    `bases` ("Flame Tongue" -> Longsword, Greatsword ...), with the CSV's own
 //    name for each pairing in `baseRows`.
 //  - Adding such an item (browser, DM grant, Replicate Magic Item, giving)
 //    opens a pop-up asking which version / base. The choice is stored on the
@@ -325,7 +323,6 @@ window.itemChoiceCancel = itemChoiceCancel;
   };
   window.confirmGrantItem = confirmGrantItem;
 }
-// "Give item": the recipient's copy keeps the giver's choice
 function _itemAddLike(char, item) {
   _itcPending = (item && (item.itemVersion != null || item.itemBase)) ? { version: item.itemVersion, base: item.itemBase } : null;
   try { return addMagicItemToCharacter(char, item.key); } finally { _itcPending = null; }
@@ -442,7 +439,6 @@ function _itDecorateDetail(item) {
   };
   window.openMagicItemDetailModal = openMagicItemDetailModal;
 }
-// Edit window: a "Change version" button for items that have versions or bases
 {
   const _o = populateMagicItemEditForm;
   populateMagicItemEditForm = function (item) {

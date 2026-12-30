@@ -1,4 +1,3 @@
-
 // ═══════════════════════════════════════════════════════════════════════
 // SPELL LIST FILE - the group's shared spell catalog lives in
 // spells/spells.json in the Store, so custom spells made by one character
@@ -36,6 +35,11 @@
   const _builtIn = SRD_SPELL_LIST.filter(sp => !sp._custom && !sp.isCustom).map(sp => sp);
   function applySpells(list) {
     window._sharedSpellKeys = new Set(list.map(sp => sp.key));
+    // Aetherial Expanse spells are in the file for the Obsidian notes; the sheet has its own copies, shown only in an AE campaign (step 82)
+    list = list.filter(sp => sp.source !== 'AE');
+    // the file has some spells whose tables and lists lost their line breaks; where the words are the same, the page's own laid-out text is used
+    { const own = new Map(_builtIn.map(sp => [sp.key, sp.descFull || ''])), bare = t => t.replace(/\[\/?TABLE:?|[^\p{L}\p{N}]/gu, '').toLowerCase().split('').sort().join('');
+      list = list.map(sp => { const mine = own.get(sp.key), t = sp.descFull || ''; return mine && t && mine !== t && /\n\s*•|\[TABLE:|\n\|/.test(mine) && bare(mine) === bare(t) ? { ...sp, descFull: mine } : sp; }); }
     const extra = _builtIn.filter(sp => !window._sharedSpellKeys.has(sp.key));
     window._builtInOnlySpells = extra.map(sp => sp.key);
     if (extra.length) console.info('[spell list] built into the sheet but not in ' + SPELL_FILE + ': ' + extra.map(sp => sp.name).join(', '));

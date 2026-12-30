@@ -1,9 +1,7 @@
-
 // ═══════════════════════════════════════════════════════════════════════
 // - SPECIES_ADD: species new to the sheet (or brought back from hidden), text
 //   1:1 from the file: no ability score increases (5.5e: the background gives
 //   those); Age / Alignment kept as flavour for the info pop-up only; the
-//   "Creating Your X" sidebars shown there without their ability-score parts.
 // - SPECIES_MECH2: what each species' traits do on the sheet, for every species
 //   on the list (hand-checked against the text; spspec.py in tooling).
 // - Species choices: size (when a species can be Small or Medium) and picks a
@@ -125,10 +123,10 @@ function _spResEntry(features, x, old) {
     SRD_RACES[key] = Object.assign({}, a, { darkvision: 0, flySpeed: 0, hidden: false, _fromSuppliedText: true });
     delete SRD_RACES[key].trait;
   });
-  // wiring
-  Object.entries(SPECIES_MECH2).forEach(([key, m]) => {
+  // wiring (also used for species added later, such as the Aetherial Expanse's: window._spWireSpecies)
+  const wire = (key, m, newOverride) => {
     const r = SRD_RACES[key]; if (!r) return;
-    const isNew = key in SPECIES_ADD;
+    const isNew = newOverride || key in SPECIES_ADD;
     r._mech = m;
     ['darkvision', 'telepathy', 'blindsight', 'truesight', 'carrySizeUp', 'hpPerLevel', 'initProf', 'acBonus', 'acBonusNotHeavy', 'naturalArmor', 'naturalArmorType',
      'condAdv', 'condImm', 'dmgImm', 'dmgVuln', 'advSaves', 'advChecks', 'skillAdv', 'natWeapons', 'weapons', 'featSlot', 'speed', 'heroicInspiration'].forEach(f => { if (f in m) r[f] = m[f]; });
@@ -165,7 +163,9 @@ function _spResEntry(features, x, old) {
       if (sp.darkvision) sr.darkvision = sp.darkvision;
       if (sp.spells && typeof RACIAL_BONUS_SPELLS !== 'undefined') RACIAL_BONUS_SPELLS[key + '/' + sk] = sp.spells.map(spellEntry);
     });
-  });
+  };
+  window._spWireSpecies = wire;
+  Object.entries(SPECIES_MECH2).forEach(([key, m]) => wire(key, m));
   // species with no wiring row of their own still get their sizes from the text
   Object.values(SRD_RACES).forEach(r => {
     if (r.sizeOptions) return;
@@ -265,6 +265,7 @@ function applySpeciesProfGrants() {
   ['languageProfs', 'toolProfs', '_manualLanguageProfs', '_manualToolProfs'].forEach(f => { if (!currentChar[f]) currentChar[f] = {}; });
   const prevL = currentChar._raceLanguageProfs || [], prevT = currentChar._raceToolProfs || [];
   const rd = currentChar.race ? getRaceData(currentChar.race) : null;
+  if (currentChar.race && !rd) return;      // species not loaded yet (or its book is off): keep what it already gave
   const allLang = (typeof SRD_LANGUAGE_CATEGORIES !== 'undefined' ? Object.values(SRD_LANGUAGE_CATEGORIES).flat() : []).concat((typeof _dmCustomLanguages !== 'undefined' ? _dmCustomLanguages : []).map(l => l.name));
   const allTools = typeof getToolProfCategories === 'function' ? Object.values(getToolProfCategories()).flat() : [];
   const wantL = (rd?.langFixed || []).map(n => toolProfKey(allLang.find(x => lc_(x) === lc_(n)) || n));
@@ -319,7 +320,6 @@ function renderSpeciesChoices() {
   const box = document.getElementById('ci-species-choices'); if (!box || !currentChar) return;
   const base = currentChar.race && typeof SRD_RACES !== 'undefined' ? SRD_RACES[lc_(currentChar.race)] : null;
   const m = base && base._mech;
-  // a fixed spellcasting ability (e.g. "Charisma is your spellcasting ability for these spells")
   const sa = document.getElementById('ci-racial-spell-ability');
   if (sa) {
     if (base && base.spellAbilityFixed) { const ab = lc_(base.spellAbility); currentChar.racialSpellAbility = ab; sa.value = ab; sa.disabled = true; sa.title = 'Set by your species'; }

@@ -1,10 +1,10 @@
-
 // ═══════════════════════════════════════════════════════════════════════
 // SIMULACRUM (2024 rules)
 // Casting the spell makes a frozen copy of the caster or another PC as its
 // own character file, controlled by the caster:
 //   - Construct, half the original's Hit Point maximum, can't cast Simulacrum
-//   - no equipment (no items, armour, coins, gems, ammo - nothing carried)
+//   - it has a spellbook like the original's (house ruling), but otherwise
+//     no equipment (no items, armour, coins, gems, ammo - nothing carried)
 //   - can't gain levels, can't take Short or Long Rests (spent slots and
 //     uses stay spent)
 //   - HP only restored by the caster repairing it: 100 GP per HP
@@ -87,7 +87,7 @@ function buildSimulacrumFrom(source, caster) {
   delete s.hideFromSelector;
 
   // equipment doesn't copy over
-  s.equipment = []; s.magicItems = []; s.magic_items = []; s.valuables = []; s.armorOwned = [];
+  s.equipment = (s.equipment || []).filter(i => /^spellbook$/i.test(String((i && i.name) || i || '').trim())).slice(0, 1); s.magicItems = []; s.magic_items = []; s.valuables = []; s.armorOwned = [];
   s.currency = { cp: 0, sp: 0, ep: 0, gp: 0, pp: 0 };
   s.ammo = {}; s.ammoCustom = {}; s.ammoBonus = {}; s.mountsVehicles = [];
   s.weapons = (s.weapons || []).filter(w => w.naturalWeapon || w.weaponKey === 'unarmed_strike');
@@ -132,6 +132,9 @@ function buildSimulacrumFrom(source, caster) {
   s._activeSummons = []; s._summonForm = {}; s._summonSlotLv = {}; s._summonHP = {}; s._activeSummonSpell = null;
   s._companionHP = {}; s._companionTempHP = {};
   s._wsUsesUsed = 0;
+  ['_shape', '_shapeOthers', '_titanForm', '_titanHide', '_starryForm', '_starryFormAutoResistances', '_mutableForm', '_antimagicActive', 'aePoison'].forEach(k => delete s[k]);   // not in a form, no running effect
+  // creatures the original animated or summoned stay the original's: the copy starts with no horde of its own
+  delete s.horde;
 
   // another player's private writing never goes into a copy
   if (!self) { delete s.notes_bg; delete s.secrets; if (s.backstoryPrivate) delete s.backstory; }
@@ -204,55 +207,51 @@ function setSimCreatureHP(v) {
 }
 window.setSimCreatureHP = setSimCreatureHP;
 
+// other characters that can be copied: loaded after the window is up, so it opens without waiting
+async function _simOthers(ok) {
+  try {
+    const files = (await Store.listFiles()).filter(f => !f.name.startsWith('_') && f.name.endsWith('.json'));
+    return (await Promise.all(files.map(async f => {
+      const id = f.name.replace('.json', ''); if (id === currentChar?.id) return null;
+      try { const { content } = await Store.getFile(f.name); return content._simulacrum || !ok(content) ? null : { id, name: content.charName || id, camp: content._campaign || '' }; } catch (e) { return null; }
+    }))).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
+  } catch (e) { console.warn('[simulacrum] could not list characters', e); return []; }
+}
 // ── creating ───────────────────────────────────────────────────────────
 async function openCreateSimulacrum() {
   if (!currentChar || isSimulacrum()) return;
   if (isDM) return openDMSimulacrum();
-  const caster = currentChar;
-  // only characters in the caster's party (same campaign) can be copied
-  const party = caster._campaign || null;
-  let others = [];
-  if (party) try {
-    const files = (await Store.listFiles()).filter(f => !f.name.startsWith('_') && f.name.endsWith('.json'));
-    others = (await Promise.all(files.map(async f => {
-      const id = f.name.replace('.json', '');
-      if (id === caster.id) return null;
-      try {
-        const { content } = await Store.getFile(f.name);
-        if (content._simulacrum || content.hideFromSelector || content._campaign !== party) return null;
-        return { id, name: content.charName || id };
-      }
-      catch (e) { return null; }
-    }))).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
-  } catch (e) { console.warn('[simulacrum] could not list characters', e); }
-
+  const caster = currentChar, party = caster._campaign || null;   // only characters in the caster's party can be copied
   const slots = _simAvailableSlots(caster);
   const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
-  const existing = caster._simulacrumId;
+  const existing = caster._simulacrumId || caster._simulacrumCreature;
   const ov = document.createElement('div');
   ov.id = 'sim-create-overlay';
   ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px';
   ov.innerHTML = `<div style="background:var(--bg2,#1d1a26);border:1px solid var(--border,#444);border-radius:10px;max-width:440px;width:100%;padding:18px;color:var(--text,#ddd);font-family:var(--font-ui,sans-serif);font-size:12px">
     <div style="font-family:var(--font-label);letter-spacing:1px;font-size:13px;margin-bottom:10px">CREATE SIMULACRUM</div>
-    <div style="color:var(--text3);margin-bottom:10px;line-height:1.5">Copies the chosen character as they are right now: half their HP maximum, a Construct, no equipment, can't rest or level up, can't cast Simulacrum. You control it.</div>
+    <div style="color:var(--text3);margin-bottom:10px;line-height:1.5">A copy with half the HP maximum. It has a spellbook if the original uses one, but no other equipment. It can't rest or level up.</div>
     <label style="display:block;margin-bottom:4px">Who is being copied?</label>
     <select id="sim-target" class="info-input" style="width:100%;margin-bottom:10px">
       <option value="${caster.id}">Yourself (${caster.charName || ''})</option>
-      ${others.map(o => `<option value="${o.id}">${o.name}</option>`).join('')}
     </select>
-    ${!party ? `<div style="color:var(--text3);margin:-4px 0 10px">You aren't in a party yet, so you can only copy yourself.</div>`
-      : !others.length ? `<div style="color:var(--text3);margin:-4px 0 10px">No other characters in your party.</div>` : ''}
+    <div id="sim-party" style="color:var(--text3);margin:-4px 0 10px">${party ? 'Looking for your party\u2026' : 'Join a party to copy someone else.'}</div>
     <label style="display:block;margin-bottom:4px">Spell slot</label>
     ${slots.length
       ? `<select id="sim-slot" class="info-input" style="width:100%;margin-bottom:6px">${slots.map(s => `<option value="${s.level}">${ord(s.level)}-level slot (${s.left} of ${s.max} left)</option>`).join('')}</select>`
       : `<div style="color:var(--red);margin-bottom:6px">No 7th-level or higher spell slot left - it comes back after a Long Rest.</div>`}
-    <div style="color:var(--text3);margin-bottom:6px">The 1,500 GP ruby dust is up to you to remove from your inventory.</div>
+    <div style="color:var(--text3);margin-bottom:6px">Remember to pay for the ruby dust (1,500 GP).</div>
     ${existing ? `<div style="color:var(--amber);margin:8px 0">Casting again destroys your current simulacrum.</div>` : ''}
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
       <button class="tbtn" id="sim-cancel">Cancel</button>
       <button class="tbtn" id="sim-go" style="color:var(--accent);border-color:var(--accent)" ${slots.length ? '' : 'disabled'}>Create</button>
     </div></div>`;
   document.body.appendChild(ov);
+  if (party) _simOthers(c => c._campaign === party && !c.hideFromSelector).then(list => {
+    if (!ov.isConnected) return;
+    ov.querySelector('#sim-target').insertAdjacentHTML('beforeend', list.map(o => `<option value="${o.id}">${o.name}</option>`).join(''));
+    ov.querySelector('#sim-party').textContent = list.length ? '' : 'No other characters in your party.';
+  });
   ov.querySelector('#sim-cancel').onclick = () => ov.remove();
   ov.querySelector('#sim-go').onclick = async () => {
     const btn = ov.querySelector('#sim-go'); btn.disabled = true; btn.textContent = 'Creating...';
@@ -266,15 +265,6 @@ window.openCreateSimulacrum = openCreateSimulacrum;
 // limit, and spending a spell slot is optional.
 async function openDMSimulacrum() {
   const c = currentChar;
-  let chars = [];
-  try {
-    const files = (await Store.listFiles()).filter(f => !f.name.startsWith('_') && f.name.endsWith('.json'));
-    chars = (await Promise.all(files.map(async f => {
-      const id = f.name.replace('.json', ''); if (id === c.id) return null;
-      try { const { content } = await Store.getFile(f.name); if (content._simulacrum) return null; return { id, name: content.charName || id, camp: content._campaign || '' }; }
-      catch (e) { return null; }
-    }))).filter(Boolean).sort((a, b) => (a.camp !== c._campaign) - (b.camp !== c._campaign) || a.name.localeCompare(b.name));
-  } catch (e) {}
   const beasts = (typeof WILD_SHAPE_BEASTS !== 'undefined' ? WILD_SHAPE_BEASTS : []).slice().sort((a, b) => a.name.localeCompare(b.name));
   const slots = _simAvailableSlots(c);
   const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
@@ -285,7 +275,7 @@ async function openDMSimulacrum() {
   ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px';
   ov.innerHTML = `<div style="background:var(--bg2,#1d1a26);border:1px solid var(--border,#444);border-radius:10px;max-width:520px;width:100%;max-height:calc(90vh / var(--zoom, 1));overflow-y:auto;padding:18px;color:var(--text,#ddd);font-family:var(--font-ui,sans-serif);font-size:12px">
     <div style="font-family:var(--font-label);letter-spacing:1px;font-size:13px;margin-bottom:4px">ADD SIMULACRUM (DM)</div>
-    <div style="color:var(--text3);margin-bottom:10px">Controlled by ${c.charName}. Half HP maximum, a Construct, no equipment.</div>
+    <div style="color:var(--text3);margin-bottom:10px">Controlled by ${c.charName}. Half HP maximum, no equipment except a spellbook.</div>
     <label style="display:block;margin-bottom:4px">A copy of...</label>
     <select id="dsim-kind" class="info-input" style="width:100%;margin-bottom:10px">
       <option value="self">${c.charName} (themselves)</option>
@@ -294,7 +284,7 @@ async function openDMSimulacrum() {
       <option value="npc">An NPC or other creature (enter its stats)</option>
     </select>
     <div id="dsim-pc" style="display:none;margin-bottom:10px"><select id="dsim-pc-sel" class="info-input" style="width:100%">
-      ${chars.map(o => `<option value="${o.id}">${o.name}${o.camp && o.camp === c._campaign ? '' : o.camp ? ' (other party)' : ' (no party)'}</option>`).join('')}</select></div>
+<option value="">Loading\u2026</option></select></div>
     <div id="dsim-beast" style="display:none;margin-bottom:10px"><select id="dsim-beast-sel" class="info-input" style="width:100%">
       ${beasts.map(b => `<option value="${b.key}">${b.name} (CR ${b.cr}, ${b.size})</option>`).join('')}</select>
       <div style="color:var(--text3);margin-top:4px">Bigger beasts: use "An NPC or other creature".</div></div>
@@ -321,6 +311,8 @@ async function openDMSimulacrum() {
     </div></div>`;
   document.body.appendChild(ov);
   const kindSel = ov.querySelector('#dsim-kind');
+  _simOthers(() => true).then(l => { if (!ov.isConnected) return; l.sort((a, b) => (a.camp !== c._campaign) - (b.camp !== c._campaign) || a.name.localeCompare(b.name));
+    ov.querySelector('#dsim-pc-sel').innerHTML = l.map(o => `<option value="${o.id}">${o.name}${o.camp && o.camp === c._campaign ? '' : o.camp ? ' (other party)' : ' (no party)'}</option>`).join(''); });
   const sync = () => ['pc', 'beast', 'npc'].forEach(k => { ov.querySelector('#dsim-' + k).style.display = kindSel.value === k ? '' : 'none'; });
   kindSel.onchange = sync; sync();
   ov.querySelector('#sim-cancel').onclick = () => ov.remove();
@@ -420,7 +412,7 @@ function renderSimulacrumPanel() {
   const anchor = document.getElementById('sp-class-manage-bar');
   if (!anchor || !currentChar) return;
   let el = document.getElementById('sp-simulacrum-panel');
-  const show = !isSimulacrum() && (charKnowsSimulacrum() || currentChar._simulacrumId || currentChar._simulacrumCreature);
+  const show = !isSimulacrum() && (currentChar._simulacrumId || currentChar._simulacrumCreature);   // nothing until one exists: it is made from the spell's own window
   if (!show) { if (el) el.remove(); return; }
   if (!el) {
     el = document.createElement('div'); el.id = 'sp-simulacrum-panel';
@@ -428,9 +420,10 @@ function renderSimulacrumPanel() {
     anchor.insertAdjacentElement('afterend', el);
   }
   const id = currentChar._simulacrumId;
-  const addBtn = isDM ? `<button class="tbtn" onclick="openCreateSimulacrum()">${id || currentChar._simulacrumCreature ? 'Replace (DM)...' : 'Add Simulacrum (DM)...'}</button>`
-    : (charKnowsSimulacrum() ? `<button class="tbtn" onclick="openCreateSimulacrum()">${id || currentChar._simulacrumCreature ? 'Cast again...' : 'Create Simulacrum...'}</button>` : '');
-  const removeBtn = isDM && (id || currentChar._simulacrumCreature) ? `<button class="tbtn" onclick="removeSimulacrum()" style="color:var(--red);border-color:var(--red)">Remove</button>` : '';
+  const addBtn = isDM ? `<button class="tbtn" onclick="openCreateSimulacrum()">Replace (DM)...</button>`
+    : (charKnowsSimulacrum() ? `<button class="tbtn" onclick="openCreateSimulacrum()">Cast again...</button>` : '');
+  const clearBtn = `<button class="tbtn" onclick="removeSimulacrum()">Clear</button>`;   // once it has melted, anyone can tidy it away
+  const removeBtn = isDM ? `<button class="tbtn" onclick="removeSimulacrum()" style="color:var(--red);border-color:var(--red)">Remove</button>` : '';
   const cr = currentChar._simulacrumCreature;
   if (cr) {
     const melted = (cr.hpCur ?? 0) <= 0, sc = cr.scores || {}, m = x => { const v = Math.floor(((x ?? 10) - 10) / 2); return (v >= 0 ? '+' : '') + v; };
@@ -438,7 +431,7 @@ function renderSimulacrumPanel() {
     el.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
         <span style="font-family:var(--font-label);letter-spacing:1px">SIMULACRUM</span>
         <span style="flex:1"><b>${cr.name}</b> &middot; ${cr.size || ''} ${cr.type || ''}${cr.cr ? ' &middot; CR ' + cr.cr : ''}${melted ? ' &middot; <span style="color:var(--red)">melted (0 HP)</span>' : ''}</span>
-        ${cr.hpCur < cr.hpMax && !melted ? `<button class="tbtn" onclick="repairSimulacrum()">Repair (${SIM_REPAIR_GP_PER_HP} GP/HP)</button>` : ''}${addBtn}${removeBtn}</div>
+        ${cr.hpCur < cr.hpMax && !melted ? `<button class="tbtn" onclick="repairSimulacrum()">Repair (${SIM_REPAIR_GP_PER_HP} GP/HP)</button>` : ''}${melted ? clearBtn : ''}${addBtn}${melted ? '' : removeBtn}</div>
       <div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:8px;align-items:center">
         <span>AC <b>${cr.ac}</b></span>
         <span>HP <input type="number" min="0" max="${cr.hpMax}" value="${cr.hpCur}" onchange="setSimCreatureHP(this.value)" class="info-input" style="width:56px;display:inline-block"> / ${cr.hpMax} <span style="color:var(--text3)">(original ${cr.originalHp})</span></span>
@@ -452,22 +445,19 @@ function renderSimulacrumPanel() {
     return;
   }
   el.style.display = 'flex';
-  if (!id) {
-    el.innerHTML = `<span style="font-family:var(--font-label);letter-spacing:1px">SIMULACRUM</span><span style="color:var(--text3);flex:1">No simulacrum yet.</span>${addBtn}`;
-    return;
-  }
   el.innerHTML = `<span style="font-family:var(--font-label);letter-spacing:1px">SIMULACRUM</span><span style="color:var(--text3);flex:1">Loading...</span>`;
   _simFetch(id).then(({ content: s }) => {
     if (currentChar?._simulacrumId !== id) return;
     const gone = s._simulacrum?.destroyedAt;
     const melted = !gone && (s.hp_current ?? 0) <= 0;
+    if (gone) { el.remove(); return; }
     const missing = Math.max(0, (s.hp_max || 0) - (s.hp_current || 0));
     el.innerHTML = `<span style="font-family:var(--font-label);letter-spacing:1px">SIMULACRUM</span>
-      <span style="flex:1">${s.charName}${s._simulacrum?.sourceId !== currentChar.id ? '' : ''} &middot;
-        <b style="color:${melted ? 'var(--red)' : 'var(--text)'}">HP ${s.hp_current ?? 0} / ${s.hp_max}</b>${melted ? ' &middot; <span style="color:var(--red)">melted (0 HP)</span>' : ''}${gone ? ' &middot; destroyed' : ''}</span>
-      ${!gone ? `<button class="tbtn" onclick="openSimulacrumSheet()">Open sheet</button>` : ''}
-      ${!gone && missing > 0 && !melted ? `<button class="tbtn" onclick="repairSimulacrum()">Repair (${SIM_REPAIR_GP_PER_HP} GP/HP)</button>` : ''}
-      ${addBtn}${removeBtn}`;
+      <span style="flex:1">${s._simulacrum?.sourceId === currentChar.id ? 'Copy of you' : 'Copy of ' + (s._simulacrum?.sourceName || s.charName)} &middot;
+        <b style="color:${melted ? 'var(--red)' : 'var(--text)'}">HP ${s.hp_current ?? 0} / ${s.hp_max}</b>${melted ? ' &middot; <span style="color:var(--red)">melted (0 HP)</span>' : ''}</span>
+      ${!melted ? `<button class="tbtn" onclick="openSimulacrumSheet()">Open sheet</button>` : ''}
+      ${missing > 0 && !melted ? `<button class="tbtn" onclick="repairSimulacrum()">Repair (${SIM_REPAIR_GP_PER_HP} GP/HP)</button>` : ''}
+      ${melted ? clearBtn : ''}${addBtn}${melted ? '' : removeBtn}`;
   }).catch(e => { el.innerHTML = `<span style="font-family:var(--font-label);letter-spacing:1px">SIMULACRUM</span><span style="color:var(--red);flex:1">Couldn't load it (${e.message}).</span>${addBtn}${removeBtn}`; });
 }
 window.renderSimulacrumPanel = renderSimulacrumPanel;
@@ -528,7 +518,7 @@ function applySimulacrumMode() {
       const b = document.createElement('div'); b.id = 'sim-banner';
       const melted = (currentChar.hp_current ?? 0) <= 0;
       b.style.cssText = `margin:0 0 10px;padding:8px 12px;border:1px solid ${melted ? 'var(--red)' : 'var(--accent)'};border-radius:8px;font-family:var(--font-ui);font-size:11px;color:var(--text2,#bbb);line-height:1.5`;
-      b.innerHTML = `<b style="color:var(--accent);letter-spacing:1px">SIMULACRUM</b> of ${s.sourceName || '?'}, controlled by ${s.casterName || '?'}. Construct &middot; half HP maximum (original ${s.originalHpMax}) &middot; no equipment &middot; can't rest or gain levels &middot; can't cast Simulacrum &middot; HP only restored by ${s.casterName || 'its caster'}'s repairs (${SIM_REPAIR_GP_PER_HP} GP per HP).` +
+      b.innerHTML = `<b style="color:var(--accent);letter-spacing:1px">SIMULACRUM</b> of ${s.sourceName || '?'}, controlled by ${s.casterName || '?'}. Construct &middot; half HP maximum (original ${s.originalHpMax}) &middot; no equipment but a spellbook &middot; can't rest or gain levels &middot; can't cast Simulacrum &middot; HP only restored by ${s.casterName || 'its caster'}'s repairs (${SIM_REPAIR_GP_PER_HP} GP per HP).` +
         (melted ? `<br><b style="color:var(--red)">At 0 HP the simulacrum melts away.</b>` : '');
       page.insertBefore(b, page.firstChild);
     }
@@ -571,5 +561,11 @@ function lockSimulacrumClassRows() {
   wrap('openLevelPlanModal', () => !_simBlocked('gain levels'));
   wrap('renderClassRows', null, lockSimulacrumClassRows);
   wrap('renderClassManageBar', null, () => { try { renderSimulacrumPanel(); } catch (e) {} });
+  wrap('openSpellDetailModal', null, key => {
+    document.getElementById('sd-simulacrum')?.remove();
+    if (key !== 'simulacrum' || !currentChar || isSimulacrum() || !(isDM || charKnowsSimulacrum())) return;
+    const has = currentChar._simulacrumId || currentChar._simulacrumCreature;
+    document.getElementById('spell-detail-body')?.insertAdjacentHTML('beforebegin', `<div id="sd-simulacrum" style="margin:0 0 12px"><button class="tbtn" style="color:var(--accent);border-color:var(--accent)" onclick="closeModal('spell-detail-modal');openCreateSimulacrum()">${isDM ? (has ? 'Replace the simulacrum (DM)\u2026' : 'Add a simulacrum (DM)\u2026') : has ? 'Cast again: make a new simulacrum\u2026' : 'Cast: make a simulacrum\u2026'}</button></div>`);
+  });
   wrap('enterApp', null, () => { try { applySimulacrumMode(); } catch (e) { console.warn('[simulacrum]', e); } });
 })();

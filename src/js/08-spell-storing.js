@@ -1,4 +1,3 @@
-
 // ═══════════════════════════════════════════════════════════════════════
 // SPELL STORING - Ring of Spell Storing / Vancian Helm
 // The item's owner records each spell cast into it (who cast it, at what
@@ -137,7 +136,6 @@ function _ssSpendMySlot(level) {
   return true;
 }
 
-// ── "Store a spell" ────────────────────────────────────────────────────
 let _ssDraft = null;
 function openStoreSpellModal(uid) {
   if (window._previewMode) return;
@@ -315,7 +313,6 @@ window.spellStoringPdfText = spellStoringPdfText;
         && (currentChar?.magicItems || []).includes(keyOrItem)) body.insertAdjacentHTML('beforeend', _ssListHtml(keyOrItem));
   });
   wrap('renderClassManageBar', function () { renderStoredSpellsPanel(); });
-  // spell card opened by "Cast": say where it came from and whose numbers apply
   wrap('openSpellDetailModal', function (key) {
     const old = document.getElementById('ss-cast-note'); if (old) old.remove();
     const n = window._ssCastNote; window._ssCastNote = null;

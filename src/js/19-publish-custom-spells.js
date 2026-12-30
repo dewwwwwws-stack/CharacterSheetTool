@@ -1,4 +1,3 @@
-
 // ═══════════════════════════════════════════════════════════════════════
 // PUBLISH CUSTOM SPELLS - a spell made with the Custom Spell button is added
 // to the shared spell list (spells/spells.json, see SPELL LIST FILE) as well as to the character, so every character can

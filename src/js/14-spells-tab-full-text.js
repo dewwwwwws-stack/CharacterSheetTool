@@ -1,4 +1,3 @@
-
 // ═══════════════════════════════════════════════════════════════════════
 // SPELLS TAB FULL TEXT
 // The Quick Play "Spell text: Full / Short" switch, on the Spells tab's
@@ -6,7 +5,6 @@
 // (same text pipeline as the spell pop-up and Quick Play). Remembered on
 // the sheet (sheetPref 'spSpellText'); Short (the one-line summary) is the default.
 // In Full mode a levelled spell whose text changes with a higher slot gets
-// "Cast at" buttons above its text, for each slot level the character has;
 // picking one redraws the text with that level's numbers (as in the spell
 // pop-up). Not saved - it starts at the spell's own level.
 // Each level heading (Cantrips, 1st Level...) folds its spells away, like

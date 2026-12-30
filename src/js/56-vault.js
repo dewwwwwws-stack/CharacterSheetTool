@@ -1,4 +1,3 @@
-
 // ═══════════════════════════════════════════════════════════════════
 // panel on the right with "Give to a character". DM only.
 // Sources: the DM ticks which books players may browse; saved in _dm_sources.json. Until the DM saves a
@@ -8,7 +7,10 @@
 const VAULT_SRC_FILE = '_dm_sources.json';
 let _vaultSources = null;          // null = no list saved: everything allowed. Else { approved: {SRC: true} }
 let _vaultSourcesSHA = null, _vaultSourcesAt = 0;
-let _vaultHide = {};
+let _vaultHide = {};               // book -> {kind: true}: parts of a book left out
+let _vaultRemoved = {};            // "kind|key" -> {name, book, at}: entries taken off the sheet
+const _vMkSources = c => c && c.approved ? { approved: c.approved, mode: 'select' } : null;
+const _vPartParent = a => { const m = VAULT_SRC_META[a]; return (m && m[2]) || null; };
 const VAULT_KINDS = [['class', 'Classes'], ['subclass', 'Subclasses'], ['species', 'Species'], ['background', 'Backgrounds'], ['feat', 'Feats'], ['option', 'Class options'], ['spell', 'Spells'], ['item', 'Items'], ['creature', 'Creatures']];
 const _VK_LIST = { spells: 'spell', feats: 'feat', subclasses: 'subclass', species: 'species', backgrounds: 'background', gear: 'item', weapons: 'item', armour: 'item', val: 'item', mnt: 'item', classes: 'class' };
 function vaultKindOk(book, kind) { const h = _vaultHide[book]; return !h || !kind || !h[kind]; }
@@ -26,7 +28,7 @@ function _vSrcPartsCompat(L) {
   if (!L) return L;
   for (const parent of Object.keys(VAULT_SRC_PARTS)) {
     const parts = Object.keys(VAULT_SRC_META).filter(a => (VAULT_SRC_META[a] || [])[2] === parent);
-    if (L[parent] && parts.length && !parts.some(a => a in L)) parts.forEach(a => { L[a] = true; });
+    if (L[parent]) parts.forEach(a => { if (!(a in L)) L[a] = true; });
   }
   if (L.UA) VAULT_UA_LEGACY.forEach(a => { if (!(a in L)) L[a] = true; });
   return L;
@@ -40,25 +42,30 @@ async function vaultLoadSources(force) {
   if (!force && Date.now() - _vaultSourcesAt < 5 * 60000) return;
   _vaultSourcesAt = Date.now();
   try {
-    const { content, sha } = await Store.getFile(VAULT_SRC_FILE);
-    const before = JSON.stringify([_vaultSources, _vaultHide]);
-    _vaultSources = content && content.approved ? { approved: content.approved } : null;
+    const { content, sha } = await (force ? Store.getFile(VAULT_SRC_FILE) : Store.read(VAULT_SRC_FILE));
+    const before = JSON.stringify([_vaultSources && _vaultSources.approved, _vaultSources && _vaultSources.excluded, _vaultHide]), rmBefore = JSON.stringify(_vaultRemoved);
+    _vaultSources = _vMkSources(content);
+    _vaultRemoved = (content && content.removed) || {};
+    if (rmBefore !== JSON.stringify(_vaultRemoved) && typeof vaultApplyRemoved === 'function') { try { vaultApplyRemoved(); } catch (e) { console.warn('removed', e); } }
     _vaultSourcesSHA = sha; _vaultHide = (content && content.hide) || {};
     if (_vaultSources) _vSrcPartsCompat(_vaultSources.approved);
     { const was = JSON.stringify(_vaultSync); _vaultSync = (content && content.sync) || {}; _vSrcPartsCompat(_vaultSync);  }
     if (before !== JSON.stringify([_vaultSources, _vaultHide])) ['renderMagicItemBrowser', 'renderSpellBrowser', 'renderGearBrowser'].forEach(f => { try { if (typeof window[f] === 'function') window[f](); } catch (e) {} });
   } catch (e) { if (e && e.status === 404) { _vaultSources = null; _vaultSourcesSHA = null; } }
 }
-async function vaultSaveSources(approved, sync) {
+async function vaultSaveSources(approved, sync, excluded) {
   const hide = Object.fromEntries(Object.entries(_vaultHide || {}).filter(([, h]) => h && Object.values(h).some(Boolean)));
-  const body = Object.assign(approved ? { approved } : {}, Object.keys(_vaultSync).length ? { sync: _vaultSync } : {}, Object.keys(hide).length ? { hide } : {});
+  // excluded: undefined keeps the current mode; null = "only the ticked books"; {book: true} = "every book except these"
+  const ex = excluded !== undefined ? excluded : (_vaultSources && _vaultSources.mode === 'exclude' ? _vaultSources.excluded : null);
+  const appr = approved ? Object.fromEntries(Object.keys(approved).filter(k => approved[k] || (approved[k] === false && _vPartParent(k))).map(k => [k, !!approved[k]])) : null;   // a part unticked under a ticked book stays false   // (an exclude-mode list: its ticked books, which older copies of the sheet read)
+  const body = Object.assign(appr ? { approved: appr } : {}, appr && ex ? { mode: 'exclude', excluded: ex } : {}, Object.keys(_vaultSync).length ? { sync: _vaultSync } : {}, Object.keys(hide).length ? { hide } : {}, Object.keys(_vaultRemoved || {}).length ? { removed: _vaultRemoved } : {});
   try { await Store.putFile(VAULT_SRC_FILE, body, _vaultSourcesSHA); }
   catch (e) {
     if (e.status !== 422 && e.status !== 409) throw e;
     const { sha } = await Store.getFile(VAULT_SRC_FILE);
     await Store.putFile(VAULT_SRC_FILE, body, sha);
   }
-  _vaultSources = approved ? { approved } : null;
+  _vaultSources = appr ? _vMkSources(body) : null;
   try { const { sha } = await Store.getFile(VAULT_SRC_FILE); _vaultSourcesSHA = sha; } catch (e) {}
 }
 window.vaultSrcMode = typeof vaultSrcMode === 'function' ? vaultSrcMode : null; window.vaultSourceOk = vaultSourceOk; window.vaultSourceOf = vaultSourceOf; window.vaultLoadSources = vaultLoadSources; window.vaultSaveSources = vaultSaveSources;
@@ -130,20 +137,19 @@ function vaultExtraBrew(s) {
 function _vBrewName(s) { const n = (typeof _VB !== 'undefined' && _VB.idx && _VB.idx.names && _VB.idx.names[s]) || (typeof _VR !== 'undefined' && _VR.idx && _VR.idx.names && _VR.idx.names[s]); if (n) return n; const c = typeof _VC !== 'undefined' && _VC.books && _VC.books[s]; return c ? [c[0], c[1], '', c[2]] : null; }
 function vaultSourceGroup(s) { if (VAULT_SRC_META[s]) return VAULT_SRC_META[s][1]; const n = typeof _vBrewName === 'function' && _vBrewName(s); return n && n[3] === 'playtest' ? 'playtest' : 'homebrew'; }
 const VAULT_LEGACY = { party: 1, keystats: 1, summons: 1, campaigns: 1, admin: 1 };
-const VAULT_PLAYER_TABS = ['spells', 'featlib', 'itemlib', 'magic', 'classes', 'species', 'bgs'];
+const VAULT_PLAYER_TABS = ['spells', 'featlib', 'itemlib', 'magic', 'classes', 'species', 'bgs', 'bestiary'];
 const VAULT_LEGACY_NOTE = { party: 'live HP, rests and the full party cards', keystats: 'the numbers you ask for most, side by side', items: 'add your own items or change any book item', feats: 'custom feats, feat text and what feats grant',
   summons: 'pictures and notes for summoned creatures', campaigns: 'groups, colours and levelling', admin: 'PIN, characters, languages and defaults' };
-const VAULT_TABS = [['party', 'Party'], ['chars', 'Characters'], ['spells', 'Spells'], ['featlib', 'Feats'], ['itemlib', 'Items'], ['magic', 'Magic Items'], ['classes', 'Classes'], ['species', 'Species'], ['bgs', 'Backgrounds'], ['keystats', 'Key Stats'], ['summons', 'Summons'], ['campaigns', 'Campaigns'], ['sources', 'Sources'], ['admin', 'Admin']];
+const VAULT_TABS = [['party', 'Party'], ['chars', 'Characters'], ['spells', 'Spells'], ['featlib', 'Feats'], ['itemlib', 'Items'], ['magic', 'Magic Items'], ['classes', 'Classes'], ['species', 'Species'], ['bgs', 'Backgrounds'], ['bestiary', 'Creatures'], ['keystats', 'Key Stats'], ['summons', 'Summons'], ['campaigns', 'Campaigns'], ['sources', 'Sources'], ['admin', 'Admin']];
 const VAULT_RARITIES = ['common', 'uncommon', 'rare', 'very rare', 'legendary', 'artifact', 'primeval vestige', 'var', 'unknown'];
 const VAULT_RAR_NOTE = { common: '≈100 GP · level 1+', uncommon: '≈400 GP · level 1+', rare: '≈4,000 GP · level 5+', 'very rare': '≈40,000 GP · level 11+',
   legendary: '≈200,000 GP · level 17+', artifact: 'priceless · one of a kind', var: 'tier depends on the version' };
 const VAULT_TYPES = ['Wondrous', 'Variant', 'Weapon', 'Armour', 'Potion', 'Ring', 'Wand', 'Staff', 'Rod', 'Shield', 'Scroll', 'Ammunition', 'Other'];
 // One state per library page: { q, sel, open, more, f: {facetId: {value: true}} }
-const _V = { tab: 'party', st: {}, rows: {}, srcDraft: null, chars: null, charsErr: null };
+const _V = { tab: 'chars', st: {}, rows: {}, srcDraft: null, chars: null, charsErr: null };
 function _vS(t) { t = t || _V.tab; return _V.st[t] || (_V.st[t] = { q: '', sel: null, open: {}, more: {}, f: {} }); }
 const _vOn = o => Object.keys(o || {}).filter(k => o[k]);
-const _vSent = t => { t = String(t || '').replace(/^\s*You gain the following benefits?[.:]?\s*(\|\s*)?/i, '').split(/\n| \| /)[0]; const s = (t.match(/^.{20,}?[.!?](?=\s|$)/) || [t])[0]; return s.length > 170 ? s.slice(0, 167) + '…' : s; };
-// A feat's card line: its benefit headings ("Ability Score Increase · Luck Points · Advantage"), not the stock opener.
+const _vSent = t => { t = _vNoCode(t).replace(/\*{2,3}/g, '').replace(/^\s*You gain the following benefits?[.:]?\s*(\|\s*)?/i, '').split(/\n| \| /)[0]; const s = (t.match(/^.{20,}?[.!?](?=\s|$)/) || [t])[0]; return s.length > 170 ? s.slice(0, 167) + '…' : s; };
 function _vFeatSum(t) {
   let parts = String(t || '').split(/\n| \| /).map(x => x.replace(/^[•\-\s]+/, '').trim()).filter(Boolean);
   if (parts.length > 1 && /following benefits?[.:]?$/i.test(parts[0])) parts = parts.slice(1);
@@ -156,8 +162,10 @@ const _vStat = (l, v) => `<div class="vt-stat"><div class="vt-sl">${_itE(l)}</di
 const _vTag = (t, cls) => `<span class="vt-tag${cls ? ' ' + cls : ''}">${_itE(t)}</span>`;
 // Library text: the sheet's own formatter (paragraphs, bold labels, markdown, tables) and its rules links
 // (glossary terms, conditions, spells, dice) - the same as the sheet's spell, feat and feature windows.
+// placeholders a few item texts carry: filled in on the character's own copy, plain words in the Library
+function _vNoCode(t) { return itemTextNoCode(t).replace(/\s*\(\{\{[^}]*\}\}\)/g, ''); }
 function _vText(t) {
-  t = String(t || ''); if (!t.trim()) return '';
+  t = _vNoCode(t); if (!t.trim()) return '';
   try {
     if (typeof formatFeatDescHtml === 'function') {
       let h = formatFeatDescHtml(t);
@@ -570,7 +578,7 @@ function vaultPickSpells() {
   vaultPick({ tab: 'spells', title: 'Spells for ' + _vWho(), stay: true, preset: { mine: { 'My classes': true } },
     facet: { label: 'For this character', values: ['My classes', 'Not known yet'] },
     prep() { const cls = getCharSpellClasses(), bonus = getSubclassBonusSpells(); return { lists: cls.map(spellListOf), any: !cls.length,
-      bonus: new Set(bonus.flatMap(b => [b.key, String(b.name || '').toLowerCase()])), wiz: cls.includes('wizard') }; },
+      bonus: new Set(bonus.flatMap(b => [b.key, String(b.name || '').toLowerCase()]).concat(window._freeSpells ? [..._freeSpells().keys()] : [])), wiz: cls.includes('wizard') }; },
     tags(r, c) { const sp = r.d, b = c.bonus.has(sp.key) || c.bonus.has(sp.name.toLowerCase()), out = [];
       if (c.any || b || c.lists.some(l => (sp.classes || []).includes(l))) out.push('My classes');
       if (!b && !isSpellKnownOrPrepared(sp.key)) out.push('Not known yet'); return out; },
@@ -697,7 +705,6 @@ function vaultPickClassSel(which, idx) {
     label() { return isSub ? 'Choose this subclass' : 'Choose this class'; },
     act(r) { const s = get() || s0, v = has(isSub ? r.d.name : r.key); if (!v) return; s.value = v[0]; s.dispatchEvent(new Event('change', { bubbles: true })); } });
 }
-// Additional Feats rows (and "+ Add Feat", which now opens the library for the new row).
 function vaultPickFeatRow(realIdx) {
   const L = document.querySelector(`.fl-opt[data-idx="${realIdx}"]`)?.parentElement; const opts = L ? [...L.querySelectorAll('.fl-opt')].map(e => e.dataset.val) : Object.values(SRD_FEATS).filter(f => f.type && !['full', 'half', 'none', 'pact'].includes(f.type)).map(f => f.name);
   const ok = new Set(opts), cur = (currentChar.feats || [])[realIdx]?.name || '';
@@ -736,7 +743,6 @@ _vWrap('buildClassDropdown', _vWireClassSelects); _vWrap('buildSubclassDropdown'
 _vWrap('renderFeatsList', _vWireFeatRows);
 { const _oi = openInvocationsModal; openInvocationsModal = function () { if (window._invOldModal) return _oi.apply(this, arguments); vaultPickInvocations(); }; window.openInvocationsModal = openInvocationsModal; }
 { const _af = addFeat; addFeat = function () { const x = _af.apply(this, arguments); try { const i = (currentChar.feats || []).length - 1; if (i >= 0 && !currentChar.feats[i].name) setTimeout(() => vaultPickFeatRow(i), 0); } catch (e) {} return x; }; window.addFeat = addFeat; }
-// ── Add Weapon / Add Armor: the library first (plus "+ Custom"), then the sheet's own form, filled in.
 let _vOldFormOn = false;
 function _vOldForm(kind) { _vOldFormOn = true; try { kind === 'weapon' ? openAddWeapon() : openAddArmor(); } finally { _vOldFormOn = false; } }
 function vaultCustomItem(kind) { vaultClose(); _vOldForm(kind); }
@@ -756,7 +762,6 @@ function vaultPickFormBase(kind) {
 ['wm-weapon-key', 'am-armor-key'].forEach(id => { const s = document.getElementById(id); if (!s) return; const w = document.createElement('div'); w.style.cssText = 'display:flex;gap:6px;align-items:center';
   s.parentNode.insertBefore(w, s); w.appendChild(s); s.style.flex = '1'; w.appendChild(_vLibBtn('Browse in the library', () => vaultPickFormBase(id === 'wm-weapon-key' ? 'weapon' : 'armor'))); });
 
-// ── The class spell chooser ("Spells" window): the library, fed by the chooser's own list and rules.
 function _vLuScrape() {
   const q = document.getElementById('lu-spell-search'), f = document.getElementById('lu-spell-level-filter'); if (q) q.value = ''; if (f) f.value = '';
   renderLevelUpSpellList(); renderLuCurrentList();
@@ -815,7 +820,6 @@ Object.assign(window, { vaultPick, vaultPickAct, vaultPickSpells, vaultPickMagic
   openGearBrowser = function (replaceRowIdx) { if (replaceRowIdx !== undefined && replaceRowIdx !== null) return _gb.apply(this, arguments); vaultPickItems('Gear'); };
   window.openGearBrowser = openGearBrowser; }
 // files written by an external sync). These empty stand-ins keep the shared Vault code paths working.
-const _VB = { idx: null, books: {}, list: null, loading: false, err: null, idxTry: true };
 const _VR = { idx: null, files: {}, loading: null, err: null, idxTry: true };
 async function _vRawIndex() { return null; }
 const VAULT_LIB = { opts: VAULT_OPTS, species: VAULT_SPECIES, bgs: VAULT_BGS, chars: VAULT_CHARS, spells: VAULT_SPELLS, featlib: VAULT_FEATS, itemlib: VAULT_ITEMS, magic: VAULT_MAGIC, classes: VAULT_CLASSES };
@@ -914,7 +918,6 @@ function _vFilters() {
   return `${html}
     ${any ? '<button class="tbtn" style="margin-top:14px;width:100%" onclick="vaultClear()">Clear filters</button>' : ''}`;
 }
-// The whole list, drawn a screenful at a time as you scroll (no "show all" buttons, no thousands of cards at once).
 const _V_CHUNK = 60;
 function _vGroups() {
   const C = _vC(), st = _vS(), by = {}; let n = 0;
@@ -1036,7 +1039,7 @@ function vaultDraw(part) {
   if (tools) tools.innerHTML = _pk && _pk.tools ? (typeof _pk.tools === 'function' ? _pk.tools() : _pk.tools) : (isDM && C.tools && !_V.pick ? C.tools() : '');
   if (tp && _pk && _pk.panel) { tp.innerHTML = _pk.panel(); tp.style.display = tp.innerHTML ? 'block' : 'none'; }
   else if (tp && _V.pick) tp.style.display = 'none';
-  if (tp && !(isDM && (_V.tab === 'magic' || _V.tab === 'itemlib'))) tp.style.display = 'none';
+  if (tp && !(_pk && _pk.panel) && !(isDM && (_V.tab === 'magic' || _V.tab === 'itemlib' || (_V.tab === 'chars' && tp.dataset.owner === 'chars')))) tp.style.display = 'none';   // a picker's own panel (spell totals...) shows for players too
   if (part !== 'detail') {
     const top = main.scrollTop, was = part === 'keep' && _V.stream && _V.stream.tab === _V.tab ? _V.stream.shown : 0;
     const g = _vGroups();
@@ -1074,6 +1077,8 @@ function _vPartsBox(s) {
 function vaultSrcParts(s) { _V.partsOf = _V.partsOf === s ? null : s; vaultDraw('keep'); }
 function vaultSrcPartFlip(s, k) { const H = (_V.hideDraft = _V.hideDraft || {}); const h = (H[s] = H[s] || {}); if (h[k]) delete h[k]; else h[k] = true; if (!Object.keys(h).length) delete H[s]; vaultDraw('keep'); }
 function vaultSrcMode(m) { if ((_V.srcMode || 'browse') === m) return; _V.srcMode = m; _V.srcDraft = null; vaultDraw(); }
+function vaultSrcExMode(m) { if (_V.srcExMode === m) return; _V.srcExMode = m; vaultDraw('keep'); const s = document.getElementById('vt-src-status'); if (s) s.textContent = 'Not saved yet: press Save.'; }
+window.vaultSrcExMode = vaultSrcExMode;
 function vaultSrcFlip(v) { if (_V.srcMode === 'sync' && _vSrcOfficial(v)) return; _V.srcDraft[v] = !_V.srcDraft[v]; vaultDraw('keep'); }
 function vaultSrcGroupFlip(g) { const L = Object.keys(_V.srcDraft || {}).filter(s => vaultSourceGroup(s) === g); vaultSrcAll(!L.every(s => _V.srcDraft[s]), g); }
 function vaultSrcAll(on, g) {
@@ -1085,7 +1090,7 @@ async function vaultSrcSave(reset) {
   const st = document.getElementById('vt-src-status'); if (st) st.textContent = 'Saving…';
   try {
     if (_V.srcMode === 'sync') {
-      const was = _vOnNow(); const sy = {}; Object.keys(_V.srcDraft || {}).forEach(s => { if (_V.srcDraft[s] && !_vSrcOfficial(s)) sy[s] = true; }); Object.keys(_vaultSync || {}).forEach(s => { if (_vaultSync[s] && s !== 'UA' && !(s in (_V.srcDraft || {}))) sy[s] = true; });
+      const was = _vOnNow(); const sy = {}; Object.keys(_V.srcDraft || {}).forEach(s => { if (_V.srcDraft[s] && !_vSrcOfficial(s)) sy[s] = true; else if (!_V.srcDraft[s] && _vPartParent(s) && _V.srcDraft[_vPartParent(s)]) sy[s] = false; }); Object.keys(_vaultSync || {}).forEach(s => { if (_vaultSync[s] && s !== 'UA' && !(s in (_V.srcDraft || {}))) sy[s] = true; });
       await vaultSaveSources(_vaultSources ? _vaultSources.approved : null, sy); _V.srcDraft = null;
       const pend = _vPending(a => (!!sy[a] || !!(_vaultSources && _vaultSources.approved && _vaultSources.approved[a])) && !was.has(a));
       vaultDraw(); const s2 = document.getElementById('vt-src-status'); if (s2) s2.textContent = pend.length ? `Saved. ${_vFetchMsg(pend)}` : 'Saved. Their new entries are in the sheet now (other sheets within 30 minutes).';
@@ -1094,7 +1099,7 @@ async function vaultSrcSave(reset) {
     const was = _vOnNow(); const ap = {}; Object.keys(_V.srcDraft || {}).forEach(s => { if (_V.srcDraft[s]) ap[s] = true; });
     if (_vaultSources && _vaultSources.approved) Object.keys(_vaultSources.approved).forEach(s => { if (_vaultSources.approved[s] && s !== 'UA' && !(s in (_V.srcDraft || {}))) ap[s] = true; });
     _vaultHide = reset ? {} : Object.fromEntries(Object.entries(_V.hideDraft || {}).filter(([b, h]) => ap[b] && Object.keys(h).length));
-    await vaultSaveSources(reset ? null : ap); _V.srcDraft = null; _V.partsOf = null; vaultDraw();
+    await vaultSaveSources(reset ? null : ap, undefined, undefined); _V.srcDraft = null; _V.partsOf = null; vaultDraw();
     const pend = reset ? [] : _vPending(a => (!!ap[a] || !!_vaultSync[a]) && !was.has(a));
     const s2 = document.getElementById('vt-src-status'); if (s2) s2.textContent = reset ? 'Saved: players see every book.' : 'Saved. Players pick this up within 5 minutes.' + (pend.length ? ' ' + _vFetchMsg(pend) : '');
   } catch (e) { if (st) { st.style.color = 'var(--red)'; st.textContent = 'Not saved: ' + (e && e.message || e); } }
@@ -1147,7 +1152,7 @@ switchDMTab = function (tab) { const x = _vOrigSwitch.apply(this, arguments); tr
   const _lc = loadDMCharList;
   loadDMCharList = function () { const x = _lc.apply(this, arguments);
     try { const pg = document.getElementById('page-dm'), r = document.getElementById('vault-root');
-      if (isDM && pg && pg.classList.contains('active') && !(r && r.style.display === 'flex' && r.dataset.mode === 'dm')) vaultOpen(VAULT_LEGACY[_V.tab] ? _V.tab : 'party', false); } catch (e) { console.error('vault', e); }
+      if (isDM && pg && pg.classList.contains('active') && !(r && r.style.display === 'flex' && r.dataset.mode === 'dm')) vaultOpen(VAULT_LEGACY[_V.tab] && VAULT_TABS.some(x => x[0] === _V.tab) ? _V.tab : 'chars', false); } catch (e) { console.error('vault', e); }
     return x; };
   window.loadDMCharList = loadDMCharList; }
 { const _rf = dmRenderFeatsList;   // a text edit or a new feat redraws the open Vault page

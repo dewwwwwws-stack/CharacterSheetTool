@@ -1,4 +1,3 @@
-
 // ═══════════════════════════════════════════════════════════════════════
 // TOPBAR THEME + DM PANEL THEME
 // 1. The top bar follows the active theme (it used to be fixed dark/purple).

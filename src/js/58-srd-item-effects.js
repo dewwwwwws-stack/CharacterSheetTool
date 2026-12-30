@@ -71,7 +71,6 @@ if (typeof _ifxEntry === 'function') {
     return r;
   };
 }
-// ── speedMin: "your Speed becomes 30 feet unless your Speed is higher" ──
 if (typeof _sfxSpeed === 'function') {
   const _o = _sfxSpeed;
   _sfxSpeed = function () {

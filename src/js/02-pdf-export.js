@@ -1,4 +1,3 @@
-
 // ═══════════════════════════════════════════════════════════════════════
 // character. Two halves:
 //   pdfCollectCharacter()  - gathers everything in app terms, using the
@@ -66,6 +65,10 @@ function pdfPlain(s) {
     d.innerHTML = s.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|li|tr|h\d)>/gi, '\n');
     s = d.textContent || '';
   }
+  // [TABLE:Title]H1;;H2~~a;;b[/TABLE] -> one readable line per row
+  s = s.replace(/\[TABLE:([^\]]*)\]([\s\S]*?)\[\/TABLE\]/gi, (_, t, rows) =>
+    '\n' + (t.trim() ? t.trim() + '\n' : '') + rows.split('~~').map(r => r.split(';;').map(c => c.trim()).join(' - ')).join('\n') + '\n')
+    .replace(/\[\/?TABLE[^\]]*\]/gi, '');
   return s
     .replace(/\{\{[A-Z_]+\}\}/g, '')
     .replace(/\*\*\*|\*\*|__/g, '')
@@ -252,7 +255,7 @@ function pdfCollectCharacter() {
   });
   [...D.spellClasses.map(s => s.cls), '_other'].forEach(g => {
     const list = byGroup.get(g); if (!list || !list.length) return;
-    D.spellGroups.push({ cls: g, info: D.spellClasses.find(s => s.cls === g) || null, rows: list.map(r => Object.assign(pdfSpellRow(r, g), { via: g === '_other' ? _atlasVia(r, D) : '', ritual: !!(r.ritual || r.pipType === 'ritual-only') })) });
+    D.spellGroups.push({ cls: g, info: D.spellClasses.find(s => s.cls === g) || null, rows: list.map(r => Object.assign(pdfSpellRow(r, g), { via: g === '_other' ? (r.label || '') : '', ritual: !!(r.ritual || r.pipType === 'ritual-only') })) });
   });
   // cantrip attacks for the attacks block
   D.spellGroups.flatMap(g => g.rows).filter(s => s.level === 0 && /\d+d\d+/.test(s.desc) && /damage/i.test(s.descFull || s.desc)).forEach(s => {
@@ -297,7 +300,6 @@ function pdfCollectCharacter() {
   // actions / bonus actions / reactions found in features, feats and items
   const act = { action: [], bonus: [], reaction: [] };
   // Only explicit grants ("as a Bonus Action", "take a Magic action", "use
-  // your Reaction") count - not every passing mention of an action type.
   const SKIPNAME = /known|options|improvement|choose|expanded|spell list|subclass$|book of shadows|^\w+ \(phb/i;
   const scan = (name, text) => {
     const t = pdfPlain(text);
@@ -729,16 +731,25 @@ function pdfFillMpmb(F, D) {
   // ── spell sheet(s) ──
   if (D.spellGroups.length) pdfLayoutSpells(F, D, use);
 
-  // ── companion pages: familiar / class companion, then every active summon ──
-  const creatures = [D.companion, D.simCreature, ...(([])), ...D.summons].filter(Boolean);
-  creatures.forEach((cr, i) => {
-    if (cr.noStatBlock) { longText.push([cr.name, cr.note]); return; }
-    if (i < 3) { use.add(`TPL.AScomp.${i + 1}`); pdfFillCompanion(F, `TPL.AScomp.${i + 1}.`, cr); }
-    else longText.push([cr.name, pdfCreatureText(cr)]);
-  });
-
-  // ── wild shape forms (4 per page) ──
-  if (D.wildShapes.length) pdfFillWildShapes(F, D, use, longText);
+  // ── companion pages: familiar / class companion, summons, magen, simulacrum (read from their creature cards) ──
+  let CM = null; try { CM = typeof cmCollect === 'function' ? cmCollect() : null; } catch (e) { console.warn('[pdf] creatures', e); }
+  if (CM) {
+    CM.creatures.forEach((m, i) => {
+      if (i < 3) { use.add(`TPL.AScomp.${i + 1}`); pdfFillCompanionModel(F, `TPL.AScomp.${i + 1}.`, m); }
+      else longText.push([`${m.tag}: ${m.name}`, cmModelText(m)]);
+    });
+    // ── Wild Shape and Titan Forms (4 per page, two pages; the rest go to the notes) ──
+    const forms = [...(CM.titan || []), ...(CM.wild ? CM.wild.forms : [])];
+    if (forms.length) pdfFillWildModels(F, D, use, longText, forms, CM.wild);
+  } else {
+    const creatures = [D.companion, D.simCreature, ...(typeof getMagenPdfCreatures === 'function' ? getMagenPdfCreatures() : []), ...D.summons].filter(Boolean);
+    creatures.forEach((cr, i) => {
+      if (cr.noStatBlock) { longText.push([cr.name, cr.note]); return; }
+      if (i < 3) { use.add(`TPL.AScomp.${i + 1}`); pdfFillCompanion(F, `TPL.AScomp.${i + 1}.`, cr); }
+      else longText.push([cr.name, pdfCreatureText(cr)]);
+    });
+    if (D.wildShapes.length) pdfFillWildShapes(F, D, use, longText);
+  }
 
   D.extraText.forEach(t => longText.push(t));
   D.tables.forEach(t => longText.push([`${t.name}${t.meta ? ' (' + t.meta + ')' : ''}`, t.text]));
@@ -782,7 +793,16 @@ function pdfLayoutSpells(F, D, use) {
   const LV = ['CANTRIPS', '1ST LEVEL', '2ND LEVEL', '3RD LEVEL', '4TH LEVEL', '5TH LEVEL', '6TH LEVEL', '7TH LEVEL', '8TH LEVEL', '9TH LEVEL'];
   // build the item stream
   const items = [];
-  D.spellGroups.forEach(g => {
+  // one list: spells from a species, feat, item or invocation go in with the class's own,
+  // marked with where they come from (only a second spellcasting class gets a list of its own)
+  const _groups = (() => {
+    const cls = D.spellGroups.filter(g => g.cls !== '_other'), oth = D.spellGroups.find(g => g.cls === '_other');
+    if (!cls.length || !oth) return D.spellGroups;
+    const have = new Set(cls.flatMap(g => g.rows.map(r => r.key)));
+    const extra = oth.rows.filter(r => !have.has(r.key)).map(r => Object.assign({}, r, { desc: (r.via ? `[${r.via}] ` : '') + (r.desc || '') }));
+    return [Object.assign({}, cls[0], { rows: cls[0].rows.concat(extra) }), ...cls.slice(1)];
+  })();
+  _groups.forEach(g => {
     items.push({ t: 'head', g });
     const byLv = {};
     g.rows.forEach(r => (byLv[r.level] = byLv[r.level] || []).push(r));
@@ -959,6 +979,88 @@ function pdfFillWildShapes(F, D, use, longText) {
   }
 }
 
+
+// a creature card's stat block (crModel) on a companion page
+const _PDF_SIZES = ['Tiny', 'Small', 'Medium', 'Large', 'Huge', 'Gargantuan'];
+function _pdfSplitSub(sub) {
+  const parts = String(sub || '').split('\u00b7').map(x => x.trim());
+  const first = parts[0] || '', sizes = [];
+  let rest = first.replace(/^((?:Tiny|Small|Medium|Large|Huge|Gargantuan)(?:\s+or\s+(?:Tiny|Small|Medium|Large|Huge|Gargantuan))?)\s*/i, (mm, g) => { sizes.push(g); return ''; });
+  const align = parts.slice(1).find(x => /lawful|chaotic|neutral|unaligned|good|evil|any/i.test(x)) || '';
+  return { size: sizes[0] || '', type: rest, align, extra: parts.slice(1).filter(x => x !== align).join(' \u00b7 ') };
+}
+function pdfFillCompanionModel(F, pre, m) {
+  const S = (n, v, o) => F.setText(pre + n, v, o);
+  const sub = _pdfSplitSub(m.sub);
+  S('Comp.Desc.Name', m.name); S('Comp.Type', String(m.tag || 'Companion').toUpperCase());
+  S('Comp.Race', m.name); S('Comp.Desc.Size', sub.size); S('Comp.Desc.MonsterType', sub.type); S('Comp.Desc.Alignment', sub.align);
+  const A3 = ['Str', 'Dex', 'Con', 'Int', 'Wis', 'Cha'];
+  m.abil.forEach((a, i) => { const n = A3[i]; if (!n) return; S(`Comp.Use.Ability.${n}.Score`, a.score); S(`Comp.Use.Ability.${n}.Mod`, a.mod); S(`Comp.Use.Ability.${n}.ST.Mod`, a.save || a.mod); });
+  S('Comp.Use.AC', m.ac);
+  if (m.hp && m.hp.max != null) { S('Comp.Use.HP.Max', m.hp.max); S('Comp.Use.HP.Current', m.hp.cur); }
+  else if (m.hp && m.hp.temp) { S('Comp.Use.HP.Max', 'yours'); S('Comp.Use.HP.Temp', String(m.hp.temp).replace(/^\+/, '')); } else if (m.hp) S('Comp.Use.HP.Max', m.hp.text);
+  if (m.hp && m.hp.tempNow) S('Comp.Use.HP.Temp', m.hp.tempNow);
+  S('Comp.Use.Combat.Init.Mod', m.init);
+  S('Comp.Use.Speed', String(m.speed || '').replace(/,\s*/g, '\n'), { maxSize: 8 });
+  const prop = k => (m.props.find(p => new RegExp('^' + k, 'i').test(p[0])) || [])[1] || '';
+  S('Comp.Use.Senses', [prop('Senses'), prop('Languages') ? 'Languages: ' + prop('Languages') : ''].filter(Boolean).join('\n'));
+  m.attacks.slice(0, 3).forEach((a, i) => {
+    const p = `Comp.Use.Attack.${i + 1}.`;
+    S(p + 'Weapon Selection', a.name); S(p + 'Range', a.range); S(p + 'To Hit', a.bonus);
+    S(p + 'Damage', a.dmg); S(p + 'Damage Type', a.type); S(p + 'Description', a.notes);
+  });
+  { const ma = /Multiattack:\s*(\d+)/i.exec(m.sub); if (ma) S('Comp.Use.Attack.perAction', ma[1]); }
+  const shown = new Set(m.attacks.slice(0, 3).map(a => a.entry));
+  const line = e => (e.name ? e.name + '. ' : '') + e.text;
+  const traitSecs = m.sections.filter(x => /^traits?$/i.test(x.h));
+  const otherSecs = m.sections.filter(x => !/^traits?$/i.test(x.h));
+  const feat = otherSecs.flatMap(x => { const es = x.entries.filter(e => !shown.has(e)); return es.length ? [(/^actions?$/i.test(x.h) ? '' : x.h.toUpperCase() + ': ') + es.map(line).join('\n')] : []; });
+  const featRest = S('Comp.Use.Features', feat.join('\n'));
+  const trait = [...m.props.filter(p => !/^(Senses|Languages)/i.test(p[0])).map(p => `${p[0]}: ${p[1]}`), ...traitSecs.flatMap(x => x.entries.map(line))];
+  const traitRest = S('Comp.Use.Traits', trait.join('\n'));
+  S('Cnote.Left', [sub.extra, m.hp && m.hp.note ? 'HP: ' + m.hp.note : '', ...m.notes, featRest, traitRest].filter(Boolean).join('\n'));
+}
+// Wild Shape / Titan Form stat blocks (crModel) on the Wild Shape pages
+function pdfFillWildModels(F, D, use, longText, forms, W) {
+  const SKF = { acrobatics: 'Acr', animal_handling: 'Ani', arcana: 'Arc', athletics: 'Ath', deception: 'Dec', history: 'His', insight: 'Ins', intimidation: 'Inti',
+    investigation: 'Inv', medicine: 'Med', nature: 'Nat', perception: 'Perc', performance: 'Perf', persuasion: 'Pers', religion: 'Rel', sleight_of_hand: 'Sle', stealth: 'Ste', survival: 'Sur' };
+  const A3 = ['Str', 'Dex', 'Con', 'Int', 'Wis', 'Cha'], AK = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
+  const pb = getProf();
+  forms.forEach((m, i) => {
+    const pg = Math.floor(i / 4) + 1, slot = (i % 4) + 1;
+    if (pg > 2) { longText.push([`${m.tag}: ${m.name}`, cmModelText(m)]); return; }
+    use.add(`TPL.WSfront.${pg}`);
+    const pre = `TPL.WSfront.${pg}.Wildshape.${slot}.`, S = (n, v, o) => F.setText(pre + n, v, o);
+    const sub = _pdfSplitSub(m.sub);
+    S('Size', sub.size); S('MonsterType', `${sub.type || 'Beast'} (${m.name})`); S('CR', m.cr || (m.tag === 'Titan Form' ? 'Titan' : ''));
+    S('AC', m.ac); S('HP Max', 'yours'); S('HP Temp', m.hp && m.hp.temp ? String(m.hp.temp).replace(/^\+/, '') : ''); S('HP Current', '');
+    S('Speed', String(m.speed || '').replace(/^(\d+\s*ft\.?)/, m.speedBoost ? '$1*' : '$1').replace(/,\s*/g, '\n'), { maxSize: 8 }); S('Proficiency Bonus', _pdfSign(pb)); S('Initiative Bonus', m.init);
+    const mods = {};
+    m.abil.forEach((a, x) => { const n = A3[x]; if (!n) return; mods[AK[x]] = parseInt(String(a.mod).replace('\u2212', '-'), 10) || 0;
+      S(`Ability.${n}.Score`, a.score); S(`Ability.${n}.Mod`, a.mod); S(`Ability.${n}.ST.Mod`, a.save || a.mod); if (a.saveProf) F.check(pre + `Ability.${n}.ST.Prof`); });
+    const skillTxt = (m.props.find(p => /^skills/i.test(p[0])) || [])[1] || '', listed = {};
+    skillTxt.split(',').forEach(t => { const x = /^\s*([A-Za-z ]+?)\s*([+\-\u2212]\d+)/.exec(t); if (x) listed[x[1].toLowerCase().replace(/\s+/g, '_')] = parseInt(x[2].replace('\u2212', '-'), 10); });
+    (typeof SKILLS !== 'undefined' ? SKILLS : []).forEach(sk => { const f = SKF[sk.key]; if (!f) return;
+      const v = listed[sk.key] !== undefined ? listed[sk.key] : (mods[sk.ability] || 0);
+      S(`Skills.${f}.Mod`, _pdfSign(v)); if (listed[sk.key] !== undefined) F.check(pre + `Skills.${f}.Prof`); });
+    S('Skills.PassPerc', 10 + (listed.perception !== undefined ? listed.perception : (mods.wis || 0)));
+    m.attacks.slice(0, 2).forEach((a, x) => { const p = `Attack.${x + 1}.`;
+      S(p + 'Weapon', a.name); S(p + 'Range', a.range); S(p + 'To Hit', a.bonus); S(p + 'Damage', a.dmg || '-'); S(p + 'Damage Type', a.type); S(p + 'Description', a.notes); });
+    const shown = new Set(m.attacks.slice(0, 2).map(a => a.entry));
+    const prop = k => (m.props.find(p => new RegExp('^' + k, 'i').test(p[0])) || [])[1] || '';
+    const tr = [m.speedBoost ? '*Speed includes ' + m.speedBoost : '', prop('Senses') ? 'Senses: ' + prop('Senses') : '', m.acNote ? 'AC: ' + m.acNote : '',
+      ...m.sections.flatMap(x => x.entries.filter(e => !shown.has(e)).map(e => (/^(traits?|actions?)$/i.test(x.h) ? '' : x.h + ' - ') + (e.name ? e.name + '. ' : '') + e.text))].filter(Boolean).join('\n');
+    const rest = S('Traits', tr, { sizes: [7.5, 7, 6.5, 6, 5.5] }); if (rest) longText.push([`${m.tag}: ${m.name} (cont.)`, rest]);
+  });
+  for (let pg = 1; pg <= Math.min(2, Math.ceil(forms.length / 4)); pg++) {
+    if (W) {
+      F.setText(`TPL.WSfront.${pg}.Wildshapes.Info.Uses`, `${W.left} / ${W.max} uses`);
+      F.setText(`TPL.WSfront.${pg}.Wildshapes.Info.Limitations`, `Max CR ${typeof _cmCRText === 'function' ? _cmCRText(W.maxCR) : W.maxCR} \u00b7 +${W.temp} temp HP`);
+    }
+    F.setText(`TPL.WSfront.${pg}.AdvLog.PC Name`, D.identity.name);
+  }
+}
+
 // ═══════════════════ EMBEDDED CHARACTER DATA ═══════════════════
 // Every export carries the full character so it can be re-imported later.
 // It is stored twice, because PDF viewers differ in what they keep when a
@@ -1103,4 +1205,3 @@ function pdfDownload(bytes, filename) {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
-

@@ -1,4 +1,3 @@
-
 // ═══════════════════════════════════════════════════════════════════════
 // GOLIATH GIANT ANCESTRY COUNTER
 // One Giant Ancestry counter per chosen ancestry (subrace), named after the

@@ -1,4 +1,3 @@
-
 // ═══════════════════════════════════════════════════════════
 // Activate button (Active Effects panel on the main sheet, and in the spell
 // window). While active they change AC, Speed, flying/climbing/swimming,

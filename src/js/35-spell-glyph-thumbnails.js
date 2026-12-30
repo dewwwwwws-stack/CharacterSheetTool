@@ -1,4 +1,3 @@
-
 // ═══════════════════════════════════════════════════════════
 // Spells tab, coloured from the active theme. Drawn as an <img> so a long list
 // stays light; cached per spell and theme.
@@ -13,8 +12,9 @@ function _sgThumbPrefs() {
 // Speed: a full glyph is a big SVG with blur filters - painting dozens of them on every list redraw lags.
 // Each thumbnail is drawn once into a small bitmap (2x for sharp screens) and the bitmap is reused, also
 // across visits (browser storage, best effort). Until its bitmap is ready a row shows an empty space.
-const _SG_PX = 52, _SG_STORE = 'sgThumbs.v1';
+const _SG_PX = 52, _SG_STORE = 'sgThumbs.v4';   // v4: earlier thumbnails were squashed (glyph SVGs had no size, so Chrome drew them at 300x150)
 let _sgStore = null;
+try { ['sgThumbs.v2', 'sgThumbs.v3'].forEach(k => localStorage.removeItem(k)); } catch (e) {}
 function _sgStoreGet() {
   if (_sgStore) return _sgStore;
   try { _sgStore = JSON.parse(localStorage.getItem(_SG_STORE) || '{}') || {}; } catch (e) { _sgStore = {}; }
@@ -36,18 +36,25 @@ function _sgRaster(ck, svg) {
   if (_sgPending.has(ck)) return;
   _sgPending.set(ck, true);
   const im = new Image();
+  // the glyph SVGs carry only a square viewBox: without a width and height a browser sizes the image at 300x150
+  // and drawing that onto the square canvas squashes the glyph to half its width
+  if (!/<svg[^>]*\swidth=/.test(svg)) svg = svg.replace(/<svg\b/, `<svg width="${_SG_PX * 4}" height="${_SG_PX * 4}"`);
+  const svgUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  const put = (url, keep) => {
+    _sgThumbCache.set(ck, url); if (keep) { _sgStoreGet()[ck] = url; _sgStoreSave(); }
+    document.querySelectorAll('img.sp-glyph-thumb[data-sgk]').forEach(el => { if (el.dataset.sgk === ck) el.src = url; });
+  };
   im.onload = () => {
+    // which is slower to paint but always matches the chosen layout
     try {
       const c = document.createElement('canvas'); c.width = c.height = _SG_PX;
       c.getContext('2d').drawImage(im, 0, 0, _SG_PX, _SG_PX);
-      const url = c.toDataURL('image/png');
-      _sgThumbCache.set(ck, url); _sgStoreGet()[ck] = url; _sgStoreSave();
-      document.querySelectorAll('img.sp-glyph-thumb[data-sgk]').forEach(el => { if (el.dataset.sgk === ck) el.src = url; });
-    } catch (e) {}
+      put(c.toDataURL('image/png'), true);
+    } catch (e) { put(svgUrl, false); }
     _sgPending.delete(ck);
   };
-  im.onerror = () => _sgPending.delete(ck);
-  im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  im.onerror = () => { _sgPending.delete(ck); put(svgUrl, false); };
+  im.src = svgUrl;
 }
 const _SG_BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 let _sgMemo = null;

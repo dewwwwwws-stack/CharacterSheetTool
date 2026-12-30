@@ -1,4 +1,3 @@
-
 // ═══════════════════════════════════════════════════════════
 // sheet's theme (panels, tiles, section headings like the main sheet). A picture shows only when there is one;
 // the DM gets a small "+ Image" button instead of an empty frame.
@@ -50,7 +49,6 @@ function crAtk(bonus, text) { const b = parseInt(bonus, 10) || 0; return `<span 
 function crChk(mod, abil) { const m = parseInt(mod, 10) || 0; return `<span class="dr-tag" data-kind="check" data-name="${abil}" data-bonus="${m}" title="Roll ${abil} check (1d20${_crSign(m)})">${_crSign(m)}</span>`; }
 function crSave(mod, abil) { const m = parseInt(mod, 10) || 0; return `<span class="dr-tag" data-kind="save" data-name="${String(abil).toLowerCase()}" data-bonus="${m}" title="Roll ${abil} saving throw (1d20${_crSign(m)})">${_crSign(m)}</span>`; }
 function crInitRoll(dex) { const m = Math.floor(((parseInt(dex, 10) || 10) - 10) / 2); return `<span class="dr-tag" data-kind="check" data-name="Initiative" data-bonus="${m}" title="Roll Initiative (1d20${_crSign(m)})">${_crSign(m)}</span>`; }
-// an area / saving-throw "attack" with no attack roll of its own (Breath Weapon, Faithful Hound's bite)
 const CR_ABIL = { str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' };
 function crSaveKind(atk) {
   const t = String(atk.note || '') + ' ' + String(atk.range || '');

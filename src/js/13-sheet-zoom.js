@@ -1,4 +1,3 @@
-
 // ═══════════════════════════════════════════════════════════════════════
 // SHEET ZOOM
 // A per-device size setting (localStorage 'sheet_zoom'), in the palette menu.

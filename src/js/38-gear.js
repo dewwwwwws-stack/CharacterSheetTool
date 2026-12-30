@@ -1,4 +1,3 @@
-
 // ═══════════════════════════════════════════════════════════════════════
 // its name, text, weight and wiring come from the catalogue. Players can give
 // it their own name and a note. Anything that isn't in the catalogue is
@@ -44,7 +43,8 @@ function gearFx(key) {
 window.gearFx = gearFx;
 async function loadDMGear() {
   try {
-    const { content, sha } = await Store.getFile('_dm_gear.json');
+    const { content, sha } = await Store.read('_dm_gear.json');
+    if (_dmGearLoaded && _dmGearSHA === sha) return;
     _dmGear = content.gear || {}; _dmGearSHA = sha; _dmGearLoaded = true;
   } catch (e) {
     if (!_dmGearLoaded) { _dmGear = {}; _dmGearSHA = null; }
@@ -105,12 +105,13 @@ function _gearSameText(a, b) {
 }
 function gearLinkRows(char) {
   let n = 0;
+  const uid = row => _stableUid('g_', char, row, char.equipment);
   (char?.equipment || []).forEach(row => {
     if (!row || row.custom) return;
     if (row.key) {
       const g = gearDef(row.key);
       if (g) { if (row.name !== g.name) { row.name = g.name; n++; } if ((row.weight || '') !== (g.weight || '')) { row.weight = g.weight || ''; n++; } }
-      if (!row._uid) { row._uid = 'g_' + Math.random().toString(36).slice(2, 10); n++; }
+      if (!row._uid) { row._uid = uid(row); n++; }
       return;
     }
     const hit = gearMatchName(row.name);
@@ -121,7 +122,7 @@ function gearLinkRows(char) {
     const notes = [hit.note, old && !_gearSameText(old, g.desc) ? old : ''].filter(Boolean);
     if (notes.length) row.note = notes.join('\n');
     delete row.desc;
-    row._uid = 'g_' + Math.random().toString(36).slice(2, 10);
+    row._uid = uid(row);
     n++;
   });
   return n;

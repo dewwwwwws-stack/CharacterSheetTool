@@ -1,5 +1,7 @@
 # Setting up a group (for the DM)
 
+> **On hold.** The current version keeps characters in your browser and has no button for joining or setting up a group. These notes are kept for when it returns.
+
 The sheet works on its own in any browser: open `CharacterSheet.html` and make a character. Everything is saved in that browser only.
 
 To share characters with your players, so everyone sees the same sheets and live HP updates, your group needs its own free **Supabase** project. You set it up once (about five minutes). Your players just open an invite link.

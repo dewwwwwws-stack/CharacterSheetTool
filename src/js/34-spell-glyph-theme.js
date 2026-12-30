@@ -1,4 +1,3 @@
-
 // ═══════════════════════════════════════════════════════════
 // SpellGlyph still decides the shape; this layer re-colours it:
 //  - plate, rings, grid, dots and labels come from the theme's own colours

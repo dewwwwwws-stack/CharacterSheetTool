@@ -1,4 +1,3 @@
-
 // ═══════════════════════════════════════════════════════════
 //  - fx.p: while the item is active - owned (and attuned, if it needs
 //    attunement); weapons, armour and shields while equipped; potions and
@@ -40,7 +39,6 @@ function itemFx(item, def) {
   }
   return out;
 }
-// pick the item's state; "when the gi changes to this season, you gain 1d4 + 4 temporary hit points"
 function setItemMode(idx, id) {
   const item = currentChar?.magicItems?.[idx]; if (!item) return;
   const F = itemFx(item); const m = (F.modes?.list || []).find(x => x.id === id);
@@ -65,10 +63,8 @@ function _ifxModeSelect(idx, F, item, css) {
   return `<select class="info-input" title="${_ifxE(F.modes.label || 'Mode')}" onclick="event.stopPropagation()" onchange="setItemMode(${idx}, this.value)" style="width:auto;display:inline-block;font-size:11px;padding:1px 6px;${css || ''}"><option value="">${_ifxE(F.modes.label || 'Mode')}…</option>${(F.modes.list || []).map(m => `<option value="${_ifxE(m.id)}" ${item.fxMode === m.id ? 'selected' : ''}>${_ifxE(m.name)}</option>`).join('')}</select>`;
 }
 window._ifxModeSelect = _ifxModeSelect;
-// notes written for the reader: "conditional fly: While you're holding..." -> "While you're holding..."
 const _ifxNoteText = n => String(n).replace(/^(conditional [a-z ]+|permanent increase when used):\s*/i, '');
 window.itemFx = itemFx;
-// The DM item editor saves a whole new entry: source "DM", no page, no attunement note, no class requirement,
 if (typeof _itOverlay === 'function') {
   const _o = _itOverlay;
   _itOverlay = function (base, o) {
@@ -103,8 +99,6 @@ function _ifxMaskColour(item) {
 }
 window._ifxMaskColour = _ifxMaskColour;
 function _ifxMaskFx(c) {
-  // Mask of the Dragon Queen: "the Damage Absorption from each of the five dragon masks, and five uses of Legendary
-  // Resistance"; the one mask whose other properties you use is the player's pick, so those stay a note
   if (c === 'queen') return {
     p: { resist: Object.values(_IFX_MASK).map(t => t.dmg) }, u: {},
     notes: ['Damage Absorption for Acid, Cold, Fire, Lightning and Poison: if you already have Resistance from another source, you have Immunity instead; if you already have Immunity, that damage heals you for half the damage instead',
@@ -160,7 +154,6 @@ if (typeof syncMagicItemGrantedResources === 'function') {
   syncMagicItemGrantedResources = function () { try { if (currentChar) _ifxMaskMend(currentChar); } catch (e) {} return _o.apply(this, arguments); };
   window.syncMagicItemGrantedResources = syncMagicItemGrantedResources;
 }
-// "Darkvision 60 ft, or +60 ft if you already have that sense" - read by the senses calculation
 function _ifxSensePartials(sense) {
   const out = [];
   try {
@@ -199,7 +192,6 @@ function _ifxEntry(key, name, p, weaponName) {
   if ((p.wBonus || p.wDice) && weaponName) { f.weapon = true; st.weapon = weaponName; if (p.wBonus) { f.wAtk = p.wBonus; f.wDmg = p.wBonus; } if (p.wDice) f.wDice = p.wDice; }
   // AC only with no armour / no shield (Bracers of Defence wording)
   if (p.acIf && (!p.acIf.noArmour || !currentChar?.ac_armor_key) && (!p.acIf.noShield || !currentChar?.shield)) {
-    // "add your Charisma bonus to your Armor Class" (Dragon Mask): the bonus, never a penalty
     const n = p.acIf.ab ? Math.max(0, typeof abilityMod === 'function' ? abilityMod(getAbilities()[p.acIf.ab]) : 0) : p.acIf.n;
     if (n) f.ac = (f.ac || 0) + n;
   }
@@ -208,7 +200,6 @@ function _ifxEntry(key, name, p, weaponName) {
     f.skillBonus = f.skillBonus || {};
     Object.entries(p.checkBonus).forEach(([ab, n]) => SKILLS.forEach(sk => { if (ab === 'all' || sk.ability === ab) f.skillBonus[sk.key] = (f.skillBonus[sk.key] || 0) + n; }));
   }
-  // "+1 bonus to attack and damage rolls" from a ring or similar: every weapon attack
   if (p.allAtk) { f.wAtk = (f.wAtk || 0) + p.allAtk; f.wDmg = (f.wDmg || 0) + p.allAtk; }
   if (p.hpMax) st.hpMax = p.hpMax;
   if (p.hpMaxPerLevel) st.hpMax = (st.hpMax || 0) + p.hpMaxPerLevel * (typeof getLevel === 'function' ? getLevel() : 1);
@@ -313,7 +304,6 @@ if (typeof getMagicItemBonusValue === 'function') {
   window.getMagicItemBonusValue = getMagicItemBonusValue;
 }
 // +N armour: older copies carry acBonus 'variable' next to weaponBonus 'variable'; the AC total added the word
-// itself ("17" + "variable" ...). Copies are mended on load, and the total only ever adds numbers.
 function _ifxMendEffects(c) {
   let n = 0;
   (c?.magicItems || []).forEach(it => {
@@ -384,7 +374,6 @@ function _ifxMendDmCopies(c) {
   return n;
 }
 window._ifxMendDmCopies = _ifxMendDmCopies;
-// "Gain proficiency in X; if you already have proficiency, gain expertise instead" (Amulet of the Watcher)
 if (typeof syncMagicItemGrantedProficiencies === 'function') {
   const _o = syncMagicItemGrantedProficiencies;
   syncMagicItemGrantedProficiencies = function () {
@@ -443,7 +432,6 @@ function _ifxPassive(field) {
   };
   window.getMagicItemAbilityOverrides = getMagicItemAbilityOverrides;
 }
-// "your Constitution increases by 2, to a maximum of 20"
 if (typeof getClassCapstoneAbilityBonus === 'function') {
   const _o = getClassCapstoneAbilityBonus;
   getClassCapstoneAbilityBonus = function (ab) {
@@ -510,7 +498,6 @@ if (typeof getSkillAdvantageSources === 'function') {
   window.getSkillAdvantageSources = getSkillAdvantageSources;
 }
 // ── this weapon: "use your Wisdom modifier instead", conditional extra damage as a note ──
-// a "weapon of your choice" item's form before one is picked (the form list still lets the player change it)
 const ITEM_DEFAULT_WEAPON = { };
 // ...and which forms it may take, where its own text is narrower than its type ("a Melee Simple or Martial weapon")
 window.ITEM_WEAPON_TYPE = { };
@@ -554,7 +541,6 @@ if (typeof calcWeaponAttack === 'function') {
   calcWeaponAttack = function (entry) {
     const r = _o.apply(this, arguments);
     try {
-      // "whenever you hit with an unarmed strike, the target takes an additional 2 fire damage" (Gi, Summer)
       // ...on every unarmed strike: Unarmed Strike itself and natural weapons that are unarmed strikes (Talons, Claws)
       if (entry?.weaponKey === 'unarmed_strike' || r.phbWeapon?.unarmed) (currentChar?.magicItems || []).forEach(it => {
         if (!itemFxOn(it)) return; const P = itemFx(it).p;
@@ -565,7 +551,6 @@ if (typeof calcWeaponAttack === 'function') {
         const item = (currentChar.magicItems || []).find(i => i._uid === entry._fromMagicItem);
         const notes = item && itemFxOn(item) ? (itemFx(item).p.wNotes || []) : [];
         if (notes.length) { r.notes = r.notes || []; notes.forEach(n => r.notes.push(n)); }
-        // a save attack like a save cantrip (Magebane Bolas: "Strength saving throw (DC = 8 + Dex + Prof)"):
         // the attacks list shows the DC instead of a to-hit bonus
         const sa = item && itemFxOn(item) ? itemFx(item).p.wSaveAtk : null;
         if (sa) {
@@ -895,7 +880,6 @@ if (typeof renderAttacksPanel === 'function') {
   window.renderAttacksPanel = renderAttacksPanel;
 }
 
-// "Once per turn when you hit a creature with your organic weapon..." (Aboleth Brain, Devouring Urge): a reminder on
 // each organic weapon's attack row, with a button that spends one Hit Die (you roll it at the table)
 function ifxSpendHitDie() {
   if (!currentChar) return;

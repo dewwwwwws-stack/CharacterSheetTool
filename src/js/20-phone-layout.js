@@ -1,4 +1,3 @@
-
 // ═══════════════════════════════════════════════════════════════════════
 // PHONE LAYOUT
 // On a narrow screen (700px or less) the sheet switches to a phone layout:
@@ -32,17 +31,19 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   let tempFull = false;
-  const small = () => window.innerWidth <= PHONE_MAX_W;
+  // a phone turned sideways is still a phone: wide but very short, with a finger rather than a mouse
+  const small = () => window.innerWidth <= PHONE_MAX_W || (window.innerHeight <= 500 && window.innerWidth <= 960 && Math.min(screen.width, screen.height) <= 500 && !!window.matchMedia && matchMedia('(pointer: coarse)').matches);
   const pref = () => { const v = typeof sheetPref === 'function' ? sheetPref('layout') : null; return v === 'phone' ? 'phone' : PHONE_LAYOUT_DEFAULT; };
   const wantPhone = () => small() ? !tempFull : pref() === 'phone';
   const isOn = () => root.classList.contains('m-ui');
+  const nu = () => document.body.classList.contains('ui-new');     // the New look (styles in step 96); the older sheet styles keep the older phone pages
   window.isPhoneLayout = isOn;
   const isIOS = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
   // pages that have a place in the bottom bar; everything else is reached from More
-  const PAGE_TAB = { quickplay: 'play', 'm-spells': 'spells', 'm-bag': 'bag', 'm-char': 'char', 'm-more': 'more', 'm-allies': 'allies' };
+  const PAGE_TAB = { quickplay: 'play', 'm-play': 'play', 'm-spells': 'spells', 'm-bag': 'bag', 'm-char': 'char', 'm-more': 'more', 'm-allies': 'allies' };
   // full pages opened from a tab: which tab they belong to, and what the back bar says
-  const SUB_PARENT = { main: 'm-char', spells: 'm-spells', inventory: 'm-bag', companion: 'm-allies', summon: 'm-allies', wildshape: 'm-allies', forms: 'm-allies' };
+  const SUB_PARENT = { features: 'm-char', feats: 'm-char', background: 'm-char', main: 'm-char', spells: 'm-spells', inventory: 'm-bag', companion: 'm-allies', summon: 'm-allies', horde: 'm-allies', wildshape: 'm-allies', titan: 'm-allies', forms: 'm-allies' };
   const PARENT_NAME = { 'm-char': 'Character', 'm-spells': 'Spells', 'm-bag': 'Bag', quickplay: 'Play', 'm-more': 'More', 'm-allies': 'Summons' };
   const SUB_TITLES = { features: 'Features', tables: 'Tables', background: 'Background', feats: 'Feats', companion: 'Companion', summon: 'Summons',
     wildshape: 'Wild Shape', forms: 'Forms', 'party-overview': 'Parties', dm: 'DM panel', spells: 'All spells', inventory: 'Inventory', main: 'Full sheet' };
@@ -215,24 +216,44 @@ html.m-ui #m-backdrop.on { display: block; position: fixed; inset: 0; z-index: 1
   function renderTop() {
     const top = $('m-top'); if (!top) return;
     const c = currentChar;
-    if (!c || !hasSheet()) { document.documentElement.classList.toggle('m-dicetop', !window._previewMode); top.innerHTML = `<div class="m-r1"><div class="m-who"><div class="m-name">${esc(document.querySelector('.page.active')?.id === 'page-dm' ? 'DM panel' : 'Parties')}</div></div><span class="m-sync" id="m-sync"></span>${window._previewMode ? '' : DICE_BTN}</div>`; mirrorSync(); return; }
+    if (!c || !hasSheet()) { top._h = ''; document.documentElement.classList.toggle('m-dicetop', !window._previewMode); top.innerHTML = `<div class="m-r1"><div class="m-who"><div class="m-name">${esc(document.querySelector('.page.active')?.id === 'page-dm' ? 'DM panel' : 'Parties')}</div></div><span class="m-sync" id="m-sync"></span>${window._previewMode ? '' : DICE_BTN}</div>`; mirrorSync(); return; }
     const cur = parseInt(c.hp_current, 10) || 0, max = parseInt(c.hp_max, 10) || 0, tmp = parseInt(c.hp_temp, 10) || 0;
     let ac = '';
     try { ac = calcACBreakdown().total; } catch (e) { ac = txt('disp-ac') || c.ac || ''; }
-    const init = txt('disp-init') || '+0';
+    const SF = window.shpVitals ? shpVitals() : null; if (SF) ac = SF.ac;
+    const init = SF ? SF.init : txt('disp-init') || '+0';
     const spRaw = (txt('disp-speed') || String(c.speed || '')).replace(/\s*ft\.?/gi, '').trim();
     const spM = spRaw.match(/^(\d+)\s*(?:\((.*)\))?/);
-    const speed = spM ? spM[1] : spRaw;
-    const speedSub = spM && spM[2] ? spM[2].replace(/\s*\(hover\)/i, '').trim() : '';
+    const speed = SF ? SF.speed : spM ? spM[1] : spRaw;
+    const speedSub = !SF && spM && spM[2] ? spM[2].replace(/\s*\(hover\)/i, '').trim() : '';
     const conds = Array.isArray(c.conditions) ? c.conditions : [];
     const exh = parseInt(c.exhaustion, 10) || 0;
     const chips = [];
     if (cur <= 0 && max > 0) { const ds = c.death_saves || {}; chips.push(`<button class="m-chip" onclick="mOpenHP()">0 HP · death saves ${ds.successes || 0}/${ds.failures || 0}</button>`); }
     conds.forEach(x => chips.push(`<button class="m-chip" onclick="mOpenCond()">${esc(x)}</button>`));
     if (exh > 0) chips.push(`<button class="m-chip soft" onclick="mOpenCond()">Exhaustion ${exh}</button>`);
+    const conc = txt('conc-spell-name'); if (nu() && conc && conc !== 'Clear' && conc !== '-') chips.unshift(`<button class="m-chip soft" onclick="uiGo('conc-spell-name')">Concentrating: ${esc(conc)}</button>`);
+    if (SF) chips.unshift(`<button class="m-chip soft" onclick="switchPage('forms')">Form: ${esc(SF.name)}</button>`);
     const n = conds.length + (exh > 0 ? 1 : 0);
     const pct = max ? Math.max(0, Math.min(100, Math.round(cur / max * 100))) : 0;
     document.documentElement.classList.toggle('m-dicetop', !window._previewMode);
+    if (nu()) {
+      let cls = ''; try { const L = getAllClasses().filter(e => e.class); cls = L.map(e => `${SRD_CLASSES[String(e.class).toLowerCase()]?.name || e.class} ${e.levels?.length || 0}`).join(' / '); } catch (e) {}
+      let dc = ''; const sw = $('ms-spellcasting-wrap'); if (sw && sw.style.display !== 'none' && !(SF && SF.noCast)) dc = txt('ms-sp-dc');
+      const st = (v, l, x = '', sub = '') => `<div class="m-st ${x}"><span class="m-sv">${esc(v)}</span><span class="m-k">${l}${sub ? ' ' + esc(sub) : ''}</span></div>`;
+      const h = `<div class="m-r1"><div class="m-who"><div class="m-name">${esc(typeof stripNameMarkup === 'function' ? stripNameMarkup(c.charName || '-') : (c.charName || '-'))}</div><div class="m-line"><span>${esc(cls)}</span>${typeof calCharDateLine === 'function' ? calCharDateLine(c) : ''}</div></div>
+        <span class="m-sync" id="m-sync" aria-hidden="true"></span>
+        <button class="m-ib" onclick="mOpenCond()" aria-label="Conditions and exhaustion">${svg('alert')}${n ? `<span class="m-badge">${n}</span>` : ''}</button>
+        <button class="m-ib" onclick="mOpenRest()" aria-label="Rest">${svg('moon')}</button>${window._previewMode ? '' : DICE_BTN}</div>
+      <div class="m-r2"><button class="m-hp" onclick="mOpenHP()" aria-label="Hit points ${cur} of ${max}${tmp ? ', ' + tmp + ' temporary' : ''}. Change hit points">
+          <span class="m-hpl"><span class="m-hpv">${cur}</span><span class="m-hpm">/ ${max}<i> HP</i></span>${tmp ? `<span class="m-tmp">+${tmp}</span>` : ''}</span>
+          <span class="m-bar"><span style="width:${pct}%;background:${hpColour(cur, max)}"></span></span></button>
+        ${st(ac, 'AC')}${st(init, 'Init', 'm-init')}${st(speed, speedSub && speedSub.length <= 7 ? speedSub : 'Speed')}${dc && dc !== '-' ? st(dc, 'DC') : ''}</div>
+      ${chips.length ? `<div class="m-chips">${chips.join('')}</div>` : ''}`;
+      if (top._h !== h) { top.innerHTML = top._h = h; }
+      mirrorSync(); return;
+    }
+    top._h = '';
     top.innerHTML = `
       <div class="m-r1">
         <div class="m-who"><div class="m-name">${esc(typeof stripNameMarkup === 'function' ? stripNameMarkup(c.charName || '-') : (c.charName || '-'))}</div><div class="m-cls">${esc(classLine(c))}</div>${('')}</div>
@@ -243,7 +264,7 @@ html.m-ui #m-backdrop.on { display: block; position: fixed; inset: 0; z-index: 1
       </div>
       <div class="m-r2">
         <button class="m-hp" onclick="mOpenHP()" aria-label="Hit points ${cur} of ${max}. Change hit points">
-          <span class="m-hpl"><span class="m-k">HP</span><span class="m-hpv">${cur}</span><span class="m-hpm">/ ${max}</span>${tmp ? `<span class="m-tmp">+${tmp} temp</span>` : ''}</span>
+          <span class="m-hpl"><span class="m-k">HP</span><span class="m-hpv">${cur}</span><span class="m-hpm">/ ${max}</span>${tmp ? `<span class="m-tmp" title="${tmp} temporary hit points">+${tmp}</span>` : ''}</span>
           <span class="m-bar"><span style="width:${pct}%;background:${hpColour(cur, max)}"></span></span>
         </button>
         <div class="m-st"><span class="m-k">AC</span><span class="m-sv">${esc(ac)}</span></div>
@@ -279,8 +300,8 @@ html.m-ui #m-backdrop.on { display: block; position: fixed; inset: 0; z-index: 1
   }
   function alliesLabel() {
     const sh = id => { const t = $(id); return !!t && t.style.display !== 'none'; };
-    if (sh('tab-summon') || sh('tab-companion')) return 'Summons';
-    if (sh('tab-wildshape') || sh('tab-forms')) return 'Forms';
+    if (sh('tab-summon') || sh('tab-companion') || sh('tab-horde')) return 'Summons';
+    if (sh('tab-wildshape') || sh('tab-titan') || sh('tab-forms')) return 'Forms';
     return '';
   }
   // the Summons / Forms tab: what's out with you, and the full pages
@@ -291,15 +312,21 @@ html.m-ui #m-backdrop.on { display: block; position: fixed; inset: 0; z-index: 1
     const rows = [];
     if (sh('tab-companion')) rows.push(row($('tab-companion').textContent.trim() || 'Companion', 'Statblock, actions and hit points', "switchPage('companion')"));
     if (sh('tab-summon')) rows.push(row('Summons', 'Statblocks and hit points for your summon spells', "switchPage('summon')"));
-    if (sh('tab-wildshape')) rows.push(row('Wild Shape', 'Beast forms and uses', "switchPage('wildshape')"));
+    if (sh('tab-horde')) rows.push(row('Horde', 'Roll every attack at once; hit points and control timers', "switchPage('horde')"));
+    if (sh('tab-titan')) rows.push(row('Titan Forms', 'Behemoth, Leviathan and Insectoid', "switchPage('titan')"));
+    if (sh('tab-wildshape') && !nu()) rows.push(row('Wild Shape', 'Beast forms and uses', "switchPage('wildshape')"));
     if (sh('tab-forms')) rows.push(row('Forms', '', "switchPage('forms')"));
     const out = withYou();
     host.innerHTML = (out || `<section class="m-sec2"><div class="m-h2"><h2>With you</h2></div><div class="m-box"><div class="m-empty">Nothing is out with you right now.</div></div></section>`)
-      + (rows.length ? `<section class="m-sec2"><div class="m-h2"><h2>Open</h2></div><div class="m-box">${rows.join('')}</div></section>` : '');
+      + (rows.length ? `<section class="m-sec2"><div class="m-h2"><h2>${nu() ? 'Creatures and forms' : 'Open'}</h2></div><div class="m-box">${rows.join('')}</div></section>` : '');
   }
   function renderSubhead() {
     const sh = $('m-subhead'); if (!sh) return;
     const pg = activePage();
+    // Spells and Bag: the quick list and the full page side by side
+    const SEG = [[['m-spells', 'Cast'], ['spells', 'Prepare and learn']], [['m-bag', 'Carried'], ['inventory', 'Add and edit']]].find(g => g.some(x => x[0] === pg));
+    sh.classList.toggle('seg', !!(SEG && hasSheet()));
+    if (SEG && hasSheet()) { sh.classList.add('on'); sh.innerHTML = `<div class="m-seg" role="group" aria-label="View">${SEG.map(([k, l]) => `<button data-m-view class="${k === pg ? 'on' : ''}" aria-pressed="${k === pg}" onclick="switchPage('${k}')">${l}</button>`).join('')}</div>`; return; }
     const sub = hasSheet() && !PAGE_TAB[pg] && pg;
     sh.classList.toggle('on', !!sub);
     const par = SUB_PARENT[pg] || 'm-more';
@@ -312,16 +339,26 @@ html.m-ui #m-backdrop.on { display: block; position: fixed; inset: 0; z-index: 1
     const row = (label, sub, fn, cls = '') => `<button class="m-row ${cls}" onclick="${fn}"><span class="m-t">${esc(label)}${sub ? `<span class="m-s">${esc(sub)}</span>` : ''}</span>${svg('chev', 18, 2)}</button>`;
     const tabShown = id => { const t = $(id); return t && t.style.display !== 'none'; };
     const secs = [];
-    if (hasSheet()) {
+    const tile = (k, label, fn) => `<button class="m-pg" onclick="${fn}">${window.uiIcon ? uiIcon(k, 26) : ''}<span>${esc(label)}</span></button>`;
+    const pg = [];
+    if (nu() && hasSheet()) {
+      const go = k => `switchPage('${k}')`;
+      const T = [['features', 'Features'], ['feats', 'Feats'], ['background', 'Background']];
+      [['tables', 'Tables'], ['companion', 'Companion'], ['summon', 'Summons'], ['horde', 'Horde'], ['titan', 'Titan Forms'], ['wildshape', 'Wild Shape'], ['forms', 'Forms'], ['ship', 'Ship']].forEach(x => { if (tabShown('tab-' + x[0])) T.push(x); });
+      pg.push(['Character', T.map(([k, l]) => tile(k, l, go(k)))], ['World', [tile('horde', 'Parties', 'openPartyOverview()'), tile('calendar', 'Calendar', go('calendar')), tile('worldmap', 'World Map', go('worldmap'))]]);
+    } else if (hasSheet()) {
       const rows = [row('Features', 'Class, subclass and species features', "switchPage('features')"), row('Feats', '', "switchPage('feats')"), row('Background', 'Story, personality, notes', "switchPage('background')")];
       if (tabShown('tab-tables')) rows.push(row('Tables', '', "switchPage('tables')"));
       if (tabShown('tab-companion')) rows.push(row('Companion', $('tab-companion').textContent.trim(), "switchPage('companion')"));
       if (tabShown('tab-summon')) rows.push(row('Summons', '', "switchPage('summon')"));
+      if (tabShown('tab-horde')) rows.push(row('Horde', '', "switchPage('horde')"));
+      if (tabShown('tab-titan')) rows.push(row('Titan Forms', '', "switchPage('titan')"));
       if (tabShown('tab-wildshape')) rows.push(row('Wild Shape', '', "switchPage('wildshape')"));
       if (tabShown('tab-forms')) rows.push(row('Forms', '', "switchPage('forms')"));
+      if (tabShown('tab-ship')) rows.push(row('Ship', 'Your crew\u2019s ship: posts, hull, weapons, supplies', "switchPage('ship')"));
       secs.push(['Character', rows]);
     }
-    const table = Store.dmEnabled ? [row('Parties', 'Your party at a glance', 'openPartyOverview()')] : [];
+    const table = [];
     if (typeof isDM !== 'undefined' && isDM) table.push(row('DM panel', '', 'openDMPanelDirect()'));
     const vap = $('view-as-player-btn');
     if (vap && vap.style.display !== 'none') table.push(row(vap.textContent.replace(/[^\w\s]/g, '').trim() || 'View as player', 'Hide DM-only controls', 'toggleViewAsPlayer()'));
@@ -329,14 +366,14 @@ html.m-ui #m-backdrop.on { display: block; position: fixed; inset: 0; z-index: 1
     if (table.length) secs.push(['Table', table]);
     const sheet = [];
     if (hasSheet() && !window._previewMode) sheet.push(row('Save now', '', 'saveChar()'));
-    if (hasSheet()) sheet.push(row('Export PDF', 'Quick Play or the full sheet', 'exportCharacterPdf()'));
+    if (hasSheet()) sheet.push(row('Export PDF', 'A one-page play summary, or the full sheet', 'exportCharacterPdf()'));
     sheet.push(row('Theme and look', 'Colours, sheet style, text size', 'toggleThemePicker()'), row('Light or dark', '', 'toggleTheme()'));
     secs.push(['Sheet', sheet]);
     const acct = [];
     if (hasSheet() && !window._previewMode) acct.push(row('Change PIN', '', 'openPINChange()'));
     acct.push(row('Full sheet layout', 'The desktop layout, until you next open the sheet', "mSetLayout('full')"), row('Log out', '', 'doLogout()', 'danger'));
     secs.push(['Account', acct]);
-    host.innerHTML = secs.map(([t, rows]) => `<section class="m-sec"><h2>${esc(t)}</h2><div class="m-list">${rows.join('')}</div></section>`).join('');
+    host.innerHTML = pg.map(([t, T]) => `<section class="m-sec"><h2>${esc(t)}</h2><div class="m-pgs">${T.join('')}</div></section>`).join('') + secs.map(([t, rows]) => `<section class="m-sec"><h2>${esc(t)}</h2><div class="m-list">${rows.join('')}</div></section>`).join('');
   }
 
   // ── sheets the layout opens itself ──────────────────────────────────
@@ -473,8 +510,9 @@ html.m-ui #m-backdrop.on { display: block; position: fixed; inset: 0; z-index: 1
     const list = (typeof CONDITIONS_5E !== 'undefined' ? CONDITIONS_5E : []);
     const exh = parseInt(c.exhaustion, 10) || 0;
     const note = exh > 0 && typeof EXHAUSTION_EFFECTS !== 'undefined' ? EXHAUSTION_EFFECTS[exh] : 'No exhaustion';
-    return head('Status', 'Conditions', 'm-cond-modal') +
-      `<div class="m-grid2">${list.map(x => `<button class="m-tog ${on.includes(x) ? 'on' : ''}" aria-pressed="${on.includes(x)}" onclick="mToggleCond(${esc(JSON.stringify(x))})">${esc(x)}</button>`).join('')}</div>
+    const L = nu() ? list.filter(x => on.includes(x)).concat(list.filter(x => !on.includes(x))) : list;
+    return head(nu() ? '' : 'Status', 'Conditions', 'm-cond-modal') +
+      `<div class="m-grid2">${L.map(x => `<button class="m-tog ${on.includes(x) ? 'on' : ''}" aria-pressed="${on.includes(x)}" onclick="mToggleCond(${esc(JSON.stringify(x))})">${esc(x)}</button>`).join('')}</div>
       <div class="m-step"><div><div style="font-size:15px;color:var(--text-hi);font-weight:500">Exhaustion</div><div style="font-size:13px;color:var(--text2)">Level ${exh} of 6 · ${esc(note)}</div></div>
         <div style="display:flex;align-items:center;gap:6px"><button onclick="mExh(-1)" aria-label="Lower exhaustion">−</button><b style="width:24px;text-align:center;font-size:20px;color:var(--text-hi)">${exh}</b><button onclick="mExh(1)" aria-label="Raise exhaustion">+</button></div></div>
       <p class="m-note">Tap a condition's name on the Character tab to read what it does.</p>`;
@@ -721,12 +759,13 @@ html.m-ui #qp-body .qp-table { width: 100%; }
     if (!cards.length) return '';
     return `<section class="m-sec2 m-with-sec"><div class="m-h2"><h2>With you</h2><span>tap to manage</span></div>${cards.join('')}</section>`;
   }
+  window.mWithYou = withYou;
   window.mUseWildShape = function () {
     try { if (typeof useWildShape === 'function') useWildShape(); } catch (e) { console.warn(e); }
     renderAllies();
   };
   function renderPlayHead() {
-    const page = $('page-quickplay'); if (!page || !isOn()) return;
+    const page = $('page-quickplay'); if (!page || !isOn() || $('page-m-play')) return;
     let h = $('m-play-head');
     if (!h) { h = document.createElement('div'); h.id = 'm-play-head'; page.insertBefore(h, page.firstChild); }
     page.dataset.mf = playFilter;
@@ -775,10 +814,12 @@ html.m-ui #qp-body .qp-table { width: 100%; }
       (typeof getAllSpellcastingClasses === 'function' ? getAllSpellcastingClasses() : []).forEach(x => {
         const m = abilityMod(Q.abs[x.ability] ?? 10);
         const nm = x.cls.charAt(0).toUpperCase() + x.cls.slice(1);
-        tiles += `<div class="m-tile"><span class="m-k">${esc(nm)} DC</span><span class="m-v">${8 + Q.prof + m + (getSpellDCBonus() || 0)}</span></div><div class="m-tile"><span class="m-k">${esc(nm)} attack</span><span class="m-v">${_qpSign(Q.prof + m + (getSpellAtkBonus() || 0))}</span></div>`;
+        tiles += `<div class="m-tile"><span class="m-k">${esc(nm)} DC</span><span class="m-v">${8 + Q.prof + m + (getSpellDCBonus() || 0)}</span></div><div class="m-tile"><span class="m-k">${esc(nm)} attack</span><span class="m-v">${_qpSign(Q.prof + m + (getSpellAtkBonus() || 0) - spellAtkPenalty())}</span></div>`;
       });
+      if (nu()) tiles = `<div class="m-caststrip">${tiles}</div>`;
     } catch (e) {}
-    const slotRow = (label, sub, max, left, fn) => `<div class="m-li" style="cursor:default"><span class="m-lt"><span class="m-ln">${label}</span><span class="m-lm">${left} of ${max} left${sub}</span></span>
+    const pips = (label, max, left, fn) => `<span class="m-pips">${[...Array(max)].map((_, i) => `<button class="${i < left ? 'on' : ''}" onclick="${fn(i < left)}" aria-label="${label}: ${i < left ? 'use a slot' : 'get a slot back'}"></button>`).join('')}</span>`;
+    const slotRow = (label, sub, max, left, fn) => nu() ? `<div class="m-slot${sub ? ' w' : ''}${left ? '' : ' out'}"><span>${label}${sub}</span>${pips(label, max, left, fn)}</div>` : `<div class="m-li" style="cursor:default"><span class="m-lt"><span class="m-ln">${label}</span><span class="m-lm">${left} of ${max} left${sub}</span></span>
       <span class="m-pips">${[...Array(max)].map((_, i) => `<button class="${i < left ? 'on' : ''}" onclick="${fn(i < left)}" aria-label="${label}: ${i < left ? 'use a slot' : 'get a slot back'}"></button>`).join('')}</span></div>`;
     const slots = [];
     (Q.slots.levels || []).filter(l => l.max).forEach(l => { const left = l.max - (l.used || 0); slots.push(slotRow(`Level ${l.level}`, '', l.max, left, on => `qpSlot(${l.level}, ${on ? 1 : -1}, false)`)); });
@@ -801,8 +842,8 @@ html.m-ui #qp-body .qp-table { width: 100%; }
     const seg = [['all', 'All'], ['cantrip', 'Cantrips'], ['levelled', 'Levelled'], ['ritual', 'Ritual'], ['conc', 'Conc.']]
       .map(([k, l]) => `<button data-m-view class="${k === spFilter ? 'on' : ''}" aria-pressed="${k === spFilter}" onclick="mSpellFilter('${k}')">${l}</button>`).join('');
     host.innerHTML = `
-      ${tiles ? `<div class="m-tiles">${tiles}</div>` : ''}
-      ${slots.length ? `<section class="m-sec2"><div class="m-h2"><h2>Spell slots</h2><span>tap a dot to use one</span></div><div class="m-box">${slots.join('')}</div></section>` : ''}
+      ${tiles ? (nu() ? tiles : `<div class="m-tiles">${tiles}</div>`) : ''}
+      ${slots.length ? `<section class="m-sec2"><div class="m-h2"><h2>Spell slots</h2><span>tap a dot to use one</span></div><div class="${nu() ? 'm-slots' : 'm-box'}">${slots.join('')}</div></section>` : ''}
       <div class="m-sticky"><div class="m-seg" role="group" aria-label="Show">${seg}</div>
         <div class="m-search">${svg('search', 18, 2)}<label for="m-spell-q" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Search spells</label><input id="m-spell-q" data-m-view-input type="search" placeholder="Search ${all.length} spells" value="${esc(spQuery)}" oninput="mSpellSearch(this.value)" autocomplete="off"></div></div>
       <section class="m-sec2"><div class="m-box" id="m-spell-list">${rows || `<div class="m-empty">${all.length ? 'No spells match.' : 'No spells to cast.'}</div>`}</div></section>
@@ -863,7 +904,7 @@ html.m-ui #qp-body .qp-table { width: 100%; }
   const css3 = document.createElement('style');
   css3.id = 'phone-layout-css-3';
   css3.textContent = `
-#page-m-char button, #m-party button, #m-dm button { font: inherit; color: inherit; background: none; border: 0; margin: 0; padding: 0; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; }
+#m-char-in button, #m-party button, #m-dm button { font: inherit; color: inherit; background: none; border: 0; margin: 0; padding: 0; cursor: pointer; text-align: left; -webkit-tap-highlight-color: transparent; }
 .m-abil { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
 .m-ab { border-radius: 14px; background: var(--bg2); border: 1px solid var(--border); padding: 10px 4px 8px; display: flex; flex-direction: column; align-items: center; gap: 1px; }
 .m-ab .m-k { font-size: 12px; letter-spacing: .1em; color: var(--text2); font-weight: 600; }
@@ -924,7 +965,7 @@ html.m-ui #page-dm > div { padding: 0 !important; }
 
   // ── Character ───────────────────────────────────────────────────────
   function renderChar() {
-    const host = $('page-m-char'); if (!host || !currentChar) return;
+    const host = $('m-char-in') || $('page-m-char'); if (!host || !currentChar) return;
     const c = currentChar;
     try { ['renderSavesBlock', 'renderSkillsBlock'].forEach(fn => { if (typeof window[fn] === 'function') window[fn](); }); } catch (e) {}
     const abs = (typeof getAbilities === 'function') ? getAbilities() : (c.abilities || {});
@@ -938,7 +979,7 @@ html.m-ui #page-dm > div { padding: 0 !important; }
     const skills = (typeof SKILLS !== 'undefined' ? SKILLS : []).slice().sort((a, b) => a.name.localeCompare(b.name)).map(sk => {
       const v = txt('skill-val-' + sk.key);
       const x = $('skill-exp-dot-' + sk.key)?.classList.contains('expert'), p = $('skill-prof-dot-' + sk.key)?.classList.contains('prof');
-      return `<div class="m-sk"><span class="m-dot ${x ? 'x' : p ? 'p' : ''}" aria-hidden="true"></span><span class="m-skn">${esc(sk.name)} <small>${esc(String(sk.ability || '').toUpperCase())}</small></span><span class="m-skv">${esc(v)}</span>${x || p ? `<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">${x ? 'expertise' : 'proficient'}</span>` : ''}</div>`;
+      return `<div class="m-sk${x || p ? ' pr' : ''}"><span class="m-dot ${x ? 'x' : p ? 'p' : ''}" aria-hidden="true"></span><span class="m-skn">${esc(sk.name)} <small>${esc(String(sk.ability || '').toUpperCase())}</small></span><span class="m-skv">${esc(v)}</span>${x || p ? `<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">${x ? 'expertise' : 'proficient'}</span>` : ''}</div>`;
     }).join('');
     let prof = ''; try { prof = sign(getProf()); } catch (e) {}
     const pp = txt('qs-pp');
@@ -955,14 +996,14 @@ html.m-ui #page-dm > div { padding: 0 !important; }
     host.innerHTML = `
       <div class="m-abil">${abil}</div>
       <div class="m-tiles">${prof ? `<div class="m-tile"><span class="m-k">Proficiency</span><span class="m-v">${esc(prof)}</span></div>` : ''}${pp ? `<div class="m-tile"><span class="m-k">Passive Perception</span><span class="m-v">${esc(pp)}</span></div>` : ''}<div class="m-tile"><span class="m-k">Level</span><span class="m-v">${esc(typeof getLevel === 'function' ? getLevel() : '')}</span></div></div>
-      <section class="m-sec2"><div class="m-h2"><h2>Skills</h2><span>filled = proficient, ringed = expertise</span></div><div class="m-box m-skills">${skills}</div></section>
+      <section class="m-sec2"><div class="m-h2"><h2>Skills</h2><span>${nu() ? 'ringed = expertise' : 'filled = proficient, ringed = expertise'}</span></div><div class="m-box m-skills">${skills}</div></section>
       ${featRows ? `<section class="m-sec2"><div class="m-h2"><h2>Feats</h2><span>tap for the full text</span></div><div class="m-box">${featRows}</div></section>` : ''}
       ${about.length ? `<section class="m-sec2"><div class="m-h2"><h2>About</h2><span></span></div><dl class="m-box" style="margin:0">${about.map(([k, v]) => `<div class="m-dl"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></section>` : ''}
       <section class="m-sec2"><div class="m-box">
         <button class="m-li" onclick="switchPage('features')"><span class="m-lt"><span class="m-ln">Features &amp; traits</span><span class="m-lm">Class, subclass and species</span></span>${svg('chev', 18, 2)}</button>
         <button class="m-li" onclick="switchPage('background')"><span class="m-lt"><span class="m-ln">Background &amp; story</span><span class="m-lm">Personality, backstory, notes</span></span>${svg('chev', 18, 2)}</button>
       </div></section>
-      <button class="m-wide" onclick="switchPage('main')"><span>Full sheet: edit scores, HP, AC, proficiencies</span>${svg('chev', 18, 2)}</button>`;
+      ${$('m-char-in') ? '' : `<button class="m-wide" onclick="switchPage('main')"><span>Full sheet: edit scores, HP, AC, proficiencies</span>${svg('chev', 18, 2)}</button>`}`;
   }
   window.mRenderChar = renderChar;
 
@@ -986,7 +1027,7 @@ html.m-ui #page-dm > div { padding: 0 !important; }
   function needCamps(then) {
     if (lastCamps || campsAsked || typeof Store === 'undefined') return;
     campsAsked = true;
-    Store.getFile('_dm.json').then(r => { lastCamps = r?.content?.campaigns || null; then(); }).catch(() => {});
+    Store.read('_dm.json').then(r => { lastCamps = r?.content?.campaigns || null; then(); }).catch(() => {});
   }
   const groupsOf = chars => { try { return groupCharsByCampaign(chars, camps()); } catch (e) { return [{ id: '', name: 'Characters', chars }]; } };
   const capF = s => s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : '';
@@ -1079,7 +1120,7 @@ html.m-ui #page-dm > div { padding: 0 !important; }
       <h3 style="font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin:18px 0 8px">Conditions</h3>
       <div class="m-grid2">${list.map(x => `<button class="m-tog ${on.includes(x) ? 'on' : ''}" aria-pressed="${on.includes(x)}" onclick="mDmCond(${esc(JSON.stringify(x))})">${esc(x)}</button>`).join('')}</div>
       <div class="m-step"><div style="font-size:15px;color:var(--text-hi);font-weight:500">Exhaustion</div><div style="display:flex;align-items:center;gap:6px"><button onclick="mDmExh(-1)" aria-label="Lower exhaustion">−</button><b style="width:24px;text-align:center;font-size:20px;color:var(--text-hi)">${exh}</b><button onclick="mDmExh(1)" aria-label="Raise exhaustion">+</button></div></div>
-      <div class="m-acts" style="margin-top:16px"><button class="m-btn pri" onclick="closeModal('m-dmchar-modal');dmLoadChar('${esc(dmSel)}')">Open their sheet</button></div>`;
+      <div class="m-acts" style="margin-top:16px"><button class="m-btn" onclick="resEditOpen('${esc(dmSel)}')">Feature uses</button><button class="m-btn pri" onclick="closeModal('m-dmchar-modal');dmLoadChar('${esc(dmSel)}')">Open their sheet</button></div>`;
   }
   function paintDm() { ensureModal('m-dmchar-modal').innerHTML = dmBody(); }
   window.mDmOpen = function (id) { dmSel = id; dmAmt = ''; paintDm(); openModal('m-dmchar-modal'); };
@@ -1235,7 +1276,7 @@ html.m-ui body.preview-readonly [data-m-view-input] { cursor: text !important; }
     app.appendChild(nav);
     const sub = document.createElement('div'); sub.id = 'm-subhead';
     content.insertBefore(sub, content.firstChild);
-    ['m-more', 'm-spells', 'm-bag', 'm-char', 'm-allies'].forEach(id => { const pg = document.createElement('div'); pg.className = 'page'; pg.id = 'page-' + id; content.appendChild(pg); });
+    ['m-play', 'm-more', 'm-spells', 'm-bag', 'm-char', 'm-allies'].forEach(id => { const pg = document.createElement('div'); pg.className = 'page'; pg.id = 'page-' + id; content.appendChild(pg); });
     const bd = document.createElement('div'); bd.id = 'm-backdrop';
     bd.addEventListener('click', () => { const p = $('pdf-choice'); if (p) p.remove(); const t = $('theme-picker-panel'); if (t && !t.classList.contains('hidden')) t.classList.add('hidden'); syncLock(); });
     document.body.appendChild(bd);
@@ -1263,7 +1304,7 @@ html.m-ui body.preview-readonly [data-m-view-input] { cursor: text !important; }
       if (!was && hasSheet() && (pg === 'main' || pg === 'quickplay' || !pg)) switchPage('quickplay');
     } else if (was) {
       const tp = $('theme-picker-panel'); if (tp && tp._home) tp._home.appendChild(tp);
-      const back = { 'm-more': 'main', 'm-spells': 'spells', 'm-bag': 'inventory', 'm-char': 'main', 'm-allies': 'main' }[activePage()]; if (back) switchPage(back);
+      const back = { 'm-play': 'main', 'm-more': 'main', 'm-spells': 'spells', 'm-bag': 'inventory', 'm-char': 'main', 'm-allies': 'main' }[activePage()]; if (back) switchPage(back);
       const mf = $('page-quickplay'); if (mf) delete mf.dataset.mf;
       const ph = $('m-play-head'); if (ph) ph.remove();   // the phone Play bar has no use in the full layout
       try { if (typeof applyQuickPlayTab === 'function') applyQuickPlayTab(false); } catch (e) {}
@@ -1295,7 +1336,7 @@ html.m-ui body.preview-readonly [data-m-view-input] { cursor: text !important; }
   // leaving a read-only preview goes back to Parties, where it was opened from
   wrap('exitPreviewMode', () => { if (isOn() && typeof openPartyOverview === 'function') setTimeout(() => openPartyOverview(), 60); });
   // a character opens on Play, unless the sheet has already gone somewhere on purpose (back to Parties after a preview)
-  wrap('enterApp', () => setTimeout(() => { apply(); if (isOn() && hasSheet() && ['main', 'quickplay', ''].includes(activePage())) switchPage('quickplay'); refresh(); }, 30));
+  wrap('enterApp', () => setTimeout(() => { apply(); if (isOn() && hasSheet() && ['main', 'quickplay', 'm-play', ''].includes(activePage())) switchPage('m-play'); refresh(); }, 30));
   wrap('renderQuickPlay', () => { if (!isOn()) return; renderPlayHead(); if (detailAt && !$('m-detail-modal')?.classList.contains('hidden')) paintDetail(); });
   wrap('qpSlot', () => { if (isOn() && activePage() === 'm-spells') renderSpells(); });
   ['renderMagicItemsPanel', 'renderUnifiedInventory', 'updateCurrencyTotal'].forEach(fn => wrap(fn, () => { if (isOn() && activePage() === 'm-bag') setTimeout(renderBag, 0); }));

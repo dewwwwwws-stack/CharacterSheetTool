@@ -1,3 +1,4 @@
+window._qpOpen = () => { const b = document.getElementById('qp-body'); return !!b && b.offsetParent !== null; };
 
 // ═══════════════════════════════════════════════════════════════════════
 // QUICK PLAY - a simplified one-page way to play the character, aimed at
@@ -14,7 +15,6 @@
 // ═══════════════════════════════════════════════════════════════════════
 const _qpE = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const _qpSign = n => (n >= 0 ? '+' : '') + n;
-// "back on a Short Rest" etc. for a counter; some get only one use back on a Short Rest
 const _qpRecText = r => { const rec = String(r?.recovery || '').toLowerCase();
   return r?.partial && /long/.test(rec) ? ' \u00b7 one back on a Short Rest, all on a Long Rest'
     : /short/.test(rec) ? ' \u00b7 back on a Short Rest' : /long/.test(rec) ? ' \u00b7 back on a Long Rest' : ''; };
@@ -107,8 +107,7 @@ function _qpBuild() {
   return { c, rogue, fighter, champion, critMin, sneakDice, elvenAcc, twf, res, weapons, spells, abs, evasion, pactOnlyExtra,
     attacksPer: 1 + (parseInt(c._extraAttacks, 10) || 0),
     slots: typeof computeSpellSlotsForChar === 'function' ? computeSpellSlotsForChar(c) : { levels: [] },
-    prof: getProf(), cunningDC: 8 + getProf() + abilityMod(abs.dex), strikeFear: rogue >= 9 && /scion/.test(_qpSub('rogue')),
-    swash: rogue >= 3 && /swashbuckler/.test(_qpSub('rogue')) ? rogue : 0 };
+    prof: getProf(), cunningDC: 8 + getProf() + abilityMod(abs.dex), strikeFear: rogue >= 9 && /scion/.test(_qpSub('rogue')) };
 }
 
 // ── damage maths ───────────────────────────────────────────────────────
@@ -185,10 +184,7 @@ window.qpSlot = qpSlot;
 // the page the sheet opens on.
 function applyQuickPlayTab(onOpen) {
   const tab = document.getElementById('tab-quickplay');
-  const on = !!currentChar;
-  if (tab) tab.style.display = on ? '' : 'none';
-  const active = document.querySelector('.page.active')?.id;
-  if (!on && active === 'page-quickplay') switchPage('main');
+  if (tab) tab.style.display = 'none';          // Quick Play is retired (step 96): its action list is part of the main sheet
 }
 window.applyQuickPlayTab = applyQuickPlayTab;
 
@@ -205,7 +201,6 @@ function _qpSpellMath(sp, charLevel, castLevel) {
   const body = cut === -1 ? full : full.slice(0, cut), tail = cut === -1 ? '' : full.slice(cut);
   const out = { attack: null, save: null, half: false, dmg: [], heal: null, count: null };
   const am = /\b(ranged|melee) spell attack\b/i.exec(body); if (am) out.attack = am[1].toLowerCase();
-  // only a save the spell makes someone roll - not "you have Advantage on Dexterity saving throws" (Haste)
   const sm = /\b(?:makes?|made|succeeds? on|fails?|repeats?)\s+(?:(?:a|an|its|another|this|the)\s+)?(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma) saving throw\b/i.exec(body); if (sm) out.save = sm[1].slice(0, 3).toUpperCase();
   out.half = /half as much damage/i.test(body);
   const seen = new Set();
@@ -218,7 +213,6 @@ function _qpSpellMath(sp, charLevel, castLevel) {
   const hm = /regains?\s+(?:a number of\s+)?Hit Points equal to (\d+)d(\d+)(\s+plus your spellcasting ability modifier)?/i.exec(body);
   if (hm) out.heal = { n: parseInt(hm[1], 10), die: parseInt(hm[2], 10), mod: !!hm[3] };
   if (!sp.level) {
-    // cantrips: thresholds named in the Cantrip Upgrade text ("levels 5 (2d10), 11 (3d10), and 17 (4d10)")
     const lv = [...tail.matchAll(/\b(\d+)\s*\(/g)].map(m => parseInt(m[1], 10)).filter(n => n > 1 && n <= 20);
     const beams = [...tail.matchAll(/\b(two|three|four)\s+(\w+)\s+at level (\d+)/gi)];
     const steps = (lv.length ? lv : beams.map(m => parseInt(m[3], 10))).filter(n => charLevel >= n).length;
@@ -226,13 +220,11 @@ function _qpSpellMath(sp, charLevel, castLevel) {
       beams.forEach(m => { if (charLevel >= parseInt(m[3], 10)) n = Math.max(n, words[m[1].toLowerCase()]); });
       if (n > 1) out.count = { n, noun }; }
     else if (/die increases to \d+d\d+ at level \d+/i.test(tail)) {
-      // "The extra damage die increases to 1d8 at level 5, 1d10 at level 11, and 1d12 at level 17" (imported content written that way)
       let best = null;
       for (const m of tail.matchAll(/(\d+)d(\d+) at level (\d+)/gi)) if (charLevel >= parseInt(m[3], 10)) best = m;
       if (best && out.dmg[0]) { out.dmg[0].n = parseInt(best[1], 10); out.dmg[0].die = parseInt(best[2], 10); }
     }
     else if (/damage die changes when you reach/i.test(tail)) {
-      // "the weapon's damage die becomes a d8" ... "The damage die changes when you reach levels 5 (d10), 11 (d12), and 17 (2d6)" (Shillelagh)
       const base = /damage die becomes a d(\d+)/i.exec(body);
       const ty = /\b(?:can be|deals?) ([A-Z][a-z]+) damage/.exec(body);
       let n = 1, die = base ? parseInt(base[1], 10) : 0;
@@ -248,7 +240,6 @@ function _qpSpellMath(sp, charLevel, castLevel) {
     const extra = castLevel - sp.level;
     const dm = /The (?:([A-Z][a-z]+) )?damage(?: of [^.]*?)? increases by (\d+)d(\d+) for each (?:spell )?slot level above/i.exec(tail);
     if (dm) { const die = parseInt(dm[3], 10);
-      // a named type ("The Cold damage increases...") scales that one; otherwise every listed damage with that die
       let tgts = dm[1] ? out.dmg.filter(d => d.type === dm[1] && d.die === die) : out.dmg.filter(d => d.die === die);
       if (!tgts.length && out.dmg.length) tgts = [out.dmg[0]];
       tgts.forEach(d => { d.n += parseInt(dm[2], 10) * extra; }); }
@@ -256,7 +247,6 @@ function _qpSpellMath(sp, charLevel, castLevel) {
     if (hh && out.heal) out.heal.n += parseInt(hh[1], 10) * extra;
   }
   if (sp.level) {
-    // "3+1/SL darts" style counts in the sheet's own summary line
     const cm = /(\d+)\+(\d+)\/SL\s+([a-z]+)/i.exec(String(sp.desc || ''));
     if (cm && !/d\d/.test(cm[0]) && /^(darts|rays|beams|bolts|missiles)$/i.test(cm[3])) out.count = { n: parseInt(cm[1], 10) + parseInt(cm[2], 10) * Math.max(0, castLevel - sp.level), noun: cm[3] };
   }
@@ -317,7 +307,6 @@ function _qpActiveItems() {
 function _qpItemDesc(it) { try { return String((typeof getEffectiveItemDesc === 'function' ? getEffectiveItemDesc(it) : it.desc) || ''); } catch (e) { return String(it.desc || ''); } }
 function _qpItemName(it) { try { return typeof getItemDisplayName === 'function' ? getItemDisplayName(it) : (it.customName || it.name); } catch (e) { return it.customName || it.name; } }
 // Sentences in an active item's own text that mention a given rule (e.g.
-// "Sneak Attack"), so they can sit beside that rule on the page.
 function _qpItemSentences(rx) {
   const out = [];
   _qpActiveItems().filter(x => x.on).forEach(({ it, idx }) => {
@@ -355,8 +344,8 @@ function _qpSpellStat(r, ownerCls) {
   try {
     const abs = getAbilities(), prof = getProf();
     const mk = (ab, who) => { if (!ab) return null; ab = String(ab).toLowerCase(); const m = abilityMod(abs[ab] ?? 10);
-      return { ab, who, dc: 8 + prof + m + ((typeof getSpellDCBonus === 'function' && getSpellDCBonus()) || 0), atk: prof + m + ((typeof getSpellAtkBonus === 'function' && getSpellAtkBonus()) || 0) }; };
-    if (r.fixedDC || r.fixedAtk) return { ab: '', who: r.label || 'Item', dc: r.fixedDC ?? null, atk: r.fixedAtk ?? null };
+      return { ab, who, dc: 8 + prof + m + ((typeof getSpellDCBonus === 'function' && getSpellDCBonus()) || 0), atk: prof + m + ((typeof getSpellAtkBonus === 'function' && getSpellAtkBonus()) || 0) - spellAtkPenalty() }; };
+    if (r.fixedDC || r.fixedAtk) return { ab: '', who: r.label || 'Item', dc: r.fixedDC ?? null, atk: r.fixedAtk != null ? r.fixedAtk - spellAtkPenalty() : null };
     const classes = typeof getAllSpellcastingClasses === 'function' ? getAllSpellcastingClasses() : [];
     if (r.source === 'race') { const rs = typeof calcRacialSpellStats === 'function' ? calcRacialSpellStats() : null; return rs?.ability ? mk(rs.ability, 'Racial') : null; }
     if (r.source === 'feat' || r.pipType === 'feat-spell') {
@@ -442,13 +431,12 @@ function qpRest(kind) {
   if (window._previewMode) return;
   const fn = { short: 'doShortRest', long: 'doLongRest', dusk: 'doDuskReset', dawn: 'doDawnReset' }[kind];
   try { if (typeof window[fn] === 'function') window[fn](); } catch (e) { console.warn('qpRest', e); }
-  setTimeout(() => { try { if (document.getElementById('page-quickplay')?.classList.contains('active')) renderQuickPlay(); } catch (e) {} }, 60);
+  setTimeout(() => { try { if (window._qpOpen?.()) renderQuickPlay(); } catch (e) {} }, 60);
 }
 window.qpRest = qpRest;
 // The same pipeline the spell pop-up uses - DM text overrides, cantrip and
 // upcast numbers worked out and highlighted, glossary links, tables.
 // A paragraph's own heading ("Cantrip Upgrade.", "Sound.", "Using a
-// Higher-Level Spell Slot.") is marked before the text pipeline runs and
 // turned into a bold lead-in afterwards; paragraphs become blocks and
 // "- "/"\u2022 " lines become a list.
 const _SPX_LEAD = /^((?:[A-Z][A-Za-z'\u2019-]*)(?: (?:[A-Z][A-Za-z'\u2019-]*|of|the|a|an|and|or|to|in|on|with|for|from|vs\.?)){0,6}\.)(?= [A-Z0-9"(])/;
@@ -494,7 +482,6 @@ window.qpFillFull = qpFillFull;
 // Spells sub-sections remember whether they were folded away
 function qpSpellsOpen(bucket, open) { _qp.spOpen[bucket] = !!open; if (open) { try { qpFillFull(document.getElementById('qp-body')); } catch (e) {} } }
 window.qpSpellsOpen = qpSpellsOpen;
-// "Cast at level" on a spell line: show what changes at that slot level,
 // using the same upcast logic as the spell pop-up.
 function _qpUpcastHtml(key, lvl) {
   const sp = SRD_SPELL_LIST.find(x => x.key === key); if (!sp || !(lvl > sp.level)) return '';
@@ -536,7 +523,7 @@ function renderQuickPlay() {
   if (!body || !currentChar) return;
   let Q;
   try { Q = window._qpData = _qpBuild(); }
-  catch (e) { body.innerHTML = `<div style="padding:16px;color:var(--red)">Couldn't build Quick Play: ${_qpE(e.message)}</div>`; console.warn(e); return; }
+  catch (e) { body.innerHTML = `<div style="padding:16px;color:var(--red)">Couldn't build the list: ${_qpE(e.message)}</div>`; console.warn(e); return; }
   const c = Q.c;
   // every card folds from its heading
   const card = (title, sub, inner) => { const slug = String(title).toLowerCase().replace(/[^a-z]+/g, '-'); const shut = !!_qpShut()[slug];
@@ -585,7 +572,7 @@ function renderQuickPlay() {
 
   // 3-4. HP, movement, AC
   const hp = `<div class="qp-hp"><span class="qp-big">${c.hp_current ?? 0}</span><span class="qp-dim"> / ${c.hp_max}</span>${c.hp_temp ? ` <span class="qp-temp">+${c.hp_temp} temp</span>` : ''}</div>
-    <div class="qp-hprow"><input id="qp-hp-amt" type="number" min="0" class="info-input" placeholder="amount" style="width:80px">
+    <div class="qp-hprow"><input id="qp-hp-amt" type="number" min="0" class="info-input" placeholder="0" aria-label="Amount" style="width:80px">
       <button class="tbtn" onclick="qpHP('dmg')">Take damage</button><button class="tbtn" onclick="qpHP('heal')">Heal</button><button class="tbtn" onclick="qpHP('temp')">Temp HP</button></div>`;
   const init = (document.getElementById('disp-init')?.innerText || '').trim();
   const speedTxt = (document.getElementById('disp-speed')?.innerText || c.speed || '').toString().trim();
@@ -597,7 +584,7 @@ function renderQuickPlay() {
       ${fxDefs.filter(([id]) => { try { return isEffectActive(id); } catch (e) { return false; } }).map(([id, def]) => def.desc ? `<div class="qp-note"><b>${_qpE(def.label)}:</b> ${_qpE(def.desc)}</div>` : '').join('')}</div>`;
   const move = `<div class="qp-stats">
       <div class="qp-stat"><div class="qp-sl">Armor Class</div><div class="qp-big">${ac.total}</div></div>
-      <div class="qp-stat"><div class="qp-sl">Speed</div><div class="qp-big">${_qpE(speedTxt)}</div><div class="qp-dim">${speedNote ? _qpE(speedNote) : 'feet per turn'}</div></div>
+      <div class="qp-stat"><div class="qp-sl">Speed</div><div class="qp-big">${_qpE((speedTxt.match(/^\d+/) || [speedTxt])[0])}</div><div class="qp-dim">${speedNote ? _qpE(speedNote) : _qpE(speedTxt.replace(/^\d+\s*(ft\.?)?\s*/i, '').replace(/^\((.*)\)$/, '$1')) || 'feet per turn'}</div></div>
       <div class="qp-stat"><div class="qp-sl">Initiative</div><div class="qp-big">${_qpE(init)}</div><div class="qp-dim">${Q.champion ? 'roll with Advantage' : ''}</div></div>
     </div>${fxRow}`;
 
@@ -628,7 +615,6 @@ function renderQuickPlay() {
       return m && !/\b(you|your)\b/i.test(m[1]) && m[1].split(' ').length <= 5 ? { name: m[1], body: m[2] } : { name: '', body: x }; });
   const sentences = t => flat(t).replace(/\s+\|\s+/g, ' ').split(/(?<=[.!?])\s+(?=[A-Z])/);
   const clip = t => t.length > 300 ? t.slice(0, 297) + '...' : t;
-  // the way of using it that the text names first ("As an action ... use a bonus action to leave" is an action)
   const bucketFor = text => {
     let best = null, at = Infinity;
     ['bonus', 'reaction', 'action'].forEach(b => { const m = STRICT[b].exec(flat(text)); if (m && m.index < at) { at = m.index; best = b; } });
@@ -660,7 +646,6 @@ function renderQuickPlay() {
   Q.spells.forEach(s => { if (s.res) usedRes.add(s.res.id); });
   (window._pdfResourceRows || []).filter(r => r.max > 0 && r.type !== 'display' && !usedRes.has(r.id) && !/heroic inspiration/i.test(r.name)).forEach(r => {
     if (shownNames.has(String(r.name).toLowerCase())) return;
-    // a counter for one chosen option (e.g. "Giant Ancestry: Fire's Burn") goes by its own text, not the whole feature's
     const rd = _resDefs[r.id] || {}, own = rd.subraceReq && rd.desc ? rd.desc : '';
     const txt = own || featureText(r.name) || r.desc || '';
     // a feature in parts is sorted by the part that is used a particular way (Dread Ambusher -> Dreadful Strike)
@@ -738,7 +723,7 @@ function renderQuickPlay() {
   try {
     const sc = typeof getAllSpellcastingClasses === 'function' ? getAllSpellcastingClasses() : [];
     casterLine = sc.map(x => { const m = abilityMod(Q.abs[x.ability] ?? 10);
-      return `<span class="qp-chip prof">${_qpE(x.cls.charAt(0).toUpperCase() + x.cls.slice(1))} spells: save DC <b>${8 + Q.prof + m + (getSpellDCBonus() || 0)}</b> \u00b7 <b>${_qpSign(Q.prof + m + (getSpellAtkBonus() || 0))}</b> to hit</span>`; }).join(' ');
+      return `<span class="qp-chip prof">${_qpE(x.cls.charAt(0).toUpperCase() + x.cls.slice(1))} spells: save DC <b>${8 + Q.prof + m + (getSpellDCBonus() || 0)}</b> \u00b7 <b>${_qpSign(Q.prof + m + (getSpellAtkBonus() || 0) - spellAtkPenalty())}</b> to hit</span>`; }).join(' ');
     if (casterLine) casterLine = `<div class="qp-chips" style="margin-bottom:6px">${casterLine}</div>`;
   } catch (e) {}
   let stored = '';
@@ -830,14 +815,12 @@ function renderQuickPlay() {
         <input id="qp-add-dice" type="number" min="0" class="info-input" placeholder="dice total" style="width:90px;display:inline-block" oninput="qpAddUp()">
         <div id="qp-add-out" class="qp-dim" style="margin-top:6px">Pick the weapon, tick crit if it was one, and type what your damage dice add up to.</div></div>
     </div>
-    ${Q.sneakDice ? item(`Sneak Attack <span class="qp-badge">${Q.sneakDice}d6</span>`, `Once per turn, add <b>${Q.sneakDice}d6</b> damage when you hit with a <b>Finesse or ranged</b> weapon, if <b>either</b> you have Advantage on the attack, <b>or</b> an ally is within 5 feet of the target (and you don't have Disadvantage)${Q.swash ? ', <b>or</b> (Rakish Audacity) you are within 5 feet of it and no other creatures are within 5 feet of you (and you don\'t have Disadvantage)' : ''}${Q.swash >= 17 ? '. <b>Master Duelist:</b> right after you use Sneak Attack, make another attack against the same target, if you are within 5 feet of it and no other creatures are within 5 feet of you' : ''}. "Once per turn" counts other creatures' turns too, so a hit with a Reaction can also Sneak Attack.${saItems.map(x => `<div class="qp-itemnote"> <b class="qp-feat" onclick="openMagicItemDetailModal(currentChar.magicItems[${x.idx}])">${_qpE(x.name)}:</b> ${_qpE(x.text)}</div>`).join('')}`).replace(/<\/div>$/, (saTwice ? `<div class="qp-result" style="margin-top:6px"><b>Second Sneak Attack this turn (halved):</b>
+    ${Q.sneakDice ? item(`Sneak Attack <span class="qp-badge">${Q.sneakDice}d6</span>`, `Once per turn, add <b>${Q.sneakDice}d6</b> damage when you hit with a <b>Finesse or ranged</b> weapon, if <b>either</b> you have Advantage on the attack, <b>or</b> an ally is within 5 feet of the target (and you don't have Disadvantage). "Once per turn" counts other creatures' turns too, so a hit with a Reaction can also Sneak Attack.${saItems.map(x => `<div class="qp-itemnote"> <b class="qp-feat" onclick="openMagicItemDetailModal(currentChar.magicItems[${x.idx}])">${_qpE(x.name)}:</b> ${_qpE(x.text)}</div>`).join('')}`).replace(/<\/div>$/, (saTwice ? `<div class="qp-result" style="margin-top:6px"><b>Second Sneak Attack this turn (halved):</b>
         <label class="qp-dim"><input type="checkbox" id="qp-half-crit" onchange="qpHalfSneak()"> crit</label>
         <input id="qp-half-dice" type="number" min="0" class="info-input" placeholder="${sa}d6 total" style="width:100px;display:inline-block" oninput="qpHalfSneak()">
         <div id="qp-half-out" class="qp-dim" style="margin-top:6px">Roll <b>${sa}d6</b> for the second target and type the total.</div></div>` : '') + '</div>') : ''}
     ${Q.rogue >= 5 ? item('Cunning Strike', `When you deal Sneak Attack damage you can give up Sneak Attack dice (before rolling) for an extra effect. Save DC <b>${Q.cunningDC}</b>.
       <ul class="qp-ul"><li><b>Poison</b> (1d6): Constitution save or Poisoned for 1 minute.</li><li><b>Trip</b> (1d6): a Large or smaller target makes a Dexterity save or falls Prone.</li><li><b>Withdraw</b> (1d6): right after the attack, move up to half your Speed without provoking Opportunity Attacks.</li>
-      ${Q.swash >= 9 ? `<li><b>Goad</b> (1d6, Panache): Wisdom save, or until the end of its next turn it has Disadvantage on attack rolls against targets other than you and can't make Opportunity Attacks against targets other than you.</li><li><b>Awe</b> (3d6, Panache): each creature of your choice within 30 feet of you makes a Wisdom save or has the Charmed condition until the end of your next turn.</li>` : ''}
-      ${Q.swash >= 13 ? `<li><b>Invigorate</b> (2d6, Dashing Strikes): a creature you can see within 30 feet; until the end of its next turn, it can roll 1d6 and add it to each attack roll or saving throw it makes.</li><li><b>Parrying Stance</b> (2d6, Dashing Strikes): roll 1d6; until the start of your next turn, add it to your AC.</li>` : ''}
       ${Q.strikeFear ? `<li><b>Terrify</b> (1d6): Wisdom save or Frightened for 1 minute, and <b>you have Advantage on attacks against it</b> - free Advantage for your crits. It repeats the save at the end of each of its turns.</li>` : ''}</ul>`) : ''}
     ${extra.hit.length ? `<div class="qp-sub">When you attack</div>${extraItems('hit')}` : ''}
     ${extra.cast.length ? `<div class="qp-sub">When you cast a spell</div>${extraItems('cast')}` : ''}
@@ -1046,7 +1029,7 @@ window.qpJump = qpJump;
     background:var(--bg);border-bottom:1px solid var(--border);padding:8px 2px;margin:-4px 0 0}
   .qp-bar::-webkit-scrollbar{display:none}
   .qp-bar a,.qp-bar span{flex-shrink:0;white-space:nowrap;padding:6px 10px;border-radius:14px;background:var(--bg3);color:var(--text2);font-size:12px;text-decoration:none}
-  .qp-bar a:active{background:var(--accent);color:var(--bg)}
+  .qp-bar a:active{background:var(--accent);color:var(--on-accent,#fff)}
   .qp-bar-hp,.qp-bar-ac{color:var(--text)!important;border:1px solid var(--accent)}
   #qp-body{font-family:var(--font-ui);font-size:13px;color:var(--text);max-width:none;margin:0 auto;display:flex;flex-direction:column;gap:12px}
   /* One column, top to bottom, at every window width. The wrappers stay
@@ -1083,7 +1066,7 @@ window.qpJump = qpJump;
   .qp-item{padding:8px 0;border-bottom:1px solid var(--border)}.qp-item:last-child{border-bottom:none}
   .qp-name{font-weight:700;font-size:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   .qp-text{color:var(--text2);line-height:1.5;margin-top:3px}
-  .qp-badge{background:var(--accent);color:var(--bg);border-radius:10px;padding:1px 8px;font-size:12px}
+  .qp-badge{background:var(--accent);color:var(--on-accent,#fff);border-radius:10px;padding:1px 8px;font-size:12px}
   .qp-ul{margin:4px 0 0 18px;padding:0}.qp-ul li{margin:2px 0}
   .qp-calc{background:var(--bg3);border-radius:var(--radius,8px);padding:10px;margin:6px 0 4px}
   .qp-table{width:100%;border-collapse:collapse;margin-top:6px}.qp-table th{font-family:var(--font-label);font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);text-align:left;padding:4px}
@@ -1182,7 +1165,7 @@ window.qpJump = qpJump;
   const wrap = (name, after) => { const o = window[name]; if (typeof o !== 'function') return; window[name] = function () { const r = o.apply(this, arguments); try { after.apply(this, arguments); } catch (e) { console.warn('[quick play]', e); } return r; }; };
   wrap('switchPage', page => { if (page === 'quickplay') renderQuickPlay(); });
   ['setPortentValue', 'rollPortentDie', 'togglePortentUsed', 'setOmenManual', 'rollCosmicOmen']
-    .forEach(fn => wrap(fn, () => { if (document.getElementById('page-quickplay')?.classList.contains('active')) renderQuickPlay(); }));
+    .forEach(fn => wrap(fn, () => { if (window._qpOpen?.()) renderQuickPlay(); }));
   // characters the DM has enabled show the tab and open straight onto it
   wrap('enterApp', () => setTimeout(() => applyQuickPlayTab(true), 0));
   // a live update (e.g. the DM toggling it while the player has the sheet open)

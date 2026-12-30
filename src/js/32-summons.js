@@ -1,4 +1,3 @@
-
 // ═══════════════════════════════════════════════════════════
 // Stat blocks come from the sheet's own beast list (Riding Horse, Venomous
 // Snake, Dire Wolf) or the spell's own text (Unseen Servant, Faithful Hound).

@@ -1,4 +1,3 @@
-
 // ═══════════════════════════════════════════════════════════════════════
 // WISH (2024 rules)
 // Opening Wish's spell card adds a "Use Wish" panel:

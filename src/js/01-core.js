@@ -1,3 +1,4 @@
+function _wowIs(x, base) { x = String(x || '').toLowerCase().trim(); return x === base || ({ warrior: 'fighter', shaman: 'barbarian', hunter: 'ranger', priest: 'cleric', mage: 'wizard', evoker: 'sorcerer' })[x] === base; }
 
 'use strict';
 
@@ -27,6 +28,11 @@ const SUPABASE_ANON_KEY = Store.supabaseKey;
 const _REALTIME_SESSION_ID = (typeof crypto !== 'undefined' && crypto.randomUUID)
   ? crypto.randomUUID()
   : 'sess_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2);
+
+// true when this loader already ran for the sheet as opened now with this same version: nothing to redraw
+const _sameLoads = {};
+function _sameLoad(what, sha) { const k = [sha, window._opens || 0, (typeof currentChar !== 'undefined' && currentChar?.id) || ''].join('|'); if (sha && _sameLoads[what] === k) return true; _sameLoads[what] = k; return false; }
+window._sameLoad = _sameLoad;
 
 let _sbClient = null;
 function getSupabaseClient() {
@@ -58,12 +64,13 @@ function getSupabaseClient() {
 // no handshake to wait for, no channel state to manage. Clients that are
 // subscribed via WebSocket (subscribeToCharUpdates) receive it instantly
 // via their existing connection. This completely sidesteps the race between
-// "create sender channel → wait for SUBSCRIBED → send → destroy" that was
 // causing every broadcast after the first to silently fail.
 async function broadcastCharUpdate(charId, field, extra) {
   if (!charId || !SUPABASE_URL) return;   // live updates are a group-mode feature
   console.log('[realtime] broadcasting via REST', { charId, field });
+  const write = typeof _liveOfWrite === 'function' ? _liveOfWrite(charId) : null;
   try {
+    if (!SUPABASE_URL) return;
     const res = await fetch(`${SUPABASE_URL}/realtime/v1/api/broadcast`, {
       method: 'POST',
       headers: {
@@ -78,7 +85,7 @@ async function broadcastCharUpdate(charId, field, extra) {
           // along on the same broadcast rather than a separate message -
           // one topic/event pair per meaningful change, same as every other
           // field this already carries.
-          payload: { field, at: Date.now(), from: _REALTIME_SESSION_ID, ...(extra || {}) },
+          payload: { field, at: Date.now(), from: _REALTIME_SESSION_ID, ...(extra || {}), ...(write ? { write } : {}) },
         }],
       }),
     });
@@ -155,6 +162,7 @@ async function broadcastCatalogUpdate() {
   if (!SUPABASE_URL) return;
   console.log('[realtime] broadcasting catalog update via REST');
   try {
+    if (!SUPABASE_URL) return;
     const res = await fetch(`${SUPABASE_URL}/realtime/v1/api/broadcast`, {
       method: 'POST',
       headers: {
@@ -202,7 +210,7 @@ function subscribeToCatalogUpdates() {
       return;
     }
     console.log('[realtime] received catalog update, re-fetching', { payload: msg.payload });
-    loadDMItemOverrides();
+    loadDMItemOverrides(true);
   });
   const healthTimer = setTimeout(() => {
     console.warn('[realtime] catalog subscription never reached SUBSCRIBED - falling back to polling');
@@ -237,7 +245,7 @@ function startCatalogFallbackPolling() {
 // save conflict - the file's value always wins. Without this, the open
 // sheet's next save (there is one every 60s) wrote its own stale copy back
 // and silently undid the DM's change.
-const DM_OWNED_FIELDS = ['_campaign', 'hideFromSelector', 'hideFromPartyView', 'quickPlay', '_dmNote', 'speciesOverride'];
+const DM_OWNED_FIELDS = ['_campaign', 'hideFromSelector', 'hideFromPartyView', 'quickPlay', '_dmNote', 'speciesOverride', '_resEdit'];
 function adoptDmOwnedFields(fresh) {
   if (!currentChar || !fresh) return [];
   const changed = [];
@@ -274,6 +282,32 @@ function syncOpenCharAfterDmWrite(id, fields, putResult) {
 // / remote tells apart "they changed it" (take theirs) from "I changed it"
 // (keep mine), field by field, for every field - not a hand-kept list.
 let _syncBase = null;   // { id, sha, obj }
+// An ID for an item saved before items had IDs. Worked out from the character, the item's name and its place among
+// same-named items, so a phone and a computer opening the same old save agree on it. (Random IDs made the merge
+// below see two different items, and list the same gear twice.)
+function _stableUid(prefix, char, item, list) {
+  const used = new Set(), nm = String(item?.name || 'item'); let nth = 0, before = true;
+  (list || []).forEach(x => { if (x === item) { before = false; return; } if (x?._uid) used.add(x._uid); else if (before && String(x?.name || 'item') === nm) nth++; });
+  for (;; nth++) {
+    let h1 = 0x811c9dc5, h2 = 0x1b873593; const t = [char?.id || '', nm, nth].join('|');
+    for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); h1 = Math.imul(h1 ^ c, 0x01000193); h2 = Math.imul(h2 ^ c, 0x5bd1e995) ^ (h2 >>> 15); }
+    const id = prefix + ((h1 >>> 0).toString(36) + (h2 >>> 0).toString(36)).padStart(8, '0').slice(0, 13);
+    if (!used.has(id)) return id;
+  }
+}
+window._stableUid = _stableUid;
+// the same tidy-up the open sheet does to old gear, on a copy of a saved file, so like is compared with like
+function _syncTidy(obj) {
+  try {
+    const o = JSON.parse(JSON.stringify(obj));
+    if (typeof gearLinkRows === 'function') gearLinkRows(o);
+    (o.magicItems || []).forEach(it => { if (!it || typeof it !== 'object') return;
+      if (it.quantity === undefined || it.quantity === null) it.quantity = 1;
+      if (it.weight === undefined || it.weight === null) it.weight = '';
+      if (!it._uid) it._uid = _stableUid('mi_', o, it, o.magicItems); });
+    return o;
+  } catch (e) { return obj; }
+}
 function _setSyncBase(sha, obj) {
   if (!currentChar?.id || !sha || !obj) { return; }
   try { _syncBase = { id: currentChar.id, sha, obj: JSON.parse(JSON.stringify(obj)) }; } catch (e) { _syncBase = null; }
@@ -339,7 +373,7 @@ function _m3(base, local, remote, topKey, preferLocal) {
 // the older field-list merge), else { changed: [top-level keys updated] }.
 function threeWayAdopt(fresh, prevSha, opts) {
   if (!currentChar || !fresh || !_syncBase || _syncBase.id !== currentChar.id || !prevSha || _syncBase.sha !== prevSha) return null;
-  const base = _syncBase.obj, changed = [];
+  const base = _syncTidy(_syncBase.obj), changed = []; fresh = _syncTidy(fresh);
   new Set([...Object.keys(base), ...Object.keys(fresh)]).forEach(k => {
     if (k === 'id') return;
     const before = currentChar[k];
@@ -352,7 +386,7 @@ function threeWayAdopt(fresh, prevSha, opts) {
   return { changed };
 }
 // Bring the screen in line after a merge, with the same notices as before.
-function applyRemoteAdoptedUI(changed, notify) {
+function applyRemoteAdoptedUI(changed, notify, quiet) {
   if (!changed?.length) return;
   const has = (...ks) => ks.some(k => changed.includes(k));
   const run = fn => { try { if (typeof fn === 'function') fn(); } catch (e) { console.warn('[sync] refresh step failed', e.message); } };
@@ -373,6 +407,7 @@ function applyRemoteAdoptedUI(changed, notify) {
   run(typeof renderKnownSpells === 'function' ? renderKnownSpells : null);
   if (has('quickPlay')) run(() => applyQuickPlayTab(false));
   if (has('prefs')) run(applySheetPrefs);
+  if (quiet) return;                               // made on this player's own other device: no need to announce it
   const itemKeys = ['magicItems','weapons','armorOwned','equipment','valuables','mountsVehicles'];
   if (notify?.itemName && typeof showItemReceivedModal === 'function' && has(...itemKeys, 'currency')) showItemReceivedModal(notify);
   else {
@@ -386,12 +421,23 @@ function applyRemoteAdoptedUI(changed, notify) {
 window.threeWayAdopt = threeWayAdopt;
 
 let _remoteUpdateInFlight = false;
-async function handleRemoteCharUpdate(field, notify) {
-  if (!currentChar?.id || _remoteUpdateInFlight) return;
+let _remoteUpdateNext = null, _remoteQuietTimer = null;
+async function handleRemoteCharUpdate(field, notify, msg) {
+  if (!currentChar?.id) return;
+  if (_remoteUpdateInFlight) { _remoteUpdateNext = [field, notify || _remoteUpdateNext?.[1]]; return; }     // looked at again as soon as this one is done
+  // the announcement says exactly what the save changed: no download needed when this copy was up to date
+  const _told = msg?.write && typeof _liveFile === 'function' ? _liveFile(msg.write) : null;
+  // mid-flurry the changes themselves are already here; the file is only read once it goes quiet
+  if (!_told && !notify && msg?.from && typeof _liveHeard === 'object' && _liveHeard.from === msg.from && Date.now() - _liveHeard.at < 2500) {
+    if (_remoteQuietTimer) clearTimeout(_remoteQuietTimer);
+    const _id = currentChar.id;
+    _remoteQuietTimer = setTimeout(() => { _remoteQuietTimer = null; if (currentChar?.id === _id) handleRemoteCharUpdate(field); }, 2600);
+    return;
+  }
   _remoteUpdateInFlight = true;
   console.log('[realtime] handling remote update', { field, charId: currentChar.id, notify });
   try {
-    const { content: fresh, sha } = await Store.getFile(currentChar.id + '.json');
+    const { content: fresh, sha } = _told || await Store.getFile(currentChar.id + '.json');
     const _prevSha = currentCharSHA;
     const shaChanged = sha !== currentCharSHA;
     currentCharSHA = sha;
@@ -415,7 +461,7 @@ async function handleRemoteCharUpdate(field, notify) {
       // nothing of ours on top of their version: no need to write it back
       try { if (_charJson() === JSON.stringify(fresh)) _lastSaved = { id: currentChar.id, sha, json: _charJson() }; } catch (e) {}
       console.log('[realtime] three-way merge adopted', _tw.changed);
-      applyRemoteAdoptedUI(_tw.changed, notify);
+      if (typeof _liveDrawn === 'function') _liveDrawn(_tw.changed, notify); else applyRemoteAdoptedUI(_tw.changed, notify);
       return;
     }
     adoptDmOwnedFields(fresh);
@@ -425,7 +471,6 @@ async function handleRemoteCharUpdate(field, notify) {
     // weapon/armor/gear/valuable/mount (confirmGrantItem) all land in one
     // of these arrays but none of them were being diffed here before, so
     // those transfer types silently never triggered a prompt refresh or
-    // the "item received" popup below - only the next 20s poll or the
     // receiving player's own next save would eventually surface them.
     const itemsChanged = JSON.stringify(fresh.magicItems) !== JSON.stringify(currentChar.magicItems)
                        || JSON.stringify(fresh.customResources) !== JSON.stringify(currentChar.customResources)
@@ -535,10 +580,10 @@ async function handleRemoteCharUpdate(field, notify) {
     console.warn('[realtime] failed to refresh after remote update:', e.message);
   } finally {
     _remoteUpdateInFlight = false;
+    if (_remoteUpdateNext) { const n = _remoteUpdateNext; _remoteUpdateNext = null; setTimeout(() => handleRemoteCharUpdate(n[0], n[1]), 0); }
   }
 }
 
-// "You received an item" popup - triggered from handleRemoteCharUpdate
 // whenever a broadcast carries a notify payload (see confirmGiveItem and
 // confirmGrantItem, the only two places that attach one). Queued rather
 // than shown immediately if one is already up, so two gifts arriving in
@@ -618,8 +663,11 @@ function subscribeToPartyUpdates(charIds) {
     channel.on('broadcast', { event: 'char_updated' }, (msg) => {
       if (msg.payload?.from === _REALTIME_SESSION_ID) return; // own action already refreshes itself
       console.log('[realtime] party member update', { id, payload: msg.payload });
+      const w = msg.payload?.write;
+      if (w && !w.part && typeof _liveCard === 'function' && _liveCard(id, { d: Object.fromEntries(Object.entries(w.d).map(([k, v]) => [k, [null, v]])) })) return;
       scheduleSingleCharacterRefresh(id);
     });
+    channel.on('broadcast', { event: 'char_live' }, (msg) => { if (msg.payload?.from !== _REALTIME_SESSION_ID && typeof _liveCard === 'function') _liveCard(id, msg.payload); });
     channel.subscribe((status) => {
       if (status === 'SUBSCRIBED') {
         anySubscribed = true;
@@ -672,7 +720,6 @@ function broadcastHPIfChanged() {
     exhaustion: currentChar.exhaustion,
     ds_s: currentChar.death_saves?.successes, ds_f: currentChar.death_saves?.failures,
     conditions: JSON.stringify(currentChar.conditions || []),
-    // "Session state" fields - these don't have their own distinct toast
     // wording on the receiving side, but still need to trigger SOME
     // broadcast so the DM's live party view (which does a full refetch
     // regardless of which field name is passed) actually picks up a
@@ -713,7 +760,6 @@ let currentCharSHA = null;
 let isDM           = false;
 // isDM gates every DM-only UI element throughout the sheet (edit pencils,
 // Grants buttons, DM badges, etc.), which is exactly what makes "View As
-// Player" easy: temporarily setting isDM to false makes all of that
 // disappear for free, without touching every individual check. But that
 // means isDM can no longer answer "is this really a DM" once toggled off
 // - _realIsDM is the actual PIN-verified status, used to decide whether
@@ -732,7 +778,7 @@ let _viewingAsPlayer = false;
 // read-only preview can change them for the moment, but never saves them.
 // ═══════════════════════════════════════════════════════════
 const SHEET_PREF_DEVICE_KEYS = { look: 'sheet_look', zoom: 'sheet_zoom', layout: 'sheet_layout', diceOn: 'dice_roller',
-  diceStyle: 'dice_style', diceWhere: 'dice_where', diceColour: 'dice_colour', diceMode: 'dice_mode',
+  diceStyle: 'dice_style', diceWhere: 'dice_where', diceColour: 'dice_colour', diceMode: 'dice_mode', diceSize: 'dice_size', diceSound: 'dice_sound',
   qpFolded: 'qp_folded_cards', progOpen: 'qp_prog_open', qpSpellText: 'qp_spell_text', spSpellText: 'sp_spell_text', spFolded: 'sp_folded_levels' };
 let _sheetPrefPreview = { id: null, vals: {} };
 function sheetPref(k) {
@@ -832,6 +878,11 @@ window.sheetPref = sheetPref; window.setSheetPref = setSheetPref; window.onSheet
 
 const _pageScrollPos = {};
 
+// a rarity as a short badge (the first four letters gave VERY, LEGE and UNCO)
+// a class choice's option by name, not by its stored code ("Primal Strike", not primal_strike)
+function _choiceOptName(def, v) { const o = (def.options || []).find(x => x && typeof x === 'object' && x.value === v); return o ? (o.label || o.name || v) : v; }
+function rarityBadge(r) { return ({ common: 'COMMON', uncommon: 'UNCOM', rare: 'RARE', 'very rare': 'V. RARE', legendary: 'LEGEND', artifact: 'ARTIF' })[String(r || '').toLowerCase()] || String(r || 'ITEM').slice(0, 7).toUpperCase(); }
+
 function switchPage(page) {
   // Save current scroll position
   const contentEl = document.getElementById('content');
@@ -900,7 +951,7 @@ function switchPage(page) {
     const _swBgKey = _swBgEl?.getAttribute('data-bgval') || currentChar.background || '';
     const _swBg = _swBgKey
       ? (SRD_BACKGROUNDS[_swBgKey] || SRD_BACKGROUNDS[_swBgKey.toLowerCase()]
-         || Object.values(SRD_BACKGROUNDS).find(b => b.name?.toLowerCase() === _swBgKey.toLowerCase()))
+         || _bgByName(_swBgKey))
       : null;
     if (_swBg) renderBackgroundInfo(_swBg);
     applyBackgroundDefaults(_swBgKey);
@@ -1054,6 +1105,11 @@ function closeModal(id) {
   // Setup on top of the wizard's Feats step, which closes the wizard -
   // bring it back the same way, or the player is left with no wizard and
   // no Resume button.
+  if (id === 'skill-setup-modal' && typeof _qsActive !== 'undefined' && _qsActive && QS_STEPS[_qsStepIndex] === 'skills'
+      && document.getElementById('quick-start-modal')?.classList.contains('hidden')) {
+    openModal('quick-start-modal');
+    renderQuickStartStep();
+  }
   if (id === 'skill-setup-modal' && typeof _qsActive !== 'undefined' && _qsActive && QS_STEPS[_qsStepIndex] === 'feats'
       && document.getElementById('quick-start-modal')?.classList.contains('hidden')) {
     openModal('quick-start-modal');
@@ -1125,18 +1181,38 @@ function setSyncStatus(state, msg) {
 // LOGIN - populate dropdown
 // ═══════════════════════════════════════════════════════════
 
-async function populateLoginDropdown() {
+// the names as last seen on this device, so the list is there at once; the real list replaces it a moment later
+function _loginFill(list) {
+  const sel = document.getElementById('login-char-select'), was = sel.value;
+  sel.innerHTML = '<option value="">- choose -</option>';
+  list.forEach(({ id, label }) => { const opt = document.createElement('option'); opt.value = id; opt.textContent = label; sel.appendChild(opt); });
+  if (was && list.some(x => x.id === was)) sel.value = was;       // keep a name picked while the list was loading
+}
+function _loginRemembered() { try { const l = JSON.parse(localStorage.getItem('loginNames') || '[]'); return Array.isArray(l) ? l.filter(x => x && x.id && x.label) : []; } catch (e) { return []; } }
+// the chosen character is fetched while the PIN is being typed
+let _loginAhead = null;
+function _loginPrefetch(id) {
+  if (!id || currentChar) return;
+  if (_loginAhead && _loginAhead.id === id && Date.now() - _loginAhead.at < 20000) return;
+  const a = _loginAhead = { id, at: Date.now(), p: Store.getFile(`${id}.json`) };
+  a.p.catch(() => { if (_loginAhead === a) _loginAhead = null; });
+  Store.index(20000).catch(() => {});
+}
+let _loginListP = null;
+function populateLoginDropdown() { return _loginListP || (_loginListP = _populateLoginDropdown().finally(() => { _loginListP = null; })); }
+async function _populateLoginDropdown() {
   const sel    = document.getElementById('login-char-select');
   const status = document.getElementById('login-status');
+  const known = _loginRemembered();
+  if (known.length) _loginFill(known);
   status.className = 'info loading-dots';
-  status.textContent = 'Loading characters';
+  status.textContent = known.length ? 'Checking for changes' : 'Loading characters';
 
   try {
     const files = await Store.listFiles();
     const chars = files.filter(f => !f.name.startsWith('_') && f.name.endsWith('.json'));
-    sel.innerHTML = '<option value="">- choose -</option>';
-
     if (!chars.length) {
+      sel.innerHTML = '<option value="">- choose -</option>';
       status.className = 'info';
       status.textContent = 'No characters yet - create one below';
       return;
@@ -1146,12 +1222,10 @@ async function populateLoginDropdown() {
     const results = await Promise.all(chars.map(async f => {
       const id = f.name.replace('.json','');
       try {
-        // Always go through the Contents API (Store.getFile), never the raw
-        // download_url - raw.githubusercontent.com is served through a CDN
         // that can cache content for several minutes, which meant toggling
-        // "Hide from Login" in the DM panel wouldn't actually be reflected
         // here for a while, making the checkbox look like it did nothing.
-        const data = await Store.getFile(f.name);
+        // the list just fetched says which characters changed: only those download.
+        const data = await Store.read(f.name);
         const charName   = data.content.charName || id;
         const playerName = data.content.playerName || '';
         const hideFromSelector = !!data.content.hideFromSelector;
@@ -1168,12 +1242,9 @@ async function populateLoginDropdown() {
     const visibleResults = results.filter(r => !r.hideFromSelector);
     visibleResults.sort((a,b) => a.label.localeCompare(b.label));
 
-    visibleResults.forEach(({ id, label }) => {
-      const opt = document.createElement('option');
-      opt.value = id;
-      opt.textContent = label;
-      sel.appendChild(opt);
-    });
+    _loginFill(visibleResults);
+    try { localStorage.setItem('loginNames', JSON.stringify(visibleResults.map(({ id, label }) => ({ id, label })))); } catch (e) {}
+    setTimeout(() => { if (!currentChar) Store.freshen(); }, 300);       // shared settings too, so opening a sheet waits for nothing
 
     status.className = 'ok';
     status.textContent = `${visibleResults.length} character${visibleResults.length!==1?'s':''} found`;
@@ -1187,6 +1258,7 @@ async function populateLoginDropdown() {
 // LOGIN
 // ═══════════════════════════════════════════════════════════
 
+const _pageReady = document.readyState === 'loading' ? new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true })) : Promise.resolve();
 async function doLogin() {
   _teardownPreviewState();
   const id     = document.getElementById('login-char-select').value;
@@ -1202,8 +1274,8 @@ async function doLogin() {
   status.textContent = 'Authenticating';
 
   try {
-    const { content, sha } = await Store.getFile(`${id}.json`);
-    const inputHash = await hashPIN(pin);
+    const ahead = _loginAhead && _loginAhead.id === id && Date.now() - _loginAhead.at < 90000 ? _loginAhead : null; _loginAhead = null;
+    const [{ content, sha }, inputHash] = await Promise.all([ahead ? ahead.p.catch(() => Store.getFile(`${id}.json`)) : Store.getFile(`${id}.json`), hashPIN(pin), _pageReady]);
 
     if (!(await Store.verifyPin(`${id}.json`, inputHash, content))) {
       status.className = 'error';
@@ -1218,6 +1290,8 @@ async function doLogin() {
     isDM           = false;
     enterApp();
     switchPage('main');
+    // fetched ahead of time: make sure nothing changed while the PIN was typed
+    if (ahead && Date.now() - ahead.at > 3000) setTimeout(() => { if (currentChar?.id === id) handleRemoteCharUpdate('full'); }, 1200);
   } catch(e) {
     status.className = 'error';
     status.textContent = 'Login failed: ' + e.message;
@@ -1348,25 +1422,21 @@ async function verifyDMPin() {
 }
 
 // Fetches every character's content in parallel (instead of one-at-a-time)
-// and prefers GitHub's raw download_url over the wrapped/base64 Contents
 // API response when available - same trick the login screen's character
 // dropdown already used. Every DM panel list (Party, Admin, Campaigns)
 // shares this one implementation so they can't silently drift apart.
 async function fetchAllCharacters() {
   const files = await Store.listFiles();
   const chars = files.filter(f => !f.name.startsWith('_') && f.name.endsWith('.json'));
-  // Always go through the Contents API (Store.getFile), never the raw
-  // download_url - raw.githubusercontent.com is served through a CDN that
   // can cache content for several minutes regardless of fetch's cache
   // option (that only controls the browser's local cache, not an upstream
   // CDN's edge cache). Using it here meant the DM panel could show stale
   // HP/items/etc even right after a player's save and an explicit manual
-  // Refresh. The Contents API is a little slower but always reflects the
   // actual current state, which matters far more for a live sync feature.
   const results = await Promise.all(chars.map(async (f) => {
     try {
       const id = f.name.replace('.json','');
-      const { content, sha } = await Store.getFile(f.name);
+      const { content, sha } = await Store.read(f.name);          // the list above is seconds old: only changed characters download
       return { id, char: _sanitiseCharNames(content), sha };
     } catch(e) {
       console.warn('[fetchAllCharacters] failed for', f.name, e.message);
@@ -1547,7 +1617,7 @@ function buildDMInventoryHTML(c, charId) {
       });
     } else {
       magicRows.push({
-        badge: (effRarity||'ITEM').slice(0,4).toUpperCase(), color: rarityColor,
+        badge: rarityBadge(effRarity), color: rarityColor,
         name: getItemDisplayName(item),
         sub: attuneSub,
         weight: '', onEdit, imgKey: item.key, onEvolve: null,
@@ -1870,7 +1940,6 @@ setTimeout(() => {   // after every other script has wrapped recalcAll
 }, 0);
 
 // Which party (campaign group) the Key Stats tab is currently showing.
-// null means "Unassigned" - same id shape groupCharsByCampaign() already
 // uses (a real campaign's id, or null for characters with no campaign).
 let _dmKeyStatsPartyId = undefined; // undefined = "not chosen yet, default to first group"
 let _dmLastGroups = null;
@@ -2245,7 +2314,6 @@ async function loadDMCharList() {
   }
 }
 
-// One combined "Party HP" number is meaningless once a DM is running more
 // than one unrelated party at once - a healthy party and a party mid-TPK
 // would just average out into a misleading blended percentage. Shows one
 // line per campaign group when there's more than one; falls back to the
@@ -2320,7 +2388,6 @@ async function refreshSingleCharacterCard(charId, knownFreshData) {
   try {
     // When the caller just wrote this exact data via Store.putFile (e.g.
     // right after removing/adding an item), use it directly instead of
-    // re-fetching - GitHub's Contents API can briefly return a stale read
     // could still appear to be present until a full page reload forced a
     // later, now-consistent fetch.
     const c = knownFreshData || (await Store.getFile(charId + '.json')).content;
@@ -2826,7 +2893,7 @@ async function dmLoadAdminCharList() {
             </div>
             <div style="display:flex;gap:5px">
               <button class="tbtn" style="font-size:9px;padding:3px 8px" onclick="dmLoadChar('${id}')">Open</button>
-              <button class="tbtn" style="font-size:9px;padding:3px 8px;border-color:var(--amber);color:var(--amber)" onclick="dmResetPIN('${id}','${(c.charName||id).replace(/'/g,"\'")}')">Reset PIN</button>
+              <button class="tbtn" style="font-size:9px;padding:3px 8px;border-color:var(--amber);color:var(--amber)" onclick="dmResetPIN('${id}','${(c.charName||id).replace(/'/g,"\\'")}')">Reset PIN</button>
             </div>
           `;
           listEl.appendChild(row);
@@ -2887,7 +2954,6 @@ async function saveDMGlyphDefaults() {
       await Store.putFile('_dm.json', existing, sha);
     } catch (e) {
       // Same stale/missing-sha failure mode as the item and text override
-      // saves - _dm.json already exists on GitHub, so a null/outdated sha
       // (e.g. from a load that happened before another DM setting was
       // saved) gets rejected outright instead of just failing to apply.
       // Refetch the live file, merge our glyph defaults on top of whatever
@@ -2949,7 +3015,7 @@ let _dmCustomLanguagesLoadGen = 0;
 async function loadDMCustomLanguages() {
   const myGen = ++_dmCustomLanguagesLoadGen;
   try {
-    const f = await Store.getFile('_dm.json');
+    const f = await Store.read('_dm.json');
     // If a newer load (or a save that updated _dmCustomLanguages directly,
     // like adding a language) started after this one, this response is
     // stale - applying it would silently roll back whatever happened in
@@ -3177,7 +3243,6 @@ function dmRenderCampaigns() {
   // these were silently appended into whichever campaign happened to be
   // first in the list, with only a slightly duller dot colour to hint they
   // weren't actually assigned. That read as "these players are in Campaign
-  // A" even though the underlying data was correctly null.
   const validCampaignIds = new Set(_dmCampaigns.map(c => c.id));
   const unassignedChars = _allCharFiles.filter(({ char }) => !char._campaign || !validCampaignIds.has(char._campaign));
   if (unassignedChars.length) {
@@ -3374,9 +3439,7 @@ verifyDMPin = async function() {
 // into something a player can actually act on. \u0192 marks a costly material
 // component that ISN'T consumed (a focus item works instead); \u2020 marks one
 // that IS consumed on casting - that's the case this exists to surface, since
-// "just an M" hides the fact the spell burns a component every cast. Cost is
 // pulled from the parenthetical gp note already present in most descriptions
-// (e.g. "(100gp cons.)") rather than duplicated as separate spell data.
 function formatSpellComponents(sp) {
   const raw = sp?.components;
   if (!raw) return '';
@@ -3420,7 +3483,6 @@ function formatSpellComponents(sp) {
 // other VTT/character tools show a heightened/scaled spell's live value
 // highlighted in the text, rather than making the player cross-reference
 // a separate scaling table themselves. Only fires for real cantrips
-// (level 0) with the standard "Cantrip Upgrade. The damage increases by
 // doesn't match that exact shape is left completely alone rather than
 // guessing, since a wrong substitution is worse than no highlight at all.
 function highlightCantripScaling(fullDescHtml, spell, charLevel) {
@@ -3448,7 +3510,6 @@ function highlightCantripScaling(fullDescHtml, spell, charLevel) {
     let after  = upgradeIdx === -1 ? '' : fullDescHtml.slice(upgradeIdx);
 
     // Opening sentence: "You hurl a beam of crackling energy" becomes
-    // "Hurl one/two/three/four beam(s) of crackling energy" - purely a
     // display-time rewrite (the stored RAW text is untouched, so the
     const openingPattern = /You hurl a beam of crackling energy/i;
     if (openingPattern.test(before)) {
@@ -3501,7 +3562,6 @@ function highlightCantripScaling(fullDescHtml, spell, charLevel) {
 
   // Standard damage-dice scaling: "The damage increases by XdY when you
   // reach levels 5 (2dY), 11 (3dY), and 17 (4dY)" (older phrasing, e.g.
-  // Fire Bolt) or "...when you reach 5th level (2dY), 11th level (3dY),
   // Sapping Sting) - both mean the same thing but needed separate matching,
   // since the sheet only ever recognized the first form.
   const dmgMatch = raw.match(/increases by \d+d(\d+) when you reach (?:levels? 5|5th level) \((\d+)d\d+\),? (?:11|11th level) \((\d+)d\d+\),? and (?:17|17th level) \((\d+)d\d+\)/i);
@@ -3531,7 +3591,6 @@ const _NUMBER_WORDS = ['zero','one','two','three','four','five','six','seven','e
 // Same idea as highlightCantripScaling, for leveled spells cast with a
 // higher-than-base slot - checked directly against every matching spell
 // in the catalog before building this, so the two patterns below cover
-// a flat "damage/healing increases by NdM per slot level above L" (the
 // large majority - Fireball, Cure Wounds, Guiding Bolt, etc.), or "one
 // more/additional [noun] per slot level above L" (Magic Missile,
 // Scorching Ray, and every spell that scales how many targets/effects it
@@ -3613,7 +3672,6 @@ function highlightMultiClauseUpcast(raw, before, after, extraLevels) {
 // still speaks about one creature. This fixes the grammar in the remainder
 // of the sentence (up to its full stop): singular verbs become plural and
 // the subject pronoun "it" / "its" / "it's" become "they" / "their" /
-// "they're". Only text outside HTML tags is touched.
 const _UPCAST_VERB_PLURAL = {
   has: 'have', is: 'are', was: 'were', makes: 'make', gains: 'gain', takes: 'take', hears: 'hear',
   regains: 'regain', becomes: 'become', falls: 'fall', receives: 'receive', succeeds: 'succeed',
@@ -3656,7 +3714,6 @@ function highlightSpellUpcast(fullDescHtml, spell, castLevel) {
   if (multiClauseResult) return multiClauseResult;
 
   // Pattern A: flat dice increase - "The X increases by NdM for each spell
-  // slot level above L." Spells phrase the trailing clause two ways that
   // e.g. Raulothim's Psychic Lance) - so both are matched here.
   const dmgMatch = raw.match(/increases by (\d+)d(\d+) for each (?:spell )?slot level above \d+(?:st|nd|rd|th)?/i);
   if (dmgMatch) {
@@ -3670,7 +3727,6 @@ function highlightSpellUpcast(fullDescHtml, spell, castLevel) {
     return highlighted + after;
   }
 
-  // Pattern B: "one more/additional [noun] for each spell slot level above L"
   // - target-count scaling (Bane, Command, Hold Person, Chain Lightning's
   // bolt count, etc). Three passes, most reliable first:
   //   1. A spelled-out number word anchored to the actual target noun
@@ -3678,11 +3734,9 @@ function highlightSpellUpcast(fullDescHtml, spell, castLevel) {
   //      "twisting, whistling darts" in between) - never a bare number word
   //      matched anywhere in the text, since that previously grabbed
   //      unrelated numbers like "one-word command" (Command) or "one level
-  //   2. "a/an NOUN" (Command, Hold Person - spells that never spell out
   //      "one" for the base case at all).
   //   3. Last resort: the upcast clause's noun sometimes doesn't match the
   //      base text's own noun at all (Charm Person/Fast Friends restrict to
-  //      "Humanoid" while the official upgrade text just says "creature").
   //      Falls back to the first bare number/article found anywhere, with a
   //      small blocklist so it can't grab an ability name out of an
   //      unrelated "a Wisdom saving throw" and produce nonsense.
@@ -3702,7 +3756,6 @@ function highlightSpellUpcast(fullDescHtml, spell, castLevel) {
     // be the very first word of the sentence ("One Humanoid...", Charm
     // Person), where it was capitalized for that reason alone, not
     // because it's a proper noun. Matching that capitalization keeps
-    // "One" -> "Three" instead of silently lowercasing the sentence to
     // "three Humanoids...".
     const matchCase = (original, replacement) =>
       /^[A-Z]/.test(original) ? replacement.charAt(0).toUpperCase() + replacement.slice(1) : replacement;
@@ -3753,11 +3806,8 @@ function highlightSpellUpcast(fullDescHtml, spell, castLevel) {
     }
 
     // Absolute last resort: "the ADJ NOUN" (Temporal Shunt's "the triggering
-    // creature"). Deliberately tried only after every other step has failed -
-    // "the" is common enough that checking it earlier risks matching an
     // unrelated later mention (Charm Person's "The Charmed creature", said
     // finding the real target reference ("One Humanoid") at the start.
-    // "the" is also definite/singular by nature, so there's no word to swap
     // for a number the way "a"/"an" can become "two" - append the
     // additional-target count after the phrase instead of rewriting it.
     if (noun && extraLevels > 0) {
@@ -3775,7 +3825,6 @@ function highlightSpellUpcast(fullDescHtml, spell, castLevel) {
   }
 
   // Pattern C: flat number increase - "X increases/gains by N ... for each
-  // spell slot level above L." (False Life, Aid, Armor of Agathys, etc.)
   // This is genuinely additive on top of a base that often already contains
   // dice (e.g. False Life's "2d4 + 4 Temporary Hit Points"), so rewriting a
   // number embedded in that base text in place would be guesswork and could
@@ -3797,7 +3846,6 @@ function highlightSpellUpcast(fullDescHtml, spell, castLevel) {
     // numbers in the same sentence (Armor of Agathys: "gain 5 Temporary
     // Hit Points" AND, separately, "the creature takes 5 Cold damage" -
     // both scale by the same +5/level, but only the first matches the
-    // "gain/increase by" phrasing above). Look for a second, independent
     // occurrence of the exact same base number followed by "damage" -
     // "takes N ... damage" or "deals N ... damage" - elsewhere in the
     // text, and highlight that one too rather than silently leaving it
@@ -3887,7 +3935,6 @@ function convertMarkdownBulletParagraphs(html) {
   // way in practice: each bullet as its own blank-line-separated
   // paragraph, OR - just as commonly, and what this originally missed -
   // several bullets as consecutive single-line-broken ("<br>", not
-  // "<br><br>") lines inside ONE paragraph, sitting right under an intro
   // sentence that isn't itself part of the list. Both need their own
   // pass: splitting only on "<br><br>" would treat "intro line + 5 bullet
   // lines" as one paragraph whose FIRST line ("Familiarity. Here are...")
@@ -3920,13 +3967,19 @@ function convertMarkdownBulletParagraphs(html) {
 }
 window.convertMarkdownBulletParagraphs = convertMarkdownBulletParagraphs;
 
+function rollRowsToTable(t) {
+  return String(t).replace(/(?:^|\n)(?:(d\d+)[ \t]*[|:]?[ \t]*([^\n|]{0,60})\n)?((?:[ \t]*\d+(?:[-–]\d+)?\+?[ \t]*\|[^\n]+(?:\n|$)){3,})/g, (m, die, head, rows) =>
+    `\n[TABLE:]${die || 'Roll'};;${(head || 'Result').trim()}~~` + rows.trim().split('\n').map(l => { const i = l.indexOf('|'); return l.slice(0, i).trim() + ';;' + l.slice(i + 1).trim(); }).join('~~') + '[/TABLE]\n');
+}
+window.rollRowsToTable = rollRowsToTable;
+
 function renderSpellDetailBody(sp, castLevel) {
   const bodyEl = document.getElementById('spell-detail-body');
   if (!bodyEl) return;
   const overrideKey = 'spell:' + sp.key;
   const fullDesc = getEffectiveText(overrideKey, sp.descFull || sp.desc || '');
   let html = fullDesc
-    ? fullDesc.replace(/\n/g,'<br>').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/&lt;br&gt;/g,'<br>')
+    ? rollRowsToTable(fullDesc).replace(/\n/g,'<br>').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/&lt;br&gt;/g,'<br>')
     : '';
   if (html) {
     html = sp.level === 0
@@ -3934,7 +3987,6 @@ function renderSpellDetailBody(sp, castLevel) {
       : highlightSpellUpcast(html, sp, castLevel);
     html = highlightSpellcastingMod(html);
     if (typeof linkifyGlossaryTerms === 'function') html = linkifyGlossaryTerms(html);
-    // The "Insert Table" button in the DM's RAW-text override editor
     // (shared by spells, feats, class features, summon notes, etc.) always
     // inserts the [TABLE:Title]H1;;H2~~R1C1;;R1C2[/TABLE] bracket-tag
     // format (see confirmInsertTable/renderInlineFeatureTables) - but
@@ -3943,7 +3995,6 @@ function renderSpellDetailBody(sp, castLevel) {
     // literal bracket text in the spell modal. Reusing the same renderer
     // features already use, rather than building a second one.
     if (typeof renderInlineFeatureTables === 'function') html = renderInlineFeatureTables(html);
-    // A DM typing "- " at the start of a paragraph in the RAW text editor
     // (the standard Markdown bullet-list convention) almost certainly
     // means a real bulleted list, but nothing here turned it into one -
     // it just showed up as a literal dash character with no list styling
@@ -3956,6 +4007,9 @@ function renderSpellDetailBody(sp, castLevel) {
     // at a paragraph start (see IT_BULLET_RE), so "-5 HP" stays a
     // negative number rather than becoming a one-item list.
     html = convertMarkdownBulletParagraphs(html);
+    // lines that start with a bullet become a real list; no empty lines around lists and tables
+    html = html.replace(/(?:(?:^|(?:<br>)+)\s*•\s*(?:(?!<br>)[\s\S])+)+/g, m => '<ul style="margin:6px 0 10px 20px;padding:0">' + m.split(/(?:<br>)+/).map(l => l.replace(/^\s*•\s*/, '')).filter(l => l.trim()).map(l => `<li style="margin-bottom:4px">${l}</li>`).join('') + '</ul>');
+    html = html.replace(/<\/ul>(?:<br>)+/g, '</ul>').replace(/(?:<br>)+(<div style="(?:font-family:var\(--font-ui\);font-size:9px;color:var\(--text3\);letter-spacing:\.5px;margin-top:4px|margin:4px 0 6px;overflow-x:auto))/g, '$1').replace(/<\/table>(\s*<\/div>)+(?:<br>)+/g, '</table></div>');
   }
   // level in the stat block") has no numeric literal for
   // highlightSpellUpcast's prose-pattern matching to find and scale - its
@@ -3988,7 +4042,6 @@ let _spellDetailCtx = null;
 // practice - it's always cast at that slot's level. This does NOT apply
 // to a spell granted some other way that doesn't touch a slot at all -
 // an Eldritch Invocation like Otherworldly Leap ("cast Jump without
-// expending a spell slot") or a magic item's charges - those are handled
 // entirely separately in buildSpellDetailCastContext and never reach here
 // with a 'slot' source, so they keep defaulting to their own base level.
 function getDefaultSlotCastLevel(sp) {
@@ -4065,7 +4118,6 @@ function buildSpellDetailCastContext(sp, row) {
   const sources = [];
   const itemGrants = row?.itemGrants || [];
   // A row that exists ONLY because an Eldritch Invocation grants it (e.g.
-  // Otherworldly Leap: "cast Jump without expending a spell slot," with
   // no separate class-based preparation behind it) isn't cast with a
   // slot at all - it gets a locked, single-level 'invocation' source
   // instead (below), the same treatment a pure item-only spell gets. But
@@ -5700,7 +5752,6 @@ function _pDraw(name, level, school, pts, style, base, seg, DOT_R) {
 }
 const _pAll = fn => { let o = ''; _SO.forEach(sc => { for (let d = 1; d <= 5; d++) o += fn(sc, d); }); return o; };
 
-// Arcane (Short.) - a "piano roll": the schools run across the top like keys and each
 // step of the spell gets its own row going down, so the path reads top to bottom
 function _gLinear(name, level, school, notation, style) {
   const color = _SC[school], xOf = (sc, d) => 80 + _pU(sc, d) / _P_TOT * 840;
@@ -6228,14 +6279,14 @@ function openSpellDetailModal(key, name, ctx) {
     ? `<span class="meta-pill" style="cursor:pointer;color:var(--accent);border:1px solid var(--accent);text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px" title="Click for the trigger condition" onclick="toggleSmiteCastNote()">Cast: 1 Bonus (Smite)</span>`
     : `<span class="meta-pill">Cast: ${sp.time || '1 action'}</span>`;
   const tags = [
-    `<span class="meta-pill">${levelStr} · ${sp.school}</span>`,
+    `<span class="meta-pill" style="display:inline-flex;align-items:center;gap:5px">${levelStr} · ${sp.school}${typeof schoolSigilSVG === 'function' ? schoolSigilSVG(sp.school, 13, typeof getSpellSchoolColor === 'function' ? getSpellSchoolColor(sp.school) : null) : ''}</span>`,
     castPill,
     `<span class="meta-pill"${((cantripRangeScaled)) ? ' style="color:var(--accent)"' : ''}>Range: ${rangeDisplay}</span>`,
     `<span class="meta-pill">Duration: ${sp.duration || '-'}</span>`,
     compInfo ? `<span class="meta-pill"${compInfo.consumed ? ' style="color:var(--red);border-color:rgba(200,60,60,.4)"' : ''}>Components: ${compInfo.text}</span>` : '',
     sp.ritual ? `<span class="meta-pill"${glossaryPillAttrs('ritual', 'color:var(--gold)') || ' style="color:var(--gold)"'}>Ritual</span>` : '',
     sp.conc   ? `<span class="meta-pill"${glossaryPillAttrs('concentration', 'color:var(--accent2)') || ' style="color:var(--accent2)"'}>Concentration</span>` : '',
-    sp.classes?.length ? `<span class="meta-pill">Classes: ${sp.classes.map(c=>c[0].toUpperCase()+c.slice(1)).join(', ')}</span>` : '',
+    sp.classes?.length ? `<span class="meta-pill">Classes: ${sp.classes.map(c=>c.replace(/_/g,' ')).map(c=>c[0].toUpperCase()+c.slice(1)).join(', ')}</span>` : '',
     sp.source ? `<span class="meta-pill" style="color:var(--text3)">${sp.source}</span>` : '',
   ].filter(Boolean);
   metaEl.innerHTML = tags.join('');
@@ -6249,7 +6300,6 @@ function openSpellDetailModal(key, name, ctx) {
     }
     // Collapsed by default on every open, including switching straight
     // from one smite to another - the pill itself (now reading
-    // "Cast: 1 Bonus (Smite)") is the cue that it's expandable, so it
     // shouldn't stay pinned open from a previous spell.
     smiteNoteEl.style.display = 'none';
   }
@@ -6578,7 +6628,7 @@ function renderMiDetailSpellbookGrants(item) {
   if (!el) return;
   const grants = (item.grantedSpells || []).filter(gs => gs.grantType === 'spellbook');
   if (!grants.length || item.attunement && !item.attuned) { el.style.display = 'none'; el.innerHTML = ''; return; }
-  const isWiz = (typeof getSpellcastingClass === 'function' ? getSpellcastingClass() : '') === 'wizard';
+  const isWiz = _wowIs((typeof getSpellcastingClass === 'function' ? getSpellcastingClass() : ''), 'wizard');
   if (!isWiz) { el.style.display = 'none'; el.innerHTML = ''; return; }
 
   const inBook = new Set((currentChar?.spells?.spellbook || []).map(s => s.key));
@@ -6633,7 +6683,7 @@ function editFromDetailModal() {
 }
 window.editFromDetailModal = editFromDetailModal;
 
-const ARCANE_SHOT_DESCS = {"Banishing Shot":"Your ammunition temporarily sequesters your target in a harmless demiplane. The creature you hit takes extra Psychic damage equal to one roll of your Arcane Shot Die and must succeed on a Charisma saving throw or be banished. While banished, the creature has the Incapacitated condition and a Speed of 0. At the end of its next turn, the target reappears in the space it left or, if that space is occupied, in the nearest unoccupied space.","Beguiling Shot":"Your ammunition beguiles your target. The creature you hit takes extra Psychic damage equal to two rolls of your Arcane Shot Die and must succeed on a Wisdom saving throw or have the Charmed condition until the start of your next turn, treating either you or one of your allies within 30 feet of the target (your choice) as the charmer. The Charmed condition ends early if the charmer attacks the target, deals damage to it, or forces it to make a saving throw.","Bursting Shot":"You imbue your ammunition with explosive magical energy. Immediately after you deal damage to the creature, your target and each creature within a 10-foot Emanation originating from the target take Force damage equal to two rolls of your Arcane Shot Die.","Enfeebling Shot":"Your ammunition saps your target's strength. The creature you hit takes extra Necrotic damage equal to two rolls of your Arcane Shot Die. The target must also succeed on a Constitution saving throw or have the Poisoned condition until the end of its next turn. Whenever a target Poisoned in this way hits with an attack roll, it subtracts an amount equal to one roll of your Arcane Shot Die from the total damage of that attack.","Grasping Shot":"Your ammunition creates clutching brambles around your target. The creature you hit takes extra Slashing damage equal to one roll of your Arcane Shot Die and must succeed on a Strength saving throw or have the Restrained condition for 1 minute or until you use this option again. The target or a creature within reach of it can take an action to make a Strength (Athletics) check against your Arcane Shot saving throw DC, removing the brambles and ending the Restrained condition on the target on a successful check.","Piercing Shot":"You give your ammunition an ethereal quality. When you use this option, you don't make an attack roll for the attack. Instead, the ammunition shoots forward in a 30-foot-long, 1-foot-wide Line originating from you, then vanishes. The Line ignores cover, as the ammunition phases through solid objects. Each creature in the Line makes a Dexterity saving throw. On a failed save, a creature takes damage as if it were hit plus extra Piercing damage equal to two rolls of your Arcane Shot Die. On a successful save, a creature takes half as much damage.","Seeking Shot":"Your ammunition can seek out a target. When you use this option, you don't make an attack roll for the attack. Instead, choose one creature you have seen in the last minute. The ammunition flies toward that creature, moving around corners if necessary and ignoring Half Cover and Three-Quarters Cover. If the target is within your weapon's long range, the target makes a Dexterity saving throw. On a failed save, the target takes damage as if it were hit plus extra Force damage equal to two rolls of your Arcane Shot Die, and you learn the target's current location. On a successful save, the target takes half as much damage only. If the target is beyond your weapon's long range, the ammunition disappears after traveling as far as it can.","Shadow Shot":"Your ammunition occludes your foe's vision with shadows. The creature you hit takes extra Psychic damage equal to one roll of your Arcane Shot Die, and it must succeed on a Wisdom saving throw or have the Blinded condition until the end of its next turn."};
+const ARCANE_SHOT_DESCS = {};
 
 function rollWildMagicSurge(btn) { rollTableCard(btn); }
 
@@ -6943,6 +6993,7 @@ function confirmGrantFreeSpell() {
   debouncedSave();
   if (typeof renderKnownSpells === 'function') renderKnownSpells();
   if (typeof renderSpellStats === 'function') renderSpellStats();
+  refreshSpellCreatureTabs();
   closeModal('grant-free-spell-modal');
   const sp = SRD_SPELL_LIST.find(s => s.key === _gfsSelectedKey);
   toast(`Granted "${sp?.name || _gfsSelectedKey}" for free - it won't count against your known-spell limit.`, 'ok');
@@ -7018,7 +7069,7 @@ function enterApp() {
   // than the item catalog's realtime channel, since text edits are rare
   // and not time-critical mid-session).
   loadDMTextOverrides();
-  if (!_textOverridesPollTimer) _textOverridesPollTimer = setInterval(loadDMTextOverrides, 60000);
+  if (!_textOverridesPollTimer) _textOverridesPollTimer = setInterval(() => { if (!document.hidden) loadDMTextOverrides(); }, 60000);
 
   // Load DM-configured spell/resource grants for feats and class/subclass
   // features (structured, not just RAW text) - same polling cadence as
@@ -7026,7 +7077,7 @@ function enterApp() {
   loadDMFeatGrants();
   if (!_featGrantsPollTimer) _featGrantsPollTimer = setInterval(loadDMFeatGrants, 60000);
   try { if (typeof cfSync === 'function') { cfSync(); if (cfMigrateNames()) debouncedSave(); } } catch (e) {}
-  if (typeof loadDMCustomFeats === 'function') { loadDMCustomFeats(); if (!window._cfPoll) window._cfPoll = setInterval(loadDMCustomFeats, 60000); }
+  if (typeof loadDMCustomFeats === 'function') { loadDMCustomFeats(); if (!window._cfPoll) window._cfPoll = setInterval(() => { if (!document.hidden) loadDMCustomFeats(); }, 60000); }
 
   // session start so they're available for every player to check off,
   // not just discoverable from inside a spell modal.
@@ -7035,7 +7086,6 @@ function enterApp() {
   // Live-update layer: listen for remote changes (DM grants an item, adjusts
   // HP, applies a condition, etc.) to whichever character this session has
   // loaded, so they show up without a manual refresh. Falls back silently
-  // to GitHub-only sync if Supabase is unreachable - never blocks anything.
   if (currentChar?.id) subscribeToCharUpdates(currentChar.id);
 
   // Same live-update layer, but for the shared item catalog - not scoped
@@ -7095,7 +7145,6 @@ function enterApp() {
 
     // Pass 1: purge stale 'feat_<N>' shadow entries in featSlots itself.
     // openFeatListModal creates one of these ("ensure featSlots entry
-    // exists") the first time an Additional Feat's Configure is opened,
     // recording which feat it belongs to - but the pre-fix removeFeat()
     // only ever spliced currentChar.feats and never touched this shadow
     // entry, so it can still claim a feat is selected long after that
@@ -7130,7 +7179,8 @@ function enterApp() {
         currentFeat = feats[parseInt(rest, 10)]?.name || null;
       }
       const currentKey = currentFeat ? currentFeat.toLowerCase().replace(/\s*\[.*?\]/g,'').trim() : null;
-      const stillGranted = currentKey && typeof SPELL_FEATS !== 'undefined' && SPELL_FEATS[currentKey];
+      // (feats whose one spell is set in their own options - Arcane Eloquence, Arcane Omens... - give a spell too)
+      const stillGranted = currentKey && ((typeof SPELL_FEATS !== 'undefined' && SPELL_FEATS[currentKey]) || /^fixed_spell/.test(FEAT_EXTRA_CHOICES[currentKey]?.type || ''));
       if (!stillGranted) {
         delete fs[key];
         delete fs[key + '_cantrips'];
@@ -7160,12 +7210,24 @@ function enterApp() {
     });
     const bgKey = (currentChar.background || '').toLowerCase().trim().replace(/\s+/g,'_');
     const bgFeatRaw = SRD_BACKGROUNDS[bgKey]?.originFeat || SRD_BACKGROUNDS[bgKey]?.feat;
-    // Dual-option ("X or Y") backgrounds store the actually-chosen feat in
     // featSlots['origin_bg'], already covered by the loop above - only add
     // the raw value here when it's a single, non-choice origin feat.
     if (bgFeatRaw && !_bgFeatIsChoice(bgFeatRaw)) featNames.add(bgFeatRaw);
 
     const stripBrk = s => s.replace(/\s*\[.*?\]\s*$/,'').trim().toLowerCase();
+    // feats with one set spell in their own options (Arcane Eloquence's Vicious Mockery): kept under the feat's slot, so the
+    // ability chosen for it is used
+    Object.entries(currentChar.featSlots || {}).forEach(([sid, dec]) => {
+      if (dec?.choice !== 'feat' || !dec.feat) return;
+      const clean = stripBrk(dec.feat), x = FEAT_EXTRA_CHOICES[clean];
+      if (x?.type !== 'fixed_spell' || !x.spellKey || SPELL_FEATS[clean]) return;
+      const m = /^asi_(.+)_(\d+)$/.exec(sid);     // a slot the character has not reached gives nothing
+      if (m) { const e = (currentChar.classes || []).find(c => String(c.class || '').toLowerCase() === m[1]); if (e && (e.levels || []).length < +m[2]) return; }
+      const fs = currentChar.spells.featSpells;
+      if (Object.entries(fs).some(([k, v]) => !k.endsWith('_cantrips') && (v || []).includes(x.spellKey))) return;
+      fs[sid] = [x.spellKey];
+      (currentChar.spells.featSpellNames = currentChar.spells.featSpellNames || {})[sid] = dec.feat;
+    });
     featNames.forEach(featName => {
       const clean = stripBrk(featName);
       const spellFeat = SPELL_FEATS[clean];
@@ -7293,7 +7355,6 @@ openModal = function(id, keepOthersOpen = false) {
 };
 
 async function doLogout() {
-  // anything not yet on GitHub is saved first (and stays on this device if that fails)
   if (currentChar && !window._previewMode && typeof _isUnsaved === 'function' && _isUnsaved()) {
     _writeDraft();
     if (_debounceSaveTimer) { clearTimeout(_debounceSaveTimer); _debounceSaveTimer = null; }
@@ -7303,6 +7364,9 @@ async function doLogout() {
   _teardownPreviewState();
   currentChar = null; currentCharSHA = null; isDM = false;
   _realIsDM = false; _viewingAsPlayer = false;
+  // lock the DM panel again (the next person at this device gets the PIN gate, never the unlocked panel)
+  { const g = document.getElementById('dm-pin-gate'), c = document.getElementById('dm-content'); if (g) g.style.display = 'block'; if (c) c.style.display = 'none'; }
+  try { const vr = document.getElementById('vault-root'); if (vr) { vr.style.display = 'none'; vr.dataset.mode = ''; } document.body.classList.remove('vault-on', 'vault-legacy'); } catch (e) {}
   applySheetPrefs();
   applyThemeFull('default-dark');
   document.getElementById('login-screen').style.display = '';
@@ -7324,10 +7388,8 @@ let _savePendingAfter = false;
 
 // ── Save safety ─────────────────────────────────────────────────────────
 // _lastSaved: the character exactly as this window last read from or wrote
-// to GitHub. A save with nothing new is skipped (the 60-second autosave used
 // to write a fresh commit every minute, which also made clashes with the
 // DM's edits far more likely).
-// Until GitHub confirms a save, a copy of the character is kept in this
 // device's storage ("charDraft:<id>"), together with the file it was based
 // on. If the save never lands (offline, the app closed, the phone killed
 // the tab), the next time the character opens on this device it offers to
@@ -7351,7 +7413,6 @@ function _writeDraft() {
 }
 function _readDraft(id) { try { const d = JSON.parse(localStorage.getItem(_draftKey(id)) || 'null'); return d && d.char ? d : null; } catch (e) { return null; } }
 function _clearDraft(id) { try { localStorage.removeItem(_draftKey(id)); } catch (e) {} }
-// after a successful write of `sent` (the JSON that went to GitHub)
 function _saveLanded(sha, sent) {
   currentCharSHA = sha;
   let sentObj = null; try { sentObj = JSON.parse(sent); } catch (e) {}
@@ -7386,7 +7447,6 @@ function _saveOnLeave() {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') _saveOnLeave(); });
 window.addEventListener('pagehide', _saveOnLeave);
 
-// A copy of this character that never reached GitHub is waiting on this device.
 function _offerDraftRestore() {
   if (!currentChar?.id || window._previewMode) return;
   const id = currentChar.id, d = _readDraft(id);
@@ -7401,7 +7461,7 @@ function _offerDraftRestore() {
   bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(' + (document.documentElement.classList.contains('m-ui') ? 84 : 16) + 'px + env(safe-area-inset-bottom));z-index:10060;max-width:min(560px,calc(100vw - 24px));width:max-content;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:12px 14px;border-radius:12px;border:1px solid var(--gold,#c9a64a);background:var(--bg2);color:var(--text);font-family:var(--font-ui);font-size:13px;line-height:1.4;box-shadow:0 10px 30px rgba(0,0,0,.45)';
   const b = 'height:34px;padding:0 14px;border-radius:17px;font:inherit;font-weight:600;cursor:pointer;';
   bar.innerHTML = `<span style="flex:1 1 240px">Changes made on this device at <b>${at}</b> weren't saved. Put them back?</span>
-    <button type="button" data-a="restore" style="${b}border:1px solid var(--accent);background:var(--accent);color:var(--bg)">Restore</button>
+    <button type="button" data-a="restore" style="${b}border:1px solid var(--accent);background:var(--accent);color:var(--on-accent,#fff)">Restore</button>
     <button type="button" data-a="discard" style="${b}border:1px solid var(--border);background:none;color:var(--text2)">Discard</button>`;
   bar.addEventListener('click', ev => {
     const a = ev.target.closest('button')?.dataset.a; if (!a) return;
@@ -7449,7 +7509,6 @@ async function saveChar() {
 
   // If a save is already in-flight, just flag that another is needed after
   if (_saveInFlight) { _savePendingAfter = true; return; }
-  // nothing new since GitHub last had this character
   if (!_isUnsaved()) {
     _clearDraft(currentChar.id);
     if (!_saveRetryTimer) setSyncStatus('ok', '✓ Saved');
@@ -7472,7 +7531,6 @@ async function saveChar() {
     _saveLanded(result.content.sha, sent);
     broadcastHPIfChanged();
   } catch(e) {
-    // 409 = SHA conflict - the file changed on GitHub since we last read it
     // (most likely a DM-granted item or condition change). Re-fetch, merge
     // anything remote-only into our local state, then retry once. This
     // prevents a DM grant from being silently wiped by the player's next save.
@@ -7640,7 +7698,7 @@ function updateCharSummary() {
   const parts = [
     `<strong>${stripNameMarkup(c.charName||'-').replace(/&/g,'&amp;')}</strong>`,
     classSummary ? `<span class="sum-sep"> · </span>${classSummary}` : '',
-    ` <span style="color:#7a7a82;font-size:10px">[Lv ${totalLv}]</span>`,
+    classes.length > 1 ? ` <span style="color:var(--text3);font-size:12px">(level ${totalLv})</span>` : '',
     (() => {
       if (!c.race) return '';
       const raceDisp = SRD_RACES[c.race]?.name || c.race;
@@ -8978,7 +9036,10 @@ const SRD_CLASS_RESOURCES     = {
     },
     {
       "id": "wild_resurgence",
-      "name": "Wild Resurgence",
+      "name": "Wild Resurgence: level 1 slot",
+      "featureName": "Wild Resurgence",
+      "recoveryNote": "Counts only trading a Wild Shape use for a level 1 slot. Trading a slot for a Wild Shape use has no rest limit.",
+      "extraButton": ["⇄ Trade uses and slots", "openWildTrade()"],
       "recovery": "long",
       "maxByLevel": [
         0,
@@ -9005,7 +9066,7 @@ const SRD_CLASS_RESOURCES     = {
       ],
       "desc": "In addition, you can expend one use of Wild Shape (no action required) to give yourself a level 1 spell slot, but you can't do so again until you finish a Long Rest."
     },
-    { "id": "nature_magician", "name": "Nature Magician", "recovery": "long",
+    { "id": "nature_magician", "name": "Nature Magician", "recovery": "long", "featureName": "Archdruid", "extraButton": ["⇄ Trade uses for a slot", "openWildTrade()"],
       "maxByLevel": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
       "desc": "You can convert uses of Wild Shape into a spell slot (no action required). Choose a number of your unexpended uses of Wild Shape and convert them into a single spell slot, with each use contributing 2 spell levels. For example, if you convert two uses of Wild Shape, you produce a level 4 spell slot. Once you use this benefit, you can't do so again until you finish a Long Rest." }
   ],
@@ -10131,6 +10192,8 @@ const CLASS_ARMOR_TRAINING = {
 // grant, same first-class-vs-multiclass split as isWeaponProficient().
 function isArmorProficient(armorType) {
   if (typeof _feArmourProf === 'function' && _feArmourProf(armorType)) return true;   // feats (Heavily Armored...)
+  // the sheet's own list, which includes training from a class choice (Druid Warden, Cleric Protector), a subclass or a box ticked by hand
+  if (currentChar?.weaponArmorProfs?.[armorType === 'shield' ? 'shields' : armorType + '_armor']) return true;
   const classes = typeof getAllClasses === 'function' ? getAllClasses() : [];
   return classes.some((entry, i) => {
     const cls = (entry.class || '').toLowerCase();
@@ -10988,7 +11051,7 @@ const COMPANION_DEFS = {
     ]
   }};
 
-const WILD_SHAPE_BEASTS = [{"key":"badger","name":"Badger","cr":"0","crNum":0.0,"size":"Tiny","type":"general","ac":11,"hp":5,"speed":"20 ft, Burrow 5 ft","scores":[10,11,16,2,12,5],"skills":{"perception":3},"senses":"Darkvision 30 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":1,"range":"Melee (5 ft)","dmg":"1 Piercing","dmgType":"Piercing"}],"traits":[],"actions":[]},{"key":"bat","name":"Bat","cr":"0","crNum":0.0,"size":"Tiny","type":"general","ac":12,"hp":1,"speed":"5 ft, Fly 30 ft","scores":[2,15,8,2,12,4],"skills":{},"senses":"Blindsight 60 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":2,"range":"Melee (5 ft)","dmg":"1 Piercing","dmgType":"Piercing"}],"traits":[],"actions":[]},{"key":"cat","name":"Cat","cr":"0","crNum":0.0,"size":"Tiny","type":"general","ac":12,"hp":2,"speed":"40 ft, Climb 40 ft","scores":[3,15,10,3,12,7],"skills":{"perception":3,"stealth":4},"senses":"Darkvision 60 ft","proficiencyBonus":2,"attacks":[{"name":"Scratch","ability":2,"range":"Melee (5 ft)","dmg":"1 Slashing","dmgType":"Slashing"}],"traits":[{"name":"Jumper","desc":"The cat's jump distance is determined using its Dexterity rather than its Strength."}],"actions":[]},{"key":"crab","name":"Crab","cr":"0","crNum":0.0,"size":"Tiny","type":"general","ac":11,"hp":3,"speed":"20 ft, Swim 20 ft","scores":[6,11,12,1,8,2],"skills":{"stealth":2},"senses":"Blindsight 30 ft","proficiencyBonus":2,"attacks":[{"name":"Claw","ability":2,"range":"Melee (5 ft)","dmg":"1 Bludgeoning","dmgType":"Bludgeoning"}],"traits":[{"name":"Amphibious","desc":"The crab can breathe air and water."}],"actions":[]},{"key":"frog","name":"Frog","cr":"0","crNum":0.0,"size":"Tiny","type":"general","ac":11,"hp":1,"speed":"20 ft, Swim 20 ft","scores":[1,13,8,1,8,3],"skills":{"perception":1,"stealth":3},"senses":"Darkvision 30 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":2,"range":"Melee (5 ft)","dmg":"1 Piercing","dmgType":"Piercing"}],"traits":[{"name":"Amphibious","desc":"The frog can breathe air and water."},{"name":"Standing Leap","desc":"The frog's Long Jump is up to 10 feet and its High Jump is up to 5 feet with or without a running start."}],"actions":[]},{"key":"goat","name":"Goat","cr":"0","crNum":0.0,"size":"Medium","type":"general","ac":10,"hp":4,"speed":"40 ft, Climb 30 ft","scores":[11,10,11,2,10,5],"skills":{"perception":2},"senses":"Darkvision 60 ft","proficiencyBonus":2,"attacks":[{"name":"Ram","ability":1,"range":"Melee (5 ft)","desc":"If the goat moved at least 20 feet straight toward the target immediately before the hit, the target takes an extra 2 (1d4) Bludgeoning damage.","dmg":"1 Bludgeoning","dmgType":"Bludgeoning"}],"traits":[],"actions":[]},{"key":"hawk","name":"Hawk","cr":"0","crNum":0.0,"size":"Tiny","type":"general","ac":13,"hp":1,"speed":"10 ft, Fly 60 ft","scores":[5,16,8,2,14,6],"skills":{"perception":6},"senses":"","proficiencyBonus":2,"attacks":[{"name":"Talons","ability":2,"range":"Melee (5 ft)","dmg":"1 Slashing","dmgType":"Slashing"}],"traits":[],"actions":[]},{"key":"lizard","name":"Lizard","cr":"0","crNum":0.0,"size":"Tiny","type":"general","ac":10,"hp":2,"speed":"20 ft, Climb 20 ft","scores":[2,11,10,1,8,3],"skills":{},"senses":"Darkvision 30 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":2,"range":"Melee (5 ft)","dmg":"1 Piercing","dmgType":"Piercing"}],"traits":[{"name":"Spider Climb","desc":"The lizard can climb difficult surfaces, including along ceilings, without needing to make an ability check."}],"actions":[]},{"key":"octopus","name":"Octopus","cr":"0","crNum":0.0,"size":"Small","type":"general","ac":12,"hp":3,"speed":"5 ft, Swim 30 ft","scores":[4,15,11,3,10,4],"skills":{"perception":2,"stealth":6},"senses":"Darkvision 30 ft","proficiencyBonus":2,"attacks":[{"name":"Tentacles","ability":2,"range":"Melee (5 ft)","dmg":"1 Bludgeoning","dmgType":"Bludgeoning"}],"traits":[{"name":"Compression","desc":"The octopus can move through a space as narrow as 1 inch without squeezing."},{"name":"Water Breathing","desc":"The octopus can breathe only underwater."}],"actions":[]},{"key":"owl","name":"Owl","cr":"0","crNum":0.0,"size":"Tiny","type":"general","ac":11,"hp":1,"speed":"5 ft, Fly 60 ft","scores":[3,13,8,2,12,7],"skills":{"perception":5,"stealth":5},"senses":"Darkvision 120 ft","proficiencyBonus":2,"attacks":[{"name":"Talons","ability":2,"range":"Melee (5 ft)","dmg":"1 Slashing","dmgType":"Slashing"}],"traits":[{"name":"Flyby","desc":"The owl doesn't provoke Opportunity Attacks when it flies out of an enemy's reach."}],"actions":[]},{"key":"rat","name":"Rat","cr":"0","crNum":0.0,"size":"Tiny","type":"general","ac":10,"hp":1,"speed":"20 ft, Climb 20 ft","scores":[2,11,9,2,10,4],"skills":{"perception":2},"senses":"Darkvision 30 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":2,"range":"Melee (5 ft)","dmg":"1 Piercing","dmgType":"Piercing"}],"traits":[{"name":"Agile","desc":"The rat doesn't provoke Opportunity Attacks when it moves out of an enemy's reach."}],"actions":[]},{"key":"raven","name":"Raven","cr":"0","crNum":0.0,"size":"Tiny","type":"general","ac":12,"hp":2,"speed":"10 ft, Fly 50 ft","scores":[2,14,10,5,13,6],"skills":{"perception":3},"senses":"","proficiencyBonus":2,"attacks":[{"name":"Beak","ability":2,"range":"Melee (5 ft)","dmg":"1 Piercing","dmgType":"Piercing"}],"traits":[{"name":"Mimicry","desc":"The raven can mimic simple sounds it has heard, such as a whisper or chitter. A hearer can discern the sounds are imitations with a successful DC 10 Wisdom (Insight) check."}],"actions":[]},{"key":"scorpion","name":"Scorpion","cr":"0","crNum":0.0,"size":"Tiny","type":"general","ac":11,"hp":1,"speed":"10 ft","scores":[2,11,8,1,8,2],"skills":{},"senses":"Blindsight 10 ft","proficiencyBonus":2,"attacks":[{"name":"Sting","ability":1,"range":"Melee (5 ft)","desc":"On a hit, target takes an additional 3 (1d6) Poison damage.","dmg":"1 Piercing","dmgType":"Piercing"}],"traits":[],"actions":[]},{"key":"spider","name":"Spider","cr":"0","crNum":0.0,"size":"Tiny","type":"general","ac":12,"hp":1,"speed":"20 ft, Climb 20 ft","scores":[2,14,8,1,10,2],"skills":{"stealth":4},"senses":"Darkvision 30 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":2,"range":"Melee (5 ft)","desc":"Plus 2 (1d4) Poison damage","dmg":"1 Piercing","dmgType":"Piercing"}],"traits":[{"name":"Spider Climb","desc":"The spider can climb difficult surfaces including ceilings, without needing to make an ability check."},{"name":"Web Walker","desc":"The spider ignores movement restrictions caused by webs, and the spider knows the location of any other creature in contact with the same web."}],"actions":[]},{"key":"weasel","name":"Weasel","cr":"0","crNum":0.0,"size":"Tiny","type":"general","ac":13,"hp":1,"speed":"30 ft, Climb 30 ft","scores":[3,16,8,2,12,3],"skills":{"acrobatics":5,"perception":3,"stealth":5},"senses":"Darkvision 60 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":2,"range":"Melee (5 ft)","dmg":"1 Piercing","dmgType":"Piercing"}],"traits":[],"actions":[]},{"key":"camel","name":"Camel","cr":"1/8","crNum":0.125,"size":"Large","type":"general","ac":10,"hp":17,"speed":"50 ft","scores":[15,8,17,2,11,5],"skills":{},"senses":"Darkvision 60 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":1,"range":"Melee (5 ft)","dmg":"1d4 Bludgeoning","dmgType":"Bludgeoning"}],"traits":[],"actions":[]},{"key":"giant crab","name":"Giant Crab","cr":"1/8","crNum":0.125,"size":"Medium","type":"general","ac":15,"hp":13,"speed":"30 ft, Swim 30 ft","scores":[13,13,11,1,9,3],"skills":{"stealth":3},"senses":"Blindsight 30 ft","proficiencyBonus":2,"attacks":[{"name":"Claw","ability":1,"range":"Melee (5 ft)","desc":"Medium or smaller target is Grappled. Each of two claws can grapple one target. DC 11 Athletics check to escape.","dmg":"1d6 Bludgeoning","dmgType":"Bludgeoning"}],"traits":[{"name":"Amphibious","desc":"The giant crab can breathe air and water."}],"actions":[]},{"key":"giant weasel","name":"Giant Weasel","cr":"1/8","crNum":0.125,"size":"Medium","type":"general","ac":13,"hp":9,"speed":"40 ft, Climb 30 ft","scores":[11,17,10,4,12,5],"skills":{"acrobatics":5,"perception":3,"stealth":5},"senses":"Darkvision 60 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":2,"range":"Melee (5 ft)","dmg":"1d4 Piercing","dmgType":"Piercing"}],"traits":[],"actions":[]},{"key":"mastiff","name":"Mastiff","cr":"1/8","crNum":0.125,"size":"Medium","type":"general","ac":12,"hp":5,"speed":"40 ft","scores":[13,14,12,3,12,7],"skills":{"perception":5},"senses":"Darkvision 60 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":1,"range":"Melee (5 ft)","desc":"On a hit, a Large or smaller target has the Prone condition.","dmg":"1d6 Piercing","dmgType":"Piercing"}],"traits":[],"actions":[]},{"key":"mule","name":"Mule","cr":"1/8","crNum":0.125,"size":"Medium","type":"general","ac":10,"hp":11,"speed":"40 ft","scores":[14,10,13,3,10,5],"skills":{},"senses":"","proficiencyBonus":2,"attacks":[{"name":"Hooves","ability":1,"range":"Melee (5 ft)","dmg":"1d4 Bludgeoning","dmgType":"Bludgeoning"}],"traits":[{"name":"Beast of Burden","desc":"The mule counts as one size larger for the purpose of determining its carrying capacity."}],"actions":[]},{"key":"pony","name":"Pony","cr":"1/8","crNum":0.125,"size":"Medium","type":"general","ac":10,"hp":11,"speed":"40 ft","scores":[15,10,13,2,11,7],"skills":{},"senses":"","proficiencyBonus":2,"attacks":[{"name":"Hooves","ability":1,"range":"Melee (5 ft)","dmg":"1d4 Bludgeoning","dmgType":"Bludgeoning"}],"traits":[],"actions":[]},{"key":"venomous snake","name":"Venomous Snake","cr":"1/8","crNum":0.125,"size":"Tiny","type":"general","ac":12,"hp":5,"speed":"30 ft, Swim 30 ft","scores":[2,15,11,1,10,3],"skills":{},"senses":"Blindsight 10 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":2,"range":"Melee (5 ft)","desc":"Plus 3 (1d6) Poison damage","dmg":"1 Piercing","dmgType":"Piercing"}],"traits":[],"actions":[]},{"key":"boar","name":"Boar","cr":"1/4","crNum":0.25,"size":"Medium","type":"general","ac":11,"hp":13,"speed":"40 ft","scores":[13,11,14,2,9,5],"skills":{},"senses":"","proficiencyBonus":2,"attacks":[{"name":"Gore","ability":1,"range":"Melee (5 ft)","desc":"If moves 20 ft in straight line before hit, +3 (1d6) Pierc. dmg. If target is Large or smaller, it falls Prone","dmg":"1d6 Piercing","dmgType":"Piercing"}],"traits":[{"name":"Bloodied Fury","desc":"While Bloodied, the boar has Advantage on attack rolls."}],"actions":[]},{"key":"constrictor snake","name":"Constrictor Snake","cr":"1/4","crNum":0.25,"size":"Large","type":"general","ac":13,"hp":13,"speed":"30 ft, Swim 30 ft","scores":[15,14,12,1,10,3],"skills":{"perception":2,"stealth":4},"senses":"Blindsight 10 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":1,"range":"Melee (5 ft)","dmg":"1d8 Piercing","dmgType":"Piercing"},{"name":"Constrict","ability":1,"range":"Melee (5 ft)","desc":"Visible Medium or smaller creature in 5 ft, Str save. Fail: Damage + Grappled, Escape DC 12.","dmg":"3d4 Bludgeoning","dmgType":"Bludgeoning"}],"traits":[],"actions":[]},{"key":"draft horse","name":"Draft Horse","cr":"1/4","crNum":0.25,"size":"Large","type":"general","ac":10,"hp":15,"speed":"40 ft","scores":[18,10,15,2,11,7],"skills":{},"senses":"","proficiencyBonus":2,"attacks":[{"name":"Hooves","ability":1,"range":"Melee (5 ft)","dmg":"1d4 Bludgeoning","dmgType":"Bludgeoning"}],"traits":[],"actions":[]},{"key":"elk","name":"Elk","cr":"1/4","crNum":0.25,"size":"Large","type":"general","ac":10,"hp":11,"speed":"50 ft","scores":[16,10,11,2,10,6],"skills":{"perception":2},"senses":"Darkvision 60 ft","proficiencyBonus":2,"attacks":[{"name":"Ram","ability":1,"range":"Melee (5 ft)","desc":"If moved 20 ft straight toward target before hit, +3 (1d6) Bludgeoning. If Huge or smaller, target falls Prone.","dmg":"1d6 Bludgeoning","dmgType":"Bludgeoning"}],"traits":[],"actions":[]},{"key":"giant badger","name":"Giant Badger","cr":"1/4","crNum":0.25,"size":"Medium","type":"general","ac":13,"hp":15,"speed":"30 ft, Burrow 10 ft","scores":[13,10,17,2,12,5],"skills":{"perception":3},"senses":"Darkvision 60 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":1,"range":"Melee (5 ft)","dmg":"2d4 Piercing","dmgType":"Piercing"}],"traits":[],"actions":[]},{"key":"panther","name":"Panther","cr":"1/4","crNum":0.25,"size":"Medium","type":"general","ac":12,"hp":13,"speed":"50 ft, Climb 40 ft","scores":[14,15,10,3,14,7],"skills":{"perception":4,"stealth":6},"senses":"Darkvision 60 ft","proficiencyBonus":2,"attacks":[{"name":"Pounce","ability":1,"range":"Melee (5 ft)","desc":"Deals 7 (2d4 +2) Slashing damage instead if Advantage on the attack. It makes one Pounce attack and uses Prowl.","dmg":"1d4 Slashing","dmgType":"Slashing"}],"traits":[],"actions":[{"name":"Prowl","desc":"The panther moves up to half its Speed without provoking Opportunity Attacks. At the end of this movement, the panther can take the Hide action."},{"name":"Multiattack","desc":"The panther makes one Pounce attack and uses Prowl."}]},{"key":"riding horse","name":"Riding Horse","cr":"1/4","crNum":0.25,"size":"Large","type":"general","ac":11,"hp":13,"speed":"60 ft","scores":[16,13,12,2,11,7],"skills":{},"senses":"","proficiencyBonus":2,"attacks":[{"name":"Hooves","ability":1,"range":"Melee (5 ft)","dmg":"1d8 Bludgeoning","dmgType":"Bludgeoning"}],"traits":[],"actions":[]},{"key":"wolf","name":"Wolf","cr":"1/4","crNum":0.25,"size":"Medium","type":"general","ac":12,"hp":11,"speed":"40 ft","scores":[14,15,12,3,12,6],"skills":{"perception":5,"stealth":4},"senses":"Darkvision 60 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":1,"range":"Melee (5 ft)","desc":"If the target is Medium or smaller, it has the Prone condition.","dmg":"1d6 Piercing","dmgType":"Piercing"}],"traits":[{"name":"Pack Tactics","desc":"The wolf has Advantage on attack rolls against a creature if at least one of the wolf's allies is within 5 feet of the creature and the ally doesn't have the Incapacitated condition."}],"actions":[]},{"key":"ape","name":"Ape","cr":"1/2","crNum":0.5,"size":"Medium","type":"general","ac":12,"hp":19,"speed":"30 ft, Climb 30 ft","scores":[16,14,14,6,12,7],"skills":{"athletics":5,"perception":3},"senses":"","proficiencyBonus":2,"attacks":[{"name":"Fist","ability":1,"range":"Melee (5 ft)","desc":"Two fist attacks as an Attack action","dmg":"1d4 Bludgeoning","dmgType":"Bludgeoning"},{"name":"Rock (Recharge 6)","ability":1,"range":"25/50 ft","dmg":"2d6 Bludgeoning","dmgType":"Bludgeoning"}],"traits":[],"actions":[{"name":"Multiattack","desc":"The ape makes two Fist attacks."}]},{"key":"black bear","name":"Black Bear","cr":"1/2","crNum":0.5,"size":"Medium","type":"general","ac":11,"hp":19,"speed":"30 ft, Climb 30 ft, Swim 30 ft","scores":[15,12,14,2,12,7],"skills":{"perception":5},"senses":"Darkvision 60 ft","proficiencyBonus":2,"attacks":[{"name":"Rend","ability":1,"range":"Melee (5 ft)","desc":"Two Rend attacks as an Attack action","dmg":"1d6 Slashing","dmgType":"Slashing"}],"traits":[],"actions":[{"name":"Multiattack","desc":"The black bear makes two Rend attacks."}]},{"key":"crocodile","name":"Crocodile","cr":"1/2","crNum":0.5,"size":"Large","type":"general","ac":12,"hp":13,"speed":"20 ft, Swim 30 ft","scores":[15,10,13,2,10,5],"skills":{"stealth":2},"senses":"","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":1,"range":"Melee (5 ft)","desc":"If target Medium or smaller, it","dmg":"1d8 Piercing","dmgType":"Piercing"}],"traits":[{"name":"Hold Breath","desc":"The crocodile can hold its breath for 1 hour."}],"actions":[]},{"key":"giant goat","name":"Giant Goat","cr":"1/2","crNum":0.5,"size":"Large","type":"general","ac":11,"hp":19,"speed":"40 ft, Climb 30 ft","scores":[17,13,12,3,12,6],"skills":{"perception":3},"senses":"Darkvision 60 ft","proficiencyBonus":2,"attacks":[{"name":"Ram","ability":1,"range":"Melee (5 ft)","desc":"If moves 20+ ft in straight line before hit, +5 (2d4) Blud. dmg. If target is Huge or smaller, it falls Prone.","dmg":"1d6 Bludgeoning","dmgType":"Bludgeoning"}],"traits":[],"actions":[]},{"key":"giant seahorse","name":"Giant Seahorse","cr":"1/2","crNum":0.5,"size":"Large","type":"general","ac":14,"hp":16,"speed":"5 ft, Swim 40 ft","scores":[15,12,11,2,12,5],"skills":{},"senses":"","proficiencyBonus":2,"attacks":[{"name":"Ram","ability":1,"range":"Melee (5 ft)","desc":"If moved at least 20 ft straight toward target before hit, 11 (2d8 + 2) Bludgeoning damage instead.","dmg":"2d6 Bludgeoning","dmgType":"Bludgeoning"}],"traits":[{"name":"Water Breathing","desc":"The giant seahorse can breathe only underwater."}],"actions":[]},{"key":"reef shark","name":"Reef Shark","cr":"1/2","crNum":0.5,"size":"Medium","type":"general","ac":12,"hp":22,"speed":"5 ft, Swim 30 ft","scores":[14,15,13,1,10,4],"skills":{"perception":2},"senses":"Blindsight 30 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":1,"range":"Melee (5 ft)","dmg":"2d4 Piercing","dmgType":"Piercing"}],"traits":[{"name":"Pack Tactics","desc":"The shark has Advantage on an attack roll against a creature if at least one of the shark's allies is within 5 feet of the creature and the ally doesn't have the Incapacitated condition."},{"name":"Water Breathing","desc":"The shark can breathe only underwater."}],"actions":[]},{"key":"warhorse","name":"Warhorse","cr":"1/2","crNum":0.5,"size":"Large","type":"general","ac":11,"hp":19,"speed":"60 ft","scores":[18,12,13,2,12,7],"skills":{},"senses":"","proficiencyBonus":2,"attacks":[{"name":"Hooves","ability":1,"desc":"If moved at least 20 ft straight toward target before hit, +5 (2d4) Bludgeoning damage. If target is Huge or smaller, falls Prone.","dmg":"2d4 Bludgeoning","dmgType":"Bludgeoning"}],"traits":[],"actions":[]},{"key":"brown bear","name":"Brown Bear","cr":"1","crNum":1.0,"size":"Large","type":"general","ac":11,"hp":22,"speed":"40 ft, Climb 30 ft","scores":[17,12,15,2,13,7],"skills":{"perception":3},"senses":"Darkvision 60 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":1,"range":"Melee (5 ft)","desc":"One Bite attack and One Claw attack as an Attack action","dmg":"1d8 Piercing","dmgType":"Piercing"},{"name":"Claw","ability":1,"range":"Melee (5 ft)","desc":"On a hit, a Huge or smaller target has the Prone condition.","dmg":"1d4 Slashing","dmgType":"Slashing"}],"traits":[],"actions":[{"name":"Multiattack","desc":"The brown bear makes one Bite attack and one Claw attack."}]},{"key":"dire wolf","name":"Dire Wolf","cr":"1","crNum":1.0,"size":"Large","type":"general","ac":14,"hp":22,"speed":"50 ft","scores":[17,15,15,3,12,7],"skills":{"perception":5,"stealth":4},"senses":"Darkvision 60 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":1,"range":"Melee (5 ft)","desc":"On a hit, a Huge or smaller target has the Prone condition.","dmg":"1d10 Piercing","dmgType":"Piercing"}],"traits":[{"name":"Pack Tactics","desc":"The wolf has Advantage on an attack roll against a creature if at least one of the wolf's allies is within 5 feet of the creature and the ally doesn't have the Incapacitated condition."}],"actions":[]},{"key":"giant spider","name":"Giant Spider","cr":"1","crNum":1.0,"size":"Large","type":"general","ac":14,"hp":26,"speed":"30 ft, Climb 30 ft","scores":[14,16,12,2,11,4],"skills":{"perception":4,"stealth":7},"senses":"Darkvision 60 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":2,"range":"Melee (5 ft)","desc":"On a hit, this attack deals an additional 7 (2d6) Poison damage.","dmg":"1d8 Piercing","dmgType":"Piercing"}],"traits":[{"name":"Spider Climb","desc":"The spider can climb difficult surfaces, including along ceilings, without needing to make an ability check."},{"name":"Web Walker","desc":"The spider ignores movement restrictions caused by webs, and it knows the location of any other creature in contact with the same web."}],"actions":[]},{"key":"lion","name":"Lion","cr":"1","crNum":1.0,"size":"Large","type":"general","ac":12,"hp":22,"speed":"50 ft","scores":[17,15,11,3,12,8],"skills":{"perception":3,"stealth":4},"senses":"Darkvision 60 ft","proficiencyBonus":2,"attacks":[{"name":"Rend","ability":1,"range":"Melee (5 ft)","desc":"Two Rend attacks as an Attack action. Can replace one of these attacks with a use of Roar.","dmg":"1d8 Slashing","dmgType":"Slashing"},{"name":"Roar","ability":5,"range":"15 ft","desc":"Fail: Frightened until start of lion","condition":"Frightened"}],"traits":[{"name":"Pack Tactics","desc":"The lion has Advantage on an attack roll against a creature if at least one of the lion's allies is within 5 feet of the creature and the ally doesn't have the Incapacitated condition."},{"name":"Running Leap","desc":"With a 10-foot running start, the lion can Long Jump up to 25 feet."}],"actions":[{"name":"Multiattack","desc":"The lion makes two Rend attacks. It can replace one of these attacks with a use of Roar."}]},{"key":"tiger","name":"Tiger","cr":"1","crNum":1.0,"size":"Large","type":"general","ac":13,"hp":22,"speed":"40 ft","scores":[17,16,14,3,12,8],"skills":{"perception":3,"stealth":7},"senses":"Darkvision 60 ft","proficiencyBonus":2,"attacks":[{"name":"Pounce","ability":1,"range":"Melee (5 ft)","desc":"Deals an extra 3 (1d6) Slashing damage if Advantage on the attack. If the target is Huge or smaller, it falls Prone. Also uses Prowl.","dmg":"1d6 Slashing","dmgType":"Slashing"}],"traits":[],"actions":[{"name":"Prowl","desc":"The tiger moves up to half its Speed without provoking Opportunity Attacks. At the end of this movement, the tiger can take the Hide action."},{"name":"Multiattack","desc":"The tiger makes one Pounce attack and uses Prowl."}]},{"key":"elephant","name":"Elephant","cr":"4","crNum":4.0,"size":"Huge","type":"general","ac":12,"hp":76,"speed":"40 ft","scores":[22,9,17,3,11,6],"skills":{},"senses":"","proficiencyBonus":2,"attacks":[{"name":"Gore","ability":1,"range":"Melee (5 ft)","desc":"If moved 20 ft straight toward target before hit, target falls Prone.","dmg":"2d8 Piercing","dmgType":"Piercing"},{"name":"Trample","ability":1,"range":"Melee (5 ft)","desc":"Bonus Action against Prone creature in 5 feet. Target makes Dex save, half damage on success.","dmg":"2d10 Bludgeoning","dmgType":"Bludgeoning"}],"traits":[],"actions":[{"name":"Multiattack","desc":"The elephant makes two Gore attacks."}]}];
+const WILD_SHAPE_BEASTS = [{"key":"badger","name":"Badger","cr":"0","crNum":0.0,"size":"Tiny","type":"general","ac":11,"hp":5,"speed":"20 ft, Burrow 5 ft","scores":[10,11,16,2,12,5],"skills":{"perception":3},"senses":"Darkvision 30 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":1,"range":"Melee (5 ft)","dmg":"1 Piercing","dmgType":"Piercing"}],"traits":[],"actions":[]},{"key":"bat","name":"Bat","cr":"0","crNum":0.0,"size":"Tiny","type":"general","ac":12,"hp":1,"speed":"5 ft, Fly 30 ft","scores":[2,15,8,2,12,4],"skills":{},"senses":"Blindsight 60 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":2,"range":"Melee (5 ft)","dmg":"1 Piercing","dmgType":"Piercing"}],"traits":[],"actions":[]},{"key":"cat","name":"Cat","cr":"0","crNum":0.0,"size":"Tiny","type":"general","ac":12,"hp":2,"speed":"40 ft, Climb 40 ft","scores":[3,15,10,3,12,7],"skills":{"perception":3,"stealth":4},"senses":"Darkvision 60 ft","proficiencyBonus":2,"attacks":[{"name":"Scratch","ability":2,"range":"Melee (5 ft)","dmg":"1 Slashing","dmgType":"Slashing"}],"traits":[{"name":"Jumper","desc":"The cat's jump distance is determined using its Dexterity rather than its Strength."}],"actions":[]},{"key":"crab","name":"Crab","cr":"0","crNum":0.0,"size":"Tiny","type":"general","ac":11,"hp":3,"speed":"20 ft, Swim 20 ft","scores":[6,11,12,1,8,2],"skills":{"stealth":2},"senses":"Blindsight 30 ft","proficiencyBonus":2,"attacks":[{"name":"Claw","ability":2,"range":"Melee (5 ft)","dmg":"1 Bludgeoning","dmgType":"Bludgeoning"}],"traits":[{"name":"Amphibious","desc":"The crab can breathe air and water."}],"actions":[]},{"key":"frog","name":"Frog","cr":"0","crNum":0.0,"size":"Tiny","type":"general","ac":11,"hp":1,"speed":"20 ft, Swim 20 ft","scores":[1,13,8,1,8,3],"skills":{"perception":1,"stealth":3},"senses":"Darkvision 30 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":2,"range":"Melee (5 ft)","dmg":"1 Piercing","dmgType":"Piercing"}],"traits":[{"name":"Amphibious","desc":"The frog can breathe air and water."},{"name":"Standing Leap","desc":"The frog's Long Jump is up to 10 feet and its High Jump is up to 5 feet with or without a running start."}],"actions":[]},{"key":"goat","name":"Goat","cr":"0","crNum":0.0,"size":"Medium","type":"general","ac":10,"hp":4,"speed":"40 ft, Climb 30 ft","scores":[11,10,11,2,10,5],"skills":{"perception":2},"senses":"Darkvision 60 ft","proficiencyBonus":2,"attacks":[{"name":"Ram","ability":1,"range":"Melee (5 ft)","desc":"If the goat moved at least 20 feet straight toward the target immediately before the hit, the target takes an extra 2 (1d4) Bludgeoning damage.","dmg":"1 Bludgeoning","dmgType":"Bludgeoning"}],"traits":[],"actions":[]},{"key":"hawk","name":"Hawk","cr":"0","crNum":0.0,"size":"Tiny","type":"general","ac":13,"hp":1,"speed":"10 ft, Fly 60 ft","scores":[5,16,8,2,14,6],"skills":{"perception":6},"senses":"","proficiencyBonus":2,"attacks":[{"name":"Talons","ability":2,"range":"Melee (5 ft)","dmg":"1 Slashing","dmgType":"Slashing"}],"traits":[],"actions":[]},{"key":"lizard","name":"Lizard","cr":"0","crNum":0.0,"size":"Tiny","type":"general","ac":10,"hp":2,"speed":"20 ft, Climb 20 ft","scores":[2,11,10,1,8,3],"skills":{},"senses":"Darkvision 30 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":2,"range":"Melee (5 ft)","dmg":"1 Piercing","dmgType":"Piercing"}],"traits":[{"name":"Spider Climb","desc":"The lizard can climb difficult surfaces, including along ceilings, without needing to make an ability check."}],"actions":[]},{"key":"octopus","name":"Octopus","cr":"0","crNum":0.0,"size":"Small","type":"general","ac":12,"hp":3,"speed":"5 ft, Swim 30 ft","scores":[4,15,11,3,10,4],"skills":{"perception":2,"stealth":6},"senses":"Darkvision 30 ft","proficiencyBonus":2,"attacks":[{"name":"Tentacles","ability":2,"range":"Melee (5 ft)","dmg":"1 Bludgeoning","dmgType":"Bludgeoning"}],"traits":[{"name":"Compression","desc":"The octopus can move through a space as narrow as 1 inch without squeezing."},{"name":"Water Breathing","desc":"The octopus can breathe only underwater."}],"actions":[]},{"key":"owl","name":"Owl","cr":"0","crNum":0.0,"size":"Tiny","type":"general","ac":11,"hp":1,"speed":"5 ft, Fly 60 ft","scores":[3,13,8,2,12,7],"skills":{"perception":5,"stealth":5},"senses":"Darkvision 120 ft","proficiencyBonus":2,"attacks":[{"name":"Talons","ability":2,"range":"Melee (5 ft)","dmg":"1 Slashing","dmgType":"Slashing"}],"traits":[{"name":"Flyby","desc":"The owl doesn't provoke Opportunity Attacks when it flies out of an enemy's reach."}],"actions":[]},{"key":"rat","name":"Rat","cr":"0","crNum":0.0,"size":"Tiny","type":"general","ac":10,"hp":1,"speed":"20 ft, Climb 20 ft","scores":[2,11,9,2,10,4],"skills":{"perception":2},"senses":"Darkvision 30 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":2,"range":"Melee (5 ft)","dmg":"1 Piercing","dmgType":"Piercing"}],"traits":[{"name":"Agile","desc":"The rat doesn't provoke Opportunity Attacks when it moves out of an enemy's reach."}],"actions":[]},{"key":"raven","name":"Raven","cr":"0","crNum":0.0,"size":"Tiny","type":"general","ac":12,"hp":2,"speed":"10 ft, Fly 50 ft","scores":[2,14,10,5,13,6],"skills":{"perception":3},"senses":"","proficiencyBonus":2,"attacks":[{"name":"Beak","ability":2,"range":"Melee (5 ft)","dmg":"1 Piercing","dmgType":"Piercing"}],"traits":[{"name":"Mimicry","desc":"The raven can mimic simple sounds it has heard, such as a whisper or chitter. A hearer can discern the sounds are imitations with a successful DC 10 Wisdom (Insight) check."}],"actions":[]},{"key":"scorpion","name":"Scorpion","cr":"0","crNum":0.0,"size":"Tiny","type":"general","ac":11,"hp":1,"speed":"10 ft","scores":[2,11,8,1,8,2],"skills":{},"senses":"Blindsight 10 ft","proficiencyBonus":2,"attacks":[{"name":"Sting","ability":1,"range":"Melee (5 ft)","desc":"On a hit, target takes an additional 3 (1d6) Poison damage.","dmg":"1 Piercing","dmgType":"Piercing"}],"traits":[],"actions":[]},{"key":"spider","name":"Spider","cr":"0","crNum":0.0,"size":"Tiny","type":"general","ac":12,"hp":1,"speed":"20 ft, Climb 20 ft","scores":[2,14,8,1,10,2],"skills":{"stealth":4},"senses":"Darkvision 30 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":2,"range":"Melee (5 ft)","desc":"Plus 2 (1d4) Poison damage","dmg":"1 Piercing","dmgType":"Piercing"}],"traits":[{"name":"Spider Climb","desc":"The spider can climb difficult surfaces including ceilings, without needing to make an ability check."},{"name":"Web Walker","desc":"The spider ignores movement restrictions caused by webs, and the spider knows the location of any other creature in contact with the same web."}],"actions":[]},{"key":"weasel","name":"Weasel","cr":"0","crNum":0.0,"size":"Tiny","type":"general","ac":13,"hp":1,"speed":"30 ft, Climb 30 ft","scores":[3,16,8,2,12,3],"skills":{"acrobatics":5,"perception":3,"stealth":5},"senses":"Darkvision 60 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":2,"range":"Melee (5 ft)","dmg":"1 Piercing","dmgType":"Piercing"}],"traits":[],"actions":[]},{"key":"camel","name":"Camel","cr":"1/8","crNum":0.125,"size":"Large","type":"general","ac":10,"hp":17,"speed":"50 ft","scores":[15,8,17,2,11,5],"skills":{},"senses":"Darkvision 60 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":1,"range":"Melee (5 ft)","dmg":"1d4 Bludgeoning","dmgType":"Bludgeoning"}],"traits":[],"actions":[]},{"key":"giant crab","name":"Giant Crab","cr":"1/8","crNum":0.125,"size":"Medium","type":"general","ac":15,"hp":13,"speed":"30 ft, Swim 30 ft","scores":[13,13,11,1,9,3],"skills":{"stealth":3},"senses":"Blindsight 30 ft","proficiencyBonus":2,"attacks":[{"name":"Claw","ability":1,"range":"Melee (5 ft)","desc":"Medium or smaller target is Grappled. Each of two claws can grapple one target. DC 11 Athletics check to escape.","dmg":"1d6 Bludgeoning","dmgType":"Bludgeoning"}],"traits":[{"name":"Amphibious","desc":"The giant crab can breathe air and water."}],"actions":[]},{"key":"giant weasel","name":"Giant Weasel","cr":"1/8","crNum":0.125,"size":"Medium","type":"general","ac":13,"hp":9,"speed":"40 ft, Climb 30 ft","scores":[11,17,10,4,12,5],"skills":{"acrobatics":5,"perception":3,"stealth":5},"senses":"Darkvision 60 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":2,"range":"Melee (5 ft)","dmg":"1d4 Piercing","dmgType":"Piercing"}],"traits":[],"actions":[]},{"key":"mastiff","name":"Mastiff","cr":"1/8","crNum":0.125,"size":"Medium","type":"general","ac":12,"hp":5,"speed":"40 ft","scores":[13,14,12,3,12,7],"skills":{"perception":5},"senses":"Darkvision 60 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":1,"range":"Melee (5 ft)","desc":"On a hit, a Large or smaller target has the Prone condition.","dmg":"1d6 Piercing","dmgType":"Piercing"}],"traits":[],"actions":[]},{"key":"mule","name":"Mule","cr":"1/8","crNum":0.125,"size":"Medium","type":"general","ac":10,"hp":11,"speed":"40 ft","scores":[14,10,13,3,10,5],"skills":{},"senses":"","proficiencyBonus":2,"attacks":[{"name":"Hooves","ability":1,"range":"Melee (5 ft)","dmg":"1d4 Bludgeoning","dmgType":"Bludgeoning"}],"traits":[{"name":"Beast of Burden","desc":"The mule counts as one size larger for the purpose of determining its carrying capacity."}],"actions":[]},{"key":"pony","name":"Pony","cr":"1/8","crNum":0.125,"size":"Medium","type":"general","ac":10,"hp":11,"speed":"40 ft","scores":[15,10,13,2,11,7],"skills":{},"senses":"","proficiencyBonus":2,"attacks":[{"name":"Hooves","ability":1,"range":"Melee (5 ft)","dmg":"1d4 Bludgeoning","dmgType":"Bludgeoning"}],"traits":[],"actions":[]},{"key":"venomous snake","name":"Venomous Snake","cr":"1/8","crNum":0.125,"size":"Tiny","type":"general","ac":12,"hp":5,"speed":"30 ft, Swim 30 ft","scores":[2,15,11,1,10,3],"skills":{},"senses":"Blindsight 10 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":2,"range":"Melee (5 ft)","desc":"Plus 3 (1d6) Poison damage","dmg":"1 Piercing","dmgType":"Piercing"}],"traits":[],"actions":[]},{"key":"boar","name":"Boar","cr":"1/4","crNum":0.25,"size":"Medium","type":"general","ac":11,"hp":13,"speed":"40 ft","scores":[13,11,14,2,9,5],"skills":{},"senses":"","proficiencyBonus":2,"attacks":[{"name":"Gore","ability":1,"range":"Melee (5 ft)","desc":"If moves 20 ft in straight line before hit, +3 (1d6) Pierc. dmg. If target is Large or smaller, it falls Prone","dmg":"1d6 Piercing","dmgType":"Piercing"}],"traits":[{"name":"Bloodied Fury","desc":"While Bloodied, the boar has Advantage on attack rolls."}],"actions":[]},{"key":"constrictor snake","name":"Constrictor Snake","cr":"1/4","crNum":0.25,"size":"Large","type":"general","ac":13,"hp":13,"speed":"30 ft, Swim 30 ft","scores":[15,14,12,1,10,3],"skills":{"perception":2,"stealth":4},"senses":"Blindsight 10 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":1,"range":"Melee (5 ft)","dmg":"1d8 Piercing","dmgType":"Piercing"},{"name":"Constrict","ability":1,"range":"Melee (5 ft)","desc":"Visible Medium or smaller creature in 5 ft, Str save. Fail: Damage + Grappled, Escape DC 12.","dmg":"3d4 Bludgeoning","dmgType":"Bludgeoning"}],"traits":[],"actions":[]},{"key":"draft horse","name":"Draft Horse","cr":"1/4","crNum":0.25,"size":"Large","type":"general","ac":10,"hp":15,"speed":"40 ft","scores":[18,10,15,2,11,7],"skills":{},"senses":"","proficiencyBonus":2,"attacks":[{"name":"Hooves","ability":1,"range":"Melee (5 ft)","dmg":"1d4 Bludgeoning","dmgType":"Bludgeoning"}],"traits":[],"actions":[]},{"key":"elk","name":"Elk","cr":"1/4","crNum":0.25,"size":"Large","type":"general","ac":10,"hp":11,"speed":"50 ft","scores":[16,10,11,2,10,6],"skills":{"perception":2},"senses":"Darkvision 60 ft","proficiencyBonus":2,"attacks":[{"name":"Ram","ability":1,"range":"Melee (5 ft)","desc":"If moved 20 ft straight toward target before hit, +3 (1d6) Bludgeoning. If Huge or smaller, target falls Prone.","dmg":"1d6 Bludgeoning","dmgType":"Bludgeoning"}],"traits":[],"actions":[]},{"key":"giant badger","name":"Giant Badger","cr":"1/4","crNum":0.25,"size":"Medium","type":"general","ac":13,"hp":15,"speed":"30 ft, Burrow 10 ft","scores":[13,10,17,2,12,5],"skills":{"perception":3},"senses":"Darkvision 60 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":1,"range":"Melee (5 ft)","dmg":"2d4 Piercing","dmgType":"Piercing"}],"traits":[],"actions":[]},{"key":"panther","name":"Panther","cr":"1/4","crNum":0.25,"size":"Medium","type":"general","ac":12,"hp":13,"speed":"50 ft, Climb 40 ft","scores":[14,15,10,3,14,7],"skills":{"perception":4,"stealth":6},"senses":"Darkvision 60 ft","proficiencyBonus":2,"attacks":[{"name":"Pounce","ability":1,"range":"Melee (5 ft)","desc":"Deals 7 (2d4 +2) Slashing damage instead if Advantage on the attack. It makes one Pounce attack and uses Prowl.","dmg":"1d4 Slashing","dmgType":"Slashing"}],"traits":[],"actions":[{"name":"Prowl","desc":"The panther moves up to half its Speed without provoking Opportunity Attacks. At the end of this movement, the panther can take the Hide action."},{"name":"Multiattack","desc":"The panther makes one Pounce attack and uses Prowl."}]},{"key":"riding horse","name":"Riding Horse","cr":"1/4","crNum":0.25,"size":"Large","type":"general","ac":11,"hp":13,"speed":"60 ft","scores":[16,13,12,2,11,7],"skills":{},"senses":"","proficiencyBonus":2,"attacks":[{"name":"Hooves","ability":1,"range":"Melee (5 ft)","dmg":"1d8 Bludgeoning","dmgType":"Bludgeoning"}],"traits":[],"actions":[]},{"key":"wolf","name":"Wolf","cr":"1/4","crNum":0.25,"size":"Medium","type":"general","ac":12,"hp":11,"speed":"40 ft","scores":[14,15,12,3,12,6],"skills":{"perception":5,"stealth":4},"senses":"Darkvision 60 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":1,"range":"Melee (5 ft)","desc":"If the target is Medium or smaller, it has the Prone condition.","dmg":"1d6 Piercing","dmgType":"Piercing"}],"traits":[{"name":"Pack Tactics","desc":"The wolf has Advantage on attack rolls against a creature if at least one of the wolf's allies is within 5 feet of the creature and the ally doesn't have the Incapacitated condition."}],"actions":[]},{"key":"ape","name":"Ape","cr":"1/2","crNum":0.5,"size":"Medium","type":"general","ac":12,"hp":19,"speed":"30 ft, Climb 30 ft","scores":[16,14,14,6,12,7],"skills":{"athletics":5,"perception":3},"senses":"","proficiencyBonus":2,"attacks":[{"name":"Fist","ability":1,"range":"Melee (5 ft)","desc":"Two fist attacks as an Attack action","dmg":"1d4 Bludgeoning","dmgType":"Bludgeoning"},{"name":"Rock (Recharge 6)","ability":1,"range":"25/50 ft","dmg":"2d6 Bludgeoning","dmgType":"Bludgeoning"}],"traits":[],"actions":[{"name":"Multiattack","desc":"The ape makes two Fist attacks."}]},{"key":"black bear","name":"Black Bear","cr":"1/2","crNum":0.5,"size":"Medium","type":"general","ac":11,"hp":19,"speed":"30 ft, Climb 30 ft, Swim 30 ft","scores":[15,12,14,2,12,7],"skills":{"perception":5},"senses":"Darkvision 60 ft","proficiencyBonus":2,"attacks":[{"name":"Rend","ability":1,"range":"Melee (5 ft)","desc":"Two Rend attacks as an Attack action","dmg":"1d6 Slashing","dmgType":"Slashing"}],"traits":[],"actions":[{"name":"Multiattack","desc":"The black bear makes two Rend attacks."}]},{"key":"crocodile","name":"Crocodile","cr":"1/2","crNum":0.5,"size":"Large","type":"general","ac":12,"hp":13,"speed":"20 ft, Swim 30 ft","scores":[15,10,13,2,10,5],"skills":{"stealth":2},"senses":"","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":1,"range":"Melee (5 ft)","desc":"If target Medium or smaller, it","dmg":"1d8 Piercing","dmgType":"Piercing"}],"traits":[{"name":"Hold Breath","desc":"The crocodile can hold its breath for 1 hour."}],"actions":[]},{"key":"giant goat","name":"Giant Goat","cr":"1/2","crNum":0.5,"size":"Large","type":"general","ac":11,"hp":19,"speed":"40 ft, Climb 30 ft","scores":[17,13,12,3,12,6],"skills":{"perception":3},"senses":"Darkvision 60 ft","proficiencyBonus":2,"attacks":[{"name":"Ram","ability":1,"range":"Melee (5 ft)","desc":"If moves 20+ ft in straight line before hit, +5 (2d4) Blud. dmg. If target is Huge or smaller, it falls Prone.","dmg":"1d6 Bludgeoning","dmgType":"Bludgeoning"}],"traits":[],"actions":[]},{"key":"giant seahorse","name":"Giant Seahorse","cr":"1/2","crNum":0.5,"size":"Large","type":"general","ac":14,"hp":16,"speed":"5 ft, Swim 40 ft","scores":[15,12,11,2,12,5],"skills":{},"senses":"","proficiencyBonus":2,"attacks":[{"name":"Ram","ability":1,"range":"Melee (5 ft)","desc":"If moved at least 20 ft straight toward target before hit, 11 (2d8 + 2) Bludgeoning damage instead.","dmg":"2d6 Bludgeoning","dmgType":"Bludgeoning"}],"traits":[{"name":"Water Breathing","desc":"The giant seahorse can breathe only underwater."}],"actions":[]},{"key":"reef shark","name":"Reef Shark","cr":"1/2","crNum":0.5,"size":"Medium","type":"general","ac":12,"hp":22,"speed":"5 ft, Swim 30 ft","scores":[14,15,13,1,10,4],"skills":{"perception":2},"senses":"Blindsight 30 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":1,"range":"Melee (5 ft)","dmg":"2d4 Piercing","dmgType":"Piercing"}],"traits":[{"name":"Pack Tactics","desc":"The shark has Advantage on an attack roll against a creature if at least one of the shark's allies is within 5 feet of the creature and the ally doesn't have the Incapacitated condition."},{"name":"Water Breathing","desc":"The shark can breathe only underwater."}],"actions":[]},{"key":"warhorse","name":"Warhorse","cr":"1/2","crNum":0.5,"size":"Large","type":"general","ac":11,"hp":19,"speed":"60 ft","scores":[18,12,13,2,12,7],"skills":{},"senses":"","proficiencyBonus":2,"attacks":[{"name":"Hooves","ability":1,"desc":"If moved at least 20 ft straight toward target before hit, +5 (2d4) Bludgeoning damage. If target is Huge or smaller, falls Prone.","dmg":"2d4 Bludgeoning","dmgType":"Bludgeoning"}],"traits":[],"actions":[]},{"key":"brown bear","name":"Brown Bear","cr":"1","crNum":1.0,"size":"Large","type":"general","ac":11,"hp":22,"speed":"40 ft, Climb 30 ft","scores":[17,12,15,2,13,7],"skills":{"perception":3},"senses":"Darkvision 60 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":1,"range":"Melee (5 ft)","desc":"One Bite attack and One Claw attack as an Attack action","dmg":"1d8 Piercing","dmgType":"Piercing"},{"name":"Claw","ability":1,"range":"Melee (5 ft)","desc":"On a hit, a Huge or smaller target has the Prone condition.","dmg":"1d4 Slashing","dmgType":"Slashing"}],"traits":[],"actions":[{"name":"Multiattack","desc":"The brown bear makes one Bite attack and one Claw attack."}]},{"key":"dire wolf","name":"Dire Wolf","cr":"1","crNum":1.0,"size":"Large","type":"general","ac":14,"hp":22,"speed":"50 ft","scores":[17,15,15,3,12,7],"skills":{"perception":5,"stealth":4},"senses":"Darkvision 60 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":1,"range":"Melee (5 ft)","desc":"On a hit, a Huge or smaller target has the Prone condition.","dmg":"1d10 Piercing","dmgType":"Piercing"}],"traits":[{"name":"Pack Tactics","desc":"The wolf has Advantage on an attack roll against a creature if at least one of the wolf's allies is within 5 feet of the creature and the ally doesn't have the Incapacitated condition."}],"actions":[]},{"key":"giant spider","name":"Giant Spider","cr":"1","crNum":1.0,"size":"Large","type":"general","ac":14,"hp":26,"speed":"30 ft, Climb 30 ft","scores":[14,16,12,2,11,4],"skills":{"perception":4,"stealth":7},"senses":"Darkvision 60 ft","proficiencyBonus":2,"attacks":[{"name":"Bite","ability":2,"range":"Melee (5 ft)","desc":"On a hit, this attack deals an additional 7 (2d6) Poison damage.","dmg":"1d8 Piercing","dmgType":"Piercing"}],"traits":[{"name":"Spider Climb","desc":"The spider can climb difficult surfaces, including along ceilings, without needing to make an ability check."},{"name":"Web Walker","desc":"The spider ignores movement restrictions caused by webs, and it knows the location of any other creature in contact with the same web."}],"actions":[]},{"key":"lion","name":"Lion","cr":"1","crNum":1.0,"size":"Large","type":"general","ac":12,"hp":22,"speed":"50 ft","scores":[17,15,11,3,12,8],"skills":{"perception":3,"stealth":4},"senses":"Darkvision 60 ft","proficiencyBonus":2,"attacks":[{"name":"Rend","ability":1,"range":"Melee (5 ft)","desc":"Two Rend attacks as an Attack action. Can replace one of these attacks with a use of Roar.","dmg":"1d8 Slashing","dmgType":"Slashing"}],"traits":[{"name":"Pack Tactics","desc":"The lion has Advantage on an attack roll against a creature if at least one of the lion's allies is within 5 feet of the creature and the ally doesn't have the Incapacitated condition."},{"name":"Running Leap","desc":"With a 10-foot running start, the lion can Long Jump up to 25 feet."}],"actions":[{"name":"Multiattack","desc":"The lion makes two Rend attacks. It can replace one of these attacks with a use of Roar."},{"name":"Roar","desc":"Wisdom Saving Throw: DC 11, one creature within 15 feet. Failure: The target has the Frightened condition until the start of the lion's next turn."}]},{"key":"tiger","name":"Tiger","cr":"1","crNum":1.0,"size":"Large","type":"general","ac":13,"hp":22,"speed":"40 ft","scores":[17,16,14,3,12,8],"skills":{"perception":3,"stealth":7},"senses":"Darkvision 60 ft","proficiencyBonus":2,"attacks":[{"name":"Pounce","ability":1,"range":"Melee (5 ft)","desc":"Deals an extra 3 (1d6) Slashing damage if Advantage on the attack. If the target is Huge or smaller, it falls Prone. Also uses Prowl.","dmg":"1d6 Slashing","dmgType":"Slashing"}],"traits":[],"actions":[{"name":"Prowl","desc":"The tiger moves up to half its Speed without provoking Opportunity Attacks. At the end of this movement, the tiger can take the Hide action."},{"name":"Multiattack","desc":"The tiger makes one Pounce attack and uses Prowl."}]},{"key":"elephant","name":"Elephant","cr":"4","crNum":4.0,"size":"Huge","type":"general","ac":12,"hp":76,"speed":"40 ft","scores":[22,9,17,3,11,6],"skills":{},"senses":"","proficiencyBonus":2,"attacks":[{"name":"Gore","ability":1,"range":"Melee (5 ft)","desc":"If moved 20 ft straight toward target before hit, target falls Prone.","dmg":"2d8 Piercing","dmgType":"Piercing"},{"name":"Trample","ability":1,"range":"Melee (5 ft)","desc":"Bonus Action against Prone creature in 5 feet. Target makes Dex save, half damage on success.","dmg":"2d10 Bludgeoning","dmgType":"Bludgeoning"}],"traits":[],"actions":[{"name":"Multiattack","desc":"The elephant makes two Gore attacks."}]}];
 
 const SRD_CLASSES = JSON.parse(document.getElementById('data-srd-classes').textContent);
 
@@ -11208,9 +11271,7 @@ const PACT_CHAIN_COMPANIONS = {
   ]
 };
 
-// "Eye of the Watcher" - item-granted familiar, not tied to any class or
 // subclass. The item's own text states HP 5 / AC 12 / Speed 20 ft as the
-// actual mechanic ("The Eye has five hit points, an AC of 12, a movement
 // and climbing speed of 20 feet") - used here as authoritative over the
 // trailing reference statblock's slightly different numbers (HP 2, Speed
 // 30 ft), which is only relied on for ability scores, since those aren't
@@ -11573,11 +11634,13 @@ Object.assign(AMMO_TYPES, {"bellows_cannister":{"label":"Bellows Cannisters","ic
 // It is unpacked in the background right after the page shows, or straight away by
 const SRD_MAGIC_ITEMS = [];
 let _dmgItemsLoaded = false;
+const _dmgAfterFill = [];      // small additions to the catalogue, made once it is unpacked
 function _dmgItemsFill(text) {
   if (_dmgItemsLoaded) return;
   const arr = JSON.parse(text);
   for (let i = 0; i < arr.length; i += 4000) SRD_MAGIC_ITEMS.push(...arr.slice(i, i + 4000));
   _dmgItemsLoaded = true;
+  _dmgAfterFill.splice(0).forEach(f => { try { f(); } catch (e) { console.warn('[items]', e); } });
 }
 function _dmgItemsBytes() {
   const b64 = (document.getElementById('data-srd-magic-items')?.textContent || '').trim();
@@ -11588,6 +11651,7 @@ function _dmgItemsBytes() {
 // Unpacks right now if the background job hasn't finished yet.
 function ensureDmgItems() {
   if (_dmgItemsLoaded) return SRD_MAGIC_ITEMS;
+  if (document.readyState === 'loading' && !document.getElementById('data-dmg-magic-items')) { console.warn('[items] asked for before the page has arrived'); return SRD_MAGIC_ITEMS; }   // it is the last thing in the page
   try { _dmgItemsFill(new TextDecoder().decode(_inflateRaw(_dmgItemsBytes()))); }
   catch (e) { console.error('Magic item catalogue could not be read', e); _dmgItemsLoaded = true; }
   return SRD_MAGIC_ITEMS;
@@ -11801,9 +11865,11 @@ function renderDMSummonBestiary() {
 }
 window.renderDMSummonBestiary = renderDMSummonBestiary;
 
-async function loadDMItemOverrides() {
+async function loadDMItemOverrides(fresh) {
   try {
-    const { content, sha } = await Store.getFile('_dm_items.json');
+    const { content, sha } = await (fresh === true ? Store.getFile('_dm_items.json') : Store.read('_dm_items.json'));
+    if (_dmItemsLoadedOnce && _dmItemsSHA === sha && _sameLoad('items', sha)) return;
+    _sameLoad('items', sha);
     _dmItemOverrides = content.items || {};
     _dmItemsSHA = sha;
     _dmItemsLoadedOnce = true;
@@ -11812,7 +11878,6 @@ async function loadDMItemOverrides() {
     // (network blip, rate limit) used to silently wipe already-loaded
     // catalog data and null out the sha, which then made every subsequent
     // Save fail with a 422 "sha wasn't supplied" (the file already exists
-    // on GitHub, so a sha-less PUT is treated as a conflicting create).
     // Only fall back to empty state if we've never successfully loaded at
     // all this session - otherwise just keep the last-known-good copy and
     // let the next periodic poll retry.
@@ -11861,7 +11926,9 @@ let _featGrantsPollTimer = null;
 
 async function loadDMFeatGrants() {
   try {
-    const { content, sha } = await Store.getFile('_dm_feat_grants.json');
+    const { content, sha } = await Store.read('_dm_feat_grants.json');
+    if (_dmFeatGrantsLoadedOnce && _dmFeatGrantsSHA === sha && _sameLoad('grants', sha)) return;
+    _sameLoad('grants', sha);
     _dmFeatGrants = content.grants || {};
     _dmFeatGrantsSHA = sha;
     _dmFeatGrantsLoadedOnce = true;
@@ -12008,10 +12075,8 @@ function _dmGrantKeyLabel(overrideKey) {
 // ── Native mechanic overrides ────────────────────────────────────────
 // Several feats and class/subclass features have mechanics baked directly
 // into their CATALOG entry, not routed through the generic _dmFeatGrants
-// "Grants" system at all: a feat's own usages/recovery fields (e.g.
 // Divination Adept's "Prescient Intervention" reaction - 1 use, Long
 // feats' adeptSpells table (which spell each spell-slot level grants).
-// The "Grants" system alone could only ADD to these - it had no way to
 // correct or replace what's already wired in, which just produced a
 // second, duplicate resource on the sheet. These two functions are the
 // override layer: every place that reads a feat/feature's native
@@ -12096,7 +12161,6 @@ window._dmAdeptSpellsOverride = _dmAdeptSpellsOverride;
 
 // in sync with every currently-active feat/feature grant's "resources"
 // list (generic named abilities) AND the "limited"-use spells among its
-// "spells" list (those need their own pip-tracked pool too, same as an
 // item's limited-use granted spell). Runs on every render, so a DM
 // editing a grant, or a character gaining/losing the feature at a level
 // change, is picked up automatically without any explicit migration step.
@@ -12242,7 +12306,6 @@ function getFeatCatalogGrantedSpells() {
 window.getFeatCatalogGrantedSpells = getFeatCatalogGrantedSpells;
 
 // Skill/tool/language proficiencies granted by feats/features, configured
-// by the DM. Same "track what we granted last time, clear it, rebuild
 // from what's currently active" approach as the existing
 // level change that drops a feature's eligibility all clean up correctly,
 // while never touching a proficiency the player set some other way
@@ -12310,7 +12373,9 @@ let _textOverridesPollTimer = null;
 
 async function loadDMTextOverrides() {
   try {
-    const { content, sha } = await Store.getFile('_dm_text_overrides.json');
+    const { content, sha } = await Store.read('_dm_text_overrides.json');
+    if (_dmTextLoadedOnce && _dmTextSHA === sha && _sameLoad('text', sha)) return;
+    _sameLoad('text', sha);
     _dmTextOverrides = content.text || {};
     _dmTextSHA = sha;
     _dmTextLoadedOnce = true;
@@ -12323,7 +12388,6 @@ async function loadDMTextOverrides() {
     // suggesting the DM's saved customizations (RAW text edits, tables,
     // etc.) simply failed to load rather than not existing. That's
     // exactly the kind of silent failure that looks like "everything
-    // reverted" after a fresh page load. A toast at least makes the
     // failure itself visible, even without knowing why it happened -
     // cause, since not every restriction they impose on network calls is
     // known/documented here.
@@ -12743,7 +12807,6 @@ function hasCloakOfBatFlightAccess() {
   return (currentChar.magicItems || []).some(item => item.key === 'cloak_of_the_bat' && item.attuned);
 }
 
-// grasping the urn..."), so unlike Cloak of the Bat this also checks
 // equipped, not just attuned - equipped is what the rest of the sheet
 // entry (see syncMagicWeaponsToInventory).
 
@@ -12931,7 +12994,7 @@ function hasSpellAtkAdvantage() {
 
 function getRageDmgBonus() {
   if (!isEffectActive('rage')) return 0;
-  const barbLv = getClassLevelCount('barbarian') || getLevel();
+  const barbLv = getClassLevelCount('barbarian') || getClassLevelCount('shaman') || getLevel();   // the WoW Shaman reprints the Barbarian
   return RAGE_DAMAGE_BONUS[Math.min(barbLv, 20)] || 2;
 }
 
@@ -13412,6 +13475,10 @@ function exhaustionD20Penalty() {
   return (parseInt(currentChar?.exhaustion) || 0) * 2;
 }
 
+// what exhaustion takes off a spell attack: every place that shows or rolls one uses this
+function spellAtkPenalty() { try { return exhaustionD20Penalty(); } catch (e) { return 0; } }
+window.spellAtkPenalty = spellAtkPenalty;
+
 // categories, and which categories are affected depends on the current
 // level (cumulative - level 3 penalizes everything unlocked at levels
 // 1-3). The penalty amount is always the current TOTAL level, never a
@@ -13431,11 +13498,9 @@ function exhaustionD20Penalty() {
 // handled separately below since the table calls it out by name, not as
 // a general Constitution save.
 
-// "Constitution saving throws to maintain Concentration" - tier 2+,
 // same tier as Str/Dex saves, but this is Concentration-specific per the
 // table's own wording, not a blanket Constitution save penalty.
 
-// "Attack rolls" - tier 4+, same tier Charisma checks unlock at.
 
 // ═══════════════════════════════════════════════════════════
 // ASI MODAL
@@ -13455,16 +13520,16 @@ const ASI_MODES = {
     desc:  'Uses the standard 5.5e array: 15, 14, 13, 12, 10, 8. Assign each value to an ability using the dropdowns.',
     array: [15, 14, 13, 12, 10, 8]
   },
-  dorenia: {
-    label: 'Campaign Array',
-    desc:  'A higher-powered campaign array: 17, 16, 13, 10, 10, 8. Assign each value to an ability using the dropdowns.',
-    array: [17, 16, 13, 10, 10, 8]
+  pointbuy: {
+    label: 'Point Buy',
+    desc:  'You have 27 points. Every score starts at 8 and can go up to 15; the cost of each score is in brackets.',
+    cost:  { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 }, points: 27
   }
 };
 
 let _asiMode    = 'manual';
 let _asiRolls   = [];   // for 4d6 mode
-let _asiArray   = [];   // for standard/dorenia mode
+let _asiArray   = [];   // for standard mode
 let _asiAssign  = {};   // { str: value | '', ... }
 
 function openASIModal() {
@@ -13486,8 +13551,9 @@ function switchASIMode(mode) {
 
   // Auto-roll on switching to 4d6
   if (mode === '4d6') rollASI4d6();
-  // Set array for standard/dorenia
-  if (mode === 'standard' || mode === 'dorenia') {
+  // Set array for standard
+  if (mode === 'pointbuy') for (const ab of ABILITIES) _asiAssign[ab] = 8;
+  if (mode === 'standard') {
     _asiArray = [...ASI_MODES[mode].array];
   }
 
@@ -13518,7 +13584,7 @@ function renderASIModal() {
 
   // Show/hide sections
   document.getElementById('asi-roll-results').style.display   = _asiMode === '4d6'      ? 'block' : 'none';
-  document.getElementById('asi-array-display').style.display  = (_asiMode === 'standard' || _asiMode === 'dorenia') ? 'block' : 'none';
+  document.getElementById('asi-array-display').style.display  = _asiMode === 'standard' ? 'block' : 'none';
   document.getElementById('asi-assignment').style.display     = _asiMode !== 'manual'    ? 'block' : 'none';
 
   const manualSection = document.getElementById('asi-manual-section');
@@ -13527,6 +13593,8 @@ function renderASIModal() {
     renderASIManual();
   } else if (_asiMode === '4d6') {
     renderASIRollDisplay();
+    renderASIAssignment();
+  } else if (_asiMode === 'pointbuy') {
     renderASIAssignment();
   } else {
     _asiArray = [...ASI_MODES[_asiMode].array];
@@ -13658,10 +13726,30 @@ function renderASIArrayChips() {
   }
 }
 
+function _asiPointsLeft() {
+  const M = ASI_MODES.pointbuy;
+  return M.points - ABILITIES.reduce((n, ab) => n + (M.cost[_asiAssign[ab]] || 0), 0);
+}
+function _asiPointRows(grid) {
+  const M = ASI_MODES.pointbuy, left = _asiPointsLeft();
+  const desc = document.getElementById('asi-mode-desc');
+  if (desc) desc.textContent = M.desc + ' Points left: ' + left + '.';
+  for (const ab of ABILITIES) {
+    const cur = _asiAssign[ab] || 8, row = document.createElement('div');
+    row.className = 'asi-assign-row';
+    const opts = Object.keys(M.cost).map(Number).filter(v => M.cost[v] - M.cost[cur] <= left)
+      .map(v => `<option value="${v}" ${v === cur ? 'selected' : ''}>${v}  (${M.cost[v]})</option>`).join('');
+    const mod = abilityMod(cur);
+    row.innerHTML = `<span class="asi-assign-label">${ABILITY_LABELS[ab]}</span><select class="asi-assign-select" aria-label="${ABILITY_LABELS[ab]}" onchange="onASIAssign('${ab}', this.value)">${opts}</select><span class="asi-assign-mod">${mod >= 0 ? '+' : ''}${mod}</span>`;
+    grid.appendChild(row);
+  }
+}
+
 function renderASIAssignment() {
   const grid = document.getElementById('asi-assign-grid');
   if (!grid) return;
   grid.innerHTML = '';
+  if (_asiMode === 'pointbuy') { _asiPointRows(grid); return; }
 
   const pool = _asiMode === '4d6'
     ? _asiRolls.map(r => r && r.total).filter(t => t !== null && t !== undefined)
@@ -13727,7 +13815,7 @@ function renderASIAssignment() {
     grid.appendChild(row);
   }
 
-  if (_asiMode === 'standard' || _asiMode === 'dorenia') renderASIArrayChips();
+  if (_asiMode === 'standard') renderASIArrayChips();
 }
 
 function onASIAssign(ab, val) {
@@ -13791,7 +13879,8 @@ function applyASI() {
       }
     }
     // Check no duplicate assignments against pool
-    const pool = _asiMode === '4d6'
+    if (_asiMode === 'pointbuy' && _asiPointsLeft() < 0) { errEl.textContent = 'That costs more than 27 points.'; return; }
+    const pool = _asiMode === 'pointbuy' ? ABILITIES.map(a => _asiAssign[a]) : _asiMode === '4d6'
       ? _asiRolls.map(r => r.total)
       : _asiArray;
     const poolCounts = {};
@@ -14005,6 +14094,7 @@ function renderSavesBlock() {
     if (itemSaveBonus) parts.push(`Item ${itemSaveBonus >= 0 ? '+' : ''}${itemSaveBonus}`);
     if (itemAllBonus) parts.push(`Item ${itemAllBonus >= 0 ? '+' : ''}${itemAllBonus}`);
     if (auraBonus) parts.push(`Aura of Protection +${auraBonus}`);
+    
     let formula = parts.join(' + ').replace('+ \u2212', '\u2212') + ` = ${totalStr}`;
     if (condEffect.autoFail) formula += ` · Auto-fails - ${condEffect.sources.join(', ')}`;
     else if (condEffect.disadvantage) formula += ` · Disadvantage - ${condEffect.sources.join(', ')}`;
@@ -14098,7 +14188,6 @@ function getOrderSkillBonus(skillKey) {
       (e.class||'').toLowerCase().trim() === 'ranger' && /fey wanderer/i.test(e.subclass||'') && (e.levels?.length || 0) >= 3)) {
     return bonus;
   }
-  // Enchanter's Enchanting Conversationalist: "when you make an ability check with the chosen skill, you gain a
   // bonus to the check equal to your Intelligence modifier (minimum of +1)."
   const ench = _enchanterConvSkill();
   if (ench && ench === skillKey) return Math.max(1, abilityMod(getAbilities().int));
@@ -14150,7 +14239,6 @@ window.getSkillAdvantageSources = getSkillAdvantageSources;
 // ability). Read live from the item's current attunement state every call
 // rather than baked into currentChar, since - unlike a skill/tool/language
 // proficiency - advantage/disadvantage isn't something that makes sense to
-// "still have a little of" after the source goes away; it should track the
 // item's current state exactly, with zero risk of stale leftover state.
 function _getMagicItemD20Sources(ability, effectKey) {
   if (!currentChar) return [];
@@ -14280,14 +14368,12 @@ window.syncArcaneArcherLoreSkills = syncArcaneArcherLoreSkills;
 // Grants Skill/Tool Proficiencies, Expertise, and Languages from any
 // attuned (or non-attunement-requiring) magic item's effects fields
 // (skillProfs/expertiseSkills/toolProfs/languages - see the DM item
-// editor's "Grants" section). Same idempotent clear-then-reapply shape as
 // syncArcaneArcherLoreSkills just above, called from recalcAll() for the
 // same reason - a freshly loaded character, or one who just (un)attuned
 // an item, needs this applied immediately.
 //
 // Only ever retracts a flag THIS function itself set to true last sync
 // (tracked in the four _magicItemGranted* arrays below) - never a bare
-// "was this key true, delete it" check, since that could wrongly strip a
 // proficiency the character also has from their background/class/race/a
 // feat the moment an item happens to get unattuned. We only take credit
 // for (and later take back) a flag that was actually false before we set
@@ -14436,7 +14522,6 @@ function getToolProfCategories() {
     if (!wantedCategories.includes(g.category)) return;
     // skip the generic catalog placeholders ("Artisan's Tools" itself,
     // "Gaming Set" itself, "Musical Instrument" itself) - those represent
-    // "any one of this category", not a specific proficiency to check off
     if (['Artisan\'s Tools', 'Gaming Set', 'Musical Instrument'].includes(g.name)) return;
     const label = g.category === "Artisan's Tools" ? "Artisan's Tools"
                 : g.category === 'Instrument' ? 'Musical Instruments'
@@ -14691,7 +14776,6 @@ window.renderWeaponArmorProfsBlock = renderWeaponArmorProfsBlock;
 // those stay null and just show the flat proficiency bonus. Vehicles
 // (Land)/(Water) are also left without an ability on purpose - checked
 // the actual 2024 rule text and it doesn't pin one down the way tools do
-// ("add your proficiency bonus to any check you make to control that
 // vehicle in difficult circumstances" - genuinely contextual, not a bug).
 const ABILITY_NAME_TO_KEY = { strength:'str', dexterity:'dex', constitution:'con', intelligence:'int', wisdom:'wis', charisma:'cha' };
 const ABILITY_KEY_TO_LABEL = { str:'Strength', dex:'Dexterity', con:'Constitution', int:'Intelligence', wis:'Wisdom', cha:'Charisma' };
@@ -14726,7 +14810,7 @@ function getToolAbility(name) {
 // (any Dexterity skill for a Dexterity tool, etc.) was too loose to be
 function computeToolModifier(name, isProficient) {
   const abilKey = getToolAbility(name);
-  const pb = profBonus(typeof getLevel === 'function' ? getLevel() : 1);
+  const pb = getProf();
   const abilities = typeof getAbilities === 'function' ? getAbilities() : { str:10,dex:10,con:10,int:10,wis:10,cha:10 };
   const exPen = typeof exhaustionD20Penalty === 'function' ? exhaustionD20Penalty() : 0;
   const penaltyParts = [];
@@ -14786,7 +14870,6 @@ window.toggleLanguageProf = toggleLanguageProf;
 // searching every base class AND subclass's actual baked-in feature text
 // (not assumed from memory, since rules vary by edition), keeping only
 // grants with one specific, non-choice name. Anything phrased as "of your
-// choice" is deliberately left out here, same as a background's open
 // choices - there's no single right answer to auto-select, so those stay
 // manual on the checklist.
 const CLASS_LANGUAGE_GRANTS = {
@@ -14801,7 +14884,6 @@ const CLASS_TOOL_GRANTS = {
 // Re-evaluates class/subclass-granted languages AND tools against the
 // character's current classes every render, respecting manual overrides
 // the same way background grants do.
-// Total "of your choice" language slots a character is owed, on top of
 // the always-known Common - species grants "Common + N of your choice"
 // (parsed from SRD_RACES[key].languages, which already exists as free
 // text like "Common + 2 of your choice" for every species), plus
@@ -14823,13 +14905,12 @@ function getExpectedLanguageChoiceCount() {
   const bgKey = currentChar.background;
   const bg = bgKey
     ? (SRD_BACKGROUNDS[bgKey] || SRD_BACKGROUNDS[bgKey.toLowerCase()]
-       || Object.values(SRD_BACKGROUNDS).find(b => b.name?.toLowerCase() === bgKey.toLowerCase()))
+       || _bgByName(bgKey))
     : null;
   if (bg?.langExtra) total += bg.langExtra;
   return total + getClassLanguageChoiceCount();
 }
 
-// "…languages of your choice" from classes and subclasses (key -> [level, count])
 const CLASS_LANGUAGE_CHOICES = {
   'rogue': [1, 1],              // Thieves' Cant: "and one other language of your choice"
   'ranger': [2, 2],   // Knightly Envoy: "You learn one language"
@@ -14916,7 +14997,7 @@ function renderToolLanguageProfsBlock() {
   if (!currentChar.customLanguages) currentChar.customLanguages = [];
   applyClassLanguageGrants();
 
-  const pb = profBonus(typeof getLevel === 'function' ? getLevel() : 1);
+  const pb = getProf();
 
   const toolBlock = document.getElementById('tool-profs-block');
   if (toolBlock) {
@@ -15405,7 +15486,7 @@ function calcSpeed() {
   // these). Previously only in the feature text and class progression
   // table, same gap Unarmored Movement had before it was wired in.
   const _umWearingHeavyArmor = !!(_umArmorData && (_umArmorData.type||'').toLowerCase() === 'heavy');
-  const barbarianLv = getClassLevelCount('barbarian');
+  const barbarianLv = getClassLevelCount('barbarian') || getClassLevelCount('shaman');
   const fastMovementBonus = (barbarianLv >= 5 && !_umWearingHeavyArmor) ? 10 : 0;
   const rangerLv = getClassLevelCount('ranger');
   const rovingActive = rangerLv >= 6 && !_umWearingHeavyArmor;
@@ -15799,12 +15880,10 @@ function calcAC() {
 }
 
 // Aggregates Fighting Styles known via class-feature choice (Fighter/Paladin/
-// Ranger "Fighting Style" dropdowns) AND via any taken type:'style' feat
 // (Archery, Defense, Dueling, etc. as General feats, or Pack/Prone Fighting).
 // A character can legitimately know styles from both sources at once, so this
 // returns the union rather than a single scalar. Used anywhere a style's
 // mechanical effect (currently just Defense's +1 AC) needs to check "does
-// this character have style X", instead of only checking class_choices.
 function getKnownFightingStyles() {
   const styles = new Set();
   const cc = currentChar?.class_choices || {};
@@ -16052,7 +16131,7 @@ function _mageArmorFreeCasts() {
 
 // Quick Play shows the Mage Armor button too: redraw it once the choice is made
 function _mageArmorRefresh() {
-  try { if (document.getElementById('page-quickplay')?.classList.contains('active') && typeof renderQuickPlay === 'function') renderQuickPlay(); } catch (e) {}
+  try { if (window._qpOpen?.() && typeof renderQuickPlay === 'function') renderQuickPlay(); } catch (e) {}
 }
 
 function confirmMageArmor(kind, resId) {
@@ -16155,7 +16234,6 @@ function calcHPMax(method) {
 }
 
 // Species traits that raise the hit point maximum each level
-// (Dwarf: "increases by 1, and it increases by 1 again whenever you gain a level").
 // Subclass features that raise the Hit Point maximum: Draconic Resilience (Sorcerer 3: +3, then +1 per Sorcerer level)
 function getSubclassHpBonus() {
   if (!currentChar) return 0;
@@ -16346,7 +16424,6 @@ function applyHPMethod() {
 
 // Aid, or any other effect that temporarily raises or lowers hit point
 // maximum. Per RAW, a change to max HP shifts current HP by the same
-// amount (Aid's "current hit points increase by the same amount"; the
 // general rule that a hit point maximum reduction also reduces current
 // HP) - this isn't a Temp HP buffer, it's a change to the baseline.
 // Stored separately from hp_max itself (in currentChar.hpMaxAdjust) so it
@@ -16541,7 +16618,6 @@ function getDeathSaveRules(char) {
 // tables and logic renderSpellSlots() uses, just parameterized safely.
 // effects (e.g. Font of Magic) the way the player's own view does - those
 // require DOM/currentChar-specific context this function intentionally
-// avoids. Good enough for "how many slots does this player have left."
 function computeSpellSlotsForChar(char) {
   if (!char) return { levels: [], warlock: null };
 
@@ -16559,7 +16635,9 @@ function computeSpellSlotsForChar(char) {
   const warlockEntry    = classes.find(c => (c.class||'').toLowerCase() === 'warlock');
 
   // Same rule as the player's own Spells tab (spellSlotTable).
-  const rawLevels = spellSlotTable(classes).map((max, i) => ({ level: i + 1, max }));
+  // plus slots made during the day (Font of Magic, Wild Resurgence, Nature Magician): they can be cast with like any other
+  const made = char._fontOfMagicBonusSlots || {}, table = spellSlotTable(classes);
+  const rawLevels = Array.from({ length: 9 }, (_, i) => ({ level: i + 1, max: (table[i] || 0) + (parseInt(made[i + 1]) || 0) }));
 
   const levels = rawLevels.filter(l => l.max > 0).map(l => {
     let usedCount = 0;
@@ -16637,7 +16715,6 @@ function resetDeathSaves() {
 // its own spent/available count, and its own +/− controls - real 5e
 // multiclass rules give each class a separate hit die pool (a Fighter
 // 3/Wizard 6 has 3d10 AND 6d6, not one combined pool), so a single flat
-// "dice spent" counter couldn't represent that correctly.
 function updateHDDisplay() {
   if (!currentChar) return;
   if (!currentChar.hd_used_by_class) currentChar.hd_used_by_class = {};
@@ -16693,7 +16770,6 @@ function updateHDDisplay() {
 // anything or touching HP - deliberately track-only. A hit die can be
 // spent for reasons other than healing (certain spells and features
 // consume one directly), so the sheet shouldn't assume every spend means
-// "roll and heal now"; the player rolls physically and applies the result
 // however's appropriate themselves.
 function adjustHitDiceUsed(clsKey, delta) {
   if (!currentChar) return;
@@ -16770,7 +16846,6 @@ function renderConditions() {
 // own description (e.g. "the Incapacitated and Prone conditions" inside
 // Unconscious's text) into a clickable italic link that opens that
 // condition's own modal in turn - lets someone follow "Unconscious ->
-// Incapacitated -> Prone" without leaving the modal. Deliberately
 // excludes the condition's own name (no point linking to itself) and
 // matches on whole words only so it can't partially match inside an
 // unrelated word.
@@ -16895,7 +16970,6 @@ function _linkifyBuild(html, exclude) {
     });
   }
   // Spell names - lets a spell mentioned in passing (an item's "casts
-  // chill touch," a feat's granted cantrip) link straight to that
   // spell's own detail view. Multi-word names carry little false-positive
   // risk; a handful of very short, common-word spell names (Light, Heal,
   // Resistance, Command, Charm, Sleep) are deliberately
@@ -16972,7 +17046,6 @@ window.linkifyGlossaryTerms = linkifyGlossaryTerms;
 // isn't its own standalone glossary entry) just renders as a normal,
 // non-interactive pill instead of a broken or misleading tooltip.
 // Generic wiring for any static HTML label marked with
-// data-glossary-term="..." - adds a live hover tooltip (the rule's
 // plain text) and a click-through to the full glossary entry, without
 // touching the element's existing class-based styling. Call this once
 // after the main sheet is in the DOM (and again after anything that
@@ -17044,7 +17117,6 @@ function renderGlossaryBrowser() {
   const q = (document.getElementById('glossary-browser-search')?.value || '').trim();
   const matchQ = buildSearchMatcher(q);
   // Search both the term name and its full rules text (html), so e.g.
-  // "unconscious" surfaces every glossary entry that mentions it, not just
   // the entry named "Unconscious" - an "Oracle text" style search.
   const entries = Object.values(RULES_GLOSSARY)
     .filter(g => !q || matchQ(g.name) || matchQ(g.html))
@@ -17108,7 +17180,6 @@ window.removeCustomCondition = removeCustomCondition;
 
 // Records which auto-grant source(s) currently account for a damage type's
 // resistance/immunity/vulnerability, purely so the UI can show "granted by
-// X" on hover. Each sync function below calls this with its own stable
 // sourceKey and the {type, label} pairs it's CURRENTLY granting; this wipes
 // that source's prior contributions across every type first, so e.g.
 // retraction logic duplicated here. Multiple sources can legitimately grant
@@ -17128,7 +17199,6 @@ function setResistanceSourceLabels(sourceKey, typeLabelPairs) {
 window.setResistanceSourceLabels = setResistanceSourceLabels;
 
 // What to show on hover for a given damage type: every recorded auto-source
-// label, joined - or "Manually set" if the state exists but nothing tracked
 // here is granting it (a DM override, a feat's resistance typed in by hand,
 // or anything not yet covered by the tables below), or '' if nothing is set
 // at all for that type.
@@ -17184,9 +17254,9 @@ window.syncRacialResistances = syncRacialResistances;
 function toggleRageActive() {
   if (!currentChar) return;
   const level = getLevel();
-  const barbLv = getClassLevelCount('barbarian') || 0;
+  const barbLv = getClassLevelCount('barbarian') || getClassLevelCount('shaman') || 0;
   const maxByLevel = [0,2,2,3,3,3,4,4,4,4,4,4,5,5,5,5,5,6,6,6,6];
-  const max = maxByLevel[Math.min(barbLv, 20)] || 0;
+  const _rageMax = maxByLevel[Math.min(barbLv, 20)] || 0, max = typeof resEditMax === 'function' ? resEditMax('rage', _rageMax) : _rageMax;
   const used = parseInt(currentChar.resources?.rage) || 0;
   const avail = Math.max(0, max - used);
 
@@ -17224,7 +17294,17 @@ function syncRageResistances() {
     if (subclass.includes('lament') && barbLv >= 10) {
       grantList.push('cold', 'necrotic');
     }
+    // Path of Irradiance's Radiant Rage (level 3+): Resistance to Radiant damage while your Rage is active
+    if (subclass.includes('irradiance') && barbLv >= 3) grantList.push('radiant');
   }
+  // Path of Aether Transformation's Aether Rage (Aetherial Expanse, level 3+): Immunity to Poison and Force damage while raging
+  { const prevImm = currentChar._autoGrantedRageImmunities || []; let immList = [];
+    if (currentChar._rageActive) { const be = getAllClasses().find(e => (e.class||'').toLowerCase().trim() === 'barbarian');
+      if (be && /aether transformation/i.test(be.subclass || '') && (be.levels?.length || 0) >= 3) immList = ['poison', 'force']; }
+    prevImm.forEach(k => { if (!immList.includes(k) && currentChar.damageStates[k] === 'immune') delete currentChar.damageStates[k]; });
+    immList.forEach(k => { if (!currentChar.damageStates[k] || currentChar.damageStates[k] === 'resistant') currentChar.damageStates[k] = 'immune'; });
+    currentChar._autoGrantedRageImmunities = immList;
+    grantList = grantList.filter(k => !immList.includes(k)); }
 
   prevAuto.forEach(key => {
     if (!grantList.includes(key) && currentChar.damageStates[key] === 'resistant') {
@@ -17238,7 +17318,7 @@ function syncRageResistances() {
   currentChar._autoGrantedRageResistances = grantList;
   setResistanceSourceLabels('rage', grantList.map(type => ({
     type,
-    label: ['bludgeoning', 'piercing', 'slashing'].includes(type) ? 'Rage' : 'Path of Lament (Otherworldly Anguish)',
+    label: ['bludgeoning', 'piercing', 'slashing'].includes(type) ? 'Rage' : type === 'radiant' ? 'Path of Irradiance (Radiant Rage)' : 'Path of Lament (Otherworldly Anguish)',
   })));
   if (typeof renderResistances === 'function') renderResistances();
 }
@@ -17247,7 +17327,6 @@ window.syncRageResistances = syncRageResistances;
 // Permanent, always-on-once-you-have-the-feature subclass resistances -
 // verified individually against each feature's exact wording to exclude
 // separate limited-use 1-minute activation, not simply tied to Raging,
-// Raging" and is instead handled in syncRageResistances alongside base
 // Rage, since it depends on the Rage toggle rather than just level).
 const CHOICE_RESISTANCE = {"tattoo_nature_type": [11, "Tattooed Warrior (Nature Tattoo)"], "genie_aura_shielding": [7, "Aura of Elemental Shielding"], "draconic_essence": [7, "Drakewarden (Bond of Fang and Scale)"]};
 const SUBCLASS_FIXED_GRANTS = { "monk": [{"lv": 14, "save": "str"}, {"lv": 14, "save": "dex"}, {"lv": 14, "save": "con"}, {"lv": 14, "save": "int"}, {"lv": 14, "save": "wis"}, {"lv": 14, "save": "cha"}], "rogue": [{"lv": 15, "save": "wis"}, {"lv": 15, "save": "cha"}]};
@@ -17300,7 +17379,6 @@ const SCION_ALLEGIANCE_RESISTANCE = { bane: 'psychic', bhaal: 'poison', myrkul: 
 
 // Explicit allowlist of PERMANENT, PASSIVE subclass sense grants - deliberately
 // not a blind regex scan of every feature's text for "Darkvision/Blindsight N
-// ft", because several features mention senses without actually being a
 // standing trait: Warlock's "The Third Eye" invocation is a once-per-rest
 // activated toggle (one of several alternative benefits, not always-on), and
 // permanently. `stacks:true` means the grant explicitly adds to an existing
@@ -17339,7 +17417,6 @@ const CLASS_SENSE_TABLE = {
 // the sheet's feat list that grants a standing sense.
 const FEAT_SENSE_TABLE = {
   darkvision: {
-     // "or your existing Darkvision range increases by 60 feet"
   },
   blindsight: {},
 };
@@ -17356,7 +17433,6 @@ const ITEM_SENSE_TABLE = {
 // Fighting Style grants - stored under currentChar.class_choices with a
 // per-class key (fighting_style_ranger, fighting_style_fighter, etc.), so
 // rather than enumerate every possible class-specific key, this just checks
-// whether "Blind Fighting" was picked anywhere among the character's
 // class_choices values.
 const FIGHTING_STYLE_SENSE_TABLE = {
   blindsight: {
@@ -17370,7 +17446,6 @@ const FIGHTING_STYLE_SENSE_TABLE = {
 // into the final currentChar._darkvision / _blindsight / _truesight /
 // _telepathy. Most sources of the same sense don't stack with each other by
 // RAW - you just use the best one - but a source can explicitly say
-// existing)"), so each table entry says which rule applies rather than
 // assuming one way or the other.
 //
 // Deliberately NOT covered here: Dwarf's Stonecunning (Tremorsense). It's a
@@ -17415,7 +17490,7 @@ function syncFeatureSenses() {
       if (!subKey) return;
       const subGrant = SUBCLASS_SENSE_TABLE[sense]?.[subKey];
       if (subGrant && level >= subGrant.minLevel) {
-        if (subGrant.addIfHas) partialGrants.push(subGrant);
+        if (subGrant.addIfHas) { let g = subGrant; if (g.ftAt) { const up = Object.keys(g.ftAt).map(Number).filter(l => level >= l).sort((a, b) => b - a)[0]; if (up) g = Object.assign({}, g, { ft: g.ftAt[up] }); } partialGrants.push(g); }
         else if (subGrant.stacks) stackingBonus += subGrant.ft; else best = Math.max(best, subGrant.ft);
       }
     });
@@ -17470,7 +17545,6 @@ function syncSubclassResistances() {
   // Check EVERY class the character has, not just getPrimaryClass() -
   // that only reflects array order (whichever class was entered first in
   // the multiclass list), not which class actually has more levels or is
-  // the character's real "main" class. A Fighter 1 / Warlock 6 character
   // needs their Warlock subclass checked regardless of which one happens
   // to sit at index 0.
   getAllClasses().forEach(entry => {
@@ -17599,7 +17673,6 @@ function syncItemResistances() {
 
     // Consumables (currently just Potion of Resistance) are deliberately
     // excluded from this passive per-owned-item grant - their RAW effect
-    // is "resistance for 1 hour after you drink it," not "resistance for
     // as long as you own one," and this sheet has no duration/expiry
     // tracking for consumed items yet. Without this guard, simply having
     // one in inventory (with a resistance type chosen at add-time)
@@ -17755,7 +17828,6 @@ function getFeatResistanceChoiceDefs() {
 }
 window.getFeatResistanceChoiceDefs = getFeatResistanceChoiceDefs;
 
-// "Shared Resistances" (currently unique to Summon Dragon's Draconic
 // Spirit): while the spell/form is selected AND the summon is marked
 // active via the "Summon Dragon" Active Effects toggle (same pattern as
 // resistance to whichever of the five types is currently chosen - not
@@ -17813,7 +17885,6 @@ function toggleCondition(cond) {
 // inconsistently across the hundreds of race/class/subclass entries in
 // this file to reliably parse (see e.g. "Resistance to Bludgeoning,
 // Piercing, and Slashing" vs "I have Resistance to that damage type" vs
-// "gain damage resistance associated with my current land choice") - a
 // manual toggle the player sets once when they gain the feature is far
 // more reliable than trying to auto-detect from free text.
 const DAMAGE_TYPES = ['Acid','Bludgeoning','Cold','Fire','Force','Lightning','Necrotic','Piercing','Poison','Psychic','Radiant','Slashing','Thunder'];
@@ -17822,7 +17893,6 @@ const RESIST_STATE_LABEL = { resistant: 'Res', immune: 'Imm', vulnerable: 'Vuln'
 
 // Condition resistance/immunity - "resistant" here means Advantage on
 // saving throws against gaining the condition (the common wording for
-// features like "Advantage on saves against being Frightened"), distinct
 // from full Immunity to it. Two-state cycle, no "vulnerable" equivalent -
 // unlike damage types, nothing in 5e makes a condition easier to inflict.
 const CONDITION_STATE_CYCLE = [null, 'resistant', 'immune'];
@@ -17941,7 +18011,6 @@ function cycleConditionState(cond) {
   const next = CONDITION_STATE_CYCLE[(idx + 1) % CONDITION_STATE_CYCLE.length];
   if (next === null) delete states[cond];
   else states[cond] = next;
-  // membership means "immune" only, since that's all the old field meant.
   currentChar.conditionImmunities = Object.keys(states).filter(c => states[c] === 'immune');
   renderConditionImmunities();
   debouncedSave();
@@ -18196,8 +18265,6 @@ function updateCharToken(url) {
 window.updateCharToken = updateCharToken;
 
 // Resizes an image file down to a small square-ish thumbnail and returns
-// it as base64 (no "data:...;base64," prefix) - required because GitHub's
-// Contents API only reliably accepts uploads up to ~1MB, and a raw phone
 // photo can easily be 5-10MB. A token only ever needs to be a small
 // thumbnail anyway, so this is a strict improvement, not just a workaround.
 function resizeImageToBase64(file, maxDim = 300, quality = 0.85) {
@@ -18371,7 +18438,9 @@ function populateMainSheet() {
           if (!currentChar) return;
           if (!currentChar._textareaSizes) currentChar._textareaSizes = {};
           if (window._previewMode) return;   // read-only preview: no bookkeeping writes
-          currentChar._textareaSizes[ta.id] = Math.round(ta.getBoundingClientRect().height);
+          const h = Math.round(ta.getBoundingClientRect().height);
+          if (!h || h === currentChar._textareaSizes[ta.id] || document.documentElement.classList.contains('m-ui')) return;   // hidden, unchanged, or a phone (its sizes are not the computer's)
+          currentChar._textareaSizes[ta.id] = h;
           debouncedSave();
         }, 400);
       }).observe(ta);
@@ -18413,10 +18482,8 @@ function populateMainSheet() {
 
 // Lightweight obfuscation for fields marked private (Private Notes, and
 // Backstory when the "keep private too" checkbox is on) - NOT real
-// encryption. The "key" below is embedded in this app's own source, so
 // anyone who reads the code (or just recognizes the OBF: prefix and looks
 // it up) can trivially reverse it. This exists specifically to stop
-// CASUAL browsing of the raw character file on GitHub - every player in
 // a campaign needs read access to that repo to save their own character,
 // so without this, opening someone else's file directly shows their
 // private text in the clear. It does not protect against anyone who
@@ -18561,7 +18628,6 @@ function updateHoldingsSummary() {
 }
 window.updateHoldingsSummary = updateHoldingsSummary;
 
-// "Store in…" picker for the coin purse, same containerUid convention as
 // every other inventory row - only shown when the character owns a
 // container, and rebuilt whenever the currency panel updates since the set
 // of owned containers can change independently (buying/selling a bag).
@@ -18649,7 +18715,6 @@ function openGearBrowser(replaceRowIdx) {
 }
 window.openGearBrowser = openGearBrowser;
 
-// The "+ Add Custom Item Instead" button means different things depending
 // on why the browser is open: adding fresh gear, it pushes a new blank
 // row to type into (as before). Replacing an existing row's name, there's
 // already a row to type into - a fresh blank one would just be a stray
@@ -18972,7 +19037,6 @@ const CLASS_CASTER_TYPE = {
 // CLASS_PREP_FORMULA (below, feeds the Spells tab stat display) and
 // getPreparedMax() (feeds the Manage Spells modal cap). These used to be
 // two separate implementations - one still using the old 2014 "level +
-// ability mod" formula - which silently drifted out of sync. Index 0 =
 // level 1. Verified directly against the official Features tables.
 const FULL_PREPARED_TABLE_2024 = [4,5,6,7,9,10,11,12,14,15,16,16,17,17,18,18,19,20,21,22];
 const SORCERER_PREPARED_TABLE_2024 = [2,4,6,7,9,10,11,12,14,15,16,16,17,17,18,18,19,20,21,22]; // Sorcerer's own table
@@ -19011,7 +19075,6 @@ function getWarlockSlotLevel(level) {
 }
 
 // Returns the race/subrace's hardcoded default spellcasting ability
-// (e.g. Dark Elf's "INT") - this is a fallback only. The actual rule for
 // every race that grants a spell this way (Elven Lineage, Tiefling
 // Cha once, when they select the lineage - it isn't fixed, and it isn't
 // automatically whatever their class uses.
@@ -19065,7 +19128,6 @@ function getSpellAbility() {
 
 // A subclass of a class with no Spellcasting feature that grants a spell
 // names the ability for it in its own text - Warrior of Shadow's Shadowy
-// Figments: "Wisdom is your spellcasting ability for this spell."
 function getSubclassSpellAbility() {
   if (!currentChar || typeof getAllClasses !== 'function') return null;
   const AB = { intelligence: 'int', wisdom: 'wis', charisma: 'cha' };
@@ -19498,7 +19560,6 @@ function _getLuMaxSpellLevel() {
 
 function _getLuSpellCap() {
   // Use just the class this modal is scoped to (its title/subtitle already
-  // say e.g. "Warlock") - the combined multiclass total (getCantripsMax()/
   // getPreparedMax()) is the wrong number here: for a Paladin 1/Warlock 6
   // character it would add Warlock's own cantrip cap on top of whatever
   // else, into one figure that doesn't correspond to either class, shown
@@ -19808,11 +19869,8 @@ function luAddSpell(spellKey) {
     _luReplaceKey = null;
   }
 
-  // Global check, not just "already known under the currently-selected
-  // class" - a spell that's on more than one of the character's classes'
   // lists (e.g. Command on both Cleric and Paladin) would otherwise show
   // as addable again after switching class tabs, since the "already
-  // known" greying-out only looks at the class currently selected. One
   // spell shouldn't be learnable twice just because two of a character's
   // classes both offer it.
   if (currentChar.spells.known.some(s => s.key === spellKey)) {
@@ -20329,7 +20387,6 @@ function getClassCantripsMax(cls, lv, sub) {
   // Eldritch Knight: two Wizard cantrips, another at Fighter 10.
   if (cls === 'fighter' && sub.includes('eldritch')) return lv >= 10 ? 3 : lv >= 3 ? 2 : 0;
   if (cls === 'rogue' && sub.includes('arcane')) return lv >= 10 ? 4 : lv >= 3 ? 3 : 0;
-  // Divine Order (Thaumaturge): "You know one extra cantrip from the Cleric spell list."
   const _thaum = cls === 'cleric' && currentChar?.class_choices?.divine_order === 'thaumaturge' ? 1 : 0;
   return (table[Math.min(lv, 20) - 1] || 0) + _thaum;
 }
@@ -20424,7 +20481,6 @@ function getPreparedMax() {
   return { max: total, breakdown: parts.join(' + ') };
 }
 
-// "Spellcasting" features of subclasses whose class has none: the spell list they use,
 // their ability, and (when known) the Prepared Spells column of their table, by class level.
 const THIRD_CASTER_PREPARED = [0, 0, 3, 4, 4, 4, 5, 6, 6, 7, 8, 8, 9, 10, 10, 11, 11, 11, 12, 13];
 const SUBCLASS_SPELLCASTING = {
@@ -20474,6 +20530,26 @@ function isSpellKnownOrPrepared(spellKey) {
   return false;
 }
 
+// Every spell the character can cast from any source: known / prepared ones, spells granted free, spells from class
+// features (Wild Companion's Find Familiar...), DM grants on feats and features, and magic items in use. The Familiar and
+// Summon tabs go by this; spell pickers keep using isSpellKnownOrPrepared, so a granted spell can still be learned.
+function getExtraGrantedSpells() {
+  if (!currentChar) return [];
+  const out = (currentChar.grantedSpells || []).map(g => ({ key: g.key, name: SRD_SPELL_LIST.find(s => s.key === g.key)?.name || g.key }));
+  for (const f of [getFeatureGrantedSpells, getFeatCatalogGrantedSpells, getMagicItemGrantedSpells]) { try { out.push(...f()); } catch (e) { console.warn('[granted spells]', e); } }
+  Object.values(currentChar.spells?.featSpells || {}).forEach(a => (a || []).forEach(k => { const sp = SRD_SPELL_LIST.find(s => s.key === k); if (sp) out.push({ key: sp.key, name: sp.name }); }));
+  return out.filter(s => s && s.key && s.available !== false);
+}
+function canCastSpellFromAnywhere(spellKey) {
+  return isSpellKnownOrPrepared(spellKey) || getExtraGrantedSpells().some(s => s.key === spellKey);
+}
+window.getExtraGrantedSpells = getExtraGrantedSpells; window.canCastSpellFromAnywhere = canCastSpellFromAnywhere;
+// a spell was granted or taken away: show or hide the Familiar and Summon tabs at once
+function refreshSpellCreatureTabs() {
+  try { updateCompanionTabVisibility(); renderCompanionTab(); if (typeof updateSummonTabVisibility === 'function') updateSummonTabVisibility(); if (typeof renderSummonAddControl === 'function') renderSummonAddControl(); } catch (e) { console.warn('[companion tabs]', e); }
+}
+
+// PHB 2024: spell level → minimum class level to gain it from a subclass list
 // ── Racial Bonus Spells ───────────────────────────────────────────
 // Spells granted by race features, keyed by race key.
 // Each entry: { key, name, minLevel (character level required), cantrip (bool) }
@@ -20616,7 +20692,6 @@ function _getSubclassBonusSpellsUncached() {
     }
     // Other 1st-level patrons with an "Expanded Spell List" (The Undying,
     // The Fathomless): the same treatment, read from the feature's own
-    // "| 1st Level. spell, spell | 2nd Level. ..." text.
     const _exp = cls === 'warlock' && (subData?.features || []).find(f => f.level === 1 && /^expanded spell list$/i.test(f.name || ''));
     if (_exp) {
       const charLv = entry.levels?.length ?? 0;
@@ -20840,7 +20915,6 @@ function buildKnownSpellRows() {
   // SRD_FEATS_FULL's adeptSpells table against the character's actual
   // current spell slots - no player choice involved, so this is computed
   // fresh every render rather than stored, the same "locked, always shown,
-  // availability gated by level" treatment subclass bonus spells get above.
   (() => {
     const ADEPT_FEAT_KEYS = [];
     const slotInfo = computeSpellSlotsForChar(currentChar);
@@ -21144,6 +21218,7 @@ function removeGrantedSpell(spellKey) {
   renderKnownSpells();
   renderSpellStats();
   renderActiveEffects();
+  refreshSpellCreatureTabs();
 }
 window.removeGrantedSpell = removeGrantedSpell;
 
@@ -21200,7 +21275,6 @@ function renderSpellSchoolLegend() {
 
 // ── Per-class spell preparation summary bar ───────────────
 // One card per spellcasting class the character has (not just the
-// "primary" one buildKnownSpellRows/getPrimarySpellcasting favor), each
 // showing that class's OWN prepared/known count against its OWN cap
 // (getClassPreparedMax, already correctly scoped per class - see its
 // comment), with a warning highlight whenever there's an unfilled slot.
@@ -21293,7 +21367,6 @@ function renderKnownSpells() {
 
   if (title) title.textContent = swapLR ? 'Prepared Spells' : 'Spells';
 
-  // Show "Manage Spells" for any spellcaster except wizards - the modal
   // already adapts to caster type (swap-on-LU vs prepare-freely) via
   // getPreparedMax()/isSwapOnLR(), so restricting it to swap-on-LU only
   // was an artificial limit. Wizards specifically are excluded because
@@ -21447,7 +21520,6 @@ function renderKnownSpells() {
     if (phb?.time) {
       // "1 a", "1 bns", "1 rea", "1 h", "10 min"), not spelled out - my
       // first pass here wrongly assumed "1 Action"-style text and just
-      // instead of "Action". Parsed properly against the catalog's own
       // unit codes instead - also covers the "bns" vs "bonus" wording the
       // catalog uses inconsistently, and preserves a "*" or "(D)" suffix
       // where the catalog attaches one (both carry real meaning - "*"
@@ -21473,13 +21545,11 @@ function renderKnownSpells() {
     }
     if (phb?.range) {
       // Spare the Dying is the only spell in the whole catalog whose
-      // "Cantrip Upgrade" scales range instead of damage (every other
       // scaling cantrip scales its damage dice, which this file already
       // computes elsewhere - this badge just showed the flat base value
       // for every character regardless of level, which is what prompted
       // this fix). 2024 RAW scales cantrips by total character level, not
       // class level - it says so explicitly in the rule text itself
-      // ("...when you reach character level 5/11/17"), so getLevel() is
       // the correct level to check here, not a class-specific one.
       let _effRange = phb.range;
       if (phb.rangeByLevel) {
@@ -21574,7 +21644,7 @@ function renderKnownSpells() {
     } catch (e) {}
     row.innerHTML = `
       <div class="sp-pip ${sp.pipType}" title="${pipTitle}" ${pipClick}></div>
-      <div class="sp-level-badge">${sp.level === 0 ? 'C' : sp.level}${_schoolAbbr ? `<span class="sp-school-abbr" style="color:${_schoolColor}" title="${_schoolName}">${_schoolAbbr}</span>` : ''}</div>
+      <div class="sp-level-badge">${sp.level === 0 ? 'C' : sp.level}${_schoolAbbr ? `<span class="sp-school-abbr" style="color:${_schoolColor};display:inline-flex;align-items:center;gap:2px" title="${_schoolName}">${typeof schoolSigilSVG === 'function' ? schoolSigilSVG(_schoolName, 11) : ''}${_schoolAbbr}</span>` : ''}</div>
       <div class="sp-name${sp.pipType==='ritual-only'?' ritual-only':''}"
         data-tt="${_spTtDesc}" data-tt-name="${sp.name.replace(/"/g,'&quot;')}" data-tt-meta="${_spTtMeta}"
         data-tt-hint="Click row to view full spell details"
@@ -21762,7 +21832,6 @@ function buildSearchMatcher(query) {
   return (text) => (text || '').toLowerCase().includes(qLower);
 }
 
-// Convenience for the common "does this query match ANY of these fields"
 // case - e.g. queryMatchesFields(matcher, sp.name, sp.description) to search
 // both a spell's name and its full rules text ("Oracle text" style search)
 // in one call.
@@ -21841,7 +21910,6 @@ function renderSpellBrowser() {
       if (isSpellKnownOrPrepared(sp.key) || getSubclassBonusSpells().some(s => s.key === sp.key)) return false;
     }
     // Searches both the spell's name and its full rules text ("Oracle
-    // text" style search) - supports '*'/'?' wildcards via buildSearchMatcher.
     if (q && !queryMatchesFields(matchQ, sp.name, sp.descFull)) return false;
     if (lvlF !== '' && String(sp.level) !== lvlF) return false;
     if (schoolF && sp.school !== schoolF) return false;
@@ -21994,11 +22062,9 @@ function renderFullClassSpellList() {
 
   if (countEl) {
     // Scoped to just this one class (its own header already names it,
-    // e.g. "Paladin Spell List") - the combined multiclass total would be
     // the wrong number here, same issue _getLuSpellCap() (the Manage
     // Spells swap modal) already avoids: for a Paladin 1/Warlock 6
     // character, showing the combined 9-spell cap under a panel titled
-    // "Paladin Spell List" implies Paladin alone grants 9 prepared
     // spells, when this class's own share of that total is only 2.
     const entry = getAllClasses().find(e => e.class?.toLowerCase() === cls);
     const clsLevel = entry?.levels?.length || 0;
@@ -22117,12 +22183,9 @@ function toggleFullClassListPrep(spellKey) {
     const knownEntry = currentChar.spells.known.find(s => s.key === spellKey);
     if (knownEntry) knownEntry.cls = cls;
     // This modal's whole purpose is "prepare directly from the full class
-    // list" (its own subtitle says exactly that, and the button reads
-    // "PREP," not "add"). addSpellToKnown() only auto-prepares for
     // classes "known" and "prepared" are the same thing by rule. A
     // swap-on-LR caster (Paladin/Cleric/Druid/Ranger/Wizard) instead
     // chooses which of their known spells are prepared each day - without
-    // this, clicking "+PREP" here for one of those classes would silently
     // add the spell to spells.known without ever adding it to
     // spells.prepared, so it would show up dimmed ("Not prepared") back
     // in the main Prepared Spells list and never count toward the
@@ -22159,7 +22222,6 @@ const CANTRIP_DAMAGE = {
   'starry_wisp':    { die:'d8',   count:[1,2,3,4], type:'Radiant',   atkType:'spell' },
   'true_strike':    { die:'d6',   count:[0,1,2,3], type:'Radiant+weapon', atkType:'melee' },
   'vicious_mockery':{ die:'d6',   count:[1,2,3,4], type:'Psychic',   atkType:'save',  saveAbility:'wis' },
-  // "The damage die changes when you reach levels 5 (d10), 11 (d12), and 17 (2d6)."
   'shillelagh':          { die:'d8',   count:[1,1,1,1], tierDice:['1d8','1d10','1d12','2d6'], addsSpellMod:true, type:'Force',     atkType:'melee',  note:'Uses spell ability for attack' },
 };
 
@@ -22190,8 +22252,6 @@ function ensureWeaponData() {
 // Keyed as 'class/subclasskey' via getSubclassKey. Domains/subclasses that
 // grant armor only (Cleric Forge/Nature/Order) have no entry here - see
 // CLASS_WEAPON_ARMOR_GRANTS_SUBCLASS for the armor side.
-// War Magic Wizard's grant ("Melee Martial weapons without Two-Handed or
-// Heavy") is a property filter, not a category - spelled out here as the
 // actual 11 qualifying weapons rather than approximated.
 const CLASS_WEAPON_PROFS_SUBCLASS = {
 };
@@ -22373,7 +22433,6 @@ function spellDamageTypes(spellKey) {
 }
 window.spellDamageTypes = spellDamageTypes;
 
-// "You can add your X modifier to one damage roll of that spell":
 // Elemental Affinity (Draconic Sorcery, level 6) - a spell that deals damage of your chosen type;
 // Empowered Evocation (Evoker, level 10) - a Wizard spell of the Evocation school.
 function getSpellOneRollBonuses(spellKey, types) {
@@ -22569,7 +22628,7 @@ function calcWeaponAttack(entry) {
     if (best.dmgAbility && abs[best.dmgAbility] !== undefined) {
       unarmedDmgAbility = best.dmgAbility;
     }
-    if (best.abilityOverride === 'dex_or_str') abilityKey = abilMod >= abilityMod(abs.dex) ? 'str' : 'dex';
+    if (best.abilityOverride === 'dex_or_str') abilityKey = abilityMod(abs.str) >= abilityMod(abs.dex) ? 'str' : 'dex';
   }
   if (!dmgDie && phbWeapon && !isUnarmed) {
     dmgCount = phbWeapon.damage.count;
@@ -22670,8 +22729,6 @@ function getUnarmedDamage() {
     const r = RACIAL_UNARMED[race];
     results.push({ ...r, source:`${r.name} (Racial)` });
   }
-  // Shifter (Longtooth): "...you can deal Piercing damage equal to 1d6 plus
-  // your Strength modifier" - only while shifted, so it is offered as a
   // choice in the source picker rather than applied all the time.
 
   { const _rd = typeof getRaceData === 'function' ? getRaceData(race) : null; const _lv = typeof getLevel === 'function' ? getLevel() : 1;
@@ -25526,8 +25583,6 @@ const CLASS_SPELL_TABLE_TYPE = {
   paladin:'paladin', ranger:'ranger',
   warlock:'warlock'
 };
-// Classes that use a fixed "Known" spell list (swap one spell on level up)
-// rather than a "Prepared" list (swap freely on long rest) - affects the
 // column header only; the underlying numbers already differ per-table.
 const KNOWN_CASTER_TABLE_CLASSES = ['sorcerer', 'bard'];
 
@@ -25561,7 +25616,6 @@ function getClassFeaturesByLevel(clsKey, subKey) {
 window.getClassFeaturesByLevel = getClassFeaturesByLevel;
 
 // Renders one progression table (used for both the main per-class table and
-// passed, an extra "Features" column is appended whose cells are clickable
 // spans - one per feature at that level, opening openClassFeatureInfoModal
 // with the same verbatim name shown, never a paraphrase. subKey (optional)
 // is threaded through to that click handler so it can find a subclass
@@ -25659,7 +25713,6 @@ function renderScalingTableParts(cls, sub, clsLevel) {
   // below, which can't drift out of sync with the real feature names the
   // way a separately-typed summary string could (its old "Subclass"
   // shorthand at level 3, instead of the feature's real name "Barbarian
-  // Subclass", was exactly that kind of drift). Classes with no curated
   // table (most of them) get a plain Prof-by-level table synthesized here.
   //
   // Warlock is a special case: its Pact Magic numbers already live in
@@ -25691,7 +25744,6 @@ function renderScalingTableParts(cls, sub, clsLevel) {
     // Dice, Martial Arts die, etc.) are genuinely non-spell, so appending
     // Features after them here - before the spell-slot columns get merged
     // in further below - already lands it in the shared "base cols, then
-    // Features, then spell cols" position every class is meant to share.
     // Warlock is the one exception: its curated table (SPELL_SLOT_TABLES
     // ['warlock']) is a single pre-built object whose columns already
     // include its own spell-related ones (Cantrips, Prepared, Slots, Slot
@@ -25717,8 +25769,9 @@ function renderScalingTableParts(cls, sub, clsLevel) {
   // table above (it has its own combined shape already).
   if (spellType && spellType !== 'warlock') {
     const slotData = SPELL_SLOT_TABLES[spellType];
-    const isKnownCasterTable = KNOWN_CASTER_TABLE_CLASSES.includes(spellType);
-    const countColLabel = isKnownCasterTable ? 'Known' : 'Prepared';
+    const countColLabel = 'Prepared';     // every 2024 class prepares; the counts are the ones the sheet itself allows
+    const _real = (fn, lv, was) => { try { return fn(key, lv, sub) || was; } catch (e) { return was; } };
+    baseTable.columns = baseTable.columns.filter(c => c.key !== 'cantrips' && c.key !== 'known');
     baseTable.columns = [
       ...baseTable.columns,
       { key: 'cantrips', label: 'Cantrips' },
@@ -25728,7 +25781,7 @@ function renderScalingTableParts(cls, sub, clsLevel) {
     const slotByLevel = {};
     slotData.rows.forEach(row => {
       const [lv, cantrips, prep, ...slots] = row;
-      slotByLevel[lv] = { cantrips, spellcount: prep, slots };
+      slotByLevel[lv] = { cantrips: _real(getClassCantripsMax, lv, cantrips), spellcount: _real(getClassPreparedMax, lv, prep), slots };
     });
     // Rows come from the base table's own level range - a row with no
     // matching slot data (caster hasn't unlocked spellcasting yet at that
@@ -25938,14 +25991,19 @@ function renderAttacksPanel() {
     // inconsistency only surfaced while building an honest hover breakdown
     // for these two rows, so fixed alongside adding the tooltips.
     const monkExPen = exhaustionD20Penalty();
-    const atkBonus = bestMod + prof - monkExPen;
+    // A bonus typed on the Unarmed Strike itself (a gift, a magic tattoo...) counts for these two as well: they are Unarmed Strikes
+    const _usRow = (currentChar.weapons || []).filter(w => w && w.weaponKey === 'unarmed_strike' && w.equipped !== false)
+      .sort((a, b) => ((+b.attackBonus || 0) + (+b.damageBonus || 0)) - ((+a.attackBonus || 0) + (+a.damageBonus || 0)))[0];
+    const usAtk = +_usRow?.attackBonus || 0, usDmg = +_usRow?.damageBonus || 0, _sg = n => (n < 0 ? '\u2212' : '+') + Math.abs(n);
+    const atkBonus = bestMod + prof + usAtk - monkExPen;
     const atkStr   = (atkBonus >= 0 ? '+' : '') + atkBonus;
-    const dmgBonus = bestMod >= 0 ? '+' + bestMod : '' + bestMod;
+    const dmgBonus = bestMod + usDmg >= 0 ? '+' + (bestMod + usDmg) : '' + (bestMod + usDmg);
 
     const monkAtkParts = [`${abilLabel} mod (${bestMod>=0?'+':''}${bestMod})`, `Proficiency (+${prof})`];
+    if (usAtk) monkAtkParts.push(`Unarmed Strike bonus (${_sg(usAtk)})`);
     if (monkExPen) monkAtkParts.push(`Exhaustion (\u2212${monkExPen})`);
     const monkAtkBreakdown = `${monkAtkParts.join(' + ')} = ${atkStr} to hit`;
-    const monkDmgBreakdown = `1d${monkDieSize} (Martial Arts die)${bestMod!==0?` + ${abilLabel} mod (${dmgBonus})`:''} bludgeoning`;
+    const monkDmgBreakdown = `1d${monkDieSize} (Martial Arts die)${bestMod!==0?` + ${abilLabel} mod (${_sg(bestMod)})`:''}${usDmg?` + Unarmed Strike bonus (${_sg(usDmg)})`:''} bludgeoning`;
 
     if (hasAnyAttack) {
       const sep = document.createElement('div');
@@ -26135,7 +26193,6 @@ function renderAttacksPanel() {
       // Potent Spellcasting (Druid Elemental Fury / Cleric Blessed Strikes)
       const potentBonus = getPotentSpellcastingBonus(key);
 
-      // Shillelagh: "use your spellcasting ability instead of Strength for the attack and damage rolls"
       const spellModBonus = data.addsSpellMod && ability ? abilMod_spell : 0;
       const totalBonus = agonizingBonus + elemBonus + empoweredEvocationBonus + potentBonus + spellModBonus;
       const bonusStr   = totalBonus ? ` + ${totalBonus}` : '';
@@ -26179,7 +26236,7 @@ function renderAttacksPanel() {
       const _schoolName = phb?.school || '';
       const _schoolColor = getSpellSchoolColor(_schoolName);
       const _schoolAbbr = SPELL_SCHOOL_ABBR[_schoolName] || '';
-      const schoolBadge = _schoolAbbr ? `<span style="display:flex;align-items:center;gap:3px;font-size:8px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:${_schoolColor}" title="${_schoolName}"><span style="width:6px;height:6px;border-radius:50%;background:${_schoolColor};display:inline-block;flex-shrink:0"></span>${_schoolAbbr}</span>` : '';
+      const schoolBadge = _schoolAbbr ? `<span style="display:flex;align-items:center;gap:3px;font-size:8px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:${_schoolColor}" title="${_schoolName}">${typeof schoolSigilSVG === 'function' && schoolSigilSVG(_schoolName, 11) || `<span style="width:6px;height:6px;border-radius:50%;background:${_schoolColor};display:inline-block;flex-shrink:0"></span>`}${_schoolAbbr}</span>` : '';
 
       const row = document.createElement('div');
       row.className = 'attack-row';
@@ -26287,7 +26344,7 @@ function renderAttacksPanel() {
           <div>
             <div class="attack-name">${sp.name}</div>
             <div class="attack-sub" style="display:flex;align-items:center;gap:5px">Bonus Action · Lv ${sp.level}
-              ${schoolAbbr ? `<span style="display:flex;align-items:center;gap:3px;font-size:8px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:${schoolColor}" title="${phb?.school||''}"><span style="width:6px;height:6px;border-radius:50%;background:${schoolColor};display:inline-block;flex-shrink:0"></span>${schoolAbbr}</span>` : ''}
+              ${schoolAbbr ? `<span style="display:flex;align-items:center;gap:3px;font-size:8px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:${schoolColor}" title="${phb?.school||''}">${typeof schoolSigilSVG === 'function' && schoolSigilSVG(phb?.school || '', 11) || `<span style="width:6px;height:6px;border-radius:50%;background:${schoolColor};display:inline-block;flex-shrink:0"></span>`}${schoolAbbr}</span>` : ''}
             </div>
           </div>
           <div style="font-family:var(--font-body);font-size:11px;color:var(--text2);padding:0 8px"><strong>${sp.name}.</strong> ${ref.effect}</div>
@@ -26457,7 +26514,6 @@ function confirmAddAmmo() {
     // panel already tracks, rather than creating a separate custom entry
     // for something that isn't actually custom. Previously this modal
     // always created a new custom entry regardless of the name typed, so
-    // adding "Arrows" here wouldn't connect to the Arrows tracker already
     // shown elsewhere - it made a second, disconnected one.
     currentChar.ammo[selected] = (currentChar.ammo[selected] || 0) + count;
     toast(`Added ${count} ${AMMO_TYPES[selected]?.label || selected}`, 'ok');
@@ -26865,7 +26921,6 @@ function onWeaponModalKeyChange() {
 }
 
 // When set, the weapon/armor/gear modals save to a REMOTE character (via
-// GitHub) instead of currentChar - used when the DM opens "+ Add Item" from
 // a specific player's card in the Party tab. null means normal player use.
 let _invModalDMTarget = null;
 
@@ -26944,7 +26999,6 @@ async function applyWeaponModal() {
 
 // ── Armor ownership (mundane armor you carry, separate from what's
 // currently worn) - mirrors the weapon system above. Only one entry can be
-// "worn" at a time; toggling worn on one entry sets currentChar.ac_armor_key
 // (the same field magic armor already drives via syncMagicArmorToInventory)
 // and unmarks any other owned armor as worn.
 
@@ -27405,7 +27459,7 @@ function renderUnifiedInventory() {
         sub = [attuneSub, `Contains: ${capStr}`].filter(Boolean).join(' · ');
       }
       magicRows.push({
-        badge: (effRarity || 'ITEM').slice(0,4).toUpperCase(), badgeColor: RARITY_COLOURS[effRarity] || 'var(--gold)',
+        badge: rarityBadge(effRarity), badgeColor: RARITY_COLOURS[effRarity] || 'var(--gold)',
         name: getItemDisplayName(item),
         qty, weight: rowWeight,
         sub,
@@ -27798,13 +27852,11 @@ function ensureValuables() {
   if (!currentChar.valuables) currentChar.valuables = [];
 }
 
-// Builds the "Add a Valuable" <select>, optionally filtered by a search
 // term (case-insensitive substring match on name) - used both on initial
 // load and every keystroke in the search box, since scrolling a plain
 // 125-item dropdown to find one gemstone was the whole problem this exists
 // to solve. Categories with no matches are omitted entirely.
 // Live-filtered results list - same "type and see matches with their own
-// Add button" pattern as the DM Items browser, instead of a <select> with
 // a pre-populated first option that misleadingly looked like it was
 // already in your inventory before you'd chosen anything.
 function renderValuablesBrowser() {
@@ -27829,7 +27881,6 @@ function renderValuablesBrowser() {
 window.renderValuablesBrowser = renderValuablesBrowser;
 
 // Adding the same valuable again bumps its quantity rather than creating a
-// duplicate row - "3 Rubies" reads better than three separate Ruby lines.
 // But only merges into an entry still at the plain catalog value: once an
 // entry has its own custom worth (this specific diamond is 300 GP, not
 // the usual 5,000), it's a distinct instance and adding another "Diamond"
@@ -28152,8 +28203,6 @@ function endInventoryDrag() {
 }
 
 // Moves one entry within its own array from fromIdx to a target position,
-// expressed as "insert before this index in the array as it currently
-// stands" - the standard remove-then-reinsert dance, careful about the
 // off-by-one that shows up when moving an item further down its own list
 // (removing it first shifts everything after it back by one).
 function reorderInventoryArray(kind, fromIdx, toIdx) {
@@ -28205,7 +28254,6 @@ function adjustRowQty(kind, idx, delta) {
 window.adjustRowQty = adjustRowQty;
 
 // Extracts a numeric lb value from a free-text weight string (e.g. "10 lb",
-// "1.5", "3lb", "-") - returns 0 for anything unparseable rather than
 // throwing, so a blank/odd weight field never breaks the running total.
 function parseWeightLb(weightStr) {
   if (!weightStr) return 0;
@@ -28538,6 +28586,7 @@ function applyMagicalSecrets() {
   renderSpellStats();
   renderSpellsActiveEffects();
   renderFeatSlotsPanel();
+  renderClassChoices();   // the picked names, where the choice was opened from
   debouncedSave();
   toast(`${_msDraft.length} spell${_msDraft.length!==1?'s':''} saved`, 'ok');
 }
@@ -28665,13 +28714,14 @@ function getEffectiveItemDesc(item) {
       .replace(/\{\{VESSEL_AC\}\}/g, dc != null ? String(dc) : '-')
       .replace(/\{\{VESSEL_HP\}\}/g, warlockLevel ? String(hp) : '-');
   }
-  return base;
+  return itemTextNoCode(base);
 }
+// leftovers of the source a few item texts carry
+function itemTextNoCode(t) { return String(t || '').replace(/\{\{getFullImmRes[^}]*\}\} damage/g, 'the damage type tied to that dragon').replace(/\{\{item\.detail1\}\} dragon/g, 'dragon of that kind').replace(/\s*\[\+\]\s*Loading "[^"]*"\s*(\.\.\.|\u2026)/g, ''); }
 window.getEffectiveItemDesc = getEffectiveItemDesc;
 
 // A magic weapon/armor that's linked to a specific selectable base type
 // (e.g. Frost Brand set to "Longsword", Armor of Resistance set to "Chain
-// Mail") should weigh whatever that base type actually weighs - a Frost
 // Brand dagger and a Frost Brand greatsword are not the same weight, so a
 // single fixed number on the magic item itself would be wrong regardless
 // of which one you picked. Falls back to the item's own manually-set/
@@ -28756,7 +28806,6 @@ function syncMagicItemGrantedResources() {
 
   // Remove anything tagged as coming from a magic item's grantedResources
   // duplicate that shares the same still-live id down to one entry,
-  // since "is this id live" alone doesn't catch two entries both having
   // that same live id.
   const seenGrIds = new Set();
   currentChar.customResources = currentChar.customResources.filter(r => {
@@ -28782,7 +28831,6 @@ window.syncMagicItemGrantedResources = syncMagicItemGrantedResources;
 // Rest, so that's a real recovery:'long' entry. Every other race only
 // ever gains it situationally (a DM award, another player's ability) -
 // there's no rest or trigger to safely auto-recover on, so it's the same
-// "max 1, no recovery type, reset it yourself" pattern any other one-off
 // DM-granted resource already uses on this sheet.
 function syncHeroicInspirationResource() {
   if (!currentChar) return false;
@@ -28828,7 +28876,7 @@ function ensureMagicItems() {
     // Needed as a stable reference for the container-storage system (an
     // item's containerUid points at this) - previously only backfilled by
     // the weapon/armor linking sync, which not every magic item goes through.
-    if (!item._uid) item._uid = 'mi_' + Math.random().toString(36).slice(2, 10);
+    if (!item._uid) item._uid = _stableUid('mi_', currentChar, item, currentChar.magicItems);
   });
   syncMagicItemGrantedResources();
   if (typeof syncFeatCatalogGrantedResources === 'function') syncFeatCatalogGrantedResources();
@@ -28893,9 +28941,7 @@ function renderAntimagicBanner() {
 window.renderAntimagicBanner = renderAntimagicBanner;
 
 // Shows "Spell Scroll of Fireball (3rd Level)" once a spell is chosen, or
-// "Ring of Resistance (Fire)" once a damage type is chosen - otherwise
 // falls back to the item's own custom/default name.
-// ── Item art (item-images/{key}.webp on GitHub, served via GitHub Pages) ──
 // Predictable URL-by-convention, deliberately NOT stored per-character -
 // embedding image data/URLs in character JSON would regress the DM-panel
 // round-trip-size performance fix. Instead every render site builds the
@@ -29060,7 +29106,6 @@ function getMagicItemBonusValue(item) {
 }
 
 // Parse an item's `type` string (e.g. "weapon (dagger)", "weapon (any)",
-// "weapon (glaive, greatsword, longsword, rapier, scimitar, or shortsword)")
 // into a list of compatible SRD_WEAPONS keys the player can choose between.
 function getCompatibleWeaponKeys(typeStr) {
   if (!typeStr) return SRD_WEAPONS.filter(w => !w.unarmed).map(w => w.key);
@@ -29079,7 +29124,6 @@ function getCompatibleWeaponKeys(typeStr) {
   if (inner.includes('any ranged')) {
     return SRD_WEAPONS.filter(w => w.list === 'ranged').map(w => w.key);
   }
-  // Comma/"or"/"and"-separated list of specific weapon names
   const names = inner.replace(/\bor\b|\band\b/g, ',').split(',').map(s => s.trim()).filter(Boolean);
   const keys = [];
   names.forEach(n => {
@@ -29136,7 +29180,6 @@ function syncMagicWeaponsToInventory() {
   ensureMagicItems();
 
   const activeUids = new Set();
-  // Pact of the Blade: "or create a bond with a magic weapon you touch."
   // The Pact Weapon dropdown lists the character's own magic weapons
   // alongside plain weapon types - picking one stores "item:<uid>" as
   // the choice value instead of a type name, which this resolves back to
@@ -29151,7 +29194,7 @@ function syncMagicWeaponsToInventory() {
     if (!item.isWeapon || item.isAmmo) return; // ammo bonuses are handled separately
     if (!item.equipped || !item.weaponKey) return;
     if (item.attunement && !item.attuned) return;
-    if (!item._uid) item._uid = 'mi_' + Math.random().toString(36).slice(2, 10);
+    if (!item._uid) item._uid = _stableUid('mi_', currentChar, item, currentChar.magicItems);
     activeUids.add(item._uid);
 
     const bonus = getMagicItemBonusValue(item);
@@ -29250,7 +29293,7 @@ function syncMagicArmorToInventory() {
   ensureMagicItems();
   const item = currentChar.magicItems.find(i => i.isArmour && i.type !== 'shield' && i.equipped && i.armourKey);
   if (item) {
-    if (!item._uid) item._uid = 'mi_' + Math.random().toString(36).slice(2, 10);
+    if (!item._uid) item._uid = _stableUid('mi_', currentChar, item, currentChar.magicItems);
     currentChar.ac_armor_key = item.armourKey;
     currentChar._acArmorFromMagicItem = item._uid;
   } else if (currentChar._acArmorFromMagicItem) {
@@ -29260,7 +29303,7 @@ function syncMagicArmorToInventory() {
 
   const shieldItem = currentChar.magicItems.find(i => i.isArmour && isShieldItemType(i.type) && i.equipped);
   if (shieldItem) {
-    if (!shieldItem._uid) shieldItem._uid = 'mi_' + Math.random().toString(36).slice(2, 10);
+    if (!shieldItem._uid) shieldItem._uid = _stableUid('mi_', currentChar, shieldItem, currentChar.magicItems);
     currentChar._acShieldFromMagicItem = shieldItem._uid;
     // Equipping a magic shield item means the character is now holding a
     // shield - turn on the base +2 shield bonus too, not just record which
@@ -30247,7 +30290,6 @@ function renderMagicItemBrowser() {
 // Returns { added: boolean, item, reason } - reason is set when skipped.
 // Once a variable item's bonus tier is chosen, its catalog name/description
 // mentioning every possible tier ("Rod of the Pact Keeper, +1, +2, or +3",
-// "...uncommon (+1), rare (+2), or very rare (+3)...") is no longer useful -
 // only the chosen tier matters. These regenerate a cleaned name/description
 // from the ORIGINAL catalog text (item._baseName/_baseDesc) each time,
 // rather than mutating item.name/desc repeatedly in place, so choosing a
@@ -30856,13 +30898,11 @@ let _ciDMTarget = null; // { charId, charName, idx } or null
 function toggleCustomItemChargeFields(checked) {
   const box = document.getElementById('ci-charge-fields');
   if (box) box.style.display = checked ? 'flex' : 'none';
-  // Re-render so the "needs charges enabled" warning on itemCharges spells updates live
   if (typeof renderCustomItemGrantedSpells === 'function') renderCustomItemGrantedSpells();
 }
 
 // Shared by both item-editor modal paths (openCustomItemModal for a
 // character's own instance, openDMCatalogItemModal for a catalog entry) -
-// the "doesn't count against the attunement limit" checkbox only makes
 // sense once attunement itself is required, so it stays hidden/irrelevant
 // otherwise rather than sitting there always visible and confusing.
 function toggleAttunementNoSlotRow(attunementVal) {
@@ -30874,7 +30914,6 @@ window.toggleAttunementNoSlotRow = toggleAttunementNoSlotRow;
 // Dropdown+chip pickers for the item-effect grant fields (skill/tool
 // proficiencies, expertise, languages, save/check advantage or
 // disadvantage, per-ability save bonus) - same "pick from a dropdown, get
-// a removable chip" interaction as Granted Spells/Resources just below in
 // this same modal, so a DM can't typo a skill/ability name that then
 // silently fails to match anything at grant time.
 const _ABILITY_KEY_TO_LABEL = { str:'Str', dex:'Dex', con:'Con', int:'Int', wis:'Wis', cha:'Cha' };
@@ -32028,7 +32067,6 @@ function _dmGetAllRaceFeatureRows() {
 // Subrace traits: each subrace only carries a single flavor/trait text
 // block (no structured features array the way a base race or class
 // does) - the main Features tab shows this as one entry named
-// "${subraceName} Traits" under the base race's key, so this reuses that
 // exact same `race:${raceKey}:${subraceName} Traits` key.
 function _dmGetAllSubraceRows() {
   const rows = [];
@@ -32081,7 +32119,6 @@ function _dmGetAllSpellRows() {
 }
 
 // Class choices: every entry in SRD_CLASS_CHOICES[clsKey] - the "pick one
-// of these options" mechanics (Fighting Style, Divine Order, Rage of the
 // Wilds aspects, etc.), each with a short desc explaining what it does.
 // Uses the same `classchoice:${clsKey}:${defId}` key renderChoiceDef()
 // already builds when showing these to a player in the Class Choices tab.
@@ -32200,7 +32237,6 @@ function dmRenderFeatsList() {
     const preview = effectiveDesc.slice(0, 100) + (effectiveDesc.length > 100 ? '…' : '');
 
     // Per-character controls - only meaningful with a character actually
-    // loaded, since "grant"/"hide" always target currentChar specifically.
     const charHasFeat = isFeatRow && !!currentChar && hasFeat(r.name.replace(/\s*\[.*?\]/g,'').trim());
     const isHiddenForChar = !isFeatRow && !!currentChar && dmIsFeatureHiddenForCharacter(r.overrideKey);
     let charBtn = '';
@@ -32297,7 +32333,6 @@ window.dmPreviewSpell = dmPreviewSpell;
 // Class, subclass, race, background, and class-choice features aren't
 // stored as a discrete list at all - they're computed live from the
 // character's class/subclass/race/background selections. There's no
-// "list" to add or remove an entry from, so for these the lever is a
 // per-character HIDE flag instead (currentChar._dmHiddenFeatures,
 // keyed by the same overrideKey format everything else here already
 // uses) - it suppresses the Features tab card for a specific broken
@@ -32493,7 +32528,6 @@ function confirmInsertTable() {
 
   if (format === 'feature') {
     const title = document.getElementById('it-title').value || '';
-    // ";;" and "~~" are this encoding's own delimiters (see the comment
     // above) - a DM typing either into a cell by coincidence would
     // from typed content rather than escaped (there's no escape syntax
     // for this pipe-free format to preserve them with).
@@ -32624,7 +32658,6 @@ const _FG_ABILITY_MOD_KEYS = ['str_mod','dex_mod','con_mod','int_mod','wis_mod',
 // keyword, or one of the six '*_mod' ability-modifier keys (the exact
 // same vocabulary resolveFeatureUsage() already understands everywhere
 // else in the sheet, e.g. Tinker's Magic's "int_mod" or Favored Enemy's
-// "wis_mod" - this UI is just a friendlier way to produce those same
 // values instead of a DM needing to know the raw string). Anything else
 // (an array, an arbitrary custom formula) falls back to Fixed Number
 // blank - this simplified picker only covers the three common cases the
@@ -33031,10 +33064,8 @@ window.toggleItemVisibility = toggleItemVisibility;
 
 // ── Grant Item to Player (DM) ─────────────────────────────
 // Writes a magic item directly into a specific player's character file on
-// GitHub - the player doesn't need to do anything; if their sheet is open,
 // the realtime broadcast below tells their client to refresh within about
 // a second. Reuses the exact same item-construction logic as the player's
-// own "Add" button (addMagicItemToCharacter), so a granted item behaves
 // identically to one a player picked up themselves - same charge/spell
 // setup, same dedupe rule for unique items.
 
@@ -33099,7 +33130,6 @@ window.dmQuickGrantForChar = dmQuickGrantForChar;
 // Builds the entry to push for a weapon/armor/gear grant, mirroring the
 // plain-default shape the full Add Weapon/Add Armor modals produce when
 // no bonuses or customization are set - this is the "just give them the
-// catalog item" fast path; a DM wanting a bonus or custom flavor still has
 // the full per-character modal (+ Add → Weapon/Armor) for that.
 function _grantEntryFor(type, key) {
   if (type === 'weapon') {
@@ -33232,7 +33262,6 @@ window.dmQuickGrantGear = dmQuickGrantGear;
 // everything else non-alphanumeric to single underscores. Deliberately
 // NOT the same as the catalog's own key-generation convention (which is
 // itself inconsistent - "Veteran's Cane" -> veterans_cane but
-// "Charlatan's Die" -> charlatan_s_die) - matching on normalized *names*
 // on both sides sidesteps that inconsistency entirely.
 function _itemArtNormalize(s) {
   return (s || '')
@@ -33408,14 +33437,12 @@ async function dmHandleItemArtZip(file) {
 window.dmHandleItemArtZip = dmHandleItemArtZip;
 
 // Sequential (not parallel) uploads, mirroring dmBulkRest's pattern above
-// - avoids hammering the GitHub API with a burst of concurrent PUTs.
 // Reads each zip entry's bytes ONCE and re-uploads the same bytes to
 // every key in that entry's `keys` array (variant fan-out), rather than
 // re-reading the zip per key.
 //
 // Before each PUT, compares the local file's content against what's
 // already at that path - using the exact same SHA-1 "blob" hash Git (and
-// GitHub's own Contents API `sha` field) already uses to identify file
 // content, computed client-side via _gitBlobSha1FromBase64 below. If they
 // match byte-for-byte, the PUT is skipped entirely: no wasted commit, no
 // wasted upload time, and safe to re-run this same zip repeatedly (e.g.
@@ -33584,7 +33611,6 @@ async function submitPINChange() {
     const newHash = await hashPIN(newPin);
     currentChar.pinHash = newHash;
 
-    // Save to GitHub immediately
     errEl.style.color = 'var(--text2)';
     errEl.textContent = 'Saving…';
     gatherSheetData();
@@ -33743,11 +33769,8 @@ function onSubclassChange() {
   updateCharSummary();
 }
 // Shared formatter: feature/subclass descriptions often list several
-// options separated by "|" (occasionally with the option's own leading
-// "•" already baked in from older data). Rather than dumping that as one
 // run-on paragraph, split multi-part descriptions into a real bullet list;
 // single-part descriptions render unchanged as plain text.
-// Renders a "combined" Features-tab card that bundles several chosen
 // Arcanum - each item getting its own bold name and properly paragraph-
 // formatted body (via formatFeatDescHtml), separated by a light divider,
 // instead of stuffing every item into one flat bulleted <ul> where a
@@ -33802,7 +33825,6 @@ const SUBCLASS_INLINE_TABLES = {
 
 
 // Builds inline-table data {headers, rows} for a subclass's "always
-// prepared" bonus spells (the getSubclassBonusSpells()/subclassSpellMinClassLevel()
 // machinery already used elsewhere to determine when these become
 // available on the actual character sheet - reused here, not
 // reimplemented, so the table always agrees with what the Spells tab
@@ -33883,10 +33905,8 @@ function renderMiniTableHtml(headers, rows) {
 //
 // Also handles ad-hoc tables written directly into the source text:
 // [TABLE:Title]H1;;H2~~R1C1;;R1C2~~R2C1;;R2C2[/TABLE] - cells separated
-// by ";;", rows by "~~", title optional. This is a NEW encoding, not
 // markdown pipe-table syntax, and deliberately avoids "|" and "\n"
 // anywhere in it: formatFeatureDescHtml (the caller) flattens every
-// literal "|" and newline in the raw text into one pipe-joined stream
 // before this ever runs, which silently destroyed the old "##### Title |
 // Header | Header | |---|---| | cell | cell |" convention some class
 // data used - that text was never actually parsed into a table, just
@@ -33927,7 +33947,6 @@ function formatFeatureDescHtml(desc, subKey) {
 }
 
 // Shared resolver: a feature's "usages" field is sometimes a formula string
-// (e.g. "wis_mod", "level<5?4:6") rather than a flat number, meant to be
 // evaluated against the character's current stats. Several feature-card
 // renderers were building the usage badge by string-interpolating the raw
 // value directly instead of evaluating it first, so the badge displayed
@@ -33940,7 +33959,6 @@ function resolveFeatureUsage(rawUsages, level) {
     : rawUsages;
   if (typeof u === 'string' && isNaN(u)) {
     const prof = getProf();
-    // "prof_bonus" is used elsewhere in the codebase as an exact-match
     // keyword (not a formula variable name) - handle it the same way here
     // rather than falling through to eval, where it would throw (the
     // formula-eval parameters below are named "prof", not "prof_bonus")
@@ -34253,8 +34271,8 @@ function renderClassChoices() {
           displayVal = linkedItem ? `✦ ${linkedItem.customName || linkedItem.name}` : '';
         } else {
           displayVal = Array.isArray(savedVal)
-            ? savedVal.map(v => typeof v === 'string' ? v : (v.name || v.cantrip || '')).filter(Boolean).join(', ')
-            : String(savedVal);
+            ? savedVal.map(v => typeof v === 'string' ? _choiceOptName(def, v) : (v.name || v.cantrip || '')).filter(Boolean).join(', ')
+            : String(_choiceOptName(def, savedVal));
         }
         if (displayVal) _summaryParts.push({ label: def.label, value: displayVal });
       }
@@ -34281,7 +34299,7 @@ function renderClassChoices() {
       if (choiceEl.dataset.unfilled === '1') unsetCount++;
       const savedVal = currentChar.class_choices[def.id];
       if (savedVal != null && (!Array.isArray(savedVal) || savedVal.length)) {
-        const displayVal = Array.isArray(savedVal) ? savedVal.join(', ') : String(savedVal);
+        const displayVal = Array.isArray(savedVal) ? savedVal.map(v => _choiceOptName(def, v)).join(', ') : String(_choiceOptName(def, savedVal));
         if (displayVal) _summaryParts.push({ label: def.label, value: displayVal });
       }
     });
@@ -34340,93 +34358,36 @@ function getSubclassChoiceDefs(cls, sub, clsLevel) {
       wires: ['elemental_affinity']
     });
   }
-  if (cls === 'wizard' && subLower.includes('bladesing') && level >= 3) {
-    defs.push({
-      id: 'bladesinger_skill_prof',
-      label: 'Training in War & Song',
-      minLevel: 3,
-      type: 'skill-select',
-      count: 1,
-      pool: ['Acrobatics','Athletics','Performance','Persuasion'],
-      desc: "You also gain proficiency in one of the following skills of your choice: Acrobatics, Athletics, Performance, or Persuasion.",
-      wires: ['skill_prof']
-    });
-  }
+  
 
   // Druid Land: terrain type
   // ── Fighter subclass proficiency choices (skills / tools) ──
   if (cls === 'fighter' && level >= 3) {
     const _sk = (id, label, pool, desc) => defs.push({ id, label, minLevel: 3, type: 'skill-select', count: 1, pool, desc, wires: ['skill_prof'] });
-    if (subLower.includes('cavalier')) _sk('cavalier_bonus_skill', 'Bonus Proficiency', ['Animal Handling','History','Insight','Performance','Persuasion'], 'You gain proficiency in one of the following skills of your choice: Animal Handling, History, Insight, Performance, or Persuasion. Alternatively, you learn one language of your choice.');
-    if (subLower.includes('samurai')) _sk('samurai_bonus_skill', 'Bonus Proficiency', ['History','Insight','Performance','Persuasion'], 'When you choose this archetype at 3rd level, you gain proficiency in one of the following skills of your choice: History, Insight, Performance, or Persuasion. Alternatively, you learn one language of your choice.');
-    if (subLower.includes('samurai') && level >= 7) defs.push({ id: 'samurai_courtier_save', label: 'Elegant Courtier - Saving Throw (only if you already had Wisdom)', minLevel: 7, type: 'dropdown',
-      options: ['Intelligence','Charisma'],
-      desc: 'Your self-control also causes you to gain proficiency in Wisdom saving throws. If you already have this proficiency, you instead gain proficiency in Intelligence or Charisma saving throws (your choice).', wires: ['display'] });
-    if (subLower.includes('gladiator')) _sk('gladiator_bonus_skill', 'Combat Theatrics - Bonus Proficiency', ['Acrobatics','Athletics','Deception','Intimidation','Performance'], 'Bonus Proficiency. You gain proficiency in one of these skills of your choice: Acrobatics, Athletics, Deception, Intimidation, or Performance.');
+    
+    
+    
+    
   }
 
   // ── Tattooed Warrior (Monk): the magic tattoos ──
-  if (cls === 'monk' && subLower.includes('tattooed') && level >= 3) {
-    const _td = {"Bat": "You know the Dancing Lights cantrip. You also gain Blindsight with a range of 10 feet.", "Butterfly": "You know the Light cantrip. When you make a High Jump, you can use your Dexterity modifier instead of your Strength modifier to determine how high you can jump.", "Crane": "You know the Guidance cantrip. When you miss a creature with an attack granted by your Flurry of Blows, you have Advantage on your next attack roll against that creature before the end of your next turn.", "Horse": "You know the Message cantrip. When you expend 1 Focus Point to use Step of the Wind, your Speed increases by 10 feet until the start of your next turn.", "Tortoise": "You know the Spare the Dying cantrip. When you expend 1 Focus Point to use Patient Defense, you have a +1 bonus to AC until the start of your next turn.", "Comet": "When you take the Search action, you can expend 1 Focus Point to roll your Martial Arts die and add the number rolled to the Wisdom check.", "Eclipse": "When you take the Hide action, you can expend 1 Focus Point to roll your Martial Arts die and add the number rolled to the Dexterity (Stealth) check.", "Sunburst": "When you take the Study action, you can expend 1 Focus Point to roll your Martial Arts die and add the number rolled to the Intelligence check.", "Sea Storm": "You gain Resistance to one of the following damage types of your choice: Cold, Lightning, or Thunder. Whenever you finish a Short or Long Rest, or use your Uncanny Metabolism feature, you can change this choice.", "Volcano": "You gain Resistance to one of the following damage types of your choice: Acid, Fire, or Poison. Whenever you finish a Short or Long Rest, or use your Uncanny Metabolism feature, you can change this choice.", "Beholder": "At the start of your turn, you can expend 1 Focus Point to gain a Fly Speed equal to your Speed for 10 minutes. While you have this Fly Speed, you can hover.", "Chromatic Dragon": "When you take the Attack action on your turn, you can expend 1 Focus Point to replace one of your attacks with an exhalation of magical energy in a 30-foot Cone. Choose a damage type: Acid, Cold, Fire, Lightning, or Poison. Each creature in that area makes a Dexterity saving throw. On a failed save, a creature takes damage of the chosen type equal to two rolls of your Martial Arts die plus your Wisdom modifier. On a successful save, a creature takes half as much damage.", "Displacer Beast": "When you expend a Focus Point to use Flurry of Blows or Step of the Wind, you can expend 1 Focus Point to cast the Mirror Image spell as part of that Bonus Action.", "Troll": "At the start of each of your turns, you regain Hit Points equal to 5 plus your Wisdom modifier if you are Bloodied and have at least 1 Hit Point. Any severed body part regrows after you finish a Short or Long Rest."};
-    defs.push({ id: 'tattoo_beast', label: 'Beast Tattoos', minLevel: 3, type: 'multi-select', maxCount: 2,
-      options: ["Bat", "Butterfly", "Crane", "Horse", "Tortoise"], optionDescs: _td,
-      desc: 'You gain two animal tattoos. Choose two tattoos from the following options.', wires: ['display'] });
-    if (level >= 6) defs.push({ id: 'tattoo_celestial', label: 'Celestial Tattoo', minLevel: 6, type: 'dropdown',
-      options: ["Comet", "Eclipse", "Sunburst"], desc: "You gain an additional magic tattoo depicting a celestial phenomenon. Choose a tattoo from the following options. Comet. When you take the Search action, you can expend 1 Focus Point to roll your Martial Arts die and add the number rolled to the Wisdom check. Eclipse. When you take the Hide action, you can expend 1 Focus Point to roll your Martial Arts die and add the number rolled to the Dexterity (Stealth) check. Sunburst. When you take the Study action, you can expend 1 Focus Point to roll your Martial Arts die and add the number rolled to the Intelligence check.", wires: ['display'] });
-    if (level >= 11) {
-      defs.push({ id: 'tattoo_nature', label: 'Nature Tattoo', minLevel: 11, type: 'dropdown',
-        options: ["Sea Storm", "Volcano"], desc: "You gain an additional magic tattoo depicting a natural feature. Choose a tattoo from the following options. Sea Storm. You gain Resistance to one of the following damage types of your choice: Cold, Lightning, or Thunder. Whenever you finish a Short or Long Rest, or use your Uncanny Metabolism feature, you can change this choice. Volcano. You gain Resistance to one of the following damage types of your choice: Acid, Fire, or Poison. Whenever you finish a Short or Long Rest, or use your Uncanny Metabolism feature, you can change this choice.", wires: ['display'] });
-      const _nt = currentChar?.class_choices?.tattoo_nature;
-      if (_nt) defs.push({ id: 'tattoo_nature_type', label: 'Nature Tattoo - Resistance', minLevel: 11, type: 'dropdown',
-        options: _nt === 'Volcano' ? ['Acid','Fire','Poison'] : ['Cold','Lightning','Thunder'],
-        desc: 'Whenever you finish a Short or Long Rest, or use your Uncanny Metabolism feature, you can change this choice.', wires: ['display'] });
-    }
-    if (level >= 17) defs.push({ id: 'tattoo_monster', label: 'Monster Tattoo', minLevel: 17, type: 'dropdown',
-      options: ["Beholder", "Chromatic Dragon", "Displacer Beast", "Troll"], desc: "You gain a magic tattoo depicting a mighty creature. Choose a tattoo from the following options. Beholder. At the start of your turn, you can expend 1 Focus Point to gain a Fly Speed equal to your Speed for 10 minutes. While you have this Fly Speed, you can hover. Chromatic Dragon. When you take the Attack action on your turn, you can expend 1 Focus Point to replace one of your attacks with an exhalation of magical energy in a 30-foot Cone. Choose a damage type: Acid, Cold, Fire, Lightning, or Poison. Each creature in that area makes a Dexterity saving throw. On a failed save, a creature takes damage of the chosen type equal to two rolls of your Martial Arts die plus your Wisdom modifier. On a successful save, a creature takes half as much damage. Displacer Beast. When you expend a Focus Point to use Flurry of Blows or Step of the Wind, you can expend 1 Focus Point to cast the Mirror Image spell as part of that Bonus Action. Troll. At the start of each of your turns, you regain Hit Points equal to 5 plus your Wisdom modifier if you are Bloodied and have at least 1 Hit Point. Any severed body part regrows after you finish a Short or Long Rest.", wires: ['display'] });
-  }
+  
   // ── Warrior of Intoxication (Monk): Bonus Proficiencies ──
-  if (cls === 'monk' && subLower.includes('intoxication') && level >= 3) {
-    defs.push({ id: 'intox_bonus_skill', label: 'Bonus Proficiencies - Skill (only if you already had Performance)', minLevel: 3, type: 'skill-select', count: 1,
-      pool: ['Acrobatics','Athletics','History','Insight','Religion','Stealth'],
-      desc: 'You gain proficiency in the Performance skill, or if you already have it, you gain proficiency in one skill of your choice from the skills available to Monks at level 1.', wires: ['skill_prof'] });
-  }
-  if (cls === 'monk' && subLower.includes('kensei') && level >= 3) {
-    defs.push({ id: 'kensei_brush_tool', label: 'Way of the Brush', minLevel: 3, type: 'dropdown',
-      options: ["Calligrapher's Supplies", "Painter's Supplies"],
-      desc: "You gain proficiency with your choice of calligrapher's supplies or painter's supplies.", wires: ['display'] });
-  }
+  
+  
 
   // ── Rogue subclass proficiency choices ──
-  if (cls === 'rogue' && subLower.includes('mastermind') && level >= 3) {
-    defs.push({ id: 'mastermind_gaming_set', label: 'Master of Intrigue - Gaming Set', minLevel: 3, type: 'dropdown',
-      options: (getToolProfCategories()['Gaming Sets'] || []).slice().sort(),
-      desc: 'When you choose this archetype at 3rd level, you gain proficiency with the disguise kit, the forgery kit, and one gaming set of your choice. You also learn two languages of your choice.', wires: ['display'] });
-  }
+  
 
   // ── Enchanter (Wizard): Enchanting Conversationalist ──
-  if (cls === 'wizard' && (subLower.includes('enchant')) && level >= 3) {
-    defs.push({ id: 'enchanter_conversation_skill', label: 'Enchanting Conversationalist - Skill', minLevel: 3, type: 'skill-select', count: 1,
-      pool: ['Deception','Intimidation','Persuasion'],
-      desc: 'You gain proficiency in one of the following skills of your choice: Deception, Intimidation, or Persuasion.', wires: ['skill_prof'] });
-  }
+  
 
   if (cls === 'bard' && subLower.includes('lore') && level >= 3) {
     defs.push({ id: 'lore_bonus_skills', label: 'Bonus Proficiencies', minLevel: 3, type: 'skill-select', count: 3,
       desc: 'You gain proficiency with three skills of your choice.', wires: ['skill_prof'] });
   }
-  if (cls === 'bard' && subLower.includes('moon') && level >= 3) {
-    defs.push({ id: 'moon_primal_lore_cantrip', label: 'Primal Lore - Druid Cantrip', minLevel: 3, type: 'magical-secrets', count: 1,
-      cantripOnly: true, sourceLists: ['druid'],
-      desc: 'You learn Druidic and one cantrip from the Druid spell list. It counts as a Bard spell for you but doesn\'t count against the number of cantrips you know. Whenever you gain a Bard level, you can replace this cantrip with another cantrip of your choice from the Druid spell list.', wires: ['display'] });
-    defs.push({ id: 'moon_primal_lore_skill', label: 'Primal Lore - Skill', minLevel: 3, type: 'skill-select', count: 1,
-      pool: ['Animal Handling','Insight','Medicine','Nature','Perception','Survival'],
-      desc: 'Additionally, choose one of the following skills: Animal Handling, Insight, Medicine, Nature, Perception, or Survival. You have proficiency in that skill.', wires: ['skill_prof'] });
-  }
-  if (cls === 'bard' && subLower.includes('sword') && level >= 3) {
-    defs.push({ id: 'fighting_style_swords', label: 'Fighting Style (College of Swords)', minLevel: 3, type: 'dropdown',
-      options: ['Dueling','Two-Weapon Fighting'],
-      desc: 'At 3rd level, you adopt a style of fighting as your specialty. Choose one of the following options. You can\'t take a Fighting Style option more than once, even if something in the game lets you choose again. Dueling. When you are wielding a melee weapon in one hand and no other weapons, you gain a +2 bonus to damage rolls with that weapon. Two-Weapon Fighting. When you engage in two-weapon fighting, you can add your ability modifier to the damage of the second attack.', wires: ['display'] });
-  }
+  
+  
 
   if (cls === 'bard' && subLower.includes('lore') && level >= 6) {
     defs.push({
@@ -34443,22 +34404,7 @@ function getSubclassChoiceDefs(cls, sub, clsLevel) {
 
   // Warlock subclass - already handled by main warlock choices
 
-  if (cls === 'monk' && subLower.includes('kensei') && level >= 3) {
-    const count = level >= 17 ? 5 : level >= 11 ? 4 : level >= 6 ? 3 : 2;
-    defs.push({
-      id: 'kensei_weapons',
-      label: `Kensei Weapons (${count} chosen)`,
-      minLevel: 3,
-      type: 'multi-select',
-      maxCount: count,
-      options: ['Club','Dagger','Greatclub','Handaxe','Javelin','Light Hammer','Mace','Quarterstaff','Sickle','Spear',
-        'Dart','Light Crossbow','Shortbow','Sling',
-        'Battleaxe','Flail','Longsword','Morningstar','Rapier','Scimitar','Shortsword','Trident','War Pick','Warhammer','Whip',
-        'Hand Crossbow','Longbow','Musket','Pistol'],
-      desc: "Choose two types of weapons to be your kensei weapons: one melee weapon and one ranged weapon. Each of these weapons can be any simple or martial weapon that lacks the heavy and special properties. The longbow is also a valid choice. You gain proficiency with these weapons if you don't already have it. Weapons of the chosen types are monk weapons for you. Many of this tradition's features work only with your kensei weapons. When you reach 6th, 11th, and 17th level in this class, you can choose another type of weapon—either melee or ranged—to be a kensei weapon for you, following the criteria above.",
-      wires: ['display']
-    });
-  }
+  
 
 
   // ── Hunter (Ranger) ─────────────────────────────────────────
@@ -34488,72 +34434,22 @@ function getSubclassChoiceDefs(cls, sub, clsLevel) {
   // SRD_CLASS_CHOICES['fighter'] table (id 'arcane_shot_options',
   // progression and option names ("Banishing Shot" etc.) that match
   // ARCANE_SHOT_DESCS. A second, stale copy of this picker used to live
-  // here with mismatched "Arrow"-suffixed option names that didn't match
   // any description lookup, and with the same id as the static one -
   // since allDefs concatenates classDefs + getSubclassChoiceDefs() with
 
   // (the two Wizard cantrips are the arcana_domain_wizard_cantrips choice)
-  if (cls === 'cleric' && subLower.includes('arcana') && level >= 3) {
-    defs.push({ id: 'arcana_magical_knowledge', label: 'Student of Arcana - Magical Knowledge', minLevel: 3, type: 'skill-select', count: 1,
-      pool: ['Arcana','History','Insight','Medicine','Persuasion','Religion'],
-      desc: "You gain proficiency in the Arcana skill or one skill of your choice from the skills available to Clerics at level 1.", wires: ['skill_prof'] });
-  }
+  
 
 
-  if (cls === 'cleric' && subLower.includes('nature') && level >= 1) {
-    defs.push({
-      id: 'nature_domain_cantrip',
-      label: 'Acolyte of Nature - Druid Cantrip',
-      minLevel: 1,
-      type: 'magical-secrets',
-      count: 1,
-      cantripOnly: true,
-      sourceLists: ['druid'],
-      desc: 'At 1st level, you learn one druid cantrip of your choice. This cantrip doesn\'t count against the number of cleric cantrips you know.',
-      wires: ['display']
-    });
-    defs.push({ id: 'nature_domain_skill', label: 'Acolyte of Nature - Skill', minLevel: 1, type: 'skill-select', count: 1,
-      pool: ['Animal Handling','Nature','Survival'],
-      desc: 'You also gain proficiency in one of the following skills of your choice: Animal Handling, Nature, or Survival.', wires: ['skill_prof'] });
-  }
-  if (cls === 'cleric' && subLower.includes('order') && level >= 1) {
-    defs.push({ id: 'order_domain_skill', label: 'Bonus Proficiencies - Skill', minLevel: 1, type: 'skill-select', count: 1,
-      pool: ['Intimidation','Persuasion'],
-      desc: 'You also gain proficiency in the Intimidation or Persuasion skill (your choice).', wires: ['skill_prof'] });
-  }
-  if (cls === 'cleric' && subLower.includes('peace') && level >= 1) {
-    defs.push({ id: 'peace_domain_skill', label: 'Implement of Peace', minLevel: 1, type: 'skill-select', count: 1,
-      pool: ['Insight','Performance','Persuasion'],
-      desc: 'You gain proficiency in the Insight, Performance, or Persuasion skill (your choice).', wires: ['skill_prof'] });
-  }
-  if (cls === 'cleric' && subLower.includes('death') && level >= 1) {
-    defs.push({ id: 'death_reaper_cantrip', label: 'Reaper - Necromancy Cantrip', minLevel: 1, type: 'magical-secrets', count: 1,
-      cantripOnly: true, sourceLists: ['bard','cleric','druid','paladin','ranger','sorcerer','warlock','wizard'],
-      desc: "At 1st level, the cleric learns one necromancy cantrip of his or her choice from any spell list. When the cleric casts a necromancy cantrip that normally targets only one creature, the spell can instead target two creatures within range and within 5 feet of each other.", wires: ['display'] });
-  }
-  if (cls === 'cleric' && subLower.includes('knowledge') && level >= 3) {
-    defs.push({ id: 'knowledge_artisan_tool', label: "Blessings of Knowledge - Artisan's Tools", minLevel: 3, type: 'dropdown',
-      options: (getToolProfCategories()["Artisan's Tools"] || []).slice().sort(),
-      desc: "You gain proficiency with one type of Artisan's Tools of your choice and in two of the following skills of your choice: Arcana, History, Nature, or Religion. You have Expertise in those two skills.", wires: ['display'] });
-    defs.push({ id: 'knowledge_blessing_skills', label: 'Blessings of Knowledge - Skills (Expertise)', minLevel: 3, type: 'skill-select', count: 2,
-      pool: ['Arcana','History','Nature','Religion'],
-      desc: "You gain proficiency with one type of Artisan's Tools of your choice and in two of the following skills of your choice: Arcana, History, Nature, or Religion. You have Expertise in those two skills.", wires: ['skill_prof'] });
-    if (level >= 6) defs.push({ id: 'knowledge_unfettered_save', label: 'Unfettered Mind - Saving Throw (only if you already had Intelligence)', minLevel: 6, type: 'dropdown',
-      options: ['Strength','Dexterity','Constitution','Wisdom','Charisma'],
-      desc: 'Additionally, you gain proficiency in Intelligence saving throws. If you already have this proficiency, you instead gain saving throw proficiency with one ability in which you lack it.', wires: ['display'] });
-  }
-  if (cls === 'cleric' && subLower.includes('freedom') && level >= 6) {
-    defs.push({ id: 'freedom_unstoppable_save', label: 'Unstoppable - Saving Throw (only if you already had Dexterity)', minLevel: 6, type: 'dropdown',
-      options: ['Strength','Constitution','Intelligence','Wisdom','Charisma'],
-      desc: 'In addition, you gain proficiency in Dexterity saving throws. If you already have this proficiency, you instead gain proficiency with one saving throw in which you lack it.', wires: ['display'] });
-  }
+  
+  
+  
+  
+  
+  
 
   // ── Circle of Preservation (Druid) - Student of Preservation: Artisan's Tools ──
-  if (cls === 'druid' && subLower.includes('preservation') && level >= 3) {
-    defs.push({ id: 'preservation_artisan_tool', label: "Student of Preservation - Artisan's Tools", minLevel: 3, type: 'dropdown',
-      options: (getToolProfCategories()["Artisan's Tools"] || []).slice().sort(),
-      desc: "Tool Proficiency. You gain proficiency with one type of Artisan's Tools of your choice.", wires: ['display'] });
-  }
+  
 
   // ── Paladin Fighting Style: Blessed Warrior - two Cleric cantrips ──
   if (cls === 'paladin' && level >= 2 && currentChar?.class_choices?.fighting_style_paladin === 'Blessed Warrior') {
@@ -34561,14 +34457,7 @@ function getSubclassChoiceDefs(cls, sub, clsLevel) {
       cantripOnly: true, sourceLists: ['cleric'],
       desc: "You learn two Cleric cantrips of your choice. Guidance and Sacred Flame are recommended. The chosen cantrips count as Paladin spells for you, and Charisma is your spellcasting ability for them. Whenever you gain a Paladin level, you can replace one of these cantrips with another Cleric cantrip.", wires: ['display'] });
   }
-  if (cls === 'paladin' && subLower.includes('noble genies') && level >= 3) {
-    defs.push({ id: 'genie_splendor_skill', label: "Genie's Splendor - Skill", minLevel: 3, type: 'skill-select', count: 1,
-      pool: ['Acrobatics','Intimidation','Performance','Persuasion'],
-      desc: 'You also gain proficiency in one of the following skills of your choice: Acrobatics, Intimidation, Performance, or Persuasion.', wires: ['skill_prof'] });
-    if (level >= 7) defs.push({ id: 'genie_aura_shielding', label: 'Aura of Elemental Shielding', minLevel: 7, type: 'dropdown',
-      options: ['Acid','Cold','Fire','Lightning','Thunder'],
-      desc: 'Choose one of the following damage types: Acid, Cold, Fire, Lightning, or Thunder. You and your allies have Resistance to that damage type while in your Aura of Protection. At the start of each of your turns, you can change the damage type affected by this feature to one of the other listed options (no action required).', wires: ['display'] });
-  }
+  
 
   // ── Ranger Fighting Style: Druidic Warrior - two Druid cantrips ──
   if (cls === 'ranger' && level >= 2 && currentChar?.class_choices?.fighting_style_ranger === 'Druidic Warrior') {
@@ -34592,77 +34481,19 @@ function getSubclassChoiceDefs(cls, sub, clsLevel) {
     });
   }
 
-  if (cls === 'barbarian' && subLower.includes('storm herald') && level >= 3) {
-    defs.push({
-      id: 'storm_herald_env',
-      label: 'Storm Herald - Environment',
-      minLevel: 3,
-      type: 'dropdown',
-      options: ['Desert','Sea','Tundra'],
-      desc: "Whenever you activate your Rage, choose Desert, Sea, or Tundra. You extend an aura in a 10-foot Emanation originating from yourself for the duration of your Rage.",
-      wires: ['display']
-    });
-  }
+  
 
-  if (cls === 'barbarian' && subLower.includes('zealot') && level >= 3) {
-    defs.push({
-      id: 'zealot_fury_type',
-      label: 'Divine Fury - Damage Type',
-      minLevel: 3,
-      type: 'dropdown',
-      options: ['Necrotic','Radiant'],
-      desc: "You can channel divine power into your strikes. On each of your turns while your Rage is active, the first creature you hit with a weapon or an Unarmed Strike takes extra damage equal to 1d6 plus half your Barbarian level (round down). The extra damage is Necrotic or Radiant; you choose the type each time you deal the damage.",
-      wires: ['display']
-    });
-  }
+  
 
-  if (cls === 'barbarian' && subLower.includes('giant') && level >= 3) {
-    defs.push({
-      id: 'giant_power_cantrip',
-      label: 'Giant Power - Cantrip',
-      minLevel: 3,
-      type: 'dropdown',
-      options: ['Druidcraft','Thaumaturgy'],
-      desc: 'Additionally, you learn a cantrip of your choice: either druidcraft or thaumaturgy. Wisdom is your spellcasting ability for this spell.',
-      wires: ['display']
-    });
-  }
+  
 
-  if (cls === 'barbarian' && subLower.includes('giant') && level >= 6) {
-    defs.push({
-      id: 'elemental_cleaver_type',
-      label: 'Elemental Cleaver - Damage Type',
-      minLevel: 6,
-      type: 'dropdown',
-      options: ['Acid','Cold','Fire','Lightning','Thunder'],
-      desc: "When you enter your rage, you can choose one weapon that you are holding and infuse it with one of the following damage types: acid, cold, fire, thunder, or lightning. While you wield the infused weapon during your rage, the weapon's damage type changes to the chosen type, it deals an extra 1d6 damage of the chosen type when it hits, and it gains the thrown property, with a normal range of 20 feet and a long range of 60 feet. If you throw the weapon, it reappears in your hand the instant after it hits or misses a target. The infused weapon's benefits are suppressed while a creature other than you wields it.",
-      wires: ['display']
-    });
-  }
+  
 
-  if (cls === 'sorcerer' && subLower.includes('lunar') && level >= 1) {
-    defs.push({ id: 'lunar_phase', label: 'Lunar Embodiment - Phase', minLevel: 1, type: 'dropdown',
-      options: ['Full Moon','New Moon','Crescent Moon'],
-      desc: 'Whenever you finish a long rest, you can choose what lunar phase manifests its power through your magic: Full Moon, New Moon, or Crescent Moon.', wires: ['display'] });
-  }
+  
 
-  if (cls === 'warlock' && subLower.includes('primordial') && level >= 3) {
-    defs.push({ id: 'primordial_element', label: 'Primordial Patron - Element', minLevel: 3, type: 'dropdown',
-      options: ['Air','Earth','Fire','Water'],
-      desc: 'When you choose this subclass, choose an element from the Primordial Patrons table, which suggests potential patrons and determines the damage type for certain subclass features. The capricious nature of elemental alliances extends to your pact. You can change your chosen element—and your patron—whenever you gain a level.', wires: ['display'] });
-  }
+  
 
-  if (cls === 'sorcerer' && subLower.includes('ancestral') && level >= 3) {
-    defs.push({
-      id: 'ancestral_skill',
-      label: "Ancestor's Lore - Bonus Skill",
-      minLevel: 3,
-      type: 'dropdown',
-      options: ['Arcana','History','Investigation','Nature','Religion'],
-      desc: "You also gain proficiency in one of these skills of your choice: Arcana, History, Investigation, Nature, or Religion.",
-      wires: ['skill_prof']
-    });
-  }
+  
 
   return defs;
 }
@@ -34677,7 +34508,6 @@ function renderChoiceDef(def, _choiceCls) {
   // needs any value, a multi-pick needs to reach its maxCount, etc.).
   // Read back via wrap.dataset.unfilled by renderClassChoices() to drive
   // both the per-entry highlight and the panel-level unset count, so the
-  // "is this done" logic lives in exactly one place per type instead of
   // being recomputed differently in two spots.
   let isUnfilled = false;
 
@@ -34881,7 +34711,6 @@ function renderChoiceDef(def, _choiceCls) {
     // (openMagicalSecretsDef passes it straight through as maxCount) -
     // for most magical-secrets defs that cap IS the required amount
     // ceiling for spells found during play, not a requirement - its real
-    // "done" threshold is just its minCount:2 free picks. Fall back to
     // msMaxCount when a def has no minCount override.
     const msRequiredCount = def.minCount != null ? def.minCount : msMaxCount;
     isUnfilled = chosen.length < msRequiredCount;
@@ -35036,7 +34865,6 @@ let _sbsDraftSavant = [];
 
 // first - since a spell could only have been picked once its level was
 // actually unlocked, this gives a consistent, deterministic view of
-// "which level's grant did this probably come from" even though the
 // claimed by Savant slots first (the more restrictive pool), with
 // anything left over falling through to Base slots.
 // character - racial traits, feats (Magic Initiate etc.), subclass
@@ -35460,7 +35288,6 @@ const ARTIFICER_PLANS = [
   [14,'Armor, +2','+1/+2/+3 armor',2],[14,'Arrow-Catching Shield','arrow-catching shield'],[14,'Flame Tongue','flame tongue'],
   [14,'Ring of Free Action','ring of free action'],[14,'Ring of Protection','ring of protection'],[14,'Ring of the Ram','ring of the ram'],
 ];
-// The "any item of a kind" rows of the same tables (each item chosen counts as a different plan)
 const ARTIFICER_PLAN_GENERIC = [
   [2,  "Common magic item that isn't a Potion, a Scroll, or cursed", it => (it.rarity||'').toLowerCase() === 'common' && !/^(potion|scroll)/i.test(it.type||'')],
   [10, "Uncommon Wondrous Item that isn't cursed", it => (it.rarity||'').toLowerCase() === 'uncommon' && /wondrous/i.test(it.type||'')],
@@ -36071,7 +35898,6 @@ function applyChoiceEffects() {
         if (lv < g.lv) return;
         if (g.skill) {
           const had = !!currentChar.skill_profs[g.skill] && !currentChar._autoSkillProfs.includes(g.skill);
-          // "...or if you already have it, you gain proficiency in one skill of your choice"
           if (had && g.orChoice) {
             const v = currentChar.class_choices?.[g.orChoice]; const nm = Array.isArray(v) ? v[0] : v;
             const alt = nm && SKILLS.find(s => s.name === nm);
@@ -36083,7 +35909,6 @@ function applyChoiceEffects() {
           }
         }
         if (g.save) {
-          // "If you already have this proficiency, you instead gain proficiency with one saving throw in which you lack it"
           let sv = g.save;
           if (currentChar.save_profs[sv] && !currentChar._autoSubclassSaves.includes(sv) && g.orChoice) {
             const pick = String(currentChar.class_choices?.[g.orChoice] || '').slice(0, 3).toLowerCase();
@@ -36141,7 +35966,6 @@ function applyChoiceEffects() {
   if (!choices.pact_boon || choices.pact_boon !== pactBoon) choices.pact_boon = pactBoon;
   ensureWeaponData();
   // If the Pact Weapon choice is a specific owned magic weapon
-  // ("item:<uid>", picked from the dropdown), that item IS the pact
   // weapon - Charisma-based attack/damage plus its own magic bonus, no
   // generic duplicate entry. Falls back to conjuring a generic weapon of
   // the bonded item's own type if it becomes unequipped/unattuned, so the
@@ -36287,7 +36111,6 @@ function renderResourceTracker() {
   // name. Only attempt this when the current value ISN'T already a valid
   // SRD_RACES key - otherwise a perfectly valid race that simply has no
   // RACIAL_RESOURCES entry (most races don't need one) would get
-  // incorrectly "corrected" via startsWith to any other, shorter race key
   // it happens to be a prefix of (e.g. "elf_lfl" silently becoming "elf",
   // permanently, on every render).
   let race = (currentChar.race||'').toLowerCase().trim();
@@ -36584,7 +36407,6 @@ function renderResourceTracker() {
   }
 
   // do NOT need their own resource-generation block here - the existing
-  // "Auto-generate resources from feat-granted leveled spells" section
   // further below (feat_spell_<key>, reading getFeatGrantedSpells())
   // populate spells.featSpells the same way Magic Initiate etc. do. A
   // dedicated dmfeat_ block used to live here too, generating a second,
@@ -36765,7 +36587,6 @@ function renderDMHiddenResourcesFooter(body) {
 // ═══════════════════════════════════════════════════════════
 // STORED ROLLS - Portent (Divination Wizard), Cosmic Omen (Circle of
 // the Stars Druid), and any future subclass with a similar "roll dice
-// now, spend them later" mechanic. Rendered as its own card on the Main
 // Sheet, right under Resources, since it shares the same rest-based
 // reset cadence. Hidden entirely for characters with neither feature.
 // ═══════════════════════════════════════════════════════════
@@ -36945,7 +36766,6 @@ function getResourceMax(def, level, prof) {
 // The Resources tracker used to give every resource its own hand-typed
 // `desc` field, entirely separate from the actual class/subclass/race/feat
 // feature that granted it - two independently-maintained copies of "what
-// this does" that could (and did - Celestial Revelation, Healing Hands)
 // drift apart or just be wrong, since nothing ever kept them in sync.
 // This looks up the resource's real source feature by name and returns
 // ITS raw text instead, so the Resources modal always shows the exact
@@ -37074,7 +36894,7 @@ function renderResourceEntry(def, level, prof) {
   let html = `<div class="resource-header">
     <span class="resource-name" style="cursor:pointer"
       data-tt="${_ttDesc}" data-tt-name="${_ttName}" data-tt-meta="${_ttMeta}"
-      onclick="openResourceDetail(${_escAttr(_ttName)}, ${_escAttr(_ttDesc)}, ${_escAttr(_ttMeta)}, ${def.isCustom ? `'${def.id}'` : 'null'}, ${(!def.isCustom && !def._spellKey) ? `'${_ttJumpName}'` : 'null'}, ${def._spellKey ? `'${def._spellKey}'` : 'null'}, ${def._overrideKey ? _escAttr(def._overrideKey) : 'null'})">${def.name||def.label}${_dieBadge}</span>
+      onclick="openResourceDetail(${_escAttr(def.name||def.label||'')}, ${_escAttr(resolveResourceFeatureDesc(def) ?? def.desc ?? '')}, ${_escAttr(_ttMeta)}, ${def.isCustom ? `'${def.id}'` : 'null'}, ${(!def.isCustom && !def._spellKey) ? `'${_ttJumpName}'` : 'null'}, ${def._spellKey ? `'${def._spellKey}'` : 'null'}, ${def._overrideKey ? _escAttr(def._overrideKey) : 'null'})">${def.name||def.label}${_dieBadge}</span>
     <span style="display:flex;align-items:center;gap:5px">
       <span class="resource-recovery ${recovery}">${recLabel}</span>
       ${(def.isCustom && !def._builtin && (!def._autoManaged || isDM)) ? `<span style="cursor:pointer;color:var(--text3);font-size:12px;line-height:1;padding:0 2px" title="${def._autoManaged ? 'DM override - normally auto-managed by the item/feat that grants it' : 'Edit this resource'}" onclick="event.stopPropagation();openEditCustomResource('${def.id}')">&#9998;</span>` : ''}
@@ -37171,6 +36991,7 @@ function renderResourceEntry(def, level, prof) {
     `;
   }
 
+  if (def.extraButton) html += `<button type="button" class="tbtn" style="font-size:10px;padding:5px 12px;margin-top:6px;align-self:flex-start" onclick="${def.extraButton[1]}">${def.extraButton[0]}</button>`;
   entry.innerHTML = html;
   return entry;
 }
@@ -37572,7 +37393,6 @@ let _resourceDetailJumpName = null;
 function openResourceDetail(name, desc, meta, customId, jumpName, spellKey, overrideKey) {
   if (spellKey) {
     // Racial/feat-granted spell resources (e.g. "Cast Hunter's Mark once
-    // without a slot") aren't Features-tab cards at all - they're spells,
     // living in SRD_SPELL_LIST and shown on the Spells tab. Jumping to
     // Features for these always failed with a "not found" toast, since
     // there was never a matching card to find. Skip the resource popup
@@ -37587,10 +37407,8 @@ function openResourceDetail(name, desc, meta, customId, jumpName, spellKey, over
   document.getElementById('resource-detail-meta').textContent = meta || '';
   const body = document.getElementById('resource-detail-body');
   // Same formatter the Features tab pills use (bold "Label." sub-headings,
-  // " | "-separated paragraphs, inline [TABLE:...]/[+] tables) - this used
   // to just do a bare \n-to-<br> replace, so any feature/feat description
   // reused here (most resource popups are literally that same RAW text)
-  // showed its literal " | " separators as visible text with no bolding,
   // instead of matching how the same text already renders elsewhere.
   //
   // overrideKey (when present - class/subclass resources with a real
@@ -38724,9 +38542,7 @@ function getOriginFeatOptions() {
 function getCustomBgToolOptions() {
   const cats = getToolProfCategories();
   const flat = Object.values(cats).flat().sort();
-  // "(choice)" category options mirror how premade backgrounds phrase an
   // open pick left to the player (e.g. Artisan's "Artisan's Tools
-  // (choice)") - applyBackgroundDefaults already knows how to surface
   // these as a pending choice via its strip-parenthetical matching, so
   // no new handling is needed for them to work once saved.
   const categoryChoices = ["Artisan's Tools (choice)", 'Gaming Set (choice)', 'Musical Instrument (choice)'];
@@ -38914,7 +38730,6 @@ function buildBackgroundDropdown() {
 // from a dozen+ sourcebooks, finding one meant already knowing its exact
 // name. This adds real filtering (source, ability scores) and shows the
 // origin feat and required tools per row, so the search itself can
-// answer "which backgrounds grant a Magic Initiate feat" or "what's
 // ═══════════════════════════════════════════════════════════
 const _BGSM_ABILITIES = ['Strength', 'Dexterity', 'Constitution', 'Intelligence', 'Wisdom', 'Charisma'];
 let _bgsmSelectedAbilities = new Set();
@@ -39089,12 +38904,26 @@ function onBackgroundChange() {
   const _bgNorm = SRD_BACKGROUNDS[_bgKey2] ? _bgKey2 : (_bgKey2.toLowerCase());
   if (SRD_BACKGROUNDS[_bgNorm]) currentChar.background = _bgNorm;
 }
+// The character's own custom background can share a book background's name (a leftover custom "Merchant"). Until the
+// book's version has loaded, only use the custom one if it is the one this character's skills came from.
+function _customBgFor(bgKey) {
+  const cu = SRD_BACKGROUNDS.custom; if (!cu || cu.name?.toLowerCase() !== String(bgKey).toLowerCase()) return null;
+  const had = currentChar?._bgSkills || []; if (!had.length) return cu;
+  const own = cu.skillKeys || (cu.skills || []).map(s => s.toLowerCase().replace(/ /g, '_'));
+  return own.length === had.length && own.every(k => had.includes(k)) ? cu : null;
+}
+function _bgByName(name) {
+  const n = String(name || '').toLowerCase(); if (!n) return undefined;
+  const own = (currentChar?._bgSkills || []).length ? _customBgFor(n) : null;
+  return own || Object.entries(SRD_BACKGROUNDS).find(([k, b]) => k !== 'custom' && b !== SRD_BACKGROUNDS.custom && b.name?.toLowerCase() === n)?.[1] || _customBgFor(n) || undefined;
+}
+window._bgByName = _bgByName;
 function applyBackgroundDefaults(bgKey) {
   if (!currentChar || !bgKey) return;
   // Try exact key first, then lowercase, then display name match
   const bg = SRD_BACKGROUNDS[bgKey]
           || SRD_BACKGROUNDS[bgKey.toLowerCase()]
-          || Object.values(SRD_BACKGROUNDS).find(b => b.name?.toLowerCase() === bgKey.toLowerCase());
+          || _bgByName(bgKey);
   if (!bg) return;
   // Normalise stored key to lowercase
   const normKey = Object.keys(SRD_BACKGROUNDS).find(k =>
@@ -39118,7 +38947,6 @@ function applyBackgroundDefaults(bgKey) {
   // Structured tool-proficiency matching, for any background tool name
   // that matches a real catalog entry (case-insensitive). Names that don't
   // match anything are an open choice the RAW text leaves to the player
-  // (e.g. "Gaming Set (any)") - those get surfaced as a pending-choice
   // hint instead of silently disappearing, since there's no free-text
   // field anymore to fall back to.
   const _bgTools = bg.tools || [];
@@ -39206,7 +39034,7 @@ function renderBackgroundEquipmentChoice(bgKey, containerId) {
   const container = document.getElementById(containerId);
   if (!container) return;
   const bg = SRD_BACKGROUNDS[bgKey] || SRD_BACKGROUNDS[bgKey?.toLowerCase?.()]
-          || Object.values(SRD_BACKGROUNDS).find(b => b.name?.toLowerCase() === bgKey?.toLowerCase());
+          || _bgByName(bgKey);
   if (!bg) { container.innerHTML = ''; return; }
   const normKey = Object.keys(SRD_BACKGROUNDS).find(k => SRD_BACKGROUNDS[k] === bg) || bgKey;
   const applied = (currentChar?._bgEquipChoice?.bgKey === normKey) ? currentChar._bgEquipChoice.choice : null;
@@ -39274,9 +39102,7 @@ function lookupBackgroundEquipmentItem(name) {
 // background- or class-granted weapon or armor piece never showed up in
 // the Attacks panel or contributed to AC - it just sat there as an inert
 // Gear row. Entry shapes mirror _grantEntryFor()'s weapon/armor cases
-// (the DM's "Grant Free Item" flow), the other place these same arrays
 // already get built from a catalog key. flagKey ("_bgGranted"/
-// "_clsGranted") is stamped onto every shape so the matching undo
 // function can find and remove exactly these rows again later, regardless
 // of which array they ended up in.
 function _pushResolvedStartingEquipment(cleanName, resolvedQty, catalogMatch, flagKey) {
@@ -39341,7 +39167,6 @@ function _removeResolvedStartingEquipment(cleanName, resolvedQty, flagKey) {
 // text: a stated count ("Parchment (12 sheets)", "Oil (3 flasks)",
 // "Rations (3 days' worth)" - always starts with a digit) and a
 // descriptive qualifier that names which variant, not how many
-// as above)" - never starts with a digit). Only the first kind should
 // become a quantity; the second kind has to stay in the displayed name or
 // the item loses the detail that actually distinguishes it.
 function splitBackgroundItemQty(name, baseQty) {
@@ -39422,7 +39247,7 @@ function openStartingEquipModal() {
     const bgKey = currentChar?.background;
     const bg = bgKey
       ? (SRD_BACKGROUNDS[bgKey] || SRD_BACKGROUNDS[bgKey.toLowerCase()]
-         || Object.values(SRD_BACKGROUNDS).find(b => b.name?.toLowerCase() === bgKey.toLowerCase()))
+         || _bgByName(bgKey))
       : null;
     if (bg) {
       const bgNormKey = Object.keys(SRD_BACKGROUNDS).find(k => SRD_BACKGROUNDS[k] === bg) || bgKey;
@@ -39436,7 +39261,6 @@ window.openStartingEquipModal = openStartingEquipModal;
 
 // Builds the one-line status shown on the small config button (both the
 // Inventory-tab and Background-tab copies read this same text) -
-// "✓ Class · ✓ Background" once both are picked, partial credit otherwise.
 function getStartingEquipStatusText() {
   const clsKey = getCharClassKey();
   const clsApplicable = clsKey && CLASS_STARTING_EQUIPMENT[clsKey];
@@ -39444,7 +39268,7 @@ function getStartingEquipStatusText() {
   const bgKeyRaw = currentChar?.background;
   const bg = bgKeyRaw
     ? (SRD_BACKGROUNDS[bgKeyRaw] || SRD_BACKGROUNDS[bgKeyRaw.toLowerCase()]
-       || Object.values(SRD_BACKGROUNDS).find(b => b.name?.toLowerCase() === bgKeyRaw.toLowerCase()))
+       || _bgByName(bgKeyRaw))
     : null;
   const bgNormKey = bg ? (Object.keys(SRD_BACKGROUNDS).find(k => SRD_BACKGROUNDS[k] === bg) || bgKeyRaw) : null;
   const bgDone = bg && currentChar?._bgEquipChoice?.bgKey === bgNormKey;
@@ -39737,7 +39561,6 @@ function characterHasFeatNamed(name) {
   // when the actual taken feat is a parenthetical variant of it ("Magic
   // Initiate (Cleric)") - match that as a prefix-before-"(" fallback, not
   // just an exact string, so those prereqs resolve correctly. Bounded to
-  // an explicit "target + ' ('" boundary (not a bare prefix) so it can't
   // accidentally match an unrelated feat that merely starts with the same
   // words.
   for (const n of names) { if (clean(n).startsWith(target + ' (')) return true; }
@@ -39779,7 +39602,6 @@ function characterMeetsAbilityThreshold(abbrevs, threshold) {
 }
 
 // Loose substring match of a race/species phrase (e.g. "Dwarf", "Elf
-// (wood)", "Half-Elf") against the character's actual race+subrace
 // display names. Good enough for the small fixed vocabulary these prereqs
 // use; doesn't attempt to be a general species-taxonomy matcher.
 function characterMatchesRacePhrase(phrase) {
@@ -39827,7 +39649,6 @@ function evaluateFeatPrereq(prereqText, selfKey) {
     notes.push('? ' + label);
   };
 
-  // Explicit "X feat or Y" alternation - the only two-branch OR patterns
   // that actually occur in this feat set. Handled as a real OR: met if
   // either branch is met, unmet only if both are definitively unmet.
   const orFeatMatch = text.match(/^(?:Level\s+\d+\+?,\s*)?(.+?)\s+feat\s+or\s+(.+)$/i);
@@ -39943,7 +39764,6 @@ function evaluateFeatPrereq(prereqText, selfKey) {
     markUnknown('Specific proficiency (not trackable here)');
   }
   if (/\bbackground\b/i.test(text) && !/rune carver/i.test(text)) {
-    // "Fighter, Paladin, or Knight of Solamnia background" etc - loosely
     // fictional, not a real background field match; leave as unknown.
     markUnknown('Background/class requirement');
   }
@@ -39999,7 +39819,7 @@ function renderFeatsList() {
       .map(([, s]) => s?.feat)
       .filter(Boolean)
   );
-  const visibleFeats = currentChar.feats.filter(f => !f._auto && !slottedFeatNames.has(f.name));
+  const visibleFeats = currentChar.feats.filter(f => !f._auto && !f._aeTrait && !slottedFeatNames.has(f.name));   // AE character traits have their own panel (89.js)
   list.innerHTML = '';
 
   visibleFeats.forEach((feat, i) => {
@@ -40168,7 +39988,6 @@ let _bgASISlots  = [];        // [{ bonus, ability }] one entry per slot
 
 function getBGSuggestedAbilities() {
   // Parse the scoresTxt from the current background
-  // e.g. "+2 and +1 -or- +1 to each from Intelligence, Wisdom, and Charisma"
   const bgKey = currentChar?.background || '';
   const bg    = bgKey ? (SRD_BACKGROUNDS[bgKey] || SRD_BACKGROUNDS[bgKey.toLowerCase()]) : null;
   if (!bg || !bg.scoresTxt) return [];
@@ -40419,7 +40238,6 @@ function commitBackgroundASI() {
 
 // Confirmation step for a DM-approved exception - shows the same
 // violation message the inline warning already displays, but as an
-// explicit "are you sure?" the player has to actively confirm, rather
 // than silently letting them submit an invalid split or flatly refusing
 // a DM-approved one-off exception.
 function openBgAsiRuleConfirm(message) {
@@ -40506,7 +40324,7 @@ function getFeatSlots() {
   const bgKey = currentChar.background;
   const bg    = bgKey
     ? (SRD_BACKGROUNDS[bgKey] || SRD_BACKGROUNDS[bgKey.toLowerCase()] ||
-       Object.values(SRD_BACKGROUNDS).find(b => b.name?.toLowerCase() === bgKey.toLowerCase()))
+       _bgByName(bgKey))
     : null;
   if (bg) {
     slots.push({
@@ -40518,7 +40336,6 @@ function getFeatSlots() {
     });
   }
 
-  // A feat the species gives (Custom Lineage: "one feat of your choice for which you qualify")
   { const _fs = (typeof getRaceData === 'function') ? getRaceData(race)?.featSlot : null;
     if (_fs) slots.push({ id: 'species_feat', type: _fs.type || 'featonly', label: _fs.label || 'Feat (Species)', level: 1 }); }
   // Human extra origin feat (level 1)
@@ -40827,7 +40644,7 @@ function renderOriginFeatPicker(slot, dec, pfx = '') {
               ${featOptionLabelForDropdown(n)}${featPrereqWarningMarker(n)}</div>`).join('')}
           </div>
         </div>
-        ${needsCfg ? `<button class="tbtn" style="font-size:9px;padding:2px 8px;${hasCfg?'border-color:var(--gold);color:var(--gold)':''}" onclick="openFeatConfigModal('${slot.id}','${val.replace(/'/g,"\'")}')" title="${hasCfg?'Edit feat options':'Configure feat options'}">&#9881; ${hasCfg?'Edit':'Config'}</button>` : ''}
+        ${needsCfg ? `<button class="tbtn" style="font-size:9px;padding:2px 8px;${hasCfg?'border-color:var(--gold);color:var(--gold)':''}" onclick="openFeatConfigModal('${slot.id}','${val.replace(/'/g,"\\'")}')" title="${hasCfg?'Edit feat options':'Configure feat options'}">&#9881; ${hasCfg?'Edit':'Config'}</button>` : ''}
         ${val ? `<button class="tbtn" style="font-size:9px;padding:2px 8px" title="View full feat details" onclick="openFeatInfoModal('${val.replace(/'/g,"\\'")}')">&#8505; Info</button>` : ''}
       </div>
       ${prereq ? `<div style="font-family:var(--font-ui);font-size:10px;margin-bottom:4px">${renderPrereqLine(prereq, valKey)}</div>` : ''}
@@ -40915,13 +40732,13 @@ function renderFeatPicker(slot, dec, pfx = '') {
             style="width:100%;box-sizing:border-box"/>
           <div id="fp-list-${domId}" style="display:none;position:absolute;top:100%;left:0;right:0;max-height:220px;overflow-y:auto;background:var(--bg2);border:1px solid var(--accent);border-top:none;border-radius:0 0 var(--radius) var(--radius);z-index:999;box-shadow:0 4px 16px rgba(0,0,0,.4)">
             ${filteredOpts.map(n => `<div class="fp-opt" data-slot="${domId}" data-val="${n.replace(/"/g,'&quot;')}"
-              onmousedown="selectFeatPickerOpt('${domId}','${slot.id}','${n.replace(/'/g,"\'")}')"
+              onmousedown="selectFeatPickerOpt('${domId}','${slot.id}','${n.replace(/'/g,"\\'").replace(/"/g,'&quot;')}')"
               style="padding:7px 10px;font-family:var(--font-body);font-size:12px;color:var(--text2);cursor:pointer;${val===n?'background:var(--bg3);color:var(--accent);':''}"
               onmouseover="this.style.background='var(--bg3)'" onmouseout="this.style.background='${val===n?'var(--bg3)':'transparent'}'">
               ${featOptionLabelForDropdown(n)}${featPrereqWarningMarker(n)}</div>`).join('')}
           </div>
         </div>
-        ${needsCfg ? `<button class="tbtn" style="font-size:9px;padding:2px 8px;${hasCfg?'border-color:var(--gold);color:var(--gold)':''}" onclick="openFeatConfigModal('${slot.id}','${val.replace(/'/g,"\'")}')" title="${hasCfg?'Edit feat options':'Configure feat options'}">&#9881; ${hasCfg?'Edit':'Config'}</button>` : ''}
+        ${needsCfg ? `<button class="tbtn" style="font-size:9px;padding:2px 8px;${hasCfg?'border-color:var(--gold);color:var(--gold)':''}" onclick="openFeatConfigModal('${slot.id}','${val.replace(/'/g,"\\'")}')" title="${hasCfg?'Edit feat options':'Configure feat options'}">&#9881; ${hasCfg?'Edit':'Config'}</button>` : ''}
         ${val ? `<button class="tbtn" style="font-size:9px;padding:2px 8px" title="View full feat details" onclick="openFeatInfoModal('${val.replace(/'/g,"\\'")}')">&#8505; Info</button>` : ''}
         <button class="tbtn" style="font-size:9px;padding:2px 7px;color:var(--text3)" onclick="chooseFeatSlot('${slot.id}', null)" title="Change to ASI">⇄ ASI</button>
       </div>
@@ -40948,7 +40765,7 @@ function renderFeatPicker(slot, dec, pfx = '') {
           + '<div style="font-family:var(--font-ui);font-size:9px;color:var(--amber);letter-spacing:.5px;margin-bottom:3px">✦ SPELL GRANTS</div>'
           + '<div style="font-family:var(--font-body);font-size:11px;color:var(--text2);margin-bottom:4px">' + (names.length ? names.join(', ') : 'No spells chosen yet') + '</div>'
           + '<button class="tbtn" style="font-size:9px;padding:1px 8px" '
-          + 'onclick="openFeatSpellPicker(' + "'" + slot.id + "'" + ',' + "'" + val.replace(/'/g,"\'") + "'" + ',SPELL_FEATS[' + "'" + fk + "'" + '])">'
+          + 'onclick="openFeatSpellPicker(' + "'" + slot.id + "'" + ',' + "'" + val.replace(/'/g,"\\'") + "'" + ',SPELL_FEATS[' + "'" + fk + "'" + '])">'
           + '✦ Choose Spells</button>'
           + '</div>';
       })()}
@@ -41088,6 +40905,14 @@ function onFeatSlotFeatChange(id, value) {
   if (!currentChar.featSlots) currentChar.featSlots = {};
   const prevFeat = currentChar.featSlots[id]?.feat;
   if (!currentChar.featSlots[id]) currentChar.featSlots[id] = { choice:'feat' };
+  // A different feat starts with a clean slate: the old feat's choices (its +1, a Resilient saving throw, skills)
+  // and the proficiencies they granted go with it. Before, they stayed, and the config window reopened with them,
+  // so e.g. Resilient (Con) changed to Speedy kept Constitution save proficiency.
+  if (prevFeat !== value && currentChar.featSlots[id].featDetail) {
+    removeFeatDetailEffects(id);
+    delete currentChar.featSlots[id].featDetail;
+    if (typeof rebuildFeatDetailAbilityLayer === 'function') rebuildFeatDetailAbilityLayer();
+  }
   currentChar.featSlots[id].feat = value;
 
   // Switching this slot to a different feat (or clearing it) drops
@@ -41155,7 +40980,6 @@ function openFeatSpellPicker(slotId, featName, spellFeat) {
   _featSpellPickerDef  = spellFeat;
 
   // Remember which feat this slot's spells came from, so the spell list
-  // a generic "FEAT" badge - the name is only ever passed in here, never
   // otherwise persisted alongside the spell keys themselves.
   if (!currentChar.spells.featSpellNames) currentChar.spells.featSpellNames = {};
   currentChar.spells.featSpellNames[featKey] = (featName || '').replace(/\s*\[.*?\]\s*/, '').trim() || featName;
@@ -41326,7 +41150,7 @@ function applyFeatSlotEffects() {
   const _bgKeyFSE = currentChar.background;
   const _bgFSE = _bgKeyFSE
     ? (SRD_BACKGROUNDS[_bgKeyFSE] || SRD_BACKGROUNDS[_bgKeyFSE.toLowerCase()] ||
-       Object.values(SRD_BACKGROUNDS).find(b => b.name?.toLowerCase() === _bgKeyFSE.toLowerCase()))
+       _bgByName(_bgKeyFSE))
     : null;
   const bgFeatName = (_bgFSE?.originFeat || _bgFSE?.feat || currentChar._bgOriginFeat || null);
   const bgFeat = bgFeatName ? [bgFeatName.toLowerCase()] : [];
@@ -41408,9 +41232,7 @@ window.featPrereqWarningMarker = featPrereqWarningMarker;
 // Looks up a feat's full catalog entry (SRD_FEATS_FULL, falling back to
 // SRD_FEATS) tolerant of the "[Origin]" suffix mismatch between the two
 // name conventions in play: the catalog always tags origin feats as
-// "Skilled [Origin]", but SRD_BACKGROUNDS[key].originFeat (and by
 // extension slot.locked, which is copied straight from it) stores just
-// the bare name, "Skilled" - an exact-match .find() against that never
 // hits, silently returning null and dropping the desc/prereq/Config
 // button for every background-granted origin feat. Falls through three
 // passes: exact match (covers non-origin feats, and any origin feat name
@@ -41418,7 +41240,6 @@ window.featPrereqWarningMarker = featPrereqWarningMarker;
 // for anything else that still doesn't match.
 // Renders a feat/reference desc string (our " | "-separated paragraph
 // convention) as proper HTML blocks instead of one run-on line joined by
-// " · " - each paragraph becomes its own block, and a leading "Label. "
 // sub-heading (e.g. "Breathless.", "Ability Score Increase.") is bolded,
 // formatFeatureDescHtml (used for class features), which renders as a
 // bullet list instead - feats read better as bolded-lead-in paragraphs,
@@ -41426,6 +41247,7 @@ window.featPrereqWarningMarker = featPrereqWarningMarker;
 // ones, and forcing everything into <li> bullets reads oddly for those.
 function formatFeatDescHtml(desc) {
   if (!desc) return '';
+  desc = rollRowsToTable(desc);
   // Splits on real newlines as well as literal "|" - this used to be
   // pipe-only, requiring every caller to pre-normalize \n into | before
   // calling this function (which is what formatFeatureDescHtml below
@@ -41443,8 +41265,8 @@ function formatFeatDescHtml(desc) {
   const _mdB = [];
   const segments = mdExtractBlocks(desc.replace(/\\n/g, '\n'), _mdB)
     .split(/\n|\|/)
-    .map(s => s.trim().replace(/^[•]\s*/, ''))
-    .filter(Boolean);
+    .map(s => s.trim())
+    .filter(s => s && s !== '•');
   // Standard Markdown emphasis, anywhere in a segment: *text* italic,
   // **text** bold, ***text*** both. Order matters - triple must be
   // consumed first, or the double-asterisk pass would match two of a
@@ -41453,14 +41275,15 @@ function formatFeatDescHtml(desc) {
   // by the time the single-asterisk pass runs, every double/triple pair
   // is already gone and can't be re-matched as two separate italics.
   // Restricted to one line (no linebreak) inside each pair so a stray
-  // lone "*" elsewhere in the text can't accidentally swallow the rest
   // of the paragraph as emphasis.
   const formatMdEmphasis = s => s
     .replace(/\*\*\*([^*\n]+)\*\*\*/g, '<strong><em>$1</em></strong>')
     .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
     .replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
   return segments.map((seg, i) => {
-    const marginStyle = i === segments.length - 1 ? '' : 'margin-bottom:8px;';
+    let marginStyle = i === segments.length - 1 ? '' : 'margin-bottom:8px;';
+    // a list item: a real bullet, its lines hanging to the right of it
+    if (/^•/.test(seg)) { seg = seg.replace(/^•\s*/, ''); marginStyle = `display:list-item;list-style:disc outside;margin-left:1.25em;${i === segments.length - 1 ? '' : /^•/.test(segments[i + 1]) ? 'margin-bottom:4px;' : 'margin-bottom:8px;'}`; }
     const _mdT = seg.match(/^\u0001MD(\d+)\u0001$/);
     if (_mdT) return `<div style="${marginStyle}">${_mdB[+_mdT[1]]}</div>`;
     // A label is one or more Title-Case words at the very start of the
@@ -41470,7 +41293,6 @@ function formatFeatDescHtml(desc) {
     // "When you reach level 3, ..." (breaks the Title-Case run before any
     // whitelist of lowercase connector words (and, of, the, ...) is
     // allowed mid-run so multi-word headers like "Replacing and Gaining
-    // Invocations." still match - without it, only the first word ("Replacing")
     // would be captured and the run would break at "and", missing the
     // period entirely and falling through as an unbolded plain paragraph.
     const m = seg.match(/^([A-Z][A-Za-z'\u2019\-]*(?:\s(?:[A-Z][A-Za-z'\u2019\-]*|and|or|of|the|a|an|in|to|for|with|from|by|your|my)){0,6}\.)(\s+)([\s\S]+)$/);
@@ -41590,7 +41412,6 @@ window.openFeatInfoModal = openFeatInfoModal;
 // Invocation pill click -> same shared #feat-info-modal shell as
 // openFeatInfoModal/openClassFeatureInfoModal above, just sourced from
 // SRD_INVOCATIONS instead. Matches against both the raw catalog `name`
-// (which carries a "(2+)"-style level/pact suffix) and `clean` (without
 // it), since it's not visible from the pill alone which form got stored.
 function openInvocationInfoModal(invocName) {
   if (!invocName) return;
@@ -41782,7 +41603,7 @@ function openClassFeatureInfoModal(cls, featureName, subKey) {
     bodyEl.innerHTML = `
       ${editPencil}
       ${metaLine}
-      <div style="font-family:var(--font-body);font-size:13px;color:var(--text2);line-height:1.6">${formatFeatDescHtml(effectiveDesc || 'No description available.')}</div>
+      <div style="font-family:var(--font-body);font-size:13px;color:var(--text2);line-height:1.6">${formatFeatureDescHtml(effectiveDesc || 'No description available.', subKey)}</div>
     `;
     if (typeof linkifyGlossaryTerms === 'function') bodyEl.innerHTML = linkifyGlossaryTerms(bodyEl.innerHTML, featureName);
   }
@@ -42103,7 +41924,6 @@ function renderFeatDetailBody() {
       const _chosen = currentChar.spells?.featSpells?.[_slotId] || [];
 
       // The generic 2014 "Magic Initiate" feat has no fixed classSource -
-      // its own text says "select a spellcasting class using the square
       // button on this feat line", which nothing actually implemented.
       // Without a chosen class, the spell picker had no way to filter to
       // one tradition and silently showed every class's spells combined.
@@ -42548,6 +42368,8 @@ function renderSkillSetupBody() {
       </div>
     `;
   }
+  // ── Background tools (auto-granted) and anything the background leaves to choose ──
+  if (bg && typeof _bgSkillSetupHtml === 'function') html += _bgSkillSetupHtml(bg);
 
   // ── Class skills ──────────────────────────────────────
   const clsPool  = CLASS_SKILL_POOLS[cls] || [];
@@ -42705,7 +42527,6 @@ function renderSkillSetupBody() {
   }
 
   // ── Skilled feat skill/tool choices ───────────────────
-  // RAW: "any combination of three skills or tools of your choice" - a
   // single shared budget of skilledCount picks, split however the player
   // likes between the skill grid above and the tool categories below
   // (collapsed by default so this modal isn't dramatically taller for
@@ -42968,6 +42789,9 @@ function applySkillSetup() {
     }
   }
 
+  // A background's own skill / tool choices (books whose background says "choose")
+  if (typeof _bgSkillSetupCheck === 'function') { const _bgMsg = _bgSkillSetupCheck(); if (_bgMsg) { errEl.textContent = _bgMsg; return; } }
+
   // Remove previously auto-granted class/race skills
   if (currentChar._classSkills) {
     currentChar._classSkills.forEach(sk => {
@@ -43047,6 +42871,7 @@ function applySkillSetup() {
     newToolChoices[`mc_${mcCls}`] = [...picked];
     picked.forEach(t => { currentChar.toolProfs[toolProfKey(t)] = true; });
   });
+  if (typeof _bgSkillSetupApply === 'function') _bgSkillSetupApply(newToolChoices);
   currentChar._toolChoices = newToolChoices;
 
   if ((_skillSetupState.raceSkills || []).length) {
@@ -43213,18 +43038,18 @@ function openFeatDetailForBackground(slotId, featName) {
 const STARRY_CONSTELLATIONS = {
   archer: {
     label: 'Archer',
-    descBase: "A constellation of an archer appears on you. When you activate this form and as a Bonus Action on your subsequent turns while it lasts, you can make a ranged spell attack, hurling a luminous arrow that targets one creature within 60 feet of yourself. On a hit, the attack deals Radiant damage equal to 1d8 plus your Wisdom modifier.",
-    descUp:   "A constellation of an archer appears on you. When you activate this form and as a Bonus Action on your subsequent turns while it lasts, you can make a ranged spell attack, hurling a luminous arrow that targets one creature within 60 feet of yourself. On a hit, the attack deals Radiant damage equal to 1d8 plus your Wisdom modifier. (Twinkling Constellations) The constellations of your Starry Form improve. The 1d8 of the Archer and the Chalice becomes 2d8, and while the Dragon is active, you have a Fly Speed of 20 feet and can hover.",
+    descBase: '',
+    descUp:   '',
   },
   chalice: {
     label: 'Chalice',
-    descBase: "A constellation of a life-giving goblet appears on you. Whenever you cast a spell using a spell slot that restores Hit Points to a creature, you or another creature within 30 feet of you can regain Hit Points equal to 1d8 plus your Wisdom modifier.",
-    descUp:   "A constellation of a life-giving goblet appears on you. Whenever you cast a spell using a spell slot that restores Hit Points to a creature, you or another creature within 30 feet of you can regain Hit Points equal to 1d8 plus your Wisdom modifier. (Twinkling Constellations) The constellations of your Starry Form improve. The 1d8 of the Archer and the Chalice becomes 2d8, and while the Dragon is active, you have a Fly Speed of 20 feet and can hover.",
+    descBase: '',
+    descUp:   '',
   },
   dragon: {
     label: 'Dragon',
-    descBase: "A constellation of a wise dragon appears on you. When you make an Intelligence or a Wisdom check or a Constitution saving throw to maintain Concentration, you can treat a roll of 9 or lower on the d20 as a 10.",
-    descUp:   "A constellation of a wise dragon appears on you. When you make an Intelligence or a Wisdom check or a Constitution saving throw to maintain Concentration, you can treat a roll of 9 or lower on the d20 as a 10. (Twinkling Constellations) The constellations of your Starry Form improve. The 1d8 of the Archer and the Chalice becomes 2d8, and while the Dragon is active, you have a Fly Speed of 20 feet and can hover.",
+    descBase: '',
+    descUp:   '',
   },
 };
 
@@ -43261,7 +43086,6 @@ const SUMMON_SPELL_DEFS = {
   summon_dragon: {
     name:'Summon Dragon', creatureName:'Draconic Spirit', minSlot:5,
     sharedResistance:true, // "Shared Resistances": you personally gain resistance to whichever type is chosen, for as long as the spell is active
-    // Not a "family" choice - this selector is the breath weapon's damage
     // type for its next use, re-pickable each time (the dragon itself is
     // resistant to all five simultaneously, always, regardless of pick).
     forms:['Acid','Cold','Fire','Lightning','Poison'],
@@ -43410,6 +43234,7 @@ function getSummonSpells() {
     ...getRacialBonusSpells(),
     ...getSubclassBonusSpells().filter(s => s.available),
     ...getInvocationGrantedSpells(),
+    ...getExtraGrantedSpells(),
     // A Spell Scroll in inventory containing a Summon/Conjure spell should
     // trigger the tab too, same as actually knowing/preparing the spell -
     // you can still cast it off the scroll even without it on your list.
@@ -43583,14 +43408,14 @@ function renderSummonCard(key) {
           <div class="crc-k">Init</div>
         </div>
         <div class="crc-tile">
-          <div class="crc-v crc-hpv" style="color:var(--text)">${curHP} / ${hp}</div>
+          <div class="crc-v crc-hpv" style="color:var(--text)">${Number.isFinite(+hp) ? `${curHP} / ${hp}` : 'None'}</div>
           <div class="crc-k">HP</div>
-          <div class="crc-hpctl">
+          <div class="crc-hpctl"${Number.isFinite(+hp) ? '' : ' style="display:none"'}>
             <button class="tbtn" style="padding:2px 8px;font-size:11px" onclick="summonHPChange('${key}',${-1})">−</button>
-            <input type="number" value="${curHP}" min="0" max="${hp}" style="width:50px;text-align:center;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text);font-size:11px;padding:2px 4px"
-              onchange="summonHPSet('${key}',parseInt(this.value)||0,${hp})">
+            <input type="number" value="${Number.isFinite(+hp) ? curHP : ''}" min="0" max="${Number.isFinite(+hp) ? hp : ''}" style="width:50px;text-align:center;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text);font-size:11px;padding:2px 4px"
+              onchange="summonHPSet('${key}',parseInt(this.value)||0,${Number.isFinite(+hp) ? hp : 0})">
             <button class="tbtn" style="padding:2px 8px;font-size:11px" onclick="summonHPChange('${key}',1)">+</button>
-            <button class="tbtn" style="padding:2px 6px;font-size:10px;color:var(--text3)" onclick="summonHPSet('${key}',${hp},${hp})">Full</button>
+            <button class="tbtn" style="padding:2px 6px;font-size:10px;color:var(--text3)" onclick="summonHPSet('${key}',${Number.isFinite(+hp) ? hp : 0},${Number.isFinite(+hp) ? hp : 0})">Full</button>
           </div>
         </div>
       </div>
@@ -43777,7 +43602,6 @@ function _initTooltip() {
     document.getElementById('tt-meta').textContent = meta;
     // Same formatter the Features tab / detail modals use (bold "Label."
     // sub-headings, proper paragraph breaks) instead of the old plain-text
-    // "|" → " · " swap, which just ran every paragraph together with a
     // middot between them and no way to bold anything since this was
     // .textContent, not .innerHTML.
     document.getElementById('tt-desc').innerHTML = formatFeatureDescHtml(desc);
@@ -43844,14 +43668,14 @@ window.jumpToSpell = jumpToSpell;
 // Display metadata for the theme picker - swatch is each family's primary
 // accent color in dark mode, used for the little preview dot in the picker.
 const THEME_FAMILIES = [
-  { key: 'default',   label: 'Default',   swatch: '#a875e8' },
-  { key: 'psionic',   label: 'Psionic',   swatch: '#d1506a' },
-  { key: 'forest',    label: 'Forest',    swatch: '#6fae5c' },
-  { key: 'arcane',    label: 'Arcane',    swatch: '#5868d8' },
-  { key: 'infernal',  label: 'Infernal',  swatch: '#c81f1f' },
-  { key: 'frost',     label: 'Frost',     swatch: '#3ec4e0' },
-  { key: 'parchment', label: 'Parchment', swatch: '#b8863f' },
-  { key: 'shadow',    label: 'Shadow',    swatch: '#3aa89a' },
+  { key: 'default',   label: 'Default',   swatch: '#ba93fb' },
+  { key: 'psionic',   label: 'Psionic',   swatch: '#f87baa' },
+  { key: 'forest',    label: 'Forest',    swatch: '#89cc72' },
+  { key: 'arcane',    label: 'Arcane',    swatch: '#7fa0fc' },
+  { key: 'infernal',  label: 'Infernal',  swatch: '#fa6653' },
+  { key: 'frost',     label: 'Frost',     swatch: '#6dd9f2' },
+  { key: 'parchment', label: 'Parchment', swatch: '#e1ac69' },
+  { key: 'shadow',    label: 'Shadow',    swatch: '#65ccbc' },
 ];
 
 // Old saves only ever had 'dark' or 'light' (or nothing) - map those
@@ -43897,7 +43721,6 @@ function applyThemeFull(themeKey) {
 }
 window.applyThemeFull = applyThemeFull;
 
-// data-theme="dark"/"" values still handled by the CSS alias) keep working.
 
 // Flips dark/light for whichever family is currently active.
 function tbMoreToggle(e) {
@@ -43948,7 +43771,7 @@ function renderThemePicker() {
   const currentFamily = isCustom ? null : current.replace(/-(dark|light)$/, '');
   grid.innerHTML = THEME_FAMILIES.map(f => `
     <button class="theme-swatch-btn ${f.key === currentFamily ? 'is-active' : ''}" onclick="setThemeFamily('${f.key}')" title="${f.label}">
-      <span class="theme-swatch-dot" style="background:${f.swatch}"></span>
+      <span class="theme-swatch-dot theme-swatch-real" data-theme="${f.key}-${current.endsWith('-light') ? 'light' : 'dark'}"></span>
       <span>${f.label}</span>
     </button>
   `).join('');
@@ -44570,7 +44393,7 @@ function populateFeaturesTab() {
         const _names = _bgFeatExisting.map(k => { const s = SRD_SPELL_LIST.find(x=>x.key===k); return s?s.name:k; });
         _bgFeatDesc += (_bgFeatDesc ? ' | ' : '') + 'Chosen: ' + _names.join(', ');
       } else {
-        _bgFeatDesc += (_bgFeatDesc ? ' | ' : '') + '<button class="btn-sm" style="font-size:9px;padding:2px 8px;cursor:pointer;background:var(--accent);border:none;border-radius:var(--radius);color:#000;font-weight:600" onclick="openFeatSpellPicker(\'' + _bgFeatSlotId + '\',\'' + originFeatName.replace(/'/g,"\'") + '\',SPELL_FEATS[\'' + _bgFeatFk + '\'])">✦ Choose Spells</button>';
+        _bgFeatDesc += (_bgFeatDesc ? ' | ' : '') + '<button class="btn-sm" style="font-size:9px;padding:2px 8px;cursor:pointer;background:var(--accent);border:none;border-radius:var(--radius);color:#000;font-weight:600" onclick="openFeatSpellPicker(\'' + _bgFeatSlotId + '\',\'' + originFeatName.replace(/'/g,"\\'") + '\',SPELL_FEATS[\'' + _bgFeatFk + '\'])">✦ Choose Spells</button>';
       }
     }
     entries.push({
@@ -44617,15 +44440,13 @@ function populateFeaturesTab() {
         const _names = _featExisting.map(k => { const s = SRD_SPELL_LIST.find(x=>x.key===k); return s?s.name:k; });
         _featDesc += ' | Chosen: ' + _names.join(', ');
       } else {
-        _featDesc += ' | <button class="btn-sm" style="font-size:9px;padding:2px 8px;cursor:pointer;background:var(--accent);border:none;border-radius:var(--radius);color:#000;font-weight:600" onclick="openFeatSpellPicker(\'' + _featSlotId + '\',\'' + f.name.replace(/'/g,"\'") + '\',SPELL_FEATS[\'' + _featFk + '\'])">✦ Choose Spells</button>';
+        _featDesc += ' | <button class="btn-sm" style="font-size:9px;padding:2px 8px;cursor:pointer;background:var(--accent);border:none;border-radius:var(--radius);color:#000;font-weight:600" onclick="openFeatSpellPicker(\'' + _featSlotId + '\',\'' + f.name.replace(/'/g,"\\'") + '\',SPELL_FEATS[\'' + _featFk + '\'])">✦ Choose Spells</button>';
       }
     }
-    // Any feat with "[Origin]" in its name is, by 2024 rules definition,
     // an Origin feat - always granted at level 1 (from your Background, or
     // occasionally a level-1 racial/class feature). A manually-added one
     // (rather than the auto-granted background feat handled above) still
     // belongs at Level 1 under Background, not in the level-less
-    // "Additional" bucket every other manually-added feat falls into.
     const isManualOriginFeat = /\[Origin\]/i.test(f.name) || phb?.type === 'origin';
     entries.push({
       level: isManualOriginFeat ? 1 : null,
@@ -44715,7 +44536,7 @@ function populateFeaturesTab() {
         if (_existingNames.length) {
           _spellDesc = (desc ? desc + ' | ' : '') + 'Chosen: ' + _existingNames.join(', ');
         } else {
-          _spellDesc = (desc ? desc + ' | ' : '') + '<button class="btn-sm" style="font-size:9px;padding:2px 8px;cursor:pointer;background:var(--accent);border:none;border-radius:var(--radius);color:#000;font-weight:600" onclick="openFeatSpellPicker(\'' + _slotId + '\',\'' + displayVal.replace(/'/g,"\'") + '\',SPELL_FEATS[\'' + _fk + '\'])">✦ Choose Spells</button>';
+          _spellDesc = (desc ? desc + ' | ' : '') + '<button class="btn-sm" style="font-size:9px;padding:2px 8px;cursor:pointer;background:var(--accent);border:none;border-radius:var(--radius);color:#000;font-weight:600" onclick="openFeatSpellPicker(\'' + _slotId + '\',\'' + displayVal.replace(/'/g,"\\'") + '\',SPELL_FEATS[\'' + _fk + '\'])">✦ Choose Spells</button>';
         }
       }
 
@@ -44863,7 +44684,6 @@ function populateFeaturesTab() {
   nonTableEntries.forEach(e => {
     // Group header is now level-only ("Level 1") rather than level+source
     // ("Level 1 - Human (Race)" then separately "Level 1 - Warlock
-    // (Class)") - every feature gained at the same level sits under one
     // header regardless of whether it came from race, class, subclass, or
     // a feat. Each card carries its own small source badge instead, so
     // that context isn't lost, just moved from a repeated group header
@@ -44924,7 +44744,6 @@ function populateFeaturesTab() {
     let _descForRender = getEffectiveText(overrideKey, e.desc);
     // here, manually building and appending a plain-text spell summary.
     // That's now handled generically by formatFeatureDescHtml's [+] tag
-    // Spells [+]" marker already present in the feature's own desc text
     // - keeping both was producing the table twice (once as a real table
     // from the [+] parser, once as the old appended plain-text lines).
 
@@ -45640,14 +45459,13 @@ window.createCharacter        = createCharacter;
 // identity confirm, starting level, ability scores, race/subrace.
 // Later batches add classes, subclasses, background+ASI, feats,
 // starting equipment/gold, and spell setup.
-const QS_STEPS = ['identity', 'level', 'abilities', 'race', 'background', 'classes', 'subclasses', 'feats', 'items', 'spells'];
+const QS_STEPS = ['identity', 'level', 'abilities', 'race', 'background', 'classes', 'subclasses', 'skills', 'feats', 'items', 'spells'];
 let _qsActive = false;
 let _qsStepIndex = 0;
 let _qsTargetLevel = 1; // carried forward for the Level Plan step in a later batch
 let _qsCharId = null;   // which character the running wizard belongs to
 
 // Where the wizard got to is remembered on the character, so "Finish
-// later" can really be picked back up (Quick Start button, Character panel).
 function _qsRemember(done) {
   if (!currentChar) return;
   currentChar._quickStart = { step: Math.max(0, Math.min(QS_STEPS.length - 1, _qsStepIndex)), level: _qsTargetLevel, done: !!done };
@@ -45750,7 +45568,7 @@ function renderQuickStartStep() {
         <input class="info-input" style="font-size:16px" id="qs-char-name" value="${(currentChar.charName||'').replace(/"/g,'&quot;')}"/>
       </div>
       <div class="info-field" style="margin-top:10px">
-        <label class="field-label">Player Name</label>
+        <label class="field-label">Player Name (optional)</label>
         <input class="info-input" style="font-size:16px" id="qs-player-name" value="${(currentChar.playerName||'').replace(/"/g,'&quot;')}"/>
       </div>`;
   } else if (stepId === 'level') {
@@ -45782,6 +45600,9 @@ function renderQuickStartStep() {
   } else if (stepId === 'background') {
     titleEl.textContent = 'Background';
     renderQuickStartBackgroundStep(body);
+  } else if (stepId === 'skills') {
+    titleEl.textContent = 'Skills & Tools';
+    if (typeof renderQuickStartSkillsStep === 'function') renderQuickStartSkillsStep(body);
   } else if (stepId === 'feats') {
     titleEl.textContent = 'Feats';
     renderQuickStartFeatsStep(body);
@@ -45864,13 +45685,13 @@ function quickStartOpenSpellModal(cls) {
   // for wizards on the main sheet. Their leveled spells go through the
   // than exposing a flow that doesn't match how their spells actually work.
   const spellTab = document.getElementById('lu-tab-spell');
-  if (spellTab) spellTab.style.display = ((cls || _getLuSpellClass()) === 'wizard') ? 'none' : '';
+  if (spellTab) spellTab.style.display = (_wowIs((cls || _getLuSpellClass()), 'wizard')) ? 'none' : '';
 }
 window.quickStartOpenSpellModal = quickStartOpenSpellModal;
 
 function renderQuickStartItemsStep(body) {
   const bgKey = currentChar.background;
-  const bg = bgKey ? (SRD_BACKGROUNDS[bgKey] || SRD_BACKGROUNDS[bgKey.toLowerCase()] || Object.values(SRD_BACKGROUNDS).find(b => b.name?.toLowerCase() === bgKey.toLowerCase())) : null;
+  const bg = bgKey ? (SRD_BACKGROUNDS[bgKey] || SRD_BACKGROUNDS[bgKey.toLowerCase()] || _bgByName(bgKey)) : null;
   const bgNormKey = bg ? (Object.keys(SRD_BACKGROUNDS).find(k => SRD_BACKGROUNDS[k] === bg) || bgKey) : bgKey;
   const clsKey = getCharClassKey();
   const hasClsEquip = clsKey && CLASS_STARTING_EQUIPMENT[clsKey];
@@ -46044,7 +45865,6 @@ window.renderQuickStartFeatsStep = renderQuickStartFeatsStep;
 // grid, before it's even selected, or the main sheet's background field) -
 // reuses the same #feat-info-modal markup as the race/feat/class-feature
 // modals above. The Background page itself already has a full always-
-// visible "Background Grants" panel (renderBackgroundInfo) for whichever
 // background is currently selected; this covers previewing any background
 // from wherever its name shows up, selected or not.
 function openBackgroundInfoModal(bgKey) {
@@ -46172,7 +45992,7 @@ function renderQuickStartBackgroundDetail(key) {
 function renderQuickStartClassStep(body) {
   const primary = currentChar.classes?.[0];
   const currentCls = primary?.class || '';
-  const classNames = (typeof vaultClassKeys === 'function' ? vaultClassKeys(currentCls) : Object.keys(SRD_CLASSES)).sort();   // VAULT
+  const classNames = (typeof vaultClassKeys === 'function' ? vaultClassKeys(currentCls) : Object.keys(SRD_CLASSES)).sort((a, b) => (SRD_CLASSES[a]?.name || a).localeCompare(SRD_CLASSES[b]?.name || b));   // VAULT
 
   body.innerHTML = `
     <div style="font-family:var(--font-body);font-size:12px;color:var(--text2);margin-bottom:12px;line-height:1.5">
@@ -46182,7 +46002,7 @@ function renderQuickStartClassStep(body) {
     <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;max-height:260px;overflow-y:auto;margin-bottom:12px">
       ${classNames.map(c => `
         <div class="tbtn" style="text-align:left;justify-content:flex-start;padding:8px 10px;${c===currentCls?'border-color:var(--accent);color:var(--accent)':''}"
-          onclick="selectQuickStartClass('${c}')">${c.charAt(0).toUpperCase()+c.slice(1)}</div>
+          onclick="selectQuickStartClass('${c}')">${(SRD_CLASSES[c]?.name || (c.charAt(0).toUpperCase()+c.slice(1))).replace(/[<>&]/g,'')}${SRD_CLASSES[c]?._5e && SRD_CLASSES[c].source ? `<span style="margin-left:auto;font-size:9px;color:var(--text3)">${String(SRD_CLASSES[c].source).replace(/[<>&]/g,'')}</span>` : ''}</div>
       `).join('')}
     </div>
     <button class="tbtn" style="width:100%;justify-content:center" onclick="openQuickStartLevelPlan()">Multiclass instead - open full Level Plan</button>
@@ -46193,7 +46013,6 @@ function renderQuickStartClassStep(body) {
 // wizard changes the class, level, race or background, slots can stop
 // existing - but a choice left behind in one still counted: its +2 stayed
 // on the ability score and its feat still read as taken, on top of the
-// ("feat_N" entries belong to the Additional Feats list, not to a slot.)
 function qsPruneOrphanFeatSlots() {
   const c = currentChar; if (!c?.featSlots) return 0;
   const valid = new Set((typeof getFeatSlots === 'function' ? getFeatSlots() : []).map(s => s.id));
@@ -46455,7 +46274,6 @@ function quickStartNext() {
     const name = stripNameMarkup(document.getElementById('qs-char-name').value).trim();
     const player = stripNameMarkup(document.getElementById('qs-player-name').value).trim();
     if (!name)   { toast('Character name is required.', 'info'); return; }
-    if (!player) { toast('Player name is required.', 'info'); return; }
     currentChar.charName = name;
     currentChar.playerName = player;
     // the Name box on the Main sheet is copied back into the character on
@@ -46546,6 +46364,16 @@ function openDMPanelDirect() {
   const hadSession = _teardownPreviewState();
   if (hadSession && typeof updateCharSummary === 'function') updateCharSummary();
   switchPage('dm');
+  // Not the DM (any more): always the PIN gate. Leaving the DM panel by "Back to Sheet" with no character open
+  // went to the login screen without closing the panel's unlocked content, so the next person to open the DM
+  // panel - a player who had logged in since - saw the old panel without a PIN.
+  if (!isDM) {
+    const gate = document.getElementById('dm-pin-gate'), dmcon = document.getElementById('dm-content');
+    if (gate) gate.style.display = 'block';
+    if (dmcon) dmcon.style.display = 'none';
+    const pin = document.getElementById('dm-pin-input'); if (pin) pin.value = '';
+    const err = document.getElementById('dm-pin-error'); if (err) err.textContent = '';
+  }
   // If already authenticated as DM, skip PIN gate
   if (isDM) {
     const gate  = document.getElementById('dm-pin-gate');
@@ -46576,7 +46404,6 @@ window.openDMPanelDirect = openDMPanelDirect;
 
 // The DM page lives inside #app now rather than floating as an
 // independent modal, so reaching it pre-login (from the login screen's
-// "DM? Admin panel" link) needs #app revealed first - same visibility
 // toggle enterApp() does, without loading any character.
 function openDMPanelFromLogin() {
   if (!Store.dmEnabled) return;
@@ -46708,13 +46535,10 @@ window.exitPreviewMode = exitPreviewMode;
 
 // Party Overview is reachable both from within an active session (the
 // topbar 👁 button) and with zero login at all (the login screen's link) -
-// so "back" means different things depending on how you got here. Unlike
 // switchPage('main') alone, this checks for an actual session first,
 // rather than assuming one exists and showing an empty, unpopulated sheet.
 // DM Panel is reachable both from within an active session (the topbar
 // ⚔ button) and with zero login at all (the login screen's "DM? Admin
-// panel" link, via openDMPanelFromLogin) - so, same as Party Overview,
-// "back to sheet" means different things depending on how you got here.
 // The button used to call switchPage('main') unconditionally, which is
 // fine when a character is loaded but otherwise reveals #page-main
 // never populated by enterApp() - an empty sheet instead of a way back.
@@ -46722,6 +46546,9 @@ function exitDMPanel() {
   if (currentChar) {
     switchPage('main');
   } else {
+    // back to the login screen: the DM session ends here (the next person opens the DM panel with the PIN)
+    isDM = false; try { _realIsDM = false; } catch (e) {}
+    { const g = document.getElementById('dm-pin-gate'), c = document.getElementById('dm-content'); if (g) g.style.display = 'block'; if (c) c.style.display = 'none'; }
     document.getElementById('app').classList.remove('visible');
     document.getElementById('login-screen').style.display = '';
     const tabs = document.getElementById('page-tabs');
@@ -46771,7 +46598,6 @@ window.openPartyOverviewFromLogin = openPartyOverviewFromLogin;
 let _partyOverviewItems = [];
 // DM-only: marks another party member's character file as deceased (or
 // reverses that), independent of their current HP - a character can be
-// "Downed" (0 HP, stabilizing or dying) without being dead, and a
 // deceased character's card shouldn't keep showing "Downed"/death-save
 // pips once the DM has actually resolved the death. Same fetch-mutate-
 // write pattern confirmGiveCurrency uses for editing another player's
@@ -47120,7 +46946,11 @@ window.toggleMagicItemBrowser = toggleMagicItemBrowser;
 window.toggleSpellbook        = toggleSpellbook;
 window.toggleTheme            = toggleTheme;
 
-window.addEventListener('load', () => { initTheme(); populateLoginDropdown(); initMobileAdaptations(); _initTooltip(); });
+window.addEventListener('load', () => { initTheme(); initMobileAdaptations(); _initTooltip(); });
+// the login list needs only this script, so it starts here rather than when the whole page has arrived
+populateLoginDropdown();
+document.getElementById('login-char-select')?.addEventListener('change', e => _loginPrefetch(e.target.value));
+document.getElementById('login-pin')?.addEventListener('focus', () => _loginPrefetch(document.getElementById('login-char-select').value));
 
 document.addEventListener('click', (e) => {
   const panel = document.getElementById('theme-picker-panel');
@@ -47161,7 +46991,15 @@ window.initMobileAdaptations = initMobileAdaptations;
 // COMPANION TAB
 // ═══════════════════════════════════════════════════════════
 
+// A character whose class already has a companion of another kind (Wildfire Spirit, Beast Master's beast, Steel Defender...)
+// and who can also cast Find Familiar gets the familiar forms on the same tab, in their own picker.
 function getActiveCompanionDef() {
+  const a = _ownCompanionDef(); if (!a) return a;
+  const list = a.def.companions || [], ff = COMPANION_DEFS['generic/find_familiar'];
+  if (!ff || a.subKey === 'item/eye_of_the_watcher' || a.subKey === 'warlock/pact_of_the_legion' || /familiar/i.test(a.def.tabLabel || '') || list.some(c => /_ff$/.test(c.id)) || !canCastSpellFromAnywhere('find_familiar')) return a;
+  return { ...a, def: { ...a.def, tabLabel: a.def.tabLabel + ' & Familiar', companions: [...list, ...ff.companions] } };
+}
+function _ownCompanionDef() {
   if (!currentChar) return null;
   const classes = getAllClasses();
 
@@ -47243,7 +47081,7 @@ function getActiveCompanionDef() {
   // any subclass benefit. Only reached if none of the more specific
   // sources above already matched, so a Necromancer/Pact of the Chain
   // character keeps using their own richer entry instead.
-  if (typeof isSpellKnownOrPrepared === 'function' && isSpellKnownOrPrepared('find_familiar')) {
+  if (canCastSpellFromAnywhere('find_familiar')) {
     const casterEntry = classes.find(e => CLASS_SPELL_ABILITY[(e.class||'').toLowerCase().trim()]) || classes[0] || { class: '', levels: [] };
     return { subKey: 'generic/find_familiar', def: COMPANION_DEFS['generic/find_familiar'], classEntry: casterEntry };
   }
@@ -47267,7 +47105,6 @@ function updateCompanionTabVisibility() {
   }
 }
 
-// RAW: "If you have a familiar from the Find Familiar spell when you
 // cast this spell, you empower your existing familiar rather than
 // conjuring a new one. For the duration, your familiar can attack in
 // addition to taking other actions as normal, and your familiar's game
@@ -47379,7 +47216,6 @@ function renderCompanionTab() {
       // Raw modifier by default - a creature only adds prof to saves/skills
       // it's specifically listed as proficient in, not to every ability
       // score. Primal Companion is the one confirmed exception: its own
-      // "Primal Bond" trait explicitly adds the ranger's proficiency bonus
       // to ALL its ability checks and saves, unlike fixed-statblock
       // familiars (Imp, Pseudodragon, etc.) which use their own printed
       // numbers with no such blanket bonus.
@@ -47415,7 +47251,6 @@ function renderCompanionTab() {
     const atkStr = atkBonus !== null ? `<span style="color:var(--accent);font-weight:600">${modSign(atkBonus)}</span>` : `<span style="color:var(--text3)">DC ${8+prof+oMod}</span>`;
     const dmgStr = `${atk.dmg}${dmgBonus !== 0 ? ' ' + modSign(dmgBonus) : ''} ${atk.dmgType}`;
 
-    // in stat block words: "Sting. Melee Attack Roll: +5, reach 5 ft. Hit: 1d6+3 Piercing damage."
     const _r = String(atk.range || ''), _m = _r.match(/^(Melee|Ranged)(?: or (Melee|Ranged))?[^(]*\(([^)]*)\)/i);
     const _kind = _m ? (_m[2] ? `${_m[1]} or ${_m[2]}` : _m[1]) : (/\//.test(_r) ? 'Ranged' : 'Melee');
     const _dist = _m ? _m[3] : _r;
@@ -47464,7 +47299,6 @@ function renderCompanionTab() {
 
     // its follow-up feats buff whichever familiar is shown, but only for
     // Master's beast, etc, which the feats' text doesn't apply to.
-    // Treated as "features granted by the Find Familiar spell," so they
     // that spell's own text retaining such features.
     if (BATTLE_FAMILIAR_ELIGIBLE_SUBKEYS.includes(subKey)) {
       const ffDetail = false;
@@ -47595,10 +47429,13 @@ function renderCompanionTab() {
   // Header
   const hdr = document.getElementById('companion-header');
   if (hdr) hdr.textContent = def.tabLabel;
+  // druids cast it through Wild Companion: say what is different about it
+  const wildComp = (getClassEntry('druid')?.levels?.length || 0) >= 2 && def.companions.some(c => /_ff$/.test(c.id)) ? 'Wild Companion: as a Magic action, spend a spell slot or a Wild Shape use to cast Find Familiar, no materials needed. This familiar is Fey and disappears when you finish a Long Rest.' : '';
+  const noteText = [def.note, wildComp].filter(Boolean).join(' ');
 
   // Note banner (Pact of the Chain rules, etc.)
   let noteBanner = document.getElementById('companion-note-banner');
-  if (def.note) {
+  if (noteText) {
     if (!noteBanner) {
       noteBanner = document.createElement('div');
       noteBanner.id = 'companion-note-banner';
@@ -47606,7 +47443,7 @@ function renderCompanionTab() {
       const blocks = document.getElementById('companion-blocks');
       blocks?.parentNode?.insertBefore(noteBanner, blocks);
     }
-    noteBanner.textContent = def.note;
+    noteBanner.textContent = noteText;
   } else if (noteBanner) {
     noteBanner.remove();
   }
@@ -47812,7 +47649,6 @@ function renderFormsTab() {
     const usesLeft = res ? Math.max(0, (res.max || 1) - used) : null;
 
     // Map each retained ability name (as written in form.retain, e.g.
-    // "Intelligence") to the score the character actually keeps in that
     // form - their own, not the creature's. Computed live off the
     // character's real abilities rather than a snapshot, so it stays
     // correct if their scores change later (ASI, an item, etc.).
@@ -47909,7 +47745,8 @@ function renderWildShapeList() {
     return true;
   });
 
-  beasts.sort((a,b) => a.crNum - b.crNum || a.name.localeCompare(b.name));
+  const _wsNum = v => parseInt(String(v ?? '').replace(/,/g, ''), 10) || 0, _wsBy = document.getElementById('ws-sort')?.value || '';
+  beasts.sort((a,b) => (_wsBy === 'name' ? 0 : _wsBy === 'hp' ? _wsNum(b.hp) - _wsNum(a.hp) : _wsBy === 'ac' ? _wsNum(b.ac) - _wsNum(a.ac) : _wsBy === 'crlow' ? a.crNum - b.crNum : b.crNum - a.crNum) || a.name.localeCompare(b.name));
 
 
   if (!beasts.length) {
@@ -48003,7 +47840,7 @@ function renderWildShapeCard(b, maxCR, showKnownCheckbox = true) {
       <span style="font-family:var(--font-ui);font-size:8px;color:var(--text3);white-space:nowrap;margin-left:4px">${b.size} · CR ${crDisplay}</span>
     </div>
     <div style="font-family:var(--font-ui);font-size:8px;color:var(--text3);margin-bottom:6px;line-height:1.4">
-      AC ${b.ac} · HP ${b.hp} · ${b.speed}${b.senses ? '<br>'+b.senses : ''}
+      AC ${b.ac} · HP ${b.hp} · ${typeof cmSpeedHTML === 'function' ? cmSpeedHTML(b.speed) : b.speed}${b.senses ? '<br>'+b.senses : ''}
     </div>
 
     <!-- Ability Scores -->
@@ -48035,7 +47872,6 @@ function useWildShape() {
 
 function resetWildShapeUses() {
   if (!currentChar) return;
-  // Short Rest: "You regain one expended use when you finish a Short Rest"
   currentChar._wsUsesUsed = Math.max(0, (parseInt(currentChar._wsUsesUsed) || 0) - 1);
   autoSave();
   renderWildShapeList();

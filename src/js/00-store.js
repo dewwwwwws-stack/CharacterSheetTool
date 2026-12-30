@@ -264,6 +264,10 @@ const Store = (() => {
       if (json && json.pinHash) rememberPin(json.pinHash, filename === '_dm.json' ? 'dm' : pathOf(filename));
       return res;
     },
+    // for looking only, and lists: with a browser's own database there is nothing to save by keeping copies
+    read(filename) { return this.getFile(filename); },
+    async index() { return new Map((await this.listFiles()).map(f => [f.name, f.sha])); },
+    freshen() {},
     deleteFile(filename, sha) { return B.remove(pathOf(filename), sha); },
     async listFiles() { return (await B.list(DIR + '/')).filter(f => f.name.endsWith('.json')); },
 
@@ -332,6 +336,8 @@ const Store = (() => {
   return api;
 })();
 window.Store = Store;
+// only a group needs the live-update library
+if (Store.mode === 'supabase') { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js'; document.head.appendChild(s); }
 
 // ── Storage settings window (opened from the login screen) ─────────────
 function storeDescribe() {

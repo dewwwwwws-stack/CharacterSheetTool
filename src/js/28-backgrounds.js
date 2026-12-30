@@ -1,4 +1,3 @@
-
 // ═══════════════════════════════════════════════════════════
 // tool proficiencies, and starting ammunition.
 // ═══════════════════════════════════════════════════════════
@@ -46,7 +45,7 @@ function _bgFeatChoiceButtons(slot) {
 function _bgFeatSanitise() {
   if (!currentChar?.background) return;
   const bg = SRD_BACKGROUNDS[currentChar.background] || SRD_BACKGROUNDS[String(currentChar.background).toLowerCase()]
-    || Object.values(SRD_BACKGROUNDS).find(b => b.name?.toLowerCase() === String(currentChar.background).toLowerCase());
+    || _bgByName(String(currentChar.background));
   const o = _bgFeatOpts(bg?.originFeat || bg?.feat);
   const d = currentChar.featSlots?.origin_bg;
   if (o && d?.feat && !o.includes(d.feat)) { delete d.feat; delete d.featDetail; delete d.choice; }
@@ -66,7 +65,6 @@ function _bgFeatSanitise() {
   }
 })();
 
-// ── "Choose one kind of …" tool proficiencies ──────────────────────
 function _bgToolCat(text) {
   const t = String(text || '').toLowerCase();
   if (/gaming set/.test(t)) return 'Gaming Sets';
@@ -78,7 +76,8 @@ function _bgCurKey() {
   const k = currentChar?.background; if (!k) return null;
   if (SRD_BACKGROUNDS[k]) return k;
   if (SRD_BACKGROUNDS[String(k).toLowerCase()]) return String(k).toLowerCase();
-  return Object.keys(SRD_BACKGROUNDS).find(x => SRD_BACKGROUNDS[x].name?.toLowerCase() === String(k).toLowerCase()) || k;
+  const hit = _bgByName(k);      // never the leftover custom background of the same name while the book's is loading
+  return Object.keys(SRD_BACKGROUNDS).find(x => SRD_BACKGROUNDS[x] === hit) || k;
 }
 function _bgToolPicks() {
   const p = currentChar._bgToolPick;
@@ -150,7 +149,6 @@ function _bgChooseTool(text, value) {
   debouncedSave();
 }
 window._bgChooseTool = _bgChooseTool;
-// A <select> for one "choose one kind of" tool line (or plain text if it isn't one).
 function _bgToolSelect(text) {
   const cat = _bgToolCat(text);
   if (!cat) return String(text);

@@ -1,4 +1,3 @@
-
 // ═══════════════════════════════════════════════════════════════════════
 // DICE ROLLER - optional digital dice
 // Nothing here changes the character: it only rolls and shows the result.
@@ -9,7 +8,6 @@
 // widens attack rolls with weapons and Unarmed Strikes only. Critical Hit
 // damage rolls the damage dice twice; the modifier is added once.
 // Rolls are shared with the DM: a broadcast for the live log and a row in
-// the Supabase "rolls" table so the log keeps its history. Without the
 // table, live rolls still arrive and the DM's browser keeps what it saw.
 // Players can switch the whole thing off (it is per device).
 // ═══════════════════════════════════════════════════════════════════════
@@ -34,22 +32,22 @@
   function parseRoll(src) {
     const s = String(src || '').toLowerCase().replace(/−/g, '-').replace(/\s+/g, '');
     if (!s) return null;
-    const re = /([+-]?)(?:(\d*)d(\d+|%)(?:(kh|kl|dh|dl)(\d+))?|(\d+))/gy;
+    const re = /([+-]?)(?:(\d*)d(\d+|%)(?:(kh|kl|dh|dl)(\d+))?(?:(!)(\d*))?|(\d+))/gy;
     const terms = []; let m, at = 0;
     while (at < s.length && (m = re.exec(s))) {
       if (m.index !== at || !m[0]) return null;
       at = re.lastIndex;
       const sg = m[1] === '-' ? -1 : 1;
-      if (m[6] != null) terms.push({ sign: sg, flat: parseInt(m[6], 10) });
+      if (m[8] != null) terms.push({ sign: sg, flat: parseInt(m[8], 10) });
       else {
         const n = m[2] ? parseInt(m[2], 10) : 1, die = m[3] === '%' ? 100 : parseInt(m[3], 10);
-        if (!n || n > 100 || !die || die > 1000) return null;
-        terms.push({ sign: sg, n, die, keep: m[4] || null, k: m[5] ? parseInt(m[5], 10) : null });
+        if (!n || n > 1000 || !die || die > 1000) return null;
+        terms.push({ sign: sg, n, die, keep: m[4] || null, k: m[5] ? parseInt(m[5], 10) : null, boom: m[6] && die > 1 ? (m[7] ? Math.min(100, parseInt(m[7], 10)) : 100) : 0 });
       }
     }
     return at === s.length && terms.length ? terms : null;
   }
-  const termText = t => t.flat != null ? String(t.flat) : `${t.n}d${t.die === 100 ? '%' : t.die}${t.keep ? t.keep + t.k : ''}`;
+  const termText = t => t.flat != null ? String(t.flat) : `${t.n}d${t.die === 100 ? '%' : t.die}${t.keep ? t.keep + t.k : ''}${t.boom ? ' exploding' : ''}`;
   const exprText = terms => terms.map((t, i) => (i === 0 ? (t.sign < 0 ? '-' : '') : (t.sign < 0 ? '-' : '+')) + termText(t)).join('');
 
   // o: { test, kind, label, critMin, adv:'adv'|'dis', crunchy, min }
@@ -69,6 +67,9 @@
         drop.forEach(([, i]) => keep.delete(i));
       }
       vals.forEach((v, i) => { const kept = keep.has(i); dice.push({ v, die: t.die, kept, term: ti, neg: t.sign < 0 }); });
+      // exploding dice: every die showing its highest number adds another, up to the most allowed (each batch is a wave, thrown after the last)
+      if (t.boom) { let left = t.boom, hot = vals.filter((v, i) => keep.has(i) && v === t.die).length, wave = 1;
+        while (hot > 0 && left > 0) { const n = Math.min(hot, left); left -= n; hot = 0; for (let i = 0; i < n; i++) { const v = rnd(t.die); if (v === t.die) hot++; dice.push({ v, die: t.die, kept: true, term: 50 + ti, neg: t.sign < 0, extra: true, wave }); } wave++; } }
     });
     // Reliable Talent and the like: a kept d20 below the minimum counts as the minimum
     let natural = null, minned = false;
@@ -91,7 +92,7 @@
       const val = d => { if (!html) return String(d.v); const c = hiLo(d); return c ? `<span class="dr-${c}">${d.v}</span>` : String(d.v); };
       const shown = g.slice(0, 16).map(d => d.kept ? (d.counts != null ? d.counts + ' (rolled ' + val(d) + ')' : val(d)) : '(' + val(d) + ')');
       const txt = g.length > 1 ? '[' + shown.join(', ') + (g.length > 16 ? ', …' : '') + ']' : shown[0];
-      parts.push((g[0].neg ? '− ' : '') + txt);
+      parts.push((g[0].neg ? '− ' : '') + (g[0].extra ? 'extra ' : '') + txt);
     });
     let t = parts.join(' + ').replace(/\+ −/g, '−');
     if (r.flat) t += (r.flat > 0 ? ' + ' : ' − ') + Math.abs(r.flat);
@@ -103,11 +104,11 @@
   // Settings belong to the open sheet (sheetPref), or to the device when no sheet is open.
   const P = k => (typeof sheetPref === 'function' ? sheetPref(k) : ls(({ diceOn: LS_ON, diceMode: LS_MODE, diceStyle: 'dice_style', diceWhere: 'dice_where', diceColour: 'dice_colour' })[k])) ?? null;
   const setP = (k, v) => { if (typeof setSheetPref === 'function') setSheetPref(k, v); };
-  const S = { on: true, mode: 'normal', last: null, open: false, err: '', count: 1, anim: 'a', style: '3d', where: 'sheet', colour: 'sheet', setOpen: false };
+  const S = { on: true, mode: 'normal', last: null, open: false, err: '', count: 1, anim: 'a', style: '3d', where: 'sheet', colour: 'sheet', size: 'm', sound: 'off', setOpen: false };
   // on/off, Adv/Dis, flat or 3D, where the dice roll, their colour
   function loadPrefs() {
     S.on = P('diceOn') !== 'off'; S.mode = ['normal', 'adv', 'dis'].includes(P('diceMode')) ? P('diceMode') : 'normal';
-    S.style = P('diceStyle') === 'flat' ? 'flat' : '3d'; S.where = P('diceWhere') === 'panel' ? 'panel' : 'sheet'; S.colour = P('diceColour') || 'sheet';
+    S.style = P('diceStyle') === 'flat' ? 'flat' : '3d'; S.where = P('diceWhere') === 'panel' ? 'panel' : 'sheet'; S.colour = P('diceColour') || 'sheet'; S.size = ['s', 'm', 'l'].includes(P('diceSize')) ? P('diceSize') : 'm'; S.sound = P('diceSound') === 'on' ? 'on' : 'off';
   }
   loadPrefs();
   const is3d = () => S.style === '3d' && typeof window.Dice3D !== 'undefined';
@@ -133,7 +134,7 @@
     return { who: name, char_id: c.id, campaign: c._campaign || '', dm: false };
   }
   function rowOf(r, s) {
-    return { id: r.id, campaign: s.campaign || '', char_id: s.char_id, who: s.who, label: String(r.label + (r.tableHit ? ' \u2192 ' + r.tableHit : '')).slice(0, 200), expr: String(r.expr).slice(0, 120),
+    return { id: r.id, campaign: s.campaign || '', char_id: s.char_id, who: s.who, label: String(r.label + (r.tableHit ? ' \u2192 ' + r.tableHit : r.leap ? ' \u2192 leaps' : '')).slice(0, 200), expr: String(r.expr).slice(0, 120),
       kind: r.kind, total: r.total, detail: fmtDetail(r).slice(0, 400), crit: r.crit, at: new Date(r.at).toISOString() };
   }
   async function insertRow(row) {
@@ -295,10 +296,10 @@
     el = t.closest('.ability-row');
     if (el && t.closest('.ability-mod, .ability-label')) {
       const m = el.querySelector('.ability-mod'); const key = (m?.id || '').replace('mod-', '');
-      return { expr: '1d20' + sign(num(m?.textContent)).replace('−', '-'), opt: { test: true, kind: 'check', label: (ABN[key] || cleanName(el.querySelector('.ability-label'))) + ' check', guidance: true } };
+      return { expr: '1d20' + sign(num(m?.textContent) - (exhaustionD20Penalty() || 0)).replace('−', '-'), opt: { test: true, kind: 'check', label: (ABN[key] || cleanName(el.querySelector('.ability-label'))) + ' check', guidance: true } };
     }
     // initiative
-    if (t.closest('#m-top .m-init')) { const d = document.getElementById('disp-init'); const a = advFrom(d?.parentElement); return { expr: '1d20' + sign(num(t.closest('.m-init').querySelector('.m-sv')?.textContent)).replace('−', '-'), opt: { test: true, kind: 'check', label: 'Initiative', rowAdv: a.adv } }; }
+    if (t.closest(':is(#m-top,#ui-band) .m-init')) { const d = document.getElementById('disp-init'); const a = advFrom(d?.parentElement); return { expr: '1d20' + sign(num(t.closest('.m-init').querySelector('.m-sv')?.textContent)).replace('−', '-'), opt: { test: true, kind: 'check', label: 'Initiative', rowAdv: a.adv } }; }
     el = t.closest('#disp-init, #qs-init');
     if (el) { const a = advFrom(el.parentElement); return { expr: '1d20' + sign(num(el.textContent)).replace('−', '-'), opt: { test: true, kind: 'check', label: 'Initiative', rowAdv: a.adv } }; }
     // attacks panel
@@ -307,15 +308,17 @@
       const row = el.closest('.attack-row') || el.parentElement?.parentElement, lab = el.parentElement?.querySelector('.attack-stat-label')?.textContent || '';
       const name = cleanName(row.querySelector('.attack-name')) || 'Attack';
       const cells = [...row.querySelectorAll('.attack-stat')];
+      // a weapon has a To Hit; a form's natural weapons and unarmed strikes aren't weapons
+      const wsrc = /unarmed/i.test(name) ? 'unarmed' : row.classList.contains('fa-row') || !cells.some(c => /to hit/i.test(c.parentElement?.querySelector('.attack-stat-label')?.textContent || '')) ? 'other' : 'weapon';
       const dmgCell = cells.find(c => /dam|dmg|at lv/i.test(c.parentElement?.querySelector('.attack-stat-label')?.textContent || ''));
       const dmg = dmgCell ? dmgExprFrom(dmgCell.textContent) : null;
       if (/to hit/i.test(lab)) {
         if (!/[+\-−]?\d/.test(el.textContent)) return null;
         const isSpell = !!row.querySelector('.attack-type-badge.cantrip') || /spell attack/i.test(row.textContent);
-        return { expr: '1d20' + sign(num(el.textContent)).replace('−', '-'), opt: { test: true, kind: 'attack', label: name + ' attack', critMin: isSpell ? 20 : champCrit(), rowAdv: /\(Adv\)/.test(el.textContent) ? 'adv' : null }, dmg: dmg ? { expr: dmg, label: name + ' damage' } : null };
+        return { expr: '1d20' + sign(num(el.textContent)).replace('−', '-'), opt: { test: true, kind: 'attack', label: name + ' attack', critMin: isSpell ? 20 : champCrit(), rowAdv: /\(Adv\)/.test(el.textContent) ? 'adv' : null }, dmg: dmg ? { expr: dmg, label: name + ' damage', src: isSpell ? 'spell' : wsrc, pierce: /pierc/i.test(dmgCell.textContent) } : null };
       }
       const e = dmgExprFrom(el.textContent);
-      if (e) return { expr: e, opt: { kind: 'damage', label: name + ' damage' } };
+      if (e) return { expr: e, opt: { kind: 'damage', label: name + ' damage', src: row.querySelector('.attack-type-badge.cantrip') ? 'spell' : wsrc, pierce: /pierc/i.test(el.textContent) } };
       return null;
     }
     // Quick Play weapons table
@@ -324,10 +327,10 @@
       const tr = el.closest('tr'), Q = window._qpData || {};
       const name = tr.querySelector('.qp-feat')?.textContent.trim() || 'Weapon';
       const dmg = dmgExprFrom(tr.querySelector('td[data-label="Damage"] .qp-num')?.textContent);
-      const lab = el.dataset.label;
-      if (lab === 'To hit') return { expr: '1d20' + sign(num(el.textContent)).replace('−', '-'), opt: { test: true, kind: 'attack', label: name + ' attack', critMin: Q.critMin || champCrit() }, dmg: dmg ? { expr: dmg, label: name + ' damage' } : null };
-      if (lab === 'Damage' && dmg) return { expr: dmg, opt: { kind: 'damage', label: name + ' damage' } };
-      if (lab === 'Crit' && dmg) return { expr: dmg, opt: { kind: 'damage', label: name + ' damage (crit)', crunchy: true } };
+      const lab = el.dataset.label, wk = { src: /unarmed/i.test(name) ? 'unarmed' : 'weapon', pierce: /pierc/i.test(tr.textContent) };
+      if (lab === 'To hit') return { expr: '1d20' + sign(num(el.textContent)).replace('−', '-'), opt: { test: true, kind: 'attack', label: name + ' attack', critMin: Q.critMin || champCrit() }, dmg: dmg ? { expr: dmg, label: name + ' damage', ...wk } : null };
+      if (lab === 'Damage' && dmg) return { expr: dmg, opt: { kind: 'damage', label: name + ' damage', ...wk } };
+      if (lab === 'Crit' && dmg) return { expr: dmg, opt: { kind: 'damage', label: name + ' damage (crit)', crunchy: true, ...wk } };
       return null;
     }
     // Quick Play checks and saves
@@ -372,7 +375,7 @@
     } catch (e) {}
     return {};
   }
-  const ROLL_SEL = '.dr-dice, .dr-satk, .dr-tag, .dr-cell, .dr-abcell, #hd-rows .dr-dice, #ms-conc-save-bonus, #sp-conc-save-bonus, #ms-sp-atk, #sp-atk, #page-m-spells .m-tile, #tool-profs-summary .skill-row .skill-name, #tool-profs-summary .skill-row .skill-val, .attack-stat, .qp-item b, #saves-block .save-row .save-name, #saves-block .save-row .save-val, #skills-block .skill-row .skill-name, #skills-block .skill-row .skill-val, #skills-block .skill-row .skill-ability, .ability-row .ability-mod, .ability-row .ability-label, #disp-init, #qs-init, #m-top .m-init, .attack-row .attack-stat, #qp-body td[data-label] .qp-num, #qp-body .qp-checkrow .qp-chip, #qp-body .qp-chip, #qp-body .qp-stat .qp-big, #page-m-char .m-ab, #page-m-char .m-sk';
+  const ROLL_SEL = '.dr-dice, .dr-satk, .dr-tag, .dr-cell, .dr-abcell, #hd-rows .dr-dice, #ms-conc-save-bonus, #sp-conc-save-bonus, #ms-sp-atk, #sp-atk, #page-m-spells .m-tile, #tool-profs-summary .skill-row .skill-name, #tool-profs-summary .skill-row .skill-val, .attack-stat, .qp-item b, #saves-block .save-row .save-name, #saves-block .save-row .save-val, #skills-block .skill-row .skill-name, #skills-block .skill-row .skill-val, #skills-block .skill-row .skill-ability, .ability-row .ability-mod, .ability-row .ability-label, #disp-init, #qs-init, :is(#m-top,#ui-band) .m-init, .attack-row .attack-stat, #qp-body td[data-label] .qp-num, #qp-body .qp-checkrow .qp-chip, #qp-body .qp-chip, #qp-body .qp-stat .qp-big, #page-m-char .m-ab, #page-m-char .m-sk';
 
   function onSheetClick(e) {
     if (window._previewMode) return;
@@ -394,7 +397,7 @@
   window.addEventListener('click', onSheetClick, true);
 
   // ── dice in text: wrap NdM (+K) so it can be clicked ─────────────────
-  const SCAN_ROOTS = '#page-main.active, #page-quickplay.active, #page-spells.active, #page-features.active, #page-feats.active, #page-inventory.active, #page-companion.active, #page-summon.active, #page-wildshape.active, #page-forms.active, #spell-detail-body, #qp-body .qp-text, #qp-body .qp-sm, #qp-body .qp-upbox, #qp-body .qp-full, #qp-body .qp-itemtext, #m-detail-modal, .modal-overlay:not(.hidden) .modal-box, .item-detail-overlay:not(.hidden)';
+  const SCAN_ROOTS = '#page-main.active, #page-m-play.active, #page-m-char.active, #page-quickplay.active, #page-spells.active, #page-features.active, #page-feats.active, #page-inventory.active, #page-companion.active, #page-summon.active, #page-wildshape.active, #page-titan.active, #page-forms.active, #spell-detail-body, #qp-body .qp-text, #qp-body .qp-sm, #qp-body .qp-upbox, #qp-body .qp-full, #qp-body .qp-itemtext, #m-detail-modal, .modal-overlay:not(.hidden) .modal-box, .item-detail-overlay:not(.hidden)';
   const SKIP = 'script, style, textarea, input, select, option, button, .dr-dice, .dr-satk, [contenteditable]:not([contenteditable="false"]), svg, .modal-title, h1, h2, h3, .attack-stat, #qp-body td[data-label], label, .qp-chip, .qp-stat, .skill-row, .save-row, .ability-row, .dr-cell, .dr-abcell, .dr-tag, .sp-browser-name, .sp-name, .feat-card-name, .inv-row-name';
   function labelFor(node) {
     const el = node.parentElement;
@@ -455,7 +458,6 @@
       n.parentNode.replaceChild(frag, n);
     });
     // the sheet often shows a modifier as its own highlighted piece right after the dice
-    // ("2d8 <span>+ 5</span>"): fold a flat +N / -N that directly follows into the roll
     root.querySelectorAll('.dr-dice:not([data-trail])').forEach(sp => {
       sp.dataset.trail = '1';
       if (/[+\-]\d+$/.test(sp.dataset.expr)) return;
@@ -530,7 +532,6 @@
     };
     light();
   }
-  // spell window: a "Roll attack" pill when the spell makes a spell attack
   function spellPill() {
     const m = $('spell-detail-modal'), meta = $('spell-detail-meta'), body = $('spell-detail-body');
     if (!m || m.classList.contains('hidden') || !meta || !body || meta.querySelector('.dr-satk')) return;
@@ -620,6 +621,7 @@ html.m-ui #dr-panel{left:0;right:0;bottom:0;width:auto;max-width:none;max-height
 .dr-clr:hover{color:var(--red);border-color:var(--red)}
 .dr-x{width:36px;height:36px;border-radius:50%;border:0;background:none;color:var(--text2);font-size:18px}
 .dr-seg{display:inline-grid;grid-auto-flow:column;gap:2px;padding:2px;border-radius:9px;background:var(--bg3);border:1px solid var(--border)}
+.dr-set .row .dr-maxbox{display:flex;align-items:center;gap:8px;letter-spacing:0;text-transform:none}.dr-maxbox .dr-seg{flex:1;grid-auto-columns:1fr}.dr-maxbox .dr-seg button{padding:0 6px;white-space:nowrap}#dr-max{-moz-appearance:textfield;appearance:textfield;flex:none}#dr-max::-webkit-inner-spin-button,#dr-max::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}#dr-max{width:72px;height:36px;box-sizing:border-box;padding:0 8px;border:1px solid var(--border);border-radius:9px;background:var(--bg3);color:var(--text);font:600 16px/1 var(--font-ui);text-align:center}#dr-max:focus{border-color:var(--accent);outline:none}
 .dr-seg button{min-width:44px;height:30px;border:0;border-radius:7px;background:none;color:var(--text2);font-size:12px;font-weight:600}
 .dr-seg button[aria-pressed="true"]{background:var(--accent);color:var(--bg,#000)}
 .dr-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px;display:flex;flex-direction:column;gap:10px}
@@ -644,6 +646,10 @@ html.m-ui #dr-panel{left:0;right:0;bottom:0;width:auto;max-width:none;max-height
 .dr-crit{margin-top:6px;font-size:12px;font-weight:700;letter-spacing:.4px;padding:4px 8px;border-radius:7px;display:inline-block}
 .dr-crit.s{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--accent)} .dr-crit.f{background:color-mix(in srgb,var(--red) 22%,transparent);color:var(--red)}
 .dr-note{font-size:11px;color:var(--gold);margin-top:4px}
+#dr-hot{position:fixed;inset:0;z-index:10053;pointer-events:none}#dr-hot button{position:absolute;pointer-events:auto;border:2px solid var(--accent);border-radius:50%;background:none;cursor:pointer;padding:0;box-shadow:0 0 0 2px rgba(0,0,0,.45),0 0 14px var(--accent)}#dr-hot button.top{border-style:dashed;border-color:var(--text2);box-shadow:0 0 0 2px rgba(0,0,0,.45);animation:none!important}#dr-hot button:hover{background:rgba(255,255,255,.14)}#dr-hot button:focus-visible{outline:3px solid var(--text);outline-offset:2px}
+@media (prefers-reduced-motion:no-preference){#dr-hot button{animation:drRing 1.5s ease-in-out infinite}}@keyframes drRing{50%{box-shadow:0 0 0 2px rgba(0,0,0,.45),0 0 4px var(--accent)}}
+.dr-rr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}.dr-rr button{min-height:36px;border-radius:18px;border:1px solid var(--border);background:var(--bg2);color:var(--text);font-size:12px;font-weight:600;padding:4px 14px;cursor:pointer}.dr-rr button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-bg);color:var(--accent)}.dr-rr i{font-style:normal;font-weight:400;color:var(--text2)}.dr-rrt{font-size:13px;font-weight:600;color:var(--accent);margin-top:8px}.dr-die.rr{cursor:pointer;border-radius:50%;box-shadow:0 0 0 2px var(--accent)}
+.dr-note.dr-sp{font-size:13px;line-height:1.45;color:var(--text);margin-top:8px}.dr-note.dr-sp.hot{padding:6px 8px;border-left:2px solid var(--accent);background:var(--bg3, rgba(127,127,127,.08));border-radius:4px}
 .dr-note.dr-tblres{font-size:13px;color:var(--text);line-height:1.45;margin-top:8px;padding:6px 8px;border-left:2px solid var(--accent);background:var(--bg3, rgba(127,127,127,.08));border-radius:4px;text-align:left;max-width:320px}
 tr.dr-tblhit > td{background:color-mix(in srgb, var(--accent) 18%, transparent);transition:background .3s}
 table[data-drt="1"] thead th:first-child .dr-dice{cursor:pointer}
@@ -675,6 +681,10 @@ table[data-drt="1"] thead th:first-child .dr-dice{cursor:pointer}
 .dr-set[open] summary::after{content:' ▴'}
 .dr-set .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0 0 10px}
 .dr-set .row>span{flex:1 1 100%;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--text3)}
+.dr-sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px;margin:8px 0 10px}
+.dr-setb{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:10px;border:1px solid transparent;background:none;color:var(--text2);font-size:12px;cursor:pointer}
+.dr-setb:hover{background:var(--bg3)}.dr-setb img{width:52px;height:52px}.dr-setb i{width:34px;height:34px;margin:9px;border-radius:50%}
+.dr-setb[aria-pressed="true"]{border-color:var(--accent);background:var(--bg3);color:var(--text)}
 .dr-sw{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 6px;border-radius:15px;border:1px solid var(--border);background:none;color:var(--text2);font-size:12px}
 .dr-sw i{width:16px;height:16px;border-radius:50%;border:1px solid rgba(255,255,255,.25)}
 .dr-sw[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
@@ -689,6 +699,7 @@ table[data-drt="1"] thead th:first-child .dr-dice{cursor:pointer}
 #dr-ask button.y{border-color:var(--accent);color:var(--accent);font-weight:600}
 #dr-card.crit-s{border-color:var(--accent)} #dr-card.crit-f{border-color:var(--red)}
 #dr-card .l{font-size:13px;color:var(--text2)} #dr-card .t{font-size:40px;font-weight:700;line-height:1.1;font-family:var(--font-label,var(--font-ui))} #dr-card .d{font-size:12px;color:var(--text3);overflow-wrap:anywhere}
+#dr-card.wait .dr-fol,#dr-card.wait .dr-rr,#dr-card.wait .dr-rrt,#dr-card.wait .d,#dr-card.wait .dr-crit,#dr-card.wait .dr-note{opacity:.35;pointer-events:none}
 #dr-card .x{font-size:11px;color:var(--text3);margin-top:6px}
 #dr-card .dr-fol{justify-content:center}
 .dr-ft{flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px;border-top:1px solid var(--border);font-size:11px;color:var(--text3)}
@@ -696,7 +707,7 @@ table[data-drt="1"] thead th:first-child .dr-dice{cursor:pointer}
 .dr-ft button{border:1px solid var(--border);background:none;color:var(--text2);border-radius:14px;padding:4px 10px;font-size:11px}
 body:not(.dr-off) .dr-dice,body:not(.dr-off) .dr-satk,body:not(.dr-off) .dr-tag{color:var(--accent);border-bottom:1px dotted currentColor;cursor:pointer}
 body:not(.dr-off) .dr-dice:hover,body:not(.dr-off) .dr-satk:hover,body:not(.dr-off) .dr-tag:hover{background:color-mix(in srgb,var(--accent) 15%,transparent)}
-body.dr-on #saves-block .save-name,body.dr-on #saves-block .save-val,body.dr-on #skills-block .skill-name,body.dr-on #skills-block .skill-val,body.dr-on .ability-row .ability-mod,body.dr-on #disp-init,body.dr-on #qs-init,body.dr-on #m-top .m-init,body.dr-on .attack-row .attack-stat,body.dr-on #qp-body td[data-label] .qp-num,body.dr-on #qp-body .qp-checkrow .qp-chip,body.dr-on #qp-body .qp-chips .qp-chip,body.dr-on #qp-body .qp-sm b,body.dr-on #page-m-char .m-ab,body.dr-on #page-m-char .m-sk{cursor:pointer!important}
+body.dr-on #saves-block .save-name,body.dr-on #saves-block .save-val,body.dr-on #skills-block .skill-name,body.dr-on #skills-block .skill-val,body.dr-on .ability-row .ability-mod,body.dr-on #disp-init,body.dr-on #qs-init,body.dr-on :is(#m-top,#ui-band) .m-init,body.dr-on .attack-row .attack-stat,body.dr-on #qp-body td[data-label] .qp-num,body.dr-on #qp-body .qp-checkrow .qp-chip,body.dr-on #qp-body .qp-chips .qp-chip,body.dr-on #qp-body .qp-sm b,body.dr-on #page-m-char .m-ab,body.dr-on #page-m-char .m-sk{cursor:pointer!important}
 body.dr-on #saves-block .save-row:hover .save-val,body.dr-on #skills-block .skill-row:hover .skill-val,body.dr-on .ability-row:hover .ability-mod,body.dr-on #disp-init:hover,body.dr-on #qs-init:hover,body.dr-on .attack-row .attack-stat:hover,body.dr-on #qp-body td[data-label] .qp-num:hover{color:var(--accent)!important}
 body.dr-on #saves-block .save-row:hover .save-val,body.dr-on #skills-block .skill-row:hover .skill-val,body.dr-on .ability-row:hover .ability-mod,body.dr-on #disp-init:hover,body.dr-on #qs-init:hover,body.dr-on .attack-row .attack-stat:hover,body.dr-on #qp-body td[data-label] .qp-num:hover,body.dr-on .dr-cell:hover,body.dr-on .dr-abcell:hover,body.dr-on #ms-conc-save-bonus:hover,body.dr-on #sp-conc-save-bonus:hover,body.dr-on #ms-sp-atk:hover,body.dr-on #sp-atk:hover,body.dr-on #tool-profs-summary .skill-row:hover .skill-val{text-decoration:underline dotted;text-underline-offset:3px}
 body.dr-on .dr-cell,body.dr-on .dr-abcell,body.dr-on #ms-conc-save-bonus,body.dr-on #sp-conc-save-bonus,body.dr-on #ms-sp-atk,body.dr-on #sp-atk,body.dr-on #page-m-spells .m-tile,body.dr-on #tool-profs-summary .skill-name,body.dr-on #tool-profs-summary .skill-val{cursor:pointer!important}
@@ -754,7 +765,7 @@ html.m-ui #dr-log{left:0;right:0;top:0;bottom:0;width:auto;border-radius:0;z-ind
     const p = document.createElement('section');
     p.id = 'dr-panel'; p.hidden = true; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Dice roller');
     const card = document.createElement('div'); card.id = 'dr-card'; card.hidden = true; card.setAttribute('role', 'status'); card.setAttribute('aria-live', 'polite');
-    card.addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.fol) { followUp(b.dataset.fol); return; } if (b && b.dataset.act === 'openroller') { hideCard(); open(); return; } hideCard(); if (window.Dice3D) Dice3D.clear(); });
+    card.addEventListener('click', e => { const b = e.target.closest('button'); if (b && b.dataset.fol) { followUp(b.dataset.fol); return; } if (b && b.dataset.rr) { rrPick(b.dataset.rr); return; } if (b && b.dataset.act === 'openroller') { hideCard(); open(); return; } hideCard(); if (window.Dice3D) Dice3D.clear(); });
     document.body.append(fab, back, p, card);
     p.addEventListener('click', panelClick);
     // Escape closes the roller (or dismisses the result card) wherever the focus is
@@ -764,9 +775,12 @@ html.m-ui #dr-log{left:0;right:0;top:0;bottom:0;width:auto;border-radius:0;z-ind
       if (S.open) { close(); fab.focus(); } else if (!card.hidden) { hideCard(); if (window.Dice3D) Dice3D.fade(); }
     });
     p.addEventListener('keydown', e => {
+      if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.die) { e.preventDefault(); rrTap([+e.target.dataset.die]); return; }
       if (e.key === 'Enter' && e.target.id === 'dr-expr') { e.preventDefault(); typed(e.target.value); }
     });
     p.addEventListener('input', e => { if (e.target.id === 'dr-expr') S.typed = e.target.value; });
+    p.addEventListener('change', e => { if (e.target.id !== 'dr-max') return; const was = Dice3D.own; Dice3D.setOwn(Number(e.target.value) > 0 ? e.target.value : was); renderInPlace(); });
+    p.addEventListener('keydown', e => { if (e.target.id === 'dr-max' && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); e.target.blur(); } });
   }
   function open() { ensureUi(); S.open = true; render(); $('dr-panel').hidden = false; $('dr-back').hidden = !phone(); }
   function close() { S.open = false; const p = $('dr-panel'); if (p) p.hidden = true; const b = $('dr-back'); if (b) b.hidden = true; if (is3d() && S.where === 'panel') Dice3D.clear(); }
@@ -774,26 +788,26 @@ html.m-ui #dr-log{left:0;right:0;top:0;bottom:0;width:auto;border-radius:0;z-ind
   let trayEl = null;
   const tray = () => { if (!trayEl) { trayEl = document.createElement('div'); trayEl.className = 'dr-tray3d'; trayEl.setAttribute('aria-hidden', 'true'); } return trayEl; };
   let cardT = 0, diceT = 0;
-  function hideCard() { const c = $('dr-card'); if (c) c.hidden = true; clearTimeout(cardT); }
+  function hideCard() { const c = $('dr-card'); if (c) c.hidden = true; clearTimeout(cardT); hotClear(); }
   function showCard(r) {
     const c = $('dr-card'); if (!c) return;
     const critTxt = critText(r), fol = follow(r).filter(f => !f.done).map(f => `<button type="button" data-fol="${f.k}" class="${f.hot ? 'hot' : ''}">${esc(f.t)}</button>`).join('');
     c.className = r.crit === 'success' ? 'crit-s' : r.crit === 'fail' ? 'crit-f' : '';
     c.innerHTML = `<div class="l">${esc(r.label)}${r.adv ? ' \u00b7 ' + (r.adv === 'adv' ? 'Advantage' : 'Disadvantage') : ''}</div><div class="t">${r.total}</div><div class="d">${esc(r.expr)} \u00b7 ${fmtDetail(r, true)}</div>
-      ${r.tableHit ? `<div class="dr-note dr-tblres">${esc('\u2192 ' + r.tableHit)}</div>` : ''}
-      ${critTxt ? `<div class="dr-crit ${r.crit === 'success' ? 's' : 'f'}" style="margin-top:6px">${critTxt}</div>` : ''}${unthrown(r) ? `<div class="d">${unthrown(r)} more dice not thrown — all are in the total</div>` : ''}${fol ? `<div class="dr-fol">${fol}</div>` : ''}
+      ${r.tableHit ? `<div class="dr-note dr-tblres">${esc('\u2192 ' + r.tableHit)}</div>` : ''}${r.elvenNote ? `<div class="dr-note">${esc(r.elvenNote)}</div>` : ''}${r.spNote ? `<div class="dr-note dr-sp${r.spHot ? ' hot' : ''}">${esc(r.spNote)}</div>` : ''}
+      ${critTxt ? `<div class="dr-crit ${r.crit === 'success' ? 's' : 'f'}" style="margin-top:6px">${critTxt}</div>` : ''}${unthrown(r) ? `<div class="d">${unthrown(r)} more dice not thrown — all are in the total</div>` : ''}${rrHtml(r)}${fol ? `<div class="dr-fol">${fol}</div>` : ''}
       <div class="x">Tap to dismiss \u00b7 <button type="button" data-act="openroller" style="border:0;background:none;color:var(--accent);font:inherit;cursor:pointer;padding:0">Open the roller</button></div>`;
     c.hidden = false; clearTimeout(cardT);
-    cardT = setTimeout(() => { hideCard(); if (is3d() && S.where === 'sheet') Dice3D.fade(); }, 4000);
+    cardT = setTimeout(() => { hideCard(); if (is3d() && S.where === 'sheet') Dice3D.fade(); }, armed(r) ? 20000 : r.leap || slotRolls(r).length ? 12000 : rrSrcs(r).length ? 6500 : 4000);
   }
-  // how many dice were left off the table (the 3D view throws up to Dice3D.max; d% counts as two)
-  function unthrown(r) { if (!window.Dice3D || !is3d()) return 0; const n = r.dice.reduce((a, d) => a + (d.die === 100 ? 2 : 1), 0); return Math.max(0, n - Dice3D.max); }
+  // how many dice were left off the table (the number shown depends on the device; d% counts as two)
+  function unthrown(r) { return is3d() && r.left3d || 0; }
   function critText(r) {
     return r.crit === 'success' ? (r.kind === 'attack' ? (r.natural === 20 ? 'Natural 20 \u2014 critical hit!' : `Natural ${r.natural} \u2014 critical hit (crit on ${r.critMin}\u201320)`) : 'Natural 20 \u2014 critical success!')
       : r.crit === 'fail' ? (r.kind === 'attack' ? 'Natural 1 \u2014 critical miss' : 'Natural 1 \u2014 critical failure') : '';
   }
 
-  const HELP = 'Type a roll and press Enter:\n8d6 · 1d8+3 · 2d20kh1+5 (advantage) · 2d20kl1 (disadvantage)\n4d6dl1 (drop lowest) · d% · 1d8+2d6+4\n\nOn the sheet: click a skill, save, ability, Initiative, To Hit or Damage value, or any dice in spell and feature text.\nShift-click rolls with Advantage, Ctrl-click with Disadvantage.\nA natural 20 is a critical success and a natural 1 a critical failure on every d20 roll.';
+  const HELP = 'Type a roll and press Enter:\n8d6 · 1d8+3 · 2d20kh1+5 (advantage) · 2d20kl1 (disadvantage)\n4d6dl1 (drop lowest) · d% · 1d8+2d6+4\n2d6! (exploding: a 6 rolls another) · 2d6!3 (3 extra dice at most)\n\nOn the sheet: click a skill, save, ability, Initiative, To Hit or Damage value, or any dice in spell and feature text.\nShift-click rolls with Advantage, Ctrl-click with Disadvantage.\nA natural 20 is a critical success and a natural 1 a critical failure on every d20 roll.';
 
   function render() {
     const p = $('dr-panel'); if (!p || !S.open) return;
@@ -803,18 +817,22 @@ html.m-ui #dr-log{left:0;right:0;top:0;bottom:0;width:auto;border-radius:0;z-ind
     let res = '';
     if (r) {
       const MAXD = 24, shown = r.dice.slice(0, MAXD);
-      const tray = shown.map(d => `<span class="dr-die ${d.kept ? '' : 'off'} ${hiLo(d) ? 'dr-' + hiLo(d) : ''}" title="d${d.die === 100 ? '%' : d.die}${d.kept ? '' : ' (not counted)'}" style="animation-delay:${reduced() ? 0 : Math.min(i0(d, r) * 22, 300)}ms"><svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><polygon points="${DIE_PTS[d.die] || DIE_PTS[6]}" fill="var(--bg2)" stroke="var(--text3)" stroke-width="1.6" stroke-linejoin="round"/></svg><b>${d.v}</b></span>`).join('');
+      const ar = armed(r); if (ar) keyDice(r);
+      const tray = shown.map(d => `<span ${ar && ar.can(d) ? `role="button" tabindex="0" data-die="${d.key}" aria-label="Reroll the d${d.die} showing ${d.v}"` : ''} class="dr-die ${ar && ar.can(d) ? 'rr' : ''} ${d.kept ? '' : 'off'} ${hiLo(d) ? 'dr-' + hiLo(d) : ''}" title="d${d.die === 100 ? '%' : d.die}${d.kept ? '' : ' (not counted)'}" style="animation-delay:${reduced() ? 0 : Math.min(i0(d, r) * 22, 300)}ms"><svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><polygon points="${DIE_PTS[d.die] || DIE_PTS[6]}" fill="var(--bg2)" stroke="var(--text3)" stroke-width="1.6" stroke-linejoin="round"/></svg><b>${d.v}</b></span>`).join('');
       const more = r.dice.length > MAXD ? `<span class="dr-det" style="align-self:center">+${r.dice.length - MAXD} more</span>` : '';
       const critTxt = r.pending ? '' : critText(r);
       const in3d = is3d() && S.where === 'panel';
       const fol = r.pending ? '' : follow(r).map(f => f.done ? `<span class="done">${esc(f.t)}</span>` : `<button type="button" data-fol="${f.k}" class="${f.hot ? 'hot' : ''}">${esc(f.t)}</button>`).join('');
       res = `<div class="dr-res ${r.crit === 'success' ? 'crit-s' : r.crit === 'fail' ? 'crit-f' : ''}" aria-live="polite">
         <div class="dr-lab">${esc(r.label)}${r.adv ? ` · <b>${r.adv === 'adv' ? 'Advantage' : 'Disadvantage'}</b>` : ''}</div>
-        ${in3d ? `<div class="dr-tray3d-slot"></div>${unthrown(r) ? `<div class="dr-det">${unthrown(r)} more dice not thrown \u2014 all are in the total</div>` : ''}` : `<div class="dr-tray ${S.anim}">${tray}${more}</div>`}
+        ${in3d ? `<div class="dr-tray3d-slot"></div>${unthrown(r) ? `<div class="dr-det">${unthrown(r)} more dice not thrown \u2014 all are in the total</div>` : ''}` : `<div class="dr-tray ${S.anim}">${tray}${more}</div>${unthrown(r) ? `<div class="dr-det">${unthrown(r)} more dice not thrown \u2014 all are in the total</div>` : ''}`}
         <div class="dr-tot"><b>${r.pending ? '\u2026' : r.total}</b><span class="dr-det">${r.pending ? 'Rolling\u2026' : esc(r.expr) + ' \u00b7 ' + fmtDetail(r, true)}</span></div>
         ${critTxt ? `<div class="dr-crit ${r.crit === 'success' ? 's' : 'f'}">${critTxt}</div>` : ''}
+        ${!r.pending && r.elvenNote ? `<div class="dr-note">${esc(r.elvenNote)}</div>` : ''}
+        ${!r.pending && r.spNote ? `<div class="dr-note dr-sp${r.spHot ? ' hot' : ''}">${esc(r.spNote)}</div>` : ''}
         ${!r.pending && r.minned ? `<div class="dr-note">Reliable Talent: the d20 (${r.natural}) counts as ${r.min}.</div>` : ''}
         ${r.opt?.note && !(r.tableHit && r.pending) ? `<div class="dr-note${r.tableHit ? ' dr-tblres' : ''}">${esc(r.opt.note)}</div>` : ''}
+        ${r.pending ? '' : rrHtml(r)}
         ${fol ? `<div class="dr-fol">${fol}</div>` : ''}
       </div>`;
     } else res = `<div class="dr-help">${esc(HELP)}</div>`;
@@ -833,16 +851,30 @@ html.m-ui #dr-log{left:0;right:0;top:0;bottom:0;width:auto;border-radius:0;z-ind
       </div>
       <div class="dr-ft"><span>${shareTo ? (shareTo.dm ? 'Your rolls show in the party log as DM' : 'Shared with your DM') : (window._previewMode ? 'Preview — not shared' : 'Not shared')}</span>${dmLog}<button type="button" data-act="off" title="${(typeof currentChar !== 'undefined' && currentChar) ? 'Turn the dice roller off for this sheet' : 'Turn the dice roller off on this device'}">Turn off</button></div>`;
     placeTray();
-    const det = p.querySelector('.dr-set'); if (det) det.addEventListener('toggle', () => { S.setOpen = det.open; });
+    const det = p.querySelector('.dr-set'); if (det) det.addEventListener('toggle', () => { S.setOpen = det.open; const g = det.open && det.querySelector('.dr-sets'); if (g && !g.querySelector('img')) g.innerHTML = setsHtml(); });
   }
   function i0(d, r) { return r.dice.indexOf(d); }
+  // the dice sets, each shown as it really looks (drawn when the settings are first opened)
+  const setsHtml = () => Object.entries(window.DiceGL ? DiceGL.sets : {}).map(([k, d]) => { const pic = S.setOpen ? Dice3D.thumb(k) : '';
+    return `<button type="button" class="dr-setb" data-set="colour" data-v="${k}" aria-pressed="${S.colour === k}">${pic ? `<img src="${pic}" alt="">` : `<i style="background:${d.a || 'var(--accent)'}"></i>`}<span>${d.name}</span></button>`; }).join('');
+  // redraw without losing the place in the settings
+  function renderInPlace() { const el = () => { let n = $('dr-panel')?.querySelector('.dr-set'); while (n && !(n.scrollHeight > n.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(n).overflowY))) n = n.parentElement; return n; }; const a = el(), y = a ? a.scrollTop : 0; render(); const b = el(); if (b) b.scrollTop = y; }
+  // how many dice are shown at once: worked out for this device, or the player's own number (on this device only)
+  function maxHtml() {
+    if (!window.Dice3D) return ''; const own = Dice3D.own, auto = Dice3D.auto;
+    return `<div class="row"><span>Most dice shown</span><span class="dr-maxbox"><span class="dr-seg" role="group" aria-label="Most dice shown at once"><button type="button" data-max="auto" aria-pressed="${!own}">Auto</button><button type="button" data-max="own" aria-pressed="${!!own}">My number</button></span>${own ? `<input id="dr-max" type="number" inputmode="numeric" min="1" max="${Dice3D.ownTop}" value="${own}" aria-label="My number of dice, 1 to ${Dice3D.ownTop}">` : ''}</span></div>
+      <div class="dr-det" style="margin:2px 0 8px">${own ? `Your number, on this device only (1 to ${Dice3D.ownTop}). Auto would be ${auto}.${own > auto ? ' Big throws may be small, slow to start or jerky.' : ''}` : `Auto picks ${auto} for this device.`} Any more still count in the total.</div>`;
+  }
   function settingsHtml() {
     const segB = (k, v, t) => `<button type="button" data-set="${k}" data-v="${v}" aria-pressed="${S[k] === v}">${t}</button>`;
     const sw = (v, t, c) => `<button type="button" class="dr-sw" data-set="colour" data-v="${v}" aria-pressed="${S.colour === v}"><i style="background:${c}"></i>${t}</button>`;
     return `<details class="dr-set" ${S.setOpen ? 'open' : ''}><summary>Dice settings</summary>
       <div class="row"><span>Dice</span><span class="dr-seg" role="group" aria-label="Dice style">${segB('style', 'flat', 'Flat')}${segB('style', '3d', '3D')}</span></div>
       ${S.style === '3d' ? `<div class="row"><span>Roll them</span><span class="dr-seg" role="group" aria-label="Where 3D dice roll">${segB('where', 'panel', 'In the roller')}${segB('where', 'sheet', 'Across the sheet')}</span></div>
-      <div class="row"><span>Colour</span>${sw('sheet', 'Match sheet', 'var(--accent)')}${sw('crimson', 'Crimson', '#9b1f28')}${sw('ivory', 'Ivory', '#e8e0cc')}${sw('obsidian', 'Obsidian', '#2a2633')}${sw('arcane', 'Arcane', '#5e3fa3')}</div>` : ''}
+      <div class="row"><span>Size</span><span class="dr-seg" role="group" aria-label="Dice size">${segB('size', 's', 'Small')}${segB('size', 'm', 'Medium')}${segB('size', 'l', 'Large')}</span></div>
+      ${maxHtml()}
+      <div class="row"><span>Sound</span><span class="dr-seg" role="group" aria-label="Dice sound">${segB('sound', 'off', 'Off')}${segB('sound', 'on', 'On')}</span></div>
+      <div class="dr-sets" role="group" aria-label="Dice set">${setsHtml()}</div>` : ''}
     </details>`;
   }
   // after each render, put the 3D tray back in its slot and redraw the dice in it
@@ -859,23 +891,55 @@ html.m-ui #dr-log{left:0;right:0;top:0;bottom:0;width:auto;border-radius:0;z-ind
       if (r.kind === 'attack' && r.opt?.dmg) {
         out.push({ k: 'dmg', t: 'Roll damage ' + r.opt.dmg.expr, hot: r.crit !== 'success' && r.crit !== 'fail' });
         out.push({ k: 'crit', t: 'Crit damage', hot: r.crit === 'success' });
+        slotRolls(r).forEach(x => out.push({ k: 'slot' + x.L, t: `Level ${x.L} slot: ${x.expr}${r.crit === 'success' ? ' crit' : ''}` }));
       }
       if (r.opt?.guidance) out.push(r.guided ? { t: 'Guidance added', done: true } : { k: 'guide', t: '+1d4 Guidance' });
-    } else if (!r.twice && !r.tableHit) out.push({ k: 'twice', t: 'Roll twice, keep higher' });
+      if (elvenOk(r)) out.push(r.elven ? { t: 'Elven Accuracy used', done: true } : { k: 'elven', t: 'Elven Accuracy: reroll the lower d20' });
+    } else if (r.leap) out.push({ k: 'leap', t: `Leap: attack the next target`, hot: true });
+    if (!r.test && !r.twice && !r.tableHit) out.push({ k: 'twice', t: 'Roll twice, keep higher' });
     return out;
   }
+  // Elven Accuracy: with Advantage on an attack roll (Dex, Int, Wis or Cha), reroll one of the d20s once.
+  // Offered on attack rolls and on plain d20 rolls from the roller, not on checks and saves.
+  function hasElvenAccuracy() { try { return !onDmPage() && !!CC() && typeof _qpHasFeat === 'function' && _qpHasFeat('Elven Accuracy'); } catch (e) { return false; } }
+  function elvenOk(r) {
+    if (!r || !r.test || r.pending || r.adv !== 'adv' || !hasElvenAccuracy()) return false;
+    if (!(r.kind === 'attack' || r.kind === 'other' || r.label === r.base)) return false;
+    return r.dice.filter(d => d.die === 20 && d.term < 99).length >= 2;
+  }
+  function elvenReroll(r) {
+    const d20s = r.dice.filter(d => d.die === 20 && d.term < 99 && !d.elvenOld);
+    if (d20s.length < 2) return;
+    const lo = d20s.reduce((a, b) => (b.v < a.v ? b : a)), hi = d20s.find(d => d !== lo) || d20s[0];
+    const oldKept = d20s.find(d => d.kept) || hi;
+    const v3 = rnd(20);
+    const nd = { v: v3, die: 20, kept: v3 > hi.v, term: lo.term, neg: false, elvenNew: true };
+    const dice = r.dice.map(x => x === lo ? Object.assign({}, x, { kept: false, elvenOld: true }) : x === hi ? Object.assign({}, x, { kept: !(v3 > hi.v) }) : x);
+    dice.splice(r.dice.indexOf(lo) + 1, 0, nd);
+    const kept = Math.max(hi.v, v3);
+    let counts = kept, minned = false;
+    if (r.min && kept < r.min) { counts = r.min; minned = true; }
+    const keptDie = dice.find(x => x.die === 20 && x.kept && x.term < 99); if (keptDie) { if (minned) keptDie.counts = r.min; else delete keptDie.counts; }
+    const total = r.total - (oldKept.counts ?? oldKept.v) + counts;
+    const crit = minned ? null : kept >= (r.kind === 'attack' ? r.critMin : 20) ? 'success' : kept === 1 ? 'fail' : null;
+    finish(Object.assign({}, r, { id: uuid(), dice, total, natural: kept, minned, crit, elven: true, elvenNote: `Elven Accuracy: rerolled the ${lo.v} and got ${v3}.`,
+      label: r.label + ' + Elven Accuracy', expr: r.expr.replace(/^2d20kh1/, '3d20 (Elven Accuracy)'), at: Date.now() }), true);
+  }
   function panelClick(e) {
+    const dd = e.target.closest('[data-die]'); if (dd) { rrTap([+dd.dataset.die]); return; }
+    const rb = e.target.closest('[data-rr]'); if (rb) { rrPick(rb.dataset.rr); return; }
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.mode) { S.mode = b.dataset.mode; setP('diceMode', S.mode === 'normal' ? null : S.mode); render(); return; }
     if (b.dataset.q) { const d = b.dataset.q; S.err = ''; roll(S.count + 'd' + (d === '100' ? '%' : d), { kind: 'other', test: d === '20' && S.count === 1, adv: d === '20' && S.count === 1 && S.mode !== 'normal' ? S.mode : null, label: S.count + 'd' + (d === '100' ? '%' : d) }); return; }
     if (b.dataset.hist) { const h = history()[+b.dataset.hist]; if (h) { const o = Object.assign({}, h.opt || {}); if (o.test && S.mode !== 'normal') o.adv = S.mode; roll(h.expr, o); } return; }
     if (b.dataset.fol) { followUp(b.dataset.fol); return; }
+    if (b.dataset.max) { Dice3D.setOwn(b.dataset.max === 'own' ? Dice3D.own || Dice3D.auto : 0); renderInPlace(); if (b.dataset.max === 'own') { const i = $('dr-max'); if (i) { i.focus({ preventScroll: true }); i.select(); } } return; }
     if (b.dataset.set) {
-      const k = b.dataset.set, v = b.dataset.v; S[k] = v; setP(k === 'style' ? 'diceStyle' : k === 'where' ? 'diceWhere' : 'diceColour', v);
+      const k = b.dataset.set, v = b.dataset.v; S[k] = v; setP({ style: 'diceStyle', where: 'diceWhere', size: 'diceSize', sound: 'diceSound' }[k] || 'diceColour', v);
       if (window.Dice3D) Dice3D.clear(); hideCard();
       render();
       // show the choice straight away
-      if (k !== 'style' || v === '3d') roll('1d20', { test: true, kind: 'other', label: k === 'colour' ? 'Dice colour' : k === 'where' ? (v === 'panel' ? 'In the roller' : 'Across the sheet') : '3D dice' });
+      if (k !== 'style' || v === '3d') roll('1d20', { test: true, kind: 'other', label: k === 'colour' ? 'Dice set' : k === 'size' ? 'Dice size' : k === 'sound' ? 'Dice sound' : k === 'where' ? (v === 'panel' ? 'In the roller' : 'Across the sheet') : '3D dice' });
       return;
     }
     const a = b.dataset.act;
@@ -887,19 +951,23 @@ html.m-ui #dr-log{left:0;right:0;top:0;bottom:0;width:auto;border-radius:0;z-ind
     else if (a === 'clear') { ls(histKey(), null); S.last = null; S.err = ''; S.typed = ''; if (window.Dice3D) Dice3D.clear(); hideCard(); render(); $('dr-expr')?.focus(); }
     else if (a === 'log') { close(); dmToggle(true); }
   }
+  const cantRead = v => (String(v || '').match(/\d+(?=\s*d)/gi) || []).some(n => +n > 1000) ? 'That\u2019s too many: up to 1,000 of one kind of die at a time.' : 'That\u2019s not a roll I can read. Type /help for examples.';
   function typed(v) {
     v = String(v || '').trim(); S.typed = v;
     if (!v) return;
     if (/^\/?help$/i.test(v)) { S.last = null; S.err = ''; render(); return; }
     const t = parseRoll(v);
-    if (!t) { S.err = 'That isn’t a roll I can read. Type /help for examples.'; render(); return; }
+    if (!t) { S.err = cantRead(v); render(); return; }
     const single20 = t.length >= 1 && t.filter(x => x.die === 20).length === 1 && t.find(x => x.die === 20).n === 1;
     S.err = '';
     roll(v, { kind: single20 ? 'check' : 'other', test: single20 || t.some(x => x.die === 20 && x.keep), adv: single20 && S.mode !== 'normal' ? S.mode : null, label: v });
   }
   function followUp(k) {
     const r = S.last; if (!r) return;
-    if (k === 'dmg' || k === 'crit') { const d = r.opt.dmg; roll(d.expr, { kind: 'damage', label: d.label + (k === 'crit' ? ' (crit)' : ''), crunchy: k === 'crit' }); return; }
+    if (k === 'dmg' || k === 'crit') { const d = r.opt.dmg; roll(d.expr, { kind: 'damage', label: d.label + (k === 'crit' ? ' (crit)' : ''), crunchy: k === 'crit', atk: r.flat, atkAdv: r.opt.rowAdv || null, src: d.src, pierce: d.pierce }); return; }
+    if (/^slot\d$/.test(k)) { const x = slotRolls(r).find(x => 'slot' + x.L === k), c = r.crit === 'success'; if (x) roll(x.expr, { kind: 'damage', label: r.opt.dmg.label + (c ? ' (crit)' : ''), crunchy: c, atk: r.flat, atkAdv: r.opt.rowAdv || null }); return; }
+    if (k === 'leap') { const l = r.leap; if (!l) return; const nm = `${l.name} (leap ${l.n})`, a = S.mode !== 'normal' ? S.mode : l.adv;
+      roll('1d20' + sign(l.atk).replace('\u2212', '-'), { test: true, kind: 'attack', label: nm + ' attack', critMin: 20, rowAdv: l.adv, adv: a, dmg: { expr: l.expr, label: nm + ' damage' } }); return; }
     if (k === 'twice') { roll(r.base, Object.assign({}, r.opt, { twice: true })); return; }
     if (k === 'addAdv' || k === 'addDis') {
       // roll the second d20 now and keep the higher / lower one
@@ -916,6 +984,7 @@ html.m-ui #dr-log{left:0;right:0;top:0;bottom:0;width:auto;border-radius:0;z-ind
       finish(Object.assign({}, r, { id: uuid(), dice, total, natural, minned, crit, adv: k === 'addAdv' ? 'adv' : 'dis', twiceD20: true, at: Date.now(), expr: r.expr.replace(/^1d20/, '2d20' + (k === 'addAdv' ? 'kh1' : 'kl1')) }), true);
       return;
     }
+    if (k === 'elven') { if (!r.elven) elvenReroll(r); return; }
     if (k === 'guide') {
       if (r.guided) return;
       const x = runRoll('1d4');
@@ -923,20 +992,182 @@ html.m-ui #dr-log{left:0;right:0;top:0;bottom:0;width:auto;border-radius:0;z-ind
     }
   }
 
+  // ── picking dice up and rolling them again ───────────────────────────
+  // Empowered Spell, Seeking Spell, Heroic Inspiration, Piercer: switched on from the result, then the dice themselves are tapped.
+  // Savage Attacker and the like roll a whole set again; Healer and Tavern Brawler reroll every 1.
+  const LS_EMP = 'dice_empowered';
+  const bareName = l => String(l || '').replace(/ \(rolled twice.*$/, '').replace(/ \(crit\)/g, '').replace(/ \(leap \d+\)/, '').replace(/ (damage|attack)$/i, '').trim().toLowerCase();
+  function spellRow(r) { try { const n = bareName(r.label); return SRD_SPELL_LIST.find(s => s.name.toLowerCase() === n) || null; } catch (e) { return null; } }
+  function points() { try { const d = SRD_CLASS_RESOURCES.sorcerer.find(x => x.id === 'sorcery_points'), lv = getClassLevelCount('sorcerer'); if (!lv) return { left: 0, max: 0 }; const max = getResourceMax(d, lv, getProf()); return { max, left: max - (parseInt((CC().resources || {}).sorcery_points) || 0) }; } catch (e) { return { left: 0, max: 0 }; } }
+  const hasMeta = n => [].concat((CC().class_choices || {}).metamagic || []).some(m => String(m && m.name || m).toLowerCase() === n.toLowerCase());
+  // what this roll can be rerolled with: { k, name, n: how many dice, left, cost, can(die), act }
+  function rrSrcs(r) {
+    if (!r || r.tableHit || onDmPage() || !CC() || window._previewMode || /^Hit points, level/.test(r.label)) return [];
+    const out = [], used = r.rr || {}, live = d => d.term < 99 && !d.elvenOld;
+    const add = (k, name, n, cost, can, o) => {
+      const u = used[k] || 0; if (u ? u >= n : cost > points().left && cost) return;
+      const ok = d => live(d) && d.rr !== k && can(d); if (!r.dice.some(ok)) return;
+      out.push(Object.assign({ k, name, n, left: n - u, cost: u ? 0 : cost, can: ok }, o));
+    };
+    try {
+      const sp = spellRow(r), src = r.opt.src, spell = src === 'spell' || (!!sp && !src), feat = n => typeof _qpHasFeat === 'function' && _qpHasFeat(n);
+      const heals = !!sp && /regains?[^.]{0,60}hit points/i.test(sp.descFull || '') && !/ damage/i.test(sp.descFull || '');
+      if (!r.test && r.kind === 'damage') {
+        const low = d => d.kept, one = d => d.kept && d.v === 1 && !d.rr1;      // any die, even one on its highest number: it could still make a pair
+        if (spell && !heals && hasMeta('Empowered Spell')) add('emp', 'Empowered Spell', Math.max(1, abilityMod(getAbilities().cha)), 1, low);
+        if (r.opt.pierce && feat('Piercer')) add('pierce', 'Piercer', 1, 0, low);
+        const again = src !== 'weapon' || r.twice ? '' : feat('Savage Attacker') ? 'Savage Attacker' : feat('Zhentarim Ruffian') ? 'Zhentarim Ruffian' : '';
+        if (again && !used.pierce && !used.insp) add('savage', again, 1, 0, d => d.term === 0 && !d.extra && d.kept, { act: 'again', note: again[0] === 'Z' ? 'Opportunity Attack: weapon dice again' : 'weapon dice again, keep the higher' });
+        if (src === 'unarmed' && feat('Tavern Brawler')) add('ones', 'Tavern Brawler', 99, 0, one, { act: 'ones', note: 'reroll 1s' });
+        if (heals && feat('Healer')) add('ones', 'Healer', 99, 0, one, { act: 'ones', note: 'reroll 1s' });
+      } else if (r.kind === 'attack' && (spell || /^spell attack$/i.test(r.label)) && hasMeta('Seeking Spell')) add('seek', 'Seeking Spell', 1, 1, d => d.die === 20 && d.kept && d.v !== 20, { note: 'if it missed' });
+      if ((parseInt((CC().resources || {}).heroic_inspiration) || 0) === 0 && (CC().customResources || []).some(x => x.id === 'heroic_inspiration')) add('insp', 'Heroic Inspiration', 1, 0, d => !(d.die === 20 && d.v === 20));
+    } catch (e) { console.warn('[dice] rerolls', e); }
+    return out;
+  }
+  // the one that is switched on. Empowered stays on from roll to roll until it is switched off
+  function armed(r) { if (!r || r.pending) return null; const k = r.arm === undefined && ls(LS_EMP) === 'on' ? 'emp' : r.arm; return k && rrSrcs(r).find(s => !s.act && s.k === k) || null; }
+  function rrHtml(r) {
+    const L = rrSrcs(r), a = armed(r); if (!L.length && !r.rrNote) return '';
+    return `${r.rrNote ? `<div class="dr-note dr-sp">${esc(r.rrNote)}</div>` : ''}${a ? `<div class="dr-rrt">Tap ${a.left === 1 ? 'a die' : `up to ${a.left} dice`} to reroll</div>` : ''}${L.length ? `<div class="dr-rr">${L.map(s => `<button type="button" data-rr="${s.k}" ${s.act ? '' : `aria-pressed="${!!(a && a.k === s.k)}"`}>${esc(s.name)}${s.cost ? ` <i>${s.cost} point</i>` : ''}${s.note ? ` <i>${esc(s.note)}</i>` : ''}</button>`).join('')}</div>` : ''}`;
+  }
+  const keyDice = r => r.dice.forEach(d => { if (!d.key) d.key = ++dieKey; });
+  function rrPick(k) {
+    const r = S.last, s = rrSrcs(r).find(x => x.k === k); if (!r || r.pending || !s) return; keyDice(r);
+    if (s.act === 'ones') { rrTap(r.dice.filter(s.can).map(d => d.key), s); return; }
+    if (s.act === 'again') { rrAgain(r, s); return; }
+    const was = armed(r), on = !(was && was.k === k); r.arm = on ? k : null; if (k === 'emp') ls(LS_EMP, on ? 'on' : null);
+    // the dice may have cleared away already: put them back where they can be tapped
+    if (on && is3d() && (!Dice3D.result().length || Dice3D.fading())) { rrThrow(r, r.dice.map(d => Object.assign({}, d, { wave: 0 })), { instant: true }); return; }
+    rrShow(r);
+  }
+  function rrShow(r) {
+    if (S.open || !is3d() || S.where === 'panel') { open(); render(); } else showCard(r);
+    clearTimeout(diceT); if (is3d() && S.where === 'sheet' && !armed(r)) diceT = setTimeout(() => { if (S.last === r && !Dice3D.busy() && !armed(r)) Dice3D.fade(); }, 2500);
+    setTimeout(() => hotDraw(r), 0);
+  }
+  function rrThrow(r, dice, o) {
+    if (!is3d()) { rrShow(r); return; }
+    r.pending = true; hotClear(); clearTimeout(diceT); clearTimeout(cardT); { const c = $('dr-card'), t = c && !c.hidden && c.querySelector('.t'); if (t) { t.textContent = '\u2026'; c.classList.add('wait'); } } const done = () => { r.pending = false; if (S.last === r) rrShow(r); };
+    try {
+      const waves = [...new Set(dice.map(d => d.wave || 0))].sort((a, b) => a - b), panel = S.where === 'panel'; if (panel) open(); else if (S.open) render();
+      const base = { onCount: () => {}, colour: S.colour, sound: S.sound === 'on', size: { s: .78, m: 1, l: 1.3 }[S.size] || 1, tray: panel ? tray() : null, bounds: panel ? undefined : Object.assign({ top: tableTop(r), bottom: phone() ? 92 : 8 }, sideBounds()) };
+      const go = i => Dice3D.throw(dice.filter(d => (d.wave || 0) === waves[i]), Object.assign({}, base, o, i ? { keep: true, drop: null } : {}, { onLanded: () => { if (S.last !== r) { r.pending = false; return; } if (i + 1 < waves.length) setTimeout(() => S.last === r ? go(i + 1) : (r.pending = false), reduced() ? 0 : 260); else done(); } }));
+      go(0);
+    } catch (e) { console.warn('[dice] reroll', e); done(); }
+  }
+  // the total, criticals and spell notes again from the dice as they are now
+  function recount(r) {
+    [...new Set(r.dice.filter(d => d.term < 50).map(d => d.term))].forEach(ti => {
+      const t = r.terms[ti], D = r.dice.filter(d => d.term === ti && !d.elvenOld), m = t && t.keep || (D[0].die === 20 && r.adv ? (r.adv === 'adv' ? 'kh' : 'kl') : null); if (!m || D.length < 2) return;
+      const k = t && t.keep ? (t.keep[0] === 'k' ? t.k : Math.max(0, D.length - t.k)) : 1, up = m === 'kh' || m === 'dl';
+      D.slice().sort((a, b) => up ? b.v - a.v : a.v - b.v).forEach((d, i) => { d.kept = i < k; if (!d.kept) delete d.counts; });
+    });
+    const d20 = r.dice.find(d => d.die === 20 && d.kept && d.term < 99);
+    if (r.test && d20) { r.natural = d20.v; r.minned = !!(r.min && d20.v < r.min); if (r.minned) d20.counts = r.min; else delete d20.counts; r.crit = r.minned ? null : d20.v >= (r.kind === 'attack' ? r.critMin : 20) ? 'success' : d20.v === 1 ? 'fail' : null; }
+    r.total = r.flat + r.maxed + r.dice.reduce((n, d) => n + (d.kept ? (d.neg ? -1 : 1) * (d.counts ?? d.v) : 0), 0);
+    delete r.spNote; delete r.spHot; delete r.leap; spellNotes(r);
+  }
+  const copyRoll = r => Object.assign({}, r, { dice: r.dice.map(d => Object.assign({}, d)), rr: Object.assign({}, r.rr), at: Date.now() });
+  function rrKeep(r) { S.last = r; const h = history(); if (h[0]) { h[0] = { expr: r.base, label: r.label, total: r.total, crit: r.crit, kind: r.kind, opt: slimOpt(r.opt), at: r.at }; ls(histKey(), JSON.stringify(h)); } rrLater(r); }
+  function rrTap(keys, act) {
+    const r0 = S.last; if (!r0 || r0.pending) return; const s = act || armed(r0); if (!s) return;
+    const r = copyRoll(r0), hit = r.dice.filter(d => keys.includes(d.key) && s.can(d)).slice(0, act ? 99 : 1); if (!hit.length) return;
+    // the first die pays for it
+    if (!r.rr[s.k]) { if (s.cost) { const p = points(); if (p.left < s.cost) return; adjustResource('sorcery_points', -s.cost, p.max); } else if (s.k === 'insp') adjustResource('heroic_inspiration', -1, 1); }
+    const first = !r.rr[s.k]; r.rr[s.k] = (r.rr[s.k] || 0) + hit.length; const drop = [], fresh = [], said = [];
+    hit.forEach(d => {
+      const old = d.v; drop.push(d.key); d.v = rnd(d.die); d.key = ++dieKey; d.rr = s.k; if (act) d.rr1 = true; delete d.counts; said.push(`${old} → ${d.v}`); fresh.push(Object.assign({}, d, { wave: 0 }));
+      // a reroll onto the highest number explodes too, up to the same most
+      const ti = d.extra ? d.term - 50 : d.term, t = r.terms[ti]; if (!t || !t.boom || d.v !== d.die) return;
+      let left = t.boom - r.dice.filter(x => x.extra && x.term === 50 + ti).length, w = 1;
+      while (left-- > 0) { const v = rnd(d.die), nd = { v, die: d.die, kept: true, term: 50 + ti, neg: d.neg, extra: true, wave: w++, key: ++dieKey }; r.dice.push(nd); fresh.push(nd); if (v !== d.die) break; }
+    });
+    r.rrNote = (r0.rrNote ? r0.rrNote + (first ? '. ' : ', ') : '') + (first ? s.name + ': ' : '') + said.join(', ');
+    recount(r); rrKeep(r); rrThrow(r, fresh.map(d => { const now = r.dice.find(x => x.key === d.key); return Object.assign({}, d, { kept: now.kept }); }), { keep: true, drop, dim: r.dice.filter(d => !d.kept).map(d => d.key) });
+  }
+  // the weapon's dice a second time, keeping the better set
+  function rrAgain(r0, s) {
+    const r = copyRoll(r0), A = r.dice.filter(d => d.term === 0 && !d.extra && d.kept), B = A.map(d => ({ v: rnd(d.die), die: d.die, kept: true, term: 0, neg: d.neg, key: ++dieKey }));
+    const sum = L => L.reduce((n, d) => n + d.v, 0), a = sum(A), b = sum(B); (b > a ? A : B).forEach(d => { d.kept = false; }); r.dice.splice(r.dice.indexOf(A[A.length - 1]) + 1, 0, ...B); r.rr.savage = 1;
+    r.rrNote = (r0.rrNote ? r0.rrNote + '. ' : '') + `${s.name}: ${a} and ${b}, kept the ${Math.max(a, b)}`; recount(r); rrKeep(r);
+    rrThrow(r, B, { keep: true, dim: r.dice.filter(d => !d.kept).map(d => d.key) });
+  }
+  // one line in the party log for all the rerolls of a roll, a moment after the last one
+  let rrT = 0, rrR = null;
+  function rrLater(r) { rrR = r; clearTimeout(rrT); rrT = setTimeout(rrFlush, 4000); }
+  function rrFlush() { clearTimeout(rrT); const r = rrR; rrR = null; if (r) share(Object.assign({}, r, { id: uuid(), label: `${r.label} (${r.rrNote})` })); }
+  window.addEventListener('pagehide', () => rrFlush());
+  // rings over the dice that can be tapped
+  let hotEl = null, hotR = 0;
+  function hotClear() { if (hotEl) hotEl.innerHTML = ''; }
+  function hotDraw(r) {
+    hotClear(); const a = S.last === r && is3d() && armed(r); if (!a || Dice3D.busy() || (S.where === 'panel' && !S.open)) return;
+    if (!hotEl) {
+      hotEl = document.createElement('div'); hotEl.id = 'dr-hot'; document.body.appendChild(hotEl);
+      hotEl.addEventListener('click', e => { const b = e.target.closest('[data-die]'); if (b) { e.preventDefault(); e.stopPropagation(); rrTap([+b.dataset.die]); } });
+      const again = () => { if (hotEl.firstChild) { cancelAnimationFrame(hotR); hotR = requestAnimationFrame(() => hotDraw(S.last)); } };
+      window.addEventListener('resize', again); document.addEventListener('scroll', () => { if (S.where === 'panel') again(); }, true);
+    }
+    const box = S.where === 'panel' ? tray().getBoundingClientRect() : null, by = new Map(); Dice3D.result().forEach(x => { if (!by.has(x.key)) by.set(x.key, []); by.get(x.key).push(x); });
+    hotEl.innerHTML = r.dice.filter(d => a.can(d) && by.has(d.key)).flatMap(d => by.get(d.key).map(x => {
+      const R = Math.max(22, x.r * 1.12); if (box && (x.y < box.top || x.y > box.bottom)) return '';
+      return `<button type="button" data-die="${d.key}" ${d.v === d.die ? 'class="top"' : ''} aria-label="Reroll the d${d.die} showing ${d.v}" style="left:${x.x - R}px;top:${x.y - R}px;width:${2 * R}px;height:${2 * R}px"></button>`; })).join('');
+  }
+
+  // ── spells whose dice do something ───────────────────────────────────
+  // Sorcerous Burst (8s) and Soul Reap (6s): the highest number rolls another die, up to the spellcasting modifier.
+  // Chromatic Orb and Chaos Bolt: matching d8s leap to another target. The orb leaps up to the slot's level, read from the number of d8s.
+  const CHAOS = ['', 'Acid', 'Cold', 'Fire', 'Force', 'Lightning', 'Poison', 'Psychic', 'Thunder'];
+  const SPD = { 'sorcerous burst': { name: 'Sorcerous Burst', boom: 8 }, 'soul reap': { name: 'Soul Reap', boom: 6, at: 3, slot: L => (L + 3) + 'd6' },
+    'chromatic orb': { name: 'Chromatic Orb', leap: 1, at: 1, slot: L => (L + 2) + 'd8' }, 'chaos bolt': { name: 'Chaos Bolt', leap: 1, at: 1, base: '2d8+1d6', slot: L => `2d8+${L}d6` } };
+  const spellOf = label => { const m = /\b(sorcerous burst|soul reap|chromatic orb|chaos bolt)\b/i.exec(String(label || '')); return m ? SPD[m[1].toLowerCase()] : null; };
+  const leapOf = label => +((/\(leap (\d+)\)/.exec(String(label || '')) || [])[1] || 0);
+  function castMod(name) {
+    try { if (onDmPage() || !CC()) return null; const sp = SRD_SPELL_LIST.find(s => s.name === name), S0 = CC().spells || {}, k = [...(S0.known || []), ...(S0.spellbook || [])].find(s => sp && s.key === sp.key);
+      const ab = (k && k.cls && getClassData(k.cls)?.spellcasting?.ability) || getPrimarySpellcasting()?.ability; return ab ? abilityMod(getAbilities()[ab]) : null; } catch (e) { return null; }
+  }
+  function spellExpr(expr, o) {
+    if (o.test || o.table) return expr; const s = spellOf(o.label); if (!s) return expr; const e = String(expr).replace(/\s+/g, '');
+    if (s.boom && !e.includes('!')) { const mod = castMod(s.name); return mod != null && mod < 1 ? expr : e.replace(new RegExp('(\\d+d' + s.boom + ')(?!\\d)'), '$1!' + (mod == null ? '' : mod)); }
+    if (s.base && /^2d8(?!\+\d*d6)/.test(e)) return e.replace('2d8', s.base);   // the two halves of the damage are written separately
+    return expr;
+  }
+  const spellAttackDmg = d => { const s = spellOf(d.label); return s && s.base && !/^2d8\+/.test(d.expr) ? s.base : d.expr; };
+  // an attack with one of these: its damage from each higher slot the character has
+  function slotRolls(r) {
+    const s = spellOf(r.label); if (!s || !s.slot || leapOf(r.label) || onDmPage()) return [];
+    try { const x = computeSpellSlotsForChar(CC()) || {}; let top = 0; (x.levels || []).forEach((n, i) => { if ((typeof n === 'object' && n ? n.max ?? n.total : n) > 0) top = Math.max(top, typeof n === 'object' && n && n.level || i + 1); }); if (x.warlock) top = Math.max(top, x.warlock.level || x.warlock.slotLevel || 0);
+      return Array.from({ length: Math.max(0, Math.min(9, top) - s.at) }, (_, i) => ({ L: s.at + 1 + i, expr: s.slot(s.at + 1 + i) })); } catch (e) { return []; }
+  }
+  function spellNotes(r) {
+    if (r.test) return; const s = spellOf(r.label), t = r.terms.find(t => t.boom);
+    if (t) { const n = r.dice.filter(d => d.extra && d.kept && d.term < 99).length; if (n) { r.spNote = `Exploded: ${n} extra d${t.die}${n >= t.boom ? ', the most allowed' : ''}.`; r.spHot = true; } }
+    if (!s || !s.leap) return;
+    const d8 = r.dice.filter(d => d.die === 8 && d.kept && d.term < 50).map(d => d.v), ds = s.base ? d8.slice(0, 2) : d8; if (ds.length < (s.base ? 2 : 3)) return;
+    const twin = ds.find((v, i) => ds.indexOf(v) !== i), n = leapOf(r.label) + 1, max = s.base ? Infinity : d8.length - 2;
+    const type = s.base ? (twin ? CHAOS[twin] : `${CHAOS[ds[0]]} or ${CHAOS[ds[1]]}, your choice`) + ' damage.' : '';
+    if (!twin) { r.spNote = type; return; }
+    if (n > max) { r.spNote = `Two ${twin}s, but the orb has no leaps left${max === 1 ? '. It needs a level 2 or higher slot to leap again' : ''}.`; return; }
+    r.leap = { name: s.name, n, expr: r.base, atk: r.opt.atk ?? spellAtkBonus() ?? 0, adv: r.opt.atkAdv || null }; r.spHot = true;
+    r.spNote = `${type}${type ? ' ' : ''}Two ${twin}s: it leaps to a new target within 30 feet${s.base ? '' : ` (leap ${n} of ${max})`}. Nobody can be hit twice by the same casting.`;
+  }
+
   // roll an expression with options, show it, keep it, share it
   function roll(expr, o) {
-    o = o || {};
+    o = Object.assign({}, o); expr = spellExpr(expr, o); if (o.dmg) o.dmg = Object.assign({}, o.dmg, { expr: spellAttackDmg(o.dmg) });
     let r = runRoll(expr, o);
-    if (!r) { S.err = 'That isn’t a roll I can read. Type /help for examples.'; open(); render(); return null; }
+    if (!r) { S.err = cantRead(expr); open(); render(); return null; }
     if (o.twice) {
       const r2 = runRoll(expr, o), hi = r2.total > r.total ? r2 : r, lo = hi === r ? r2 : r;
       r = Object.assign({}, hi, { twice: true, other: lo.total, dice: hi.dice.concat(lo.dice.map(d => Object.assign({}, d, { kept: false, term: 100 + d.term }))), label: (o.label || expr) + ' (rolled twice, kept the higher)' });
     }
-    if (o.table) tableResult(r, o);
+    if (o.table) tableResult(r, o); else spellNotes(r);
     finish(r, false);
     return r;
   }
   function finish(r, replace) {
+    rrFlush(); hotClear();
     S.last = r; S.anim = S.anim === 'a' ? 'b' : 'a';
     if (!replace) pushHistory(r);
     else { const h = history(); if (h[0]) { h[0] = { expr: r.base, label: r.label, total: r.total, crit: r.crit, kind: r.kind, opt: slimOpt(r.opt), at: r.at }; ls(histKey(), JSON.stringify(h)); } }
@@ -952,17 +1183,31 @@ html.m-ui #dr-log{left:0;right:0;top:0;bottom:0;width:auto;border-radius:0;z-ind
       if (S.where === 'panel' || S.open) { open(); render(); } else showCard(r);
     }
   }
+  let dieKey = 0;
+  // dice that can be tapped stay clear of the result card, which is taller when it offers rerolls
+  const tableTop = r => { const low = phone() ? 250 : 190; return rrSrcs(r).length ? Math.max(low, Math.min(phone() ? 350 : 330, innerHeight - 380)) : low; };
   function throw3d(r) {
-    const dice = r.dice;
+    keyDice(r);
+    // the d20 that made it a critical success or failure lights up
+    const nat = d => r.crit && d.die === 20 && d.kept && (r.crit === 'fail' ? d.v === 1 : d.v === (r.natural || 20)), dice = r.dice.map(d => nat(d) ? Object.assign({}, d, { crit: r.crit }) : d);
+    const look = { onCount: k => { r.left3d = k; }, colour: S.colour, sound: S.sound === 'on', size: { s: .78, m: 1, l: 1.3 }[S.size] || 1 };
+    // exploding dice: the first throw lands, then each extra batch is thrown in beside it
+    const waves = [...new Set(dice.map(d => d.wave || 0))].sort((a, b) => a - b);
+    if (waves.length > 1) {
+      const go = (i, throwIt, done) => throwIt(dice.filter(d => (d.wave || 0) === waves[i]), i > 0, () => { if (S.last !== r) { r.pending = false; return; } if (i + 1 < waves.length) setTimeout(() => S.last === r ? go(i + 1, throwIt, done) : (r.pending = false), reduced() ? 0 : 260); else done(); });
+      look.waves = go;
+    }
+    const fling = (o, done) => look.waves ? look.waves(0, (d, keep, next) => Dice3D.throw(d, Object.assign({}, o, { keep, onLanded: next })), done) : Dice3D.throw(dice, Object.assign({}, o, { onLanded: done }));
+    const rings = () => setTimeout(() => hotDraw(r), 0);
     if (S.where === 'panel') {
       open();
       // a deeper tray for a big handful
-      const many = dice.reduce((n, d) => n + (d.die === 100 ? 2 : 1), 0); tray().style.height = many > 14 ? '280px' : many > 8 ? '230px' : '';
-      Dice3D.throw(dice, { tray: tray(), colour: S.colour, onLanded: () => { r.pending = false; if (S.last === r) render(); } });
+      const many = dice.reduce((n, d) => n + (d.die === 100 ? 2 : 1), 0); tray().style.height = many > 40 ? Math.min(420, Math.round(innerHeight * .45)) + 'px' : many > 14 ? '280px' : many > 8 ? '230px' : '';
+      fling({ tray: tray(), ...look }, () => { r.pending = false; if (S.last === r) { render(); rings(); } });
     } else {
       if (S.open) render();
-      Dice3D.throw(dice, { tray: null, colour: S.colour, bounds: Object.assign({ top: phone() ? 250 : 190, bottom: phone() ? 92 : 8 }, sideBounds()),
-        onLanded: () => { r.pending = false; if (S.last !== r) return; if (!S.open) showCard(r); if (S.open) render(); clearTimeout(diceT); diceT = setTimeout(() => { if (S.last === r && !Dice3D.busy()) Dice3D.fade(); }, 1500); } });
+      fling({ tray: null, ...look, bounds: Object.assign({ top: tableTop(r), bottom: phone() ? 92 : 8 }, sideBounds()) },
+        () => { r.pending = false; if (S.last !== r) return; if (!S.open) showCard(r); if (S.open) render(); rings(); clearTimeout(diceT); diceT = setTimeout(() => { if (S.last === r && !Dice3D.busy() && !armed(r)) Dice3D.fade(); }, 1500); });
     }
   }
   // keep thrown dice off the open roller and the docked party log on wide screens
@@ -973,6 +1218,17 @@ html.m-ui #dr-log{left:0;right:0;top:0;bottom:0;width:auto;border-radius:0;z-ind
     return edge < innerWidth && edge > 420 ? { right: innerWidth - edge + 12 } : {};
   }
   window.diceRoll = (expr, opt) => roll(expr, opt);
+  // a result worked out elsewhere (the Horde tab's mass attacks and saves), posted to the party log like any roll
+  window.diceShareResult = function (o) {
+    o = o || {}; const at = Date.now(), id = uuid(), kind = o.kind || 'other', total = Math.round(Number(o.total) || 0);
+    try { const h = history(); h.unshift({ expr: o.expr || '', label: o.label || '', total, crit: null, kind, opt: {}, at }); ls(histKey(), JSON.stringify(h.slice(0, 40))); } catch (e) {}
+    const s = sharer(); if (!s) return;
+    const row = { id, campaign: s.campaign || '', char_id: s.char_id, who: s.who, label: String(o.label || '').slice(0, 200), expr: String(o.expr || '').slice(0, 120),
+      kind, total, detail: String(o.detail || '').slice(0, 400), crit: null, at: new Date(at).toISOString() };
+    if (s.dm) dmAdd([row], true);
+    broadcastRow(row);
+    insertRow(row).then(ok => { if (ok === false) { const out = lsJson(LS_OUT, []); out.push(row); ls(LS_OUT, JSON.stringify(out.slice(-100))); } });
+  };
 
   // ── on / off ─────────────────────────────────────────────────────────
   function setOn(v) {
@@ -1250,7 +1506,9 @@ create policy "rolls remove" on public.rolls for delete to anon using (true);`;
   wrap('previewCharacterSheet', () => { close(); apply(); });
   wrap('exitPreviewMode', () => apply());
   wrap('toggleThemePicker', () => themeRow());
-  wrap('enterApp', () => { if (S.open) render(); flushOutbox(); });
+  // the 3D dice are got ready a few seconds after a sheet opens, once it has gone quiet
+  let warmT = 0; const warmDice = () => { clearTimeout(warmT); warmT = setTimeout(() => { if (S.on && is3d() && typeof currentChar !== 'undefined' && currentChar && Dice3D.warm) Dice3D.warm(S.colour); }, 2500); };
+  wrap('enterApp', () => { if (S.open) render(); flushOutbox(); warmDice(); });
 
   function boot() { apply(); flushOutbox(); }
   // a different sheet (or none) is open: its own dice settings

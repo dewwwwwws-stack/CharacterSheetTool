@@ -1,4 +1,3 @@
-
 // ═══════════════════════════════════════════════════════════
 //  - a gear row that is really a base weapon or armour ("Quarterstaff", "Chain Shirt", "Shield" typed into the gear
 //    list) moves to Weapons / Armour, not equipped or worn, keeping its name, quantity and text. A row whose weapon or
@@ -50,7 +49,6 @@ function waMoveAmmo(c) {
   return 1;
 }
 window.waMoveAmmo = waMoveAmmo;
-// "Long Sword" is the Longsword and "Battle Axe" the Battleaxe (3 Nov): copies and weapon rows made with the old forms move over
 const _WA_FOLD = { 'Long Sword': 'Longsword', 'Battle Axe': 'Battleaxe' }, _WA_FOLDKEY = { long_sword: 'longsword', battle_axe: 'battleaxe' };
 function waLongsword(c) {
   let n = 0;
