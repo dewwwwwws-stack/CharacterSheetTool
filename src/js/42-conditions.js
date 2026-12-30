@@ -1,4 +1,5 @@
 // ═══════════════════════════════════════════════════════════
+// CONDITIONS (step 49): every condition on the sheet does what its rules text says, where the sheet can show it.
 //  - conditions that bring others: Paralyzed / Petrified / Stunned -> Incapacitated; Unconscious -> Incapacitated
 //    + Prone; Frozen -> Immobilized + Defenseless; Shocked -> Dazed + Defenseless; a condition you're immune to
 //    (Petrified: "Immunity to the Poisoned condition") does nothing
@@ -14,6 +15,7 @@
 const _cxE = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const _CX_AB = { str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intelligence', wis: 'Wisdom', cha: 'Charisma' };
 // atk: your attack rolls ('dis'/'adv'); atkIf: when it applies; atkAb: only attack rolls with these abilities;
+// vs: attack rolls against you; speed0 / speedHalf; init; resistAll; condImm; breakConc; halfDmg; die: 'minus'/'plus';
 // implies: other conditions it brings; show: paragraphs of its text to list (titles), or true = the whole text
 const CONDITION_FX = {
   Blinded: { atk: 'dis', vs: 'adv', show: ["Can't See"] },

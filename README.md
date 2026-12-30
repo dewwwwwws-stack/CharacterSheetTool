@@ -34,6 +34,12 @@ Not there yet:
 - Numbers it can read (hit dice, spell lists, uses per rest, resistances, item bonuses and charges) work. Other effects are text to read.
 - Backgrounds and subclasses from before 2024 are adjusted the way the 2024 rules suggest.
 
+### Modules with their own rules wired in
+
+A `charsheet-module` file holds entries in the sheet's own format together with what they do: uses per rest, choices, spell grants, summons, resistances and so on. A `charsheet-modules` file holds several. They are added the same way.
+
+A module can also carry small pieces of script. Those only run when the SHA-256 of the whole file is listed in `src/data/approved-modules.json`, which is part of the build. Any other file, or an approved one that was changed, is read as plain data and its script is dropped. The list holds fingerprints only; no module files are in this repository.
+
 Only add content you have the right to use.
 
 The code is released under the MIT licence ([LICENSE](LICENSE)). This project is unofficial and is not affiliated with or endorsed by Wizards of the Coast.
@@ -59,6 +65,7 @@ node tests/srd-probe.js dist/CharacterSheet.html   # numbers against the SRD rul
 node tests/play.js                                 # a new player's first session
 node tests/quickstart.js                           # Quick Start with taps, at phone size
 node tests/content.js                              # Add content, with an invented book
+node tests/modules.js                              # only approved modules may run script
 node tests/crawl.js                                # every class, level and tab
 ```
 

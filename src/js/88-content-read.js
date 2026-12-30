@@ -1561,7 +1561,7 @@ const SCHOOL = { A: 'Abjuration', C: 'Conjuration', D: 'Divination', E: 'Enchant
 // no markup, no attribute breaks, no entities: text only. Quotes become typographic ones; an apostrophe stays only where
 // it is part of a word (Hunter's), so nothing here can close a string or a tag wherever the sheet puts it
 const cleanStr = s => s.replace(/<\/?[a-zA-Z!][^>]*>?/g, '').replace(/</g, '‹').replace(/>/g, '›').replace(/&(?=#|[a-z0-9]+;)/gi, '＆').replace(/`/g, "'")
-  .replace(/(^|[\s(\[{—–-])"/g, '$1“').replace(/"/g, '”').replace(/'(?!(?:s|t|ll|re|ve|d|m)\b)/g, '’').replace(/(^|[^\p{L}\p{N}])'/gu, '$1’').replace(/\\(?!n)/g, '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u2028\u2029]/g, '');
+  .replace(/(^|[\s(\[{—–-])"/g, '$1“').replace(/"/g, '”').replace(/'(?!(?:s|t|ll|re|ve|d|m)\b)/g, (q, i, t) => t[i - 1] === 's' && /^ [A-Za-z][^()=\[\]]*$/.test(t.slice(i + 1)) ? q : '’').replace(/(^|[^\p{L}\p{N}])'/gu, '$1’').replace(/\\(?!n)/g, '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u2028\u2029]/g, '');
 const BADKEY = new Set(['__proto__', 'constructor', 'prototype']);
 function clean(x, d = 0) {
   if (d > 40) return null;

@@ -6,8 +6,7 @@ window._qpOpen = () => { const b = document.getElementById('qp-body'); return !!
 //   saves, ability checks, HP, movement/AC, then Actions / Bonus Actions /
 //   Reactions with plain-language explainers, a simple weapon table with a
 //   damage + crit calculator, and tap-to-use counters for limited features.
-// Crits follow the rules: roll the attack's damage dice twice and add the
-// modifier once (e.g. Rapier + Sneak Attack: 2d8 + 10d6 + 5).
+// again on top (e.g. Rapier + Sneak Attack: 8+5+30 = 43 + 1d8 + 5d6).
 // No digital dice: all rolling happens at the table. The sheet only shows
 // what to roll and adds up the total the player types in.
 // Per character, set by the DM only (DM panel character card):
@@ -41,8 +40,8 @@ function _qpBuild() {
   const champion = fighter >= 3 && /champion/.test(_qpSub('fighter'));
   const critMin = champion ? (fighter >= 15 ? 18 : 19) : 20;
   const sneakDice = rogue ? Math.ceil(rogue / 2) : 0;
-  const piercer = false;
-  const elvenAcc = false;
+  const piercer = _qpHasFeat('Piercer');
+  const elvenAcc = _qpHasFeat('Elven Accuracy');
   const twf = /two-weapon/i.test(c.class_choices?.fighting_style || '') || (window._pdfFeatureEntries || []).some(f => /two-weapon fighting/i.test(f.name));
   const res = {};
   (window._pdfResourceRows || []).forEach(r => { res[r.id] = r; res['name:' + String(r.name).toLowerCase()] = r; });
@@ -104,10 +103,11 @@ function _qpBuild() {
   let pactOnlyExtra = false;
   try { pactOnlyExtra = !(window._pdfFeatureEntries || []).some(f => /^extra attack$/i.test(f.name))
     && (typeof parseInvocations === 'function' ? parseInvocations() : []).some(e => e.name === 'Thirsting Blade'); } catch (e) {}
-  return { c, rogue, fighter, champion, critMin, sneakDice, elvenAcc, twf, res, weapons, spells, abs, evasion, pactOnlyExtra,
+  return { c, rogue, fighter, champion, critMin, sneakDice, piercer, elvenAcc, twf, res, weapons, spells, abs, evasion, pactOnlyExtra,
     attacksPer: 1 + (parseInt(c._extraAttacks, 10) || 0),
     slots: typeof computeSpellSlotsForChar === 'function' ? computeSpellSlotsForChar(c) : { levels: [] },
-    prof: getProf(), cunningDC: 8 + getProf() + abilityMod(abs.dex), strikeFear: rogue >= 9 && /scion/.test(_qpSub('rogue')) };
+    prof: getProf(), cunningDC: 8 + getProf() + abilityMod(abs.dex), strikeFear: rogue >= 9 && /scion/.test(_qpSub('rogue')),
+    swash: rogue >= 3 && /swashbuckler/.test(_qpSub('rogue')) ? rogue : 0 };
 }
 
 // ── damage maths ───────────────────────────────────────────────────────
@@ -116,10 +116,11 @@ function _qpFormula(w, Q, crit, offhand) {
   const sa = _qpSA(Q), mod = offhand && !Q.twf ? Math.min(0, w.mod) : w.mod;
   if (!crit) return `${w.count}d${w.die}${mod ? _qpSign(mod) : ''}${sa ? ` + ${sa}d6` : ''}`;
   const extra = Q.piercer && w.piercing ? 1 : 0;
+  if ((window.TABLE_RULES || {}).crits === 'max') return `${w.count * w.die + mod + sa * 6} + ${w.count + extra}d${w.die}${sa ? ` + ${sa}d6` : ''}`;
   return `${w.count * 2 + extra}d${w.die}${mod ? _qpSign(mod) : ''}${sa ? ` + ${sa * 2}d6` : ''}`;
 }
 // Add-up helper: the player rolls real dice and types the total of the dice;
-// the sheet adds the modifier (on a crit the dice are rolled twice).
+// the sheet adds the flat part (modifier, or the maxed crit dice + modifier).
 function qpAddUp() {
   const Q = window._qpData; if (!Q) return;
   const w = Q.weapons[parseInt(document.getElementById('qp-add-w')?.value, 10) || 0]; if (!w) return;
@@ -127,11 +128,11 @@ function qpAddUp() {
   const dice = parseInt(document.getElementById('qp-add-dice')?.value, 10);
   const out = document.getElementById('qp-add-out'); if (!out) return;
   const sa = _qpSA(Q);
-  const flat = w.mod;
-  const roll = crit ? `${w.count * 2 + (Q.piercer && w.piercing ? 1 : 0)}d${w.die}${sa ? ` + ${sa * 2}d6` : ''}` : `${w.count}d${w.die}${sa ? ` + ${sa}d6` : ''}`;
+  const _mx = crit && (window.TABLE_RULES || {}).crits === 'max', flat = w.mod + (_mx ? w.count * w.die + sa * 6 : 0);
+  const roll = crit ? `${w.count * (_mx ? 1 : 2) + (Q.piercer && w.piercing ? 1 : 0)}d${w.die}${sa ? ` + ${sa * (_mx ? 1 : 2)}d6` : ''}` : `${w.count}d${w.die}${sa ? ` + ${sa}d6` : ''}`;
   out.innerHTML = isNaN(dice)
     ? `Roll <b>${roll}</b>, add the dice up and type the total.`
-    : `<span class="qp-big">${dice + flat}</span> <span class="qp-dim">${_qpE(w.type)} damage = your dice ${dice} ${flat >= 0 ? '+' : '-'} ${Math.abs(flat)}${crit ? ' (dice rolled twice + modifier)' : ''}</span>`;
+    : `<span class="qp-big">${dice + flat}</span> <span class="qp-dim">${_qpE(w.type)} damage = your dice ${dice} ${flat >= 0 ? '+' : '-'} ${Math.abs(flat)}${crit ? (_mx ? ' (highest dice + modifier)' : ' (dice rolled twice + modifier)') : ''}</span>`;
 }
 window.qpAddUp = qpAddUp;
 function qpSetSneak(on) { _qp.sneak = !!on; renderQuickPlay(); }
@@ -320,7 +321,7 @@ function _qpItemSentences(rx) {
 // flight...) - the same list and the same switch as the Main sheet.
 function qpToggleEffect(id) {
   if (window._previewMode) return;
-  try { toggleActiveEffect(id); } catch (e) {}
+  try { if (id === 'mutable_form' && typeof openMutableFormModal === 'function') openMutableFormModal(); else toggleActiveEffect(id); } catch (e) {}
   setTimeout(() => { try { renderQuickPlay(); } catch (e) {} }, 60);
 }
 window.qpToggleEffect = qpToggleEffect;
@@ -372,7 +373,7 @@ function _qpSpellStat(r, ownerCls) {
 function _qpCheckExtras(Q) {
   const out = { skills: {}, saves: {} };
   const add = (key, o) => { out.skills[key] = { ...(out.skills[key] || {}), ...o }; };
-  const die = ((''));
+  const die = _qpHasFeat('Greater Mark of Shadow') ? '1d6' : _qpHasFeat('Mark of Shadow') ? '1d4' : '';
   if (die) { add('stealth', { dice: die, diceFrom: 'Cunning Intuition' }); add('performance', { dice: die, diceFrom: 'Cunning Intuition' }); }
   if (Q.champion) add('athletics', { adv: true, advFrom: 'Remarkable Athlete' });
   // Advantage from magic items (e.g. Cloak of the Bat on Stealth), read from the items themselves
@@ -567,7 +568,7 @@ function renderQuickPlay() {
     Q.rogue >= 7 ? '<b>Reliable Talent:</b> on a check with a skill you\'re proficient in (highlighted), a d20 roll of 9 or lower counts as 10 - so <b>min</b> is the lowest total you can get.' : '',
     Q.champion ? '<b>Remarkable Athlete:</b> Advantage on Initiative and Athletics checks (marked <b>Adv.</b>).' : '',
     ...Object.entries(QX.skills).filter(([, x]) => x.adv && x.advFrom && x.advFrom !== 'Remarkable Athlete').map(([k, x]) => `<b>${_qpE(x.advFrom.replace(/^Remarkable Athlete, /, ''))}:</b> Advantage on ${_qpE((SKILLS.find(s => s.key === k) || {}).name || k)} checks (marked <b>Adv.</b>).`),
-    (('')),
+    _qpHasFeat('Greater Mark of Shadow') ? '<b>Cunning Intuition:</b> roll 1d6 and add it to Stealth and Performance checks (marked <b>+1d6</b>).' : _qpHasFeat('Mark of Shadow') ? '<b>Cunning Intuition:</b> roll 1d4 and add it to Stealth and Performance checks (marked <b>+1d4</b>).' : '',
   ].filter(Boolean);
 
   // 3-4. HP, movement, AC
@@ -664,6 +665,7 @@ function renderQuickPlay() {
       extra[pb].push({ name: p.name, text: sentenceFor(p.body, pb), res: null }); shownNames.add(p.name.toLowerCase());
     });
   });
+  // chosen options that are their own features: Eldritch Invocations, Psionic Disciplines
   const chosen = [];
   try {
     (typeof parseInvocations === 'function' ? parseInvocations() : []).forEach(e => {
@@ -672,6 +674,10 @@ function renderQuickPlay() {
       const sp = e.cantrip ? SRD_SPELL_LIST.find(x => x.key === e.cantrip) : null;
       chosen.push({ name: e.name + (sp ? ` (${sp.name})` : ''), text: inv.desc });
     });
+  } catch (e) {}
+  try {
+    const opts = partsOf(_qpFeature('Psionic Discipline Options') || ((SRD_CLASSES.psion?.features || []).find(f => f.name === 'Psionic Discipline Options')?.desc || ''));
+    (c.class_choices?.psionic_disciplines || []).forEach(n => { const o = opts.find(p => p.name === n); if (o) chosen.push({ name: n, text: o.body }); });
   } catch (e) {}
   const featureList = (window._pdfFeatureEntries || []).filter(f => ['Class', 'Subclass', 'Race', 'Feat', 'Background Feat'].includes(f.sourceType))
     .map(f => ({ name: f.name, text: chosenOptionText(f.name, typeof pdfPlain === 'function' ? pdfPlain(f.text) : String(f.text || '')) })).concat(chosen);
@@ -685,6 +691,7 @@ function renderQuickPlay() {
     if (parts.length) {
       const intro = partsOf(txt)[0], ib = intro && !intro.name ? bucketFor(intro.body) : null;
       if (ib) extra[ib].push({ name: f.name, text: sentenceFor(intro.body, ib), res: null });
+      // a part that is also a feature of its own (Genie's Wrath) goes by its own name
       parts.forEach(p => { const b = bucketFor(p.body); const own = featureList.some(x => x !== f && String(x.name).toLowerCase() === p.name.toLowerCase());
         extra[b].push({ name: own ? p.name : `${f.name}: ${p.name}`, text: sentenceFor(p.body, b), res: null }); shownNames.add(p.name.toLowerCase()); });
       shownNames.add(n);
@@ -729,13 +736,15 @@ function renderQuickPlay() {
   let stored = '';
   try {
     const pc = typeof getPortentDieCount === 'function' ? getPortentDieCount() : 0;
-    const dd = false;
+    const dd = typeof hasDivinersDice === 'function' && hasDivinersDice();
     const om = typeof hasStarsDruid === 'function' && hasStarsDruid();
-    if ((pc) || om) {
+    if (pc || dd || om) {
       ensureStoredRolls();
       const sr = currentChar._storedRolls;
       if (pc) { while (sr.portent.length < pc) sr.portent.push({ value: null, used: false });
         stored += item('Portent', 'Replace any d20 roll you can see (yours or another creature\'s) with one of these, once per turn.', '') + `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px">${_renderDiceSlotRow(sr.portent.slice(0, pc), 20, 'setPortentValue', 'rollPortentDie', 'togglePortentUsed')}</div>`; }
+      if (dd) { while (sr.divinersDice.length < 3) sr.divinersDice.push({ value: null, used: false });
+        stored += item("Diviner's dice", '', '') + `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 8px">${_renderDiceSlotRow(sr.divinersDice.slice(0, 3), 6, 'setDivinersDiceValue', 'rollDivinersDie', 'toggleDivinersDiceUsed')}</div>`; }
       if (om) stored += item('Cosmic Omen', '', `<button class="qp-mini" style="${sr.omen === 'weal' ? 'background:var(--accent);color:#000' : ''}" onclick="setOmenManual('weal')">Weal (+1d6)</button>
           <button class="qp-mini" style="${sr.omen === 'woe' ? 'background:var(--red);color:#000' : ''}" onclick="setOmenManual('woe')">Woe (\u22121d6)</button>
           <button class="qp-mini" onclick="rollCosmicOmen()" title="Roll digitally instead">\uD83C\uDFB2</button>`);
@@ -808,19 +817,21 @@ function renderQuickPlay() {
       ${Q.sneakDice ? `<label class="qp-dim"><input type="checkbox" ${_qp.sneak ? 'checked' : ''} onchange="qpSetSneak(this.checked)"> include Sneak Attack (${sa}d6)</label>
         ${Q.rogue >= 5 && _qp.sneak ? `<span class="qp-dim"> \u00b7 Cunning Strike dice spent: <button class="qp-mini" onclick="qpSetCunning(${_qp.cunning - 1})">-</button> ${_qp.cunning} <button class="qp-mini" onclick="qpSetCunning(${_qp.cunning + 1})">+</button></span>` : ''}` : ''}
       ${Q.weapons.length ? `<table class="qp-table"><tr><th>Weapon</th><th>To hit</th><th>Damage</th><th>Crit${Q.piercer ? ' (incl. Piercer)' : ''}</th></tr>${wRows}</table>` : ''}
-      <div class="qp-dim" style="margin-top:4px">Crit: roll the damage dice twice (shown) and add your modifier once.${Q.piercer ? ' Piercer: once per turn you can reroll one piercing damage die; on a crit you roll one extra weapon die (included above).' : ''}</div>
+      <div class="qp-dim" style="margin-top:4px">${(window.TABLE_RULES || {}).crits === 'max' ? 'Crit: the big number is every die at its highest plus your modifier; roll the dice shown and add them on.' : 'Crit: roll the damage dice twice (shown) and add your modifier once.'}${Q.piercer ? ' Piercer: once per turn you can reroll one piercing damage die; on a crit you roll one extra weapon die (included above).' : ''}</div>
       <div class="qp-result"><b>Add it up:</b>
         <select id="qp-add-w" class="info-input" style="width:auto;display:inline-block" onchange="qpAddUp()">${Q.weapons.map((w, i) => `<option value="${i}">${_qpE(w.name)}</option>`).join('')}</select>
         <label class="qp-dim"><input type="checkbox" id="qp-add-crit" onchange="qpAddUp()"> crit</label>
         <input id="qp-add-dice" type="number" min="0" class="info-input" placeholder="dice total" style="width:90px;display:inline-block" oninput="qpAddUp()">
         <div id="qp-add-out" class="qp-dim" style="margin-top:6px">Pick the weapon, tick crit if it was one, and type what your damage dice add up to.</div></div>
     </div>
-    ${Q.sneakDice ? item(`Sneak Attack <span class="qp-badge">${Q.sneakDice}d6</span>`, `Once per turn, add <b>${Q.sneakDice}d6</b> damage when you hit with a <b>Finesse or ranged</b> weapon, if <b>either</b> you have Advantage on the attack, <b>or</b> an ally is within 5 feet of the target (and you don't have Disadvantage). "Once per turn" counts other creatures' turns too, so a hit with a Reaction can also Sneak Attack.${saItems.map(x => `<div class="qp-itemnote"> <b class="qp-feat" onclick="openMagicItemDetailModal(currentChar.magicItems[${x.idx}])">${_qpE(x.name)}:</b> ${_qpE(x.text)}</div>`).join('')}`).replace(/<\/div>$/, (saTwice ? `<div class="qp-result" style="margin-top:6px"><b>Second Sneak Attack this turn (halved):</b>
+    ${Q.sneakDice ? item(`Sneak Attack <span class="qp-badge">${Q.sneakDice}d6</span>`, `Once per turn, add <b>${Q.sneakDice}d6</b> damage when you hit with a <b>Finesse or ranged</b> weapon, if <b>either</b> you have Advantage on the attack, <b>or</b> an ally is within 5 feet of the target (and you don't have Disadvantage)${Q.swash ? _bt('c07b1317') : ''}${Q.swash >= 17 ? '. <b>Master Duelist:</b> a Sneak Attack one-on-one (nobody else near you) also gives you a second attack on that target' : ''}. "Once per turn" counts other creatures' turns too, so a hit with a Reaction can also Sneak Attack.${saItems.map(x => `<div class="qp-itemnote"> <b class="qp-feat" onclick="openMagicItemDetailModal(currentChar.magicItems[${x.idx}])">${_qpE(x.name)}:</b> ${_qpE(x.text)}</div>`).join('')}`).replace(/<\/div>$/, (saTwice ? `<div class="qp-result" style="margin-top:6px"><b>Second Sneak Attack this turn (halved):</b>
         <label class="qp-dim"><input type="checkbox" id="qp-half-crit" onchange="qpHalfSneak()"> crit</label>
         <input id="qp-half-dice" type="number" min="0" class="info-input" placeholder="${sa}d6 total" style="width:100px;display:inline-block" oninput="qpHalfSneak()">
         <div id="qp-half-out" class="qp-dim" style="margin-top:6px">Roll <b>${sa}d6</b> for the second target and type the total.</div></div>` : '') + '</div>') : ''}
     ${Q.rogue >= 5 ? item('Cunning Strike', `When you deal Sneak Attack damage you can give up Sneak Attack dice (before rolling) for an extra effect. Save DC <b>${Q.cunningDC}</b>.
       <ul class="qp-ul"><li><b>Poison</b> (1d6): Constitution save or Poisoned for 1 minute.</li><li><b>Trip</b> (1d6): a Large or smaller target makes a Dexterity save or falls Prone.</li><li><b>Withdraw</b> (1d6): right after the attack, move up to half your Speed without provoking Opportunity Attacks.</li>
+      ${Q.swash >= 9 ? `<li><b>Goad</b>${_bt('616a9758')}</li><li><b>Awe</b>${_bt('03b2652c')}</li>` : ''}
+      ${Q.swash >= 13 ? `<li><b>Invigorate</b>${_bt('38c4b99c')}</li><li><b>Parrying Stance</b>${_bt('37267f00')}</li>` : ''}
       ${Q.strikeFear ? `<li><b>Terrify</b> (1d6): Wisdom save or Frightened for 1 minute, and <b>you have Advantage on attacks against it</b> - free Advantage for your crits. It repeats the save at the end of each of its turns.</li>` : ''}</ul>`) : ''}
     ${extra.hit.length ? `<div class="qp-sub">When you attack</div>${extraItems('hit')}` : ''}
     ${extra.cast.length ? `<div class="qp-sub">When you cast a spell</div>${extraItems('cast')}` : ''}
@@ -944,7 +955,7 @@ function _qpFeatureTarget(name) {
   const js = v => String(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
   const lc = s => String(s || '').toLowerCase().trim();
   const full = lc(name), base = lc(String(name).replace(/\s*\(.*\)\s*$/, ''));
-  const ALIAS = { 'terrify': 'strike fear', 'focus points': "monk's focus", 'sorcery points': 'font of magic', 'superiority dice': 'combat superiority' };
+  const ALIAS = { 'terrify': 'strike fear', 'focus points': "monk's focus", 'sorcery points': 'font of magic', 'superiority dice': 'combat superiority', 'psionic energy dice': 'psionic power' };
   if (/^off-hand attack/.test(full)) return Q_TWF() ? `openFeatInfoModal('Two-Weapon Fighting')` : `qpOpenRule('light')`;
   if (full === 'attack') return `qpOpenRule('attack')`;
   if (full === 'opportunity attack') return `qpOpenRule('opportunity')`;
@@ -964,6 +975,8 @@ function _qpFeatureTarget(name) {
   if (traits.some(t => want.includes(lc(t.name || t)))) return `openRaceInfoModal('${js(c.race)}')`;
   // a chosen Eldritch Invocation
   if (typeof SRD_INVOCATIONS !== 'undefined' && SRD_INVOCATIONS.some(i => lc(i.clean) === base)) return `openInvocationInfoModal('${js(String(name).replace(/\s*\(.*\)\s*$/, ''))}')`;
+  // a chosen Psionic Discipline: the Psionic Discipline Options feature
+  if ((c.class_choices?.psionic_disciplines || []).some(d => lc(d) === base)) return _qpFeatureTarget('Psionic Discipline Options');
   // one part of a feature ("Monk's Focus: Flurry of Blows", "War Caster: Reactive Spell"): the feature itself
   if (/:/.test(name)) return _qpFeatureTarget(String(name).split(':')[0]);
   return null;
@@ -1164,7 +1177,7 @@ window.qpJump = qpJump;
   document.head.appendChild(css);
   const wrap = (name, after) => { const o = window[name]; if (typeof o !== 'function') return; window[name] = function () { const r = o.apply(this, arguments); try { after.apply(this, arguments); } catch (e) { console.warn('[quick play]', e); } return r; }; };
   wrap('switchPage', page => { if (page === 'quickplay') renderQuickPlay(); });
-  ['setPortentValue', 'rollPortentDie', 'togglePortentUsed', 'setOmenManual', 'rollCosmicOmen']
+  ['setPortentValue', 'rollPortentDie', 'togglePortentUsed', 'setDivinersDiceValue', 'rollDivinersDie', 'toggleDivinersDiceUsed', 'setOmenManual', 'rollCosmicOmen']
     .forEach(fn => wrap(fn, () => { if (window._qpOpen?.()) renderQuickPlay(); }));
   // characters the DM has enabled show the tab and open straight onto it
   wrap('enterApp', () => setTimeout(() => applyQuickPlayTab(true), 0));

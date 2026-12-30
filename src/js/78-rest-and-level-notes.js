@@ -23,7 +23,7 @@
   { const _s = _shortRestData; window._shortRestData = _shortRestData = function () { const o = _s.apply(this, arguments); ended = []; endForm(); return o; }; }
   function redraw() {
     const c = C(), run = f => { try { f(); } catch (e) {} }, t = $('hp-temp'); if (!c) return; if (t) t.value = c.hp_temp || 0;
-    run(() => deactivateIneligibleActiveEffects()); run(() => syncSummonSharedResistance()); run(() => updateSummonTabVisibility()); run(() => { if ($('page-summon')?.classList.contains('active')) renderSummonTab(); });
+    run(() => refreshMutableFormMechanics()); run(() => deactivateIneligibleActiveEffects()); run(() => syncSummonSharedResistance()); run(() => updateSummonTabVisibility()); run(() => { if ($('page-summon')?.classList.contains('active')) renderSummonTab(); });
     run(() => renderActiveEffects()); run(() => recalcAll()); run(() => renderAttacksPanel()); run(() => window.shpDraw?.()); run(() => window.mRefresh?.());
   }
   ['doLongRest', 'doShortRest'].forEach(n => { const f = window[n]; if (typeof f !== 'function') return; const w = function () {

@@ -1,10 +1,12 @@
 // ═══════════════════════════════════════════════════════════════════════
+// SPECIES ENGINE - species audit (Oct 2026), from the DM's races-sublist.md
 // - SPECIES_ADD: species new to the sheet (or brought back from hidden), text
 //   1:1 from the file: no ability score increases (5.5e: the background gives
 //   those); Age / Alignment kept as flavour for the info pop-up only; the
 // - SPECIES_MECH2: what each species' traits do on the sheet, for every species
 //   on the list (hand-checked against the text; spspec.py in tooling).
 // - Species choices: size (when a species can be Small or Medium) and picks a
+//   trait asks for (Feathren ancestries, Simic Hybrid enhancements, ...),
 //   stored in currentChar.speciesChoices / currentChar.sizeOverride.
 // The DM's per-character changes (SPECIES OVERRIDE) still go on top of all this.
 // ═══════════════════════════════════════════════════════════════════════
@@ -114,11 +116,13 @@ function _spResEntry(features, x, old) {
   const arr = (n, min) => Array.from({ length: 21 }, (_, i) => (i >= (min || 1) ? n : 0));
   const spellEntry = _spSpellEntry;
   const resEntry = (key, x, old) => _spResEntry(SRD_RACES[key]?.features, x, old);
+  // Hexblood: Hex Magic is its own trait
   Object.entries(SPECIES_TEXT_PATCH).forEach(([key, feats]) => {
     const r = SRD_RACES[key]; if (!r) return;
     const old = {}; (r.features || []).forEach(f => { old[lc(f.name)] = f; });
     r.features = feats.map(f => ({ name: f.name, level: old[lc(f.name)]?.level ?? 1, desc: f.desc, usages: old[lc(f.name)]?.usages ?? null, recovery: old[lc(f.name)]?.recovery ?? null }));
   });
+  // new / revived species: replace whatever the old data had
   Object.entries(SPECIES_ADD).forEach(([key, a]) => {
     SRD_RACES[key] = Object.assign({}, a, { darkvision: 0, flySpeed: 0, hidden: false, _fromSuppliedText: true });
     delete SRD_RACES[key].trait;

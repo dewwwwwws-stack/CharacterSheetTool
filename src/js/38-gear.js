@@ -1,4 +1,6 @@
 // ═══════════════════════════════════════════════════════════════════════
+// GEAR (28 Oct) - mundane items work like magic items: a gear row on a
+// character links to a catalogue entry (SRD_GEAR, from Items.csv) by key, so
 // its name, text, weight and wiring come from the catalogue. Players can give
 // it their own name and a note. Anything that isn't in the catalogue is
 // Custom Gear (custom: true): free name, text and weight, as gear always was.
@@ -15,9 +17,10 @@ const _gE = s => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<':
 
 // ── catalogue ──
 let _dmGear = {}, _dmGearSHA = null, _dmGearLoaded = false;
-const _gearBook = {};
+const _gearBook = {};   // book entries the DM has changed, to put back if the DM's entry is deleted
 function _gearApplyDm() {
   if (typeof SRD_GEAR === 'undefined') return;
+  // take out earlier DM entries, put back book ones
   for (let i = SRD_GEAR.length - 1; i >= 0; i--) if (SRD_GEAR[i]._dmGear) SRD_GEAR.splice(i, 1);
   Object.values(_gearBook).forEach(b => { if (!SRD_GEAR.some(g => g.key === b.key)) SRD_GEAR.push(b); });
   Object.values(_dmGear).forEach(d => {
@@ -77,6 +80,7 @@ function _gearByName(n) {
   const hit = x => SRD_GEAR.find(g => g.name.toLowerCase() === x);
   return hit(n) || (n.endsWith('es') && hit(n.slice(0, -2))) || (n.endsWith('s') && !n.endsWith('ss') && hit(n.slice(0, -1))) || null;
 }
+// "Oil (3 flasks)" -> Oil x3; "10 Torches" -> Torch x10; "Book (history)" -> Book, note "history";
 // "Arcane Focus (Crystal)" -> Crystal
 function gearMatchName(name) {
   const nm = String(name || '').trim();

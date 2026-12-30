@@ -1,6 +1,8 @@
 // ═══════════════════════════════════════════════════════════
+// SUMMONS (step 37): summon spells that weren't in the Summon tab.
 // Stat blocks come from the sheet's own beast list (Riding Horse, Venomous
 // Snake, Dire Wolf) or the spell's own text (Unseen Servant, Faithful Hound).
+// Spells whose creature is only in the Monster Manual get an entry with a note.
 // ═══════════════════════════════════════════════════════════
 function _smBeast(key, over) {
   const b = (typeof WILD_SHAPE_BEASTS !== 'undefined' ? WILD_SHAPE_BEASTS : []).find(x => x.key === key || x.name.toLowerCase() === key);
@@ -27,6 +29,8 @@ function _smBeast(key, over) {
   const add = (k, d) => { if (!d || SUMMON_SPELL_DEFS[k]) return; SUMMON_SPELL_DEFS[k] = d; if (typeof SUMMON_SPELL_KEYS !== 'undefined') SUMMON_SPELL_KEYS.add(k); };
   add('phantom_steed', _smBeast('riding horse', { name: 'Phantom Steed', creatureName: 'Phantom Steed (Riding Horse)', minSlot: 3, speed: () => '100 ft',
     note: 'Uses the Riding Horse stat block, except its Speed is 100 feet and it can travel 13 miles in an hour. It vanishes if it takes any damage; when the spell ends you have 1 minute to dismount.' }));
+  add('sticks_to_snakes', _smBeast('venomous snake', { name: 'Sticks to Snakes', creatureName: 'Venomous Snake', minSlot: 4,
+    note: _bt('c028c00e') }));
   add('unseen_servant', { name: 'Unseen Servant', creatureName: 'Unseen Servant', minSlot: 1, fixedStatBlock: true, size: 'Medium', type: 'Force (Invisible, mindless, shapeless)',
     ac: () => 10, hp: () => 1, speed: () => '15 ft (when commanded)', scores: { str: 2, dex: 10, con: 10, int: 1, wis: 10, cha: 1 }, senses: '', languages: 'None',
     traits: () => ["It can't attack. If it drops to 0 Hit Points, the spell ends.", 'Bonus Action (once on each of your turns): command it to move up to 15 feet and interact with an object.', 'The spell ends if a task would take it more than 60 feet from you.'],
@@ -35,6 +39,32 @@ function _smBeast(key, over) {
     ac: () => '-', hp: () => '-', speed: () => 'Move it 30 ft (Magic action)', scores: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, senses: 'Truesight 30 ft', languages: 'None',
     traits: () => ['Only you can see it; it is intangible and invulnerable.', 'Barks loudly when a Small or larger creature comes within 30 feet without speaking the password.', 'Ends if you and it are more than 300 feet apart.'],
     attacks: () => [{ name: 'Bite (start of each of your turns)', bonus: null, dmg: '4d8', type: 'Force', range: '5 ft', note: 'Dexterity saving throw against your spell save DC; no damage on a success.' }] });
+  add('flock_of_familiars', { name: 'Flock of Familiars', minSlot: 2, noStatBlock: true,
+    note: _bt('a3d4c2dc') });
+  // ── stat blocks supplied by the user (27 Oct 2026) ──
+  add('tiny_servant', { name: 'Tiny Servant', creatureName: 'Tiny Servant', minSlot: 3, fixedStatBlock: true, size: 'Tiny', type: 'Construct', cr: '-',
+    ac: () => '15 (natural armor)', hp: () => 10, speed: () => '30 ft., climb 30 ft.', scores: { str: 4, dex: 16, con: 10, int: 2, wis: 10, cha: 1 },
+    immunities: 'Poison, Psychic; Blinded, Charmed, Deafened, Exhaustion, Frightened, Paralyzed, Petrified, Poisoned',
+    senses: 'Blindsight 60 ft. (blind beyond this radius), passive Perception 10', languages: '—',
+    traits: () => [], attacks: () => [{ name: 'Slam', bonus: 5, dmg: '1d4+3', type: 'Bludgeoning', range: '5 ft', note: _bt('49a11e39') }],
+    note: _bt('6856b4c1') });
+  add('create_homunculus', { name: 'Create Homunculus', creatureName: 'Homunculus', minSlot: 6, fixedStatBlock: true, size: 'Tiny', type: 'Construct', cr: '0',
+    ac: () => 13, hp: () => 4, speed: () => '20 ft., fly 40 ft.', scores: { str: 4, dex: 15, con: 14, int: 10, wis: 10, cha: 7 },
+    skills: 'Saves: Wis +2, Cha +0', immunities: 'Poison; Charmed, Poisoned',
+    senses: 'Darkvision 60 ft., passive Perception 10', languages: "understands Common plus one other language but can't speak",
+    traits: () => [_bt('b2520bfc')],
+    attacks: () => [{ name: 'Bite', bonus: 4, dmg: '1', type: 'Piercing', range: '5 ft', note: _bt('88b13fec') }],
+    note: _bt('f6c32859') });
+  add('spirit_of_death', { name: 'Spirit of Death', creatureName: 'Reaper Spirit', minSlot: 4, size: 'Medium', type: 'Undead',
+    ac: lv => `${11 + lv} (natural armor)`, hp: lv => 40 + 10 * Math.max(0, lv - 4), speed: () => '30 ft., fly 30 ft. (hover)',
+    scores: { str: 16, dex: 16, con: 16, int: 16, wis: 16, cha: 16 },
+    immunities: 'Necrotic, Poison; Charmed, Exhaustion, Frightened, Paralyzed, Poisoned',
+    senses: 'darkvision 60 ft., passive Perception 13', languages: 'understands the languages you speak',
+    traits: () => ['Proficiency Bonus: equals your bonus', _bt('2425655f')],
+    attacks: lv => [{ name: 'Reaping Scythe', bonus: null, dmg: `1d8+${3 + lv}`, type: 'Necrotic', range: '5 ft', note: 'With advantage; only against the creature haunted by Haunt Creature.' }],
+    multiattack: lv => Math.floor(lv / 2),
+    reactions: () => [_bt('b1e76db9')],
+    note: _bt('1cad509e') });
   const dw = _smBeast('dire wolf');
   const GS = {
     'Dire Wolf': dw ? { size: 'Large', ac: dw.ac(), hp: dw.hp(), speed: dw.speed(), scores: Object.assign({}, dw.scores), skills: dw.skills, senses: dw.senses, traits: dw.traits(), attacks: dw.attacks(), multi: 1 } : null,
@@ -53,7 +83,17 @@ function _smBeast(key, over) {
       attacks: [{ name: 'Rend', bonus: 6, dmg: '2d6+4', type: 'Slashing', range: '5 ft', note: '' }] },
   };
   const gs = f => GS[f] || GS['Dire Wolf'] || GS['Griffon'];
+  add('find_greater_steed', { name: 'Find Greater Steed', minSlot: 4, forms: Object.keys(GS).filter(k => GS[k]),
+    creatureName: 'Greater Steed', fixedStatBlock: true, size: 'Large', type: 'Celestial, Fey or Fiend (your choice)',
+    ac: (lv, f) => gs(f).ac, hp: (lv, f) => gs(f).hp, speed: (lv, f) => gs(f).speed,
+    scores: (lv, f) => Object.assign({}, gs(f).scores, { int: Math.max(6, gs(f).scores.int) }),
+    senses: (lv, f) => gs(f).senses + (gs(f).skills ? ' · ' + gs(f).skills : ''), languages: 'Understands one language you speak; telepathy with you within 1 mile',
+    traits: (lv, f) => gs(f).traits, multiattack: (lv, f) => gs(f).multi || 1,
+    attacks: (lv, f) => gs(f).attacks,
+    note: _bt('fda91942') });
   const mm = (k, name, slot, note) => add(k, { name, minSlot: slot, noStatBlock: true, note });
+  mm('summon_greater_demon', 'Summon Greater Demon', 4, _bt('358ad3bf'));
+  mm('create_magen', 'Create Magen', 7, _bt('cbcac77c'));
   mm('simulacrum', 'Simulacrum', 7, 'A copy of one Beast or Humanoid: it uses that creature\'s statistics at the time of casting, but it is a Construct with half the Hit Point maximum. It obeys your commands and acts on your turn.');
   mm('planar_ally', 'Planar Ally', 6, 'A creature sent by your deity or other entity. The DM has its stat block; it bargains for its service.');
   mm('planar_binding', 'Planar Binding', 5, 'Binds a Celestial, Elemental, Fey or Fiend you summoned or found; it must serve you for the duration. The DM has its stat block.');

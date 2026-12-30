@@ -197,9 +197,9 @@ function readSpellScroll(uid) {
   if (window._previewMode) return;
   const idx = (currentChar?.magicItems || []).findIndex(m => m._uid === uid); if (idx < 0) return;
   const item = currentChar.magicItems[idx], i = getScrollInfo(item); if (!i) { openScrollScribe(uid); return; }
-  const lines = [`Read ${getItemDisplayName(item)}?`, '', 'Once the spell is cast, the scroll crumbles to dust.'];
+  const lines = [`Read ${getItemDisplayName(item)}?`, '', _bt('842b2067')];
   if (i.onList === false) lines.push('', 'This spell isn’t on your class spell lists, so the scroll is unintelligible to you (unless a feature lets you use it).');
-  else if (i.tooHigh && i.checkDc) lines.push('', `It’s higher than you can normally cast: make a DC ${i.checkDc} ability check using your spellcasting ability. On a failed check, the spell disappears from the scroll with no other effect.`);
+  else if (i.tooHigh && i.checkDc) lines.push('', `It’s higher than you can normally cast: make a DC ${i.checkDc}${_bt('91dd34ee')}`);
   if (!confirm(lines.join('\n'))) return;
   if (i.qty > 1) item.quantity = i.qty - 1;
   else if (typeof removeMagicItem === 'function') removeMagicItem(idx);

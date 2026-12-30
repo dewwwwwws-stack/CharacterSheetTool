@@ -1,3 +1,6 @@
+// wording a content module brings along ('' without it)
+const _BT = {};
+function _bt(id) { return _BT[id] || ''; }
 function _wowIs(x, base) { x = String(x || '').toLowerCase().trim(); return x === base || ({ warrior: 'fighter', shaman: 'barbarian', hunter: 'ranger', priest: 'cleric', mage: 'wizard', evoker: 'sorcerer' })[x] === base; }
 
 'use strict';
@@ -126,6 +129,8 @@ function subscribeToCharUpdates(charId) {
     console.log('[realtime] received broadcast', { charId, payload: msg.payload });
     handleRemoteCharUpdate(msg.payload?.field || 'full', msg.payload?.notify || null);
   });
+  _sbCharChannel.on('broadcast', { event: 'char_live' }, (msg) => { if (msg.payload?.from !== _REALTIME_SESSION_ID && currentChar?.id === charId) _liveApply(msg.payload); });
+  // If the WebSocket handshake never completes (e.g. Obsidian's sandboxed
   // embed blocks WebSockets while still allowing normal HTTPS calls), fall
   // back to slow polling instead of silently never receiving updates again.
   const healthTimer = setTimeout(() => {
@@ -335,11 +340,12 @@ function _m3array(base, local, remote) {
   removed.forEach(k => {
     const i = out.findIndex(x => J(x) === k);
     if (i < 0) {
+      // edited locally (or already removed): if they edited the same element too, merge the two edits
       let baseEl = null; try { baseEl = JSON.parse(k); } catch (e) {}
       const id = strong(baseEl); if (!id) return;
       const li = out.findIndex(x => strong(x) === id), j = added.findIndex(a => strong(a) === id);
       if (li >= 0 && j >= 0) out.splice(li, 1, _m3(baseEl, out[li], added.splice(j, 1)[0]));
-      return;
+      return;                                // they removed what I edited: keep mine
     }
     const id = _m3ident(out[i]);
     const j = id ? added.findIndex(a => _m3ident(a) === id) : -1;
@@ -498,6 +504,7 @@ async function handleRemoteCharUpdate(field, notify, msg) {
     const ITEM_FIELDS = ['magicItems', 'equipment', 'weapons', 'armorOwned', 'valuables'];
     if ((ITEM_FIELDS.includes(field) || field === 'full') && itemsChanged) {
       if (typeof _debounceSaveTimer !== 'undefined' && _debounceSaveTimer) {
+        // A local edit is still queued to be written - that's the user's
         // own not-yet-persisted intent, and it must win over stale server
         // data. Once the local save actually goes through, the server
         // will reflect it and there's nothing left to reconcile.
@@ -628,6 +635,7 @@ window.dismissItemReceivedModal = dismissItemReceivedModal;
 // this (called every time the party list loads/refreshes) always tears down
 // and rebuilds the subscription set, so it naturally stays in sync with
 // whoever's actually in the party - no manual unsubscribe bookkeeping needed
+// when a character is added or removed.
 let _sbPartyChannels = [];
 let _partyFallbackPollTimer = null;
 let _sbPartySubscribedIds = null;
@@ -896,6 +904,7 @@ function switchPage(page) {
   if (tab) {
     tab.classList.add('active');
     // Scroll tab into view within the tab bar only - don't use scrollIntoView
+    // which on mobile inside an iframe scrolls the whole page
     const tabBar = document.getElementById('page-tabs');
     if (tabBar) {
       const tabLeft  = tab.offsetLeft;
@@ -916,6 +925,7 @@ function switchPage(page) {
   // that makes overflow-x compute to 'auto' too (not 'visible'), so it's
   // implicitly its own horizontally-scrollable box. Nothing ever reset that
   // axis on tab switch (only scrollTop, above), so if any tab's content was
+  // ever even slightly wider than the viewport - easy to hit on mobile -
   // whatever scrollLeft that left behind carried over into every tab
   // switched to afterward, cutting off the left edge of content that had
   // nothing to do with the tab that caused the overflow in the first place.
@@ -1332,6 +1342,7 @@ async function createCharacter() {
     const charData = {
       id, charName, playerName, pinHash,
       createdAt: new Date().toISOString(),
+      // Core stats - populated in Step 2
       class:'', subclass:'', race:'', subrace:'', level:1, xp:0,
       abilities:{ str:10, dex:10, con:10, int:10, wis:10, cha:10 },
       hp_max:0, hp_current:0, hp_temp:0, hd_used:0, hd_used_by_class:{},
@@ -1606,7 +1617,7 @@ function buildDMInventoryHTML(c, charId) {
         badge: 'WPN', color: rarityColor,
         name: getItemDisplayName(item),
         sub: [rarityLabel, item.equipped?'Equipped':'', attuneSub].filter(Boolean).join(' · '),
-        weight: '', onEdit, imgKey: item.key, onEvolve: null,
+        weight: '', onEdit, imgKey: item.key, onEvolve: (typeof evoOpen === 'function') ? `evoOpen('${charId}','${charName}',${idx})` : null,
         onRemove: `dmRemoveInventoryItem('${charId}','magic',${idx})`,
       });
     } else if (item.isArmour) {
@@ -1614,7 +1625,7 @@ function buildDMInventoryHTML(c, charId) {
         badge: isShieldItemType(item.type)?'SHLD':'ARM', color: rarityColor,
         name: getItemDisplayName(item),
         sub: [rarityLabel, item.equipped?'Equipped':'', attuneSub].filter(Boolean).join(' · '),
-        weight: '', onEdit, imgKey: item.key, onEvolve: null,
+        weight: '', onEdit, imgKey: item.key, onEvolve: (typeof evoOpen === 'function') ? `evoOpen('${charId}','${charName}',${idx})` : null,
         onRemove: `dmRemoveInventoryItem('${charId}','magic',${idx})`,
       });
     } else {
@@ -1622,7 +1633,7 @@ function buildDMInventoryHTML(c, charId) {
         badge: rarityBadge(effRarity), color: rarityColor,
         name: getItemDisplayName(item),
         sub: attuneSub,
-        weight: '', onEdit, imgKey: item.key, onEvolve: null,
+        weight: '', onEdit, imgKey: item.key, onEvolve: (typeof evoOpen === 'function') ? `evoOpen('${charId}','${charName}',${idx})` : null,
         onRemove: `dmRemoveInventoryItem('${charId}','magic',${idx})`,
       });
     }
@@ -1862,6 +1873,7 @@ function capFirst(s) {
 // Deliberately scoped to the CORE 5e formulas only (ability mod +
 // proficiency bonus) - it does not replicate every magic item/feat/
 // subclass bonus source scattered across the full character sheet (e.g.
+// a class-specific Initiative bonus like Battle Master's, or an item's
 // flat Passive Perception bonus). Close enough for an at-a-glance party
 // view; not a substitute for that character's own sheet if exact numbers
 // matter for a specific roll.
@@ -2390,6 +2402,7 @@ async function refreshSingleCharacterCard(charId, knownFreshData) {
   try {
     // When the caller just wrote this exact data via Store.putFile (e.g.
     // right after removing/adding an item), use it directly instead of
+    // immediately after a write, which is exactly why a removed item
     // could still appear to be present until a full page reload forced a
     // later, now-consistent fetch.
     const c = knownFreshData || (await Store.getFile(charId + '.json')).content;
@@ -2913,7 +2926,7 @@ window.dmLoadAdminCharList = dmLoadAdminCharList;
 // e.g. {"wizard": {"style":"scriptural","format":"pact"}}. Read by
 // resolveSpellGlyphPrefs() as the fallback tier below a player's own
 // per-character override.
-const GLYPH_DEFAULT_CLASSES = ['bard','cleric','druid','paladin','ranger','sorcerer','warlock','wizard'];
+const GLYPH_DEFAULT_CLASSES = ['artificer','bard','cleric','druid','paladin','psion','ranger','sorcerer','warlock','wizard'];
 let _dmGlyphDefaults = {};
 
 async function dmLoadGlyphDefaults() {
@@ -2978,6 +2991,7 @@ window.saveDMGlyphDefaults = saveDMGlyphDefaults;
 // ── Resolving effective glyph prefs for the current character ─────────
 // Priority: 1) this character's own saved choice (currentChar.spellGlyphPrefs)
 // 2) the DM's default for the character's spellcasting class (loaded lazily
+// and cached in _dmGlyphDefaults) 3) hardcoded fallback (arcane/skilled).
 let _dmGlyphDefaultsLoadedForChar = false;
 function resolveSpellGlyphPrefs() {
   if (currentChar?.spellGlyphPrefs?.style && currentChar?.spellGlyphPrefs?.format) {
@@ -3007,6 +3021,7 @@ async function ensureDMGlyphDefaultsLoaded() {
   } catch { /* no _dm.json yet, or no read access - fall back silently, will retry next time a spell modal opens */ }
 }
 
+// ── DM-added homebrew languages ──────────────────────────────────────
 // Stored in the same _dm.json file as the class glyph defaults (one more
 // key, not a whole new file), so every player picks these up alongside
 // whatever else the DM has configured. Shape: [{name, note}].
@@ -3049,6 +3064,7 @@ let _charCampaignsCache = null;
 // the DM levels the party up directly under that system, so tracking an
 // XP total is meaningless clutter rather than something a player needs
 // to fill in. Previously this only added a small "MILESTONE" badge next
+// to the field and left the input visible either way; removed the badge
 // in favor of just not showing the field at all when it doesn't apply.
 function updateXpMilestoneIndicator() {
   const row = document.getElementById('ci-xp-row');
@@ -3142,6 +3158,7 @@ function renderDMCustomLanguagesList() {
 }
 window.renderDMCustomLanguagesList = renderDMCustomLanguagesList;
 
+// Edits a single field (rarity or note) on an existing homebrew language in
 // place - previously the only way to change either was to remove the whole
 // entry and re-add it from scratch, losing anyone's checkbox state tied to
 // the old entry in the process.
@@ -3593,6 +3610,7 @@ const _NUMBER_WORDS = ['zero','one','two','three','four','five','six','seven','e
 // Same idea as highlightCantripScaling, for leveled spells cast with a
 // higher-than-base slot - checked directly against every matching spell
 // in the catalog before building this, so the two patterns below cover
+// the real, consistent phrasing PHB'24 spells use rather than a guess:
 // large majority - Fireball, Cure Wounds, Guiding Bolt, etc.), or "one
 // more/additional [noun] per slot level above L" (Magic Missile,
 // Scorching Ray, and every spell that scales how many targets/effects it
@@ -3716,6 +3734,8 @@ function highlightSpellUpcast(fullDescHtml, spell, castLevel) {
   if (multiClauseResult) return multiClauseResult;
 
   // Pattern A: flat dice increase - "The X increases by NdM for each spell
+  // mean the same thing - "for each spell slot level above 4" (older/PHB
+  // style) and "for each slot level above 4th" (Fizban's/Tasha's-era style,
   // e.g. Raulothim's Psychic Lance) - so both are matched here.
   const dmgMatch = raw.match(/increases by (\d+)d(\d+) for each (?:spell )?slot level above \d+(?:st|nd|rd|th)?/i);
   if (dmgMatch) {
@@ -3809,6 +3829,7 @@ function highlightSpellUpcast(fullDescHtml, spell, castLevel) {
 
     // Absolute last resort: "the ADJ NOUN" (Temporal Shunt's "the triggering
     // unrelated later mention (Charm Person's "The Charmed creature", said
+    // in a completely different sentence) instead of Step 3 correctly
     // finding the real target reference ("One Humanoid") at the start.
     // for a number the way "a"/"an" can become "two" - append the
     // additional-target count after the phrase instead of rewriting it.
@@ -4013,11 +4034,39 @@ function renderSpellDetailBody(sp, castLevel) {
     html = html.replace(/(?:(?:^|(?:<br>)+)\s*•\s*(?:(?!<br>)[\s\S])+)+/g, m => '<ul style="margin:6px 0 10px 20px;padding:0">' + m.split(/(?:<br>)+/).map(l => l.replace(/^\s*•\s*/, '')).filter(l => l.trim()).map(l => `<li style="margin-bottom:4px">${l}</li>`).join('') + '</ul>');
     html = html.replace(/<\/ul>(?:<br>)+/g, '</ul>').replace(/(?:<br>)+(<div style="(?:font-family:var\(--font-ui\);font-size:9px;color:var\(--text3\);letter-spacing:\.5px;margin-top:4px|margin:4px 0 6px;overflow-x:auto))/g, '$1').replace(/<\/table>(\s*<\/div>)+(?:<br>)+/g, '</table></div>');
   }
+  // Battle Familiar's upcast text ("use the slot's level for the spell's
   // level in the stat block") has no numeric literal for
   // highlightSpellUpcast's prose-pattern matching to find and scale - its
   // scaling instead lives in SUMMON_SPELL_DEFS.battle_familiar's formula
   // functions, keyed by level and form. Without this, the modal would
   // show identical text no matter which level the dropdown is set to.
+  if (html && sp.key === 'battle_familiar' && typeof SUMMON_SPELL_DEFS !== 'undefined' && SUMMON_SPELL_DEFS.battle_familiar) {
+    const bfDef = SUMMON_SPELL_DEFS.battle_familiar;
+    const n = Math.max(1, bfDef.multiattack(castLevel));
+    const rows = bfDef.forms.map(form => {
+      const ac = bfDef.ac(castLevel, form);
+      const hp = bfDef.hp(castLevel, form);
+      const dmg = `1d8+${3 + castLevel}`;
+      return `<tr><td style="padding:3px 8px;border-bottom:1px solid var(--border)">${form}</td>
+        <td style="padding:3px 8px;border-bottom:1px solid var(--border);text-align:center">${ac}</td>
+        <td style="padding:3px 8px;border-bottom:1px solid var(--border);text-align:center">${hp}</td>
+        <td style="padding:3px 8px;border-bottom:1px solid var(--border)">${bfDef.speed(form)}</td></tr>`;
+    }).join('');
+    html += `
+      <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
+        <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">Battle Familiar Stat Block at Level ${castLevel}</div>
+        <table style="border-collapse:collapse;font-size:11px;width:100%">
+          <tr>
+            <th style="padding:3px 8px;text-align:left;border-bottom:1px solid var(--border2);color:var(--text3);font-size:9px;text-transform:uppercase;letter-spacing:.5px">Form</th>
+            <th style="padding:3px 8px;text-align:center;border-bottom:1px solid var(--border2);color:var(--text3);font-size:9px;text-transform:uppercase;letter-spacing:.5px">AC</th>
+            <th style="padding:3px 8px;text-align:center;border-bottom:1px solid var(--border2);color:var(--text3);font-size:9px;text-transform:uppercase;letter-spacing:.5px">HP</th>
+            <th style="padding:3px 8px;text-align:left;border-bottom:1px solid var(--border2);color:var(--text3);font-size:9px;text-transform:uppercase;letter-spacing:.5px">Speed</th>
+          </tr>
+          ${rows}
+        </table>
+        <div style="font-family:var(--font-body);font-size:11px;color:var(--text2);margin-top:6px">Rend: ${1}d8+${3 + castLevel} Force${n > 1 ? `, ×${n} (Multiattack)` : ''}. Talented bonus: +${Math.floor(castLevel/2)}.</div>
+      </div>`;
+  }
   // The edit pencil passes the pre-highlight fullDesc (raw RAW text) into
   // the override modal, not the post-highlight html - the colored upcast/
   // cantrip-scaling spans are display-only computed values and shouldn't
@@ -4063,6 +4112,7 @@ window.getDefaultSlotCastLevel = getDefaultSlotCastLevel;
 
 // The level a known/prepared spell row is cast at when it uses a spell
 // slot: a Warlock's Pact Magic slots are all one level, so a Warlock spell
+// is cast at that level. Rows that don't use a slot (rituals from the Book
 // of Shadows, invocation, species, feat and item castings, cantrips) keep
 // their own level. Returns 0 when nothing changes.
 function getPactCastLevel(row, sp) {
@@ -4106,8 +4156,21 @@ function getItemGrantChargeCost(g, sp, lv) {
 window.getItemGrantLevelRange = getItemGrantLevelRange;
 window.getItemGrantChargeCost = getItemGrantChargeCost;
 
+// The level a feat casts its free spell at. Normally the spell's own level;
+// the Greater dragonmarks upcast their mark's free spell to its level 3
+// version (Greater Mark of Shadow -> Invisibility, Greater Mark of Making ->
+// Magic Weapon).
+const FEAT_FREE_CAST_UPGRADES = [
+  { mark: 'mark of shadow', spell: 'invisibility', greater: 'Greater Mark of Shadow', level: 3 },
+  { mark: 'mark of making', spell: 'magic_weapon', greater: 'Greater Mark of Making', level: 3 },
+];
 function getFeatSpellFreeCastLevel(row, sp) {
-  return sp?.level ?? row?.level ?? 0;
+  const base = sp?.level ?? row?.level ?? 0;
+  if (!row || row.pipType !== 'feat-spell') return base;
+  const feat = String(row.label || currentChar?.spells?.featSpellNames?.[row.featKey] || '').toLowerCase();
+  const up = FEAT_FREE_CAST_UPGRADES.find(u => u.mark === feat && u.spell === (sp?.key || row.key)
+    && typeof characterHasFeatNamed === 'function' && characterHasFeatNamed(u.greater));
+  return up ? Math.max(base, up.level) : base;
 }
 window.getFeatSpellFreeCastLevel = getFeatSpellFreeCastLevel;
 
@@ -4135,7 +4198,9 @@ function buildSpellDetailCastContext(sp, row) {
   // which - unlike an invocation grant - still cost a normal spell slot.
   const invocationGrants = row?.invocationGrants || [];
   const isInvocationOnly = row?.source === 'invocation';
+  // A feat's free cast (e.g. Mark of Shadow's Invisibility, once per Long
   // Rest) is its own source, at the level the feat casts it - 3rd with
+  // Greater Mark of Shadow. Casting it with a slot is only offered if the
   // character actually has slots high enough.
   const isFeatSpell = row?.pipType === 'feat-spell' && sp.level > 0;
   if (isFeatSpell) {
@@ -4286,6 +4351,7 @@ const SpellGlyph = (() => {
   };
   const SO = ['Evocation','Conjuration','Divination','Abjuration','Enchantment','Transmutation','Illusion','Necromancy'];
 
+  // ── ranked school chains (see Notation-Logic.md for full derivation) ──
   const CONC_YES = ['Illusion','Conjuration','Enchantment','Transmutation','Divination','Evocation','Abjuration','Necromancy'];
   const CONC_NO  = [...CONC_YES].reverse();
   const DMG_YES = ['Evocation','Necromancy','Transmutation','Enchantment','Conjuration','Illusion','Abjuration','Divination'];
@@ -5071,6 +5137,7 @@ const LIN = (() => {
       }
 
       case 'scriptural': {
+        // Two diagonal legs forming a chevron (like psionic), but with
         // scriptural tick marks drawn perpendicular to each leg - matching
         // the intersecting-mark character of the global scriptural style.
         const peak = [mx, my];
@@ -5334,6 +5401,7 @@ function segColor(spellName, defaultColor, destSchool) {
 // Smooth sinusoidal wave along the line axis with regular wavelength.
 // Tapers at the endpoints so connections to dots are clean.
 
+// ── CONSTELLATION ────────────────────────────────────────────────────
 // No continuous stroke - just bright dots at regular intervals along
 // the line axis, like connecting stars.
 
@@ -5341,6 +5409,7 @@ function segColor(spellName, defaultColor, destSchool) {
 // Thin line with periodic thick "beats" - like a heartbeat trace.
 // Beats are evenly spaced bulges along the line.
 
+// ── GLYPH LINES & RENDERS REWORK (step 40) ───────────────────────────
 // Injected inside the SpellGlyph closure. Later function declarations win,
 // so these replace the original line styles and node renderer.
 // Every style can follow a straight line or a curve (q = quadratic control
@@ -5454,6 +5523,7 @@ function lineChaotic(x1, y1, x2, y2, color, seed, cx, cy, q) {
   return out;
 }
 
+// Psionic - circuit traces: hard right-angle routing, a parallel echo and a via at each corner
 function _gFillet(pts, R) {
   let d = `M${f(pts[0].x)},${f(pts[0].y)}`;
   for (let i = 1; i < pts.length - 1; i++) {
@@ -5565,6 +5635,7 @@ function lineDancing(x1, y1, x2, y2, color, seed, cx, cy, q) {
     + `<path d="${_gRibbon(a, (i, n) => 0.8 + 2.4 * Math.pow(_gS(Math.PI * i / (n - 1)), 0.5))}" fill="${color}" opacity="0.95"/>`;
 }
 
+// Constellation - a few four-point stars joined by fine lines that stop short of each star
 function _gStar(x, y, s, color) {
   const k = s * 0.22;
   return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(s * 1.5)}" fill="${color}22"/>`
@@ -5779,7 +5850,7 @@ let _gTK = 0;
 function _gThumbOf(sp, style, fmt) {
   if (!sp) return null;
   let svg = null;
-  _gTK = ({ constellation: 0.22 })[style] || 0.1;
+  _gTK = ({ constellation: 0.22 })[style] || 0.1;   // Constellation's stars grow with the line, so it is drawn less bold
   try { svg = render(sp, style, fmt); } catch (e) { svg = null; } finally { _gTK = 0; }
   if (!svg) return null;
   return svg.replace(/<text\b[^>]*>[\s\S]*?<\/text>/g, '');
@@ -6047,6 +6118,7 @@ function renderInwardSpiral(name,level,school,notation,style){
       s+=`<path d="${jpd}" fill="none" stroke="${sc}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.95"/>`;
 
     } else if(style==='psionic'){
+      // Psionic: exact linePsionic - Manhattan routing with fillet
       s+=linePsionic(p1.x,p1.y,p2.x,p2.y,sc,seed,CX,CY);
 
     } else if(style==='natural'){
@@ -6251,6 +6323,7 @@ function openSpellDetailModal(key, name, ctx) {
   // that scales its Range instead of its damage dice at levels 5/11/17 -
   // resolved here the same way the Prepared Spells list badge (sp-tags)
   // already resolves it, and highlighted using the exact same convention
+  // mutableFormTouchBoost below already established for "this pill's
   // value moved from the printed base to something bigger."
   let cantripRangeScaled = false;
   let scaledRange = sp.range;
@@ -6261,13 +6334,16 @@ function openSpellDetailModal(key, name, ctx) {
     if (scaledRange !== sp.range) cantripRangeScaled = true;
   }
 
-  const mutableFormTouchBoost = false;
-  const rangeDisplay = (cantripRangeScaled ? `${sp.range} → ${scaledRange} (Cantrip Upgrade)`
-    : (scaledRange || '-'));
+  const mutableFormTouchBoost = scaledRange === 'Touch' && (sp.time || '1 action') === '1 action'
+    && typeof isEffectActive === 'function' && isEffectActive('mutable_form');
+  const rangeDisplay = mutableFormTouchBoost ? 'Touch → 10 ft (Mutable Form)'
+    : cantripRangeScaled ? `${sp.range} → ${scaledRange} (Cantrip Upgrade)`
+    : (scaledRange || '-');
 
   const compInfo = formatSpellComponents(sp);
   // Every Paladin smite spell shares this same "1 bns*" casting time - a
   // Bonus Action taken immediately after hitting with a melee weapon or
+  // an Unarmed Strike, the trigger text the PHB prints once and every
   // smite spell cross-references rather than repeating. The asterisk
   // alone doesn't say that, so the pill is clickable and expands it
   // inline - linked through the in-app rules glossary (linkifyGlossaryTerms/
@@ -6283,7 +6359,7 @@ function openSpellDetailModal(key, name, ctx) {
   const tags = [
     `<span class="meta-pill" style="display:inline-flex;align-items:center;gap:5px">${levelStr} · ${sp.school}${typeof schoolSigilSVG === 'function' ? schoolSigilSVG(sp.school, 13, typeof getSpellSchoolColor === 'function' ? getSpellSchoolColor(sp.school) : null) : ''}</span>`,
     castPill,
-    `<span class="meta-pill"${((cantripRangeScaled)) ? ' style="color:var(--accent)"' : ''}>Range: ${rangeDisplay}</span>`,
+    `<span class="meta-pill"${(mutableFormTouchBoost || cantripRangeScaled) ? ' style="color:var(--accent)"' : ''}>Range: ${rangeDisplay}</span>`,
     `<span class="meta-pill">Duration: ${sp.duration || '-'}</span>`,
     compInfo ? `<span class="meta-pill"${compInfo.consumed ? ' style="color:var(--red);border-color:rgba(200,60,60,.4)"' : ''}>Components: ${compInfo.text}</span>` : '',
     sp.ritual ? `<span class="meta-pill"${glossaryPillAttrs('ritual', 'color:var(--gold)') || ' style="color:var(--gold)"'}>Ritual</span>` : '',
@@ -6322,6 +6398,7 @@ function openSpellDetailModal(key, name, ctx) {
 
   // Where the spell is being cast from decides its level. A spell cast
   // from a magic item is cast at the lowest possible level and expends no
+  // spell slot unless the item says otherwise (DMG 2024, Spells Cast from
   // Items), so an item-only spell must never default to the character's
   // own (e.g. Pact Magic) slot level. ctx.row is the Spells-page row that
   // was clicked; every other caller gets it looked up here so they all
@@ -6346,6 +6423,7 @@ function openSpellDetailModal(key, name, ctx) {
 // instance (by passing the live item object directly, so custom/edited
 // fields like customName and notes reflect what the player actually has).
 // Lightweight markdown renderer for item descriptions - handles the subset
+// of formatting Dew's homebrew .md files actually use: **bold**, *italic*,
 // bullet lists, paragraph breaks, and pipe tables. Keeps preserved source
 // text (escaped for safety) looking right instead of showing raw asterisks
 // and pipe characters in the detail modal.
@@ -6382,8 +6460,10 @@ window.openTreasureDetailModal = openTreasureDetailModal;
 // elements as openTreasureDetailModal above, but for owned Weapon/Armor/
 // Gear entries, which are per-character custom objects (custom name,
 // notes, weight) rather than a simple catalog key. Used by Party
+// Overview's read-only inventory browser; falls back to the PHB catalog
 // entry (weapon/armor stats and properties) when the owned entry matches
 // one by key, otherwise shows whatever the entry itself carries (name,
+// weight, notes) - covers homebrew/custom items with no catalog match.
 function openInventoryItemDetailModal(entry, kind, charData) {
   if (!entry) return;
   let name, meta, body, imgKey;
@@ -6574,6 +6654,21 @@ function openMagicItemDetailModal(keyOrItem) {
   // Rod of the Pact Keeper's slot-recovery action - only makes sense for
   // an actually-owned instance (needs an inventory index to act on), not
   // a catalog preview.
+  if (item.key === 'rod_of_the_pact_keeper___1___2__or__3' && item._uid) {
+    const ownedIdx = (currentChar.magicItems || []).indexOf(item);
+    if (ownedIdx !== -1) {
+      const notAttuned = item.attunement && !item.attuned;
+      const used = !!item._rodPactSlotUsedThisRest;
+      const disabled = notAttuned || used;
+      const label = notAttuned ? 'Not attuned' : used ? 'Already used this rest' : '✦ Regain a Pact Magic Slot';
+      bodyEl.innerHTML += `
+        <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
+          <button class="tbtn" ${disabled ? 'disabled style="opacity:.5;cursor:not-allowed"' : ''} onclick="useRodOfPactKeeper(${ownedIdx})">
+            ${label}
+          </button>
+        </div>`;
+    }
+  }
 
   // Container contents - only for an owned instance (has a _uid to look
   // things up by), not a catalog preview, which by definition holds
@@ -6621,10 +6716,14 @@ function openMagicItemDetailModal(keyOrItem) {
 }
 window.openMagicItemDetailModal = openMagicItemDetailModal;
 
+// Items like Protective Verses ("It functions as a spellbook for you")
 // grant access to a fixed list of spells as part of your permanent
+// spellbook, not as limited-use item-charge casting - a different
 // mechanic from the itemCharges/limited/atWill grants that
 // getMagicItemGrantedSpells() handles, so it's a separate section here
 // rather than mixed into the castable-spells tag pill. Only offered for
+// wizards, since "functions as a spellbook" specifically means the
+// wizard spellbook mechanic.
 function renderMiDetailSpellbookGrants(item) {
   const el = document.getElementById('mi-detail-spellbook-grants');
   if (!el) return;
@@ -6665,6 +6764,7 @@ function addItemSpellToSpellbook(spellKey) {
   if (typeof recalcAll === 'function') recalcAll();
   debouncedSave();
   toast(`Added ${phb.name} to your spellbook.`, 'ok');
+  // Re-render so the button flips to "In Spellbook" without closing the modal
   if (_miDetailOwnedIdx !== null && currentChar.magicItems?.[_miDetailOwnedIdx]) {
     renderMiDetailSpellbookGrants(currentChar.magicItems[_miDetailOwnedIdx]);
   } else {
@@ -6685,9 +6785,10 @@ function editFromDetailModal() {
 }
 window.editFromDetailModal = editFromDetailModal;
 
-const ARCANE_SHOT_DESCS = {};
+const ARCANE_SHOT_DESCS = {get "Banishing Shot"() { return _bt('02866e58'); }, set "Banishing Shot"(v) { Object.defineProperty(this, "Banishing Shot", { value: v, writable: true, enumerable: true, configurable: true }); },get "Beguiling Shot"() { return _bt('5d68811d'); }, set "Beguiling Shot"(v) { Object.defineProperty(this, "Beguiling Shot", { value: v, writable: true, enumerable: true, configurable: true }); },get "Bursting Shot"() { return _bt('deb397d6'); }, set "Bursting Shot"(v) { Object.defineProperty(this, "Bursting Shot", { value: v, writable: true, enumerable: true, configurable: true }); },get "Enfeebling Shot"() { return _bt('2bbdacb3'); }, set "Enfeebling Shot"(v) { Object.defineProperty(this, "Enfeebling Shot", { value: v, writable: true, enumerable: true, configurable: true }); },get "Grasping Shot"() { return _bt('3312b696'); }, set "Grasping Shot"(v) { Object.defineProperty(this, "Grasping Shot", { value: v, writable: true, enumerable: true, configurable: true }); },get "Piercing Shot"() { return _bt('a0a33f6d'); }, set "Piercing Shot"(v) { Object.defineProperty(this, "Piercing Shot", { value: v, writable: true, enumerable: true, configurable: true }); },get "Seeking Shot"() { return _bt('6d6a7e20'); }, set "Seeking Shot"(v) { Object.defineProperty(this, "Seeking Shot", { value: v, writable: true, enumerable: true, configurable: true }); },get "Shadow Shot"() { return _bt('ad0534a6'); }, set "Shadow Shot"(v) { Object.defineProperty(this, "Shadow Shot", { value: v, writable: true, enumerable: true, configurable: true }); }};
 
-function rollWildMagicSurge(btn) { rollTableCard(btn); }
+// ── Wild Magic Surge Roller ──────────────────────────────
+function rollWildMagicSurge(btn) { rollTableCard(btn); } // legacy alias
 
 function rollTableCard(input) {
   // The die is rolled at the table; this looks up the number typed in.
@@ -6809,7 +6910,11 @@ function updateConcDC() {
 // your normal CON save (same formula as the Saving Throws panel), plus any
 // bonuses that apply only to Concentration checks specifically, never a
 // general CON save:
+//   - Advantage: War Caster, Stony Epidermis (a Metamorph mutation), and
 //     the Eldritch Mind invocation.
+//   - Flat bonus: Bladesinger's Bladesong (+INT modifier), while the
+//     Bladesong buff is toggled active - tracked the same way as its AC
+//     and speed bonuses (isEffectActive('bladesong')), so this follows
 //     the same on/off state the player already manages for those.
 // Shared by the Concentration panel and the Concentration sub-row under
 // CON in the Saving Throws block, so both agree instead of the drift that
@@ -6825,8 +6930,15 @@ function calcConcentrationSave() {
   let total = mod + (isProficient ? prof : 0) - exPen + getMagicItemSaveBonus() + _aura;
   const bonusSources = [];
   if (_aura) bonusSources.push(`Aura of Protection +${_aura}`);
+  if (isEffectActive('bladesong')) {
+    const intMod = abilityMod(abs.int);
+    total += intMod;
+    bonusSources.push(`Bladesong ${intMod >= 0 ? '+' : ''}${intMod}`);
+  }
   const totalStr = (total >= 0 ? '+' : '') + total;
   const advSources = [];
+  if (hasFeat('War Caster')) advSources.push('War Caster');
+  if (isEffectActive('mutable_form') && mutableFormImfChoice() === 'stony_epidermis') advSources.push('Stony Epidermis');
   if (typeof parseInvocations === 'function' && parseInvocations().some(i => (i.name||'').includes('Eldritch Mind'))) advSources.push('Eldritch Mind');
   return { total, totalStr, advantage: advSources.length > 0, advSources, bonusSources };
 }
@@ -7077,7 +7189,8 @@ function enterApp() {
   // features (structured, not just RAW text) - same polling cadence as
   // the text overrides above, since these change about as often.
   loadDMFeatGrants();
-  if (!_featGrantsPollTimer) _featGrantsPollTimer = setInterval(loadDMFeatGrants, 60000);
+  if (!_featGrantsPollTimer) _featGrantsPollTimer = setInterval(() => { if (!document.hidden) loadDMFeatGrants(); }, 60000);
+  // the DM's own feats (step 57): put in for this character now, then fetched fresh
   try { if (typeof cfSync === 'function') { cfSync(); if (cfMigrateNames()) debouncedSave(); } } catch (e) {}
   if (typeof loadDMCustomFeats === 'function') { loadDMCustomFeats(); if (!window._cfPoll) window._cfPoll = setInterval(() => { if (!document.hidden) loadDMCustomFeats(); }, 60000); }
 
@@ -7100,6 +7213,7 @@ function enterApp() {
     catch(e) { console.error('enterApp step failed:', label, e); }
   };
 
+  // Migrate wizard spells from known[] to spellbook[] (legacy data fix)
   _safe('migrateWizardSpells', () => {
     if (!currentChar?.spells) return;
     const isWizard = (currentChar.classes||[]).some(e => e.class?.toLowerCase() === 'wizard')
@@ -7130,6 +7244,7 @@ function enterApp() {
   // Self-heal orphaned feat-granted spells - chooseFeatSlot/
   // onFeatSlotFeatChange/chooseDualOriginFeat/removeFeat now clean these
   // up at the moment a spell-granting feat (Magic Initiate etc.) is
+  // removed or swapped, but that only prevents *new* orphans. A character
   // who hit this before those fixes existed already has the stale entry
   // saved, and nothing about loading their file normally would ever
   // revisit it - getFeatGrantedSpells() just trusts whatever's in
@@ -7150,7 +7265,9 @@ function enterApp() {
     // recording which feat it belongs to - but the pre-fix removeFeat()
     // only ever spliced currentChar.feats and never touched this shadow
     // entry, so it can still claim a feat is selected long after that
+    // feat was actually removed. Trusting it as-is (as pass 2 below has
     // to, since it's the only record of which feat a slot id belongs to)
+    // would treat an actually-removed feat as still granted. Cross-check
     // against currentChar.feats - the actual source of truth - by name.
     if (currentChar?.featSlots) {
       const featNamesPresent = new Set(feats.map(f => f?.name).filter(Boolean));
@@ -7191,6 +7308,8 @@ function enterApp() {
     });
   });
 
+  // Auto-grant fully-fixed feat spells (Familiar Friend's Find Familiar,
+  // Warlike Familiar's Battle Familiar, Telekinetic's Mage Hand, etc.) for
   // characters who hold the feat but never went through the interactive
   // spell-picker that normally writes this - background-granted origin
   // feats and dual-origin picks assign the feat directly without ever
@@ -7281,10 +7400,17 @@ function enterApp() {
 
   _safe('migrate',          () => migrateToMulticlass());
   _safe('syncLegacy',        () => syncLegacyClassFields());
+  _safe('mutableFormCheck', () => deactivateMutableFormIfIneligible());
+  _safe('starryFormCheck',  () => deactivateStarryFormIfIneligible());
   _safe('summary',          () => updateCharSummary());
   _safe('syncStatus',       () => setSyncStatus('ok', '✓ Loaded'));
   // Clean up stale _auto feats and empty entries from older saves
   _safe('cleanFeats', () => {
+    // Migrate old psionic_disciplines format (stored with full descriptions) to clean names
+    const pd = currentChar.class_choices?.psionic_disciplines;
+    if (Array.isArray(pd) && pd.some(v => v.includes(' - '))) {
+      currentChar.class_choices.psionic_disciplines = pd.map(v => v.includes(' - ') ? v.split(' - ')[0].trim() : v);
+    }
     if (currentChar?.feats) {
       currentChar.feats = currentChar.feats.filter(f => !f._auto && f.name && f.name.trim() !== '');
     }
@@ -7342,7 +7468,7 @@ function toggleViewAsPlayer() {
   _safeCall('customFeats',      () => { if (typeof cfSync === 'function') { cfSync(); if (typeof renderFeatsList === 'function') renderFeatsList(); } });
   _safeCall('summons',          () => { if (typeof renderSummonPage === 'function') renderSummonPage(); else if (typeof renderSummonTab === 'function') renderSummonTab(); });
   _safeCall('companion',        () => { if (typeof renderCompanionTab === 'function') renderCompanionTab(); });
-  _safeCall('magen',            () => {  });
+  _safeCall('magen',            () => { if (typeof renderMagenPanel === 'function') renderMagenPanel(); });
   _safeCall('wildshape',        () => { if (typeof renderWildShapeList === 'function') renderWildShapeList(); });
   _safeCall('forms',            () => { if (typeof renderFormsTab === 'function') renderFormsTab(); });
   toast(_viewingAsPlayer ? 'Viewing as a player would see this character.' : 'Back to DM view.', 'ok');
@@ -7664,6 +7790,7 @@ function debouncedSave() {
 // ═══════════════════════════════════════════════════════════
 
 // Character and player names are shown in many places as raw HTML (top
+// bar, party view, DM lists). Angle brackets are stripped wherever a name
 // is typed in or loaded, so a name can never smuggle markup or script
 // into someone else's browser.
 function stripNameMarkup(v) { return String(v ?? '').replace(/[<>]/g, ''); }
@@ -7710,6 +7837,7 @@ function updateCharSummary() {
     isDM   ? `<span style="color:#b89ce8;font-size:9px;letter-spacing:1.5px;margin-left:4px">[DM]</span>` : ''
   ].filter(Boolean);
   document.getElementById('char-summary').innerHTML = parts.join('');
+  if (typeof calRefreshDates === 'function') calRefreshDates();
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -7756,7 +7884,11 @@ const SKILLS = [
 const CONDITIONS_5E = [
   'Blinded','Charmed','Deafened','Frightened',
   'Grappled','Incapacitated','Invisible','Paralyzed','Petrified',
-  'Poisoned','Prone','Restrained','Stunned','Unconscious'
+  'Poisoned','Prone','Restrained','Stunned','Unconscious',
+  'Addled','Bewildered','Bleeding','Burning','Clumsy','Dazed',
+  'Defenseless','Distracted','Drakkenheim Madness',
+  'Enfeebled','Frozen','Helpless','Immobilized','Jinxed','Shocked',
+  'Sickened','Slowed','Staggered','Valor','Weakened'
 ];
 
 const CONDITION_INFO = {
@@ -7795,7 +7927,9 @@ const CLASS_HIT_DIE = {
   monk:8, rogue:8, bard:8, cleric:8, druid:8, warlock:8, wizard:6, sorcerer:6
 };
 
+// Multiclass ability score requirements (PHB 2024)
 const MC_REQUIREMENTS = {
+  artificer: { int: 13 },
   barbarian: { str: 13 },
   bard:      { cha: 13 },
   cleric:    { wis: 13 },
@@ -7803,6 +7937,7 @@ const MC_REQUIREMENTS = {
   fighter:   { str_or_dex: 13 },   // STR 13 OR DEX 13
   monk:      { dex: 13, wis: 13 },
   paladin:   { str: 13, cha: 13 },
+  psion:     { int: 13 },
   ranger:    { dex: 13, wis: 13 },
   rogue:     { dex: 13 },
   sorcerer:  { cha: 13 },
@@ -7836,10 +7971,11 @@ const MC_CASTER_TYPE = {
   barbarian:'none', monk:'none', warlock:'warlock',
 };
 const MC_THIRD_CASTER_SUBCLASSES = {
-  fighter: [],
-  rogue:   [],
+  fighter: ['eldritch knight'],
+  rogue:   ['arcane trickster'],
 };
 
+// PHB multiclass spell slot table [casterLevel] -> [1,2,3,4,5,6,7,8,9]
 const MC_SPELL_SLOTS = {
   1:  [2,0,0,0,0,0,0,0,0],
   2:  [3,0,0,0,0,0,0,0,0],
@@ -7882,7 +8018,8 @@ const CLASS_DEFAULT_AC = {
   monk:      'unarmored_wis', // Unarmored Defense (WIS)
 };
 const SUBCLASS_DEFAULT_AC = {
-  'Draconic Sorcery':          'unarmored_cha',
+  'Draconic Sorcery':          'unarmored_cha', // Draconic Resilience: 10 + DEX + CHA
+  'Oath of the Noble Genies':  'unarmored_cha', // Genie's Splendor: 10 + DEX + CHA
 };
 
 // Invocations that grant armor-like AC
@@ -7899,10 +8036,12 @@ const HP_METHODS = [
 
 
 // ═══════════════════════════════════════════════════════════
+// PHB SUBCLASS DATA
 // ═══════════════════════════════════════════════════════════
 const SRD_SUBCLASSES = JSON.parse(document.getElementById('data-srd-subclasses').textContent);
 
 // ═══════════════════════════════════════════════════════════
+// PHB CHOICES & RESOURCES DATA
 // ═══════════════════════════════════════════════════════════}
 const SRD_INVOCATIONS = [
   { "name":"Agonizing Blast",  "clean":"Agonizing Blast",  "minLevel":2, "pact":null, "cantripReq":null, "repeatable":true, "cantripPick":"damage",       "desc":"Choose one of your known Warlock cantrips that deals damage. You can add your Charisma modifier to that spell's damage rolls. Repeatable. You can gain this invocation more than once. Each time you do so, choose a different eligible cantrip.", "effects":["cantrip_cha_dmg"] },
@@ -10144,11 +10283,13 @@ const CLASS_SKILL_COUNTS= {
   "wizard": 2
 };
 
+// 2024 PHB Multiclassing Proficiencies - what a class grants when taken as
 // a SECOND (or later) class, distinct from and smaller than the full
 // starting proficiencies in CLASS_SKILL_POOLS/CLASS_WEAPON_PROFS above
 // (which only apply to the character's first class). Ability score
 // prerequisites (13 in the relevant ability for every class as of 2024)
 // aren't enforced here - this only covers what's gained once multiclassed
+// in. Empty entries (Monk, Psion, Sorcerer, Wizard) grant nothing.
 const MULTICLASS_PROFICIENCIES = {
   barbarian: { weapon: { martial: true }, armor: { shield: true } },
   bard: { skillCount: 1, skillPool: "any", toolChoice: { count: 1, categories: ['Musical Instruments'] }, armor: { light: true } },
@@ -10166,6 +10307,7 @@ const MULTICLASS_PROFICIENCIES = {
   wizard: {},
 };
 
+// Starting tool proficiencies (2024 PHB) - what a class grants at level 1,
 // as a fixed list, a choice from a tool category, or both. Most classes
 // grant none at all.
 const CLASS_STARTING_TOOLS = {
@@ -10175,7 +10317,9 @@ const CLASS_STARTING_TOOLS = {
   rogue:     { fixed: ["Thieves' Tools"] },
 };
 
+// Starting Armor Training (2024 PHB) - what a class's own primary
 // proficiencies grant, separate from and larger than the multiclass armor
+// grants in MULTICLASS_PROFICIENCIES above. Classes not listed (Psion,
 // Sorcerer, Wizard) get no armor training at all.
 const CLASS_ARMOR_TRAINING = {
   barbarian: { light: true, medium: true, shield: true },
@@ -10762,6 +10906,7 @@ const ORIGIN_FEATS = [
 ];
 
 // ═══════════════════════════════════════════════════════════
+// PHB BACKGROUND + FEAT DATA
 // ═══════════════════════════════════════════════════════════
 const SRD_BACKGROUNDS = JSON.parse(document.getElementById('data-srd-backgrounds').textContent);
 // Notes kept from the data:
@@ -10769,7 +10914,9 @@ const SRD_BACKGROUNDS = JSON.parse(document.getElementById('data-srd-backgrounds
   // getOriginFeatOptions() and the feat-slot picker UI both read
   // SRD_FEATS exclusively, so this feat was completely unselectable
   // through the normal picker, not just missing its spell wiring. usages/
+  // recovery here covers Aberrant Fortitude (1/Long Rest Con-save
   // reroll) using the same simple mechanism Divination Adept and
+  // Spellfire Spark use. The Aberrant Magic benefit (choose any cantrip +
   // any level 1 spell from the Sorcerer list, Constitution fixed as the
   // ability, free cast once per Short or Long Rest) still needs its
   // spell-choice wired through SPELL_FEATS/FEAT_EXTRA_CHOICES - flagged
@@ -10777,12 +10924,14 @@ const SRD_BACKGROUNDS = JSON.parse(document.getElementById('data-srd-backgrounds
 const SRD_FEATS = JSON.parse(document.getElementById('data-srd-feats').textContent);
 
 // ═══════════════════════════════════════════════════════════
+// PHB RACE DATA
 // ═══════════════════════════════════════════════════════════
 
 const SRD_RACES = JSON.parse(document.getElementById('data-srd-races').textContent);
 
 
 // ═══════════════════════════════════════════════════════════
+// PHB CLASS DATA
 // ═══════════════════════════════════════════════════════════
 
 
@@ -11058,6 +11207,7 @@ const WILD_SHAPE_BEASTS = [{"key":"badger","name":"Badger","cr":"0","crNum":0.0,
 
 const SRD_CLASSES = JSON.parse(document.getElementById('data-srd-classes').textContent);
 
+// Class starting-equipment choices (2024 PHB) - mirrors the
 // SRD_BACKGROUNDS[key].equipmentA/goldA/goldB shape (array of {name,qty}
 // plus a gold total per lettered option), except a class can offer more
 // than one item-package choice (A/B, sometimes A/B/C) before the final
@@ -11336,6 +11486,7 @@ const SPELL_SCHOOL_ABBR = {
 //   name        string, Title Case
 //   level       0 (cantrip) - 9
 //   school      MUST be exactly one of: Abjuration, Conjuration, Divination,
+//               Enchantment, Evocation, Illusion, Necromancy, Transmutation
 //               - the sigil silently fails to render for anything else.
 //   time        casting time, e.g. "1 a" (action), "1 bns" (bonus action),
 //               "1 rea" (reaction), "1 h", "10 min"
@@ -11351,6 +11502,7 @@ const SPELL_SCHOOL_ABBR = {
 //   desc        short compact reference text (sheet's own condensed style)
 //   descFull    full RAW spell text
 //   tags        array, e.g. ["aoe"], ["atk"] - optional
+//   source      book/document abbreviation, e.g. "PHB'24"
 //
 // Example (trimmed) - Fireball:
 //   {"key":"fireball","notation":"Ev:3 > Ne:2 > Tr:3 > Co:4 > Ev:2",
@@ -11358,6 +11510,7 @@ const SPELL_SCHOOL_ABBR = {
 //    "range":"150 ft","duration":"Instantaneous","components":"V,S,M",
 //    "material":"a ball of bat guano and sulfur","conc":false,"ritual":false,
 //    "classes":["sorcerer","wizard"],"desc":"...","descFull":"...",
+//    "source":"PHB'24"}
 //
 // ── WORKFLOW FOR ADDING A BATCH OF NEW SPELLS (e.g. from a CSV) ──
 // 1. Add each new spell's JSON object into this array using the schema
@@ -11385,12 +11538,14 @@ const SPELL_SCHOOL_ABBR = {
 // re-walking its whole (school, level) sibling set - meaning adding one
 // new spell to a crowded group (one had 22 spells, only 20 slots) could
 // silently change the sigil of every other spell in that group. That's
+// fixed now; skipping step 3 above just means the new spells fall back to
 // live generation (still correct, still non-colliding) until frozen, but
 // won't survive being reopened in a fresh session/browser reload.
 // ═══════════════════════════════════════════════════════════
 const SRD_SPELL_LIST = JSON.parse(document.getElementById('data-srd-spell-list').textContent);
 
 // ═══════════════════════════════════════════════════════════
+// PHB WEAPONS
 // ═══════════════════════════════════════════════════════════
 const SRD_WEAPONS = [
 {"key": "unarmed_strike", "name": "Unarmed Strike", "type": "Simple", "list": "melee", "ability": "str", "unarmed": true, "damage": {"count": 1, "die": 1, "type": "bludgeoning"}, "properties": [], "range": "5 ft", "desc": "Instead of using a weapon to make a melee attack, you can use a punch, kick, head-butt, or similar forceful blow - an Unarmed Strike, a melee attack using your body to damage, grapple, or shove a target within 5 feet of you. Choose one of the following options for its effect.\n\nDamage. You make an attack roll against the target; your bonus equals your Strength modifier plus your Proficiency Bonus. On a hit, the target takes Bludgeoning damage equal to 1 plus your Strength modifier.\n\nGrapple. The target makes a Strength or Dexterity saving throw (its choice) - DC 8 plus your Strength modifier and Proficiency Bonus - or has the Grappled condition. Only possible if the target is no more than one size larger than you and you have a hand free.\n\nShove. The target makes a Strength or Dexterity saving throw (its choice) - DC 8 plus your Strength modifier and Proficiency Bonus - or you either push it 5 feet away or it has the Prone condition. Only possible if the target is no more than one size larger than you.\n\nDamage scales with your Martial Arts die if you're a Monk."},
@@ -11432,11 +11587,13 @@ const SRD_WEAPONS = [
 {"key": "musket", "weight": "10 lb", "name": "Musket", "type": "Martial", "list": "firearm", "ability": "dex", "damage": {"count": 1, "die": 12, "type": "piercing"}, "versatile_die": null, "range": "40/120 ft", "thrown_range": null, "properties": ["two_handed", "loading"], "mastery": "slow", "mastery_desc": "Hit: target Speed −10 ft until start of your next turn", "ammo": "bullets", "monk": false, "value": "500 GP"},
 {"key": "pistol", "weight": "3 lb", "name": "Pistol", "type": "Martial", "list": "firearm", "ability": "dex", "damage": {"count": 1, "die": 10, "type": "piercing"}, "versatile_die": null, "range": "30/90 ft", "thrown_range": null, "properties": ["loading"], "mastery": "vex", "mastery_desc": "Hit: gain Advantage on your next attack against the target", "ammo": "bullets", "monk": false, "value": "250 GP"}];
 
-SRD_WEAPONS.push(...[{"key":"blowgun","name":"Blowgun","type":"Martial","list":"ranged","ability":"dex","damage":{"count":1,"die":1,"type":"piercing"},"versatile_die":null,"range":"25/100 ft","thrown_range":null,"properties":["ammunition","loading"],"mastery":"vex","mastery_desc":"","ammo":"needles","monk":false,"weight":"1 lb","value":"10 GP"},{"key":"wooden_staff","name":"Wooden Staff","type":"Simple","list":"melee","ability":"str","damage":{"count":1,"die":6,"type":"bludgeoning"},"versatile_die":8,"range":"Melee","thrown_range":null,"properties":["versatile"],"mastery":"topple","mastery_desc":"","ammo":null,"monk":false,"weight":"4 lb","value":"5 GP"},{"key":"net","name":"Net","type":"Martial","list":"ranged","ability":"dex","damage":{"count":0,"die":0,"type":""},"versatile_die":null,"range":null,"thrown_range":"5/15 ft","properties":["thrown","special"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"10 lb","value":null,"baseOnly":true}]);
-[].forEach(([k, ch]) => { const w = SRD_WEAPONS.find(x => x.key === k); if (w) Object.assign(w, ch); });
-SRD_WEAPONS.push(...[{"key": "staff", "name": "Staff", "type": "Simple", "list": "melee", "ability": "str", "damage": {"count": 1, "die": 6, "type": "bludgeoning"}, "versatile_die": 8, "range": "Melee", "thrown_range": null, "properties": ["versatile"], "mastery": "topple", "ammo": null, "monk": false, "weight": "4 lb", "value": "5 GP", "desc": "An Arcane Focus takes a specific form and is bejeweled or carved to channel arcane magic. A Sorcerer, Warlock, or Wizard can use such an item as a Spellcasting Focus."}]);
-[["musket",{"ammo":"firearm_rounds"}],["pistol",{"ammo":"firearm_rounds"}]].forEach(([k, ch]) => { const w = SRD_WEAPONS.find(x => x.key === k); if (w) Object.assign(w, ch); });
-SRD_WEAPONS.push(...[]);
+// ITEMS (step 42): bases from Items.csv (baseOnly = only used by magic items) and CSV fixes
+SRD_WEAPONS.push(...[{"key":"greatsword_silver","name":"Greatsword, Silver","type":"Martial","list":"melee","ability":"str","damage":{"count":2,"die":6,"type":"slashing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["heavy","two_handed"],"mastery":"graze","mastery_desc":"","ammo":null,"monk":false,"weight":"6 lb","value":null,"baseOnly":true},{"key":"longsword_silver","name":"Longsword, Silver","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":8,"type":"slashing"},"versatile_die":10,"range":"Melee","thrown_range":null,"properties":["versatile"],"mastery":"sap","mastery_desc":"","ammo":null,"monk":false,"weight":"3 lb","value":null,"baseOnly":true},{"key":"rapier_silver","name":"Rapier, Silver","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":8,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["finesse"],"mastery":"vex","mastery_desc":"","ammo":null,"monk":false,"weight":"2 lb","value":null,"baseOnly":true},{"key":"scimitar_silver","name":"Scimitar, Silver","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":6,"type":"slashing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["finesse","light"],"mastery":"nick","mastery_desc":"","ammo":null,"monk":false,"weight":"3 lb","value":null,"baseOnly":true},{"key":"shortsword_silver","name":"Shortsword, Silver","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":6,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["finesse","light"],"mastery":"vex","mastery_desc":"","ammo":null,"monk":false,"weight":"2 lb","value":null,"baseOnly":true},{"key":"sword","name":"Sword","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":6,"type":"slashing"},"versatile_die":8,"range":"Melee","thrown_range":null,"properties":["finesse","versatile"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"2 lb","value":null,"baseOnly":true},{"key":"atgeir","name":"Atgeir","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":10,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["heavy","reach","two_handed"],"mastery":"pull","mastery_desc":"","ammo":null,"monk":false,"weight":"7 lb","value":null,"baseOnly":true},{"key":"battleaxe_silver","name":"Battleaxe, Silver","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":8,"type":"slashing"},"versatile_die":10,"range":"Melee","thrown_range":null,"properties":["versatile"],"mastery":"topple","mastery_desc":"","ammo":null,"monk":false,"weight":"4 lb","value":null,"baseOnly":true},{"key":"bearded_axe","name":"Bearded Axe","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":10,"type":"slashing"},"versatile_die":12,"range":"Melee","thrown_range":null,"properties":["heavy","versatile"],"mastery":"cleave","mastery_desc":"","ammo":null,"monk":false,"weight":"6 lb","value":null,"baseOnly":true},{"key":"brass_knuckles","name":"Brass Knuckles","type":"Simple","list":"melee","ability":"str","damage":{"count":1,"die":4,"type":"bludgeoning"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["light"],"mastery":"push","mastery_desc":"","ammo":null,"monk":false,"weight":"1 lb","value":null,"baseOnly":true},{"key":"breidox","name":"Breidox","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":10,"type":"slashing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["heavy","reach","two_handed"],"mastery":"topple","mastery_desc":"","ammo":null,"monk":false,"weight":"11 lb","value":null,"baseOnly":true},{"key":"bryntroll","name":"Bryntroll","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":10,"type":"slashing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["heavy","reach","two_handed"],"mastery":"slow","mastery_desc":"","ammo":null,"monk":false,"weight":"7 lb","value":null,"baseOnly":true},{"key":"catchpole","name":"Catchpole","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":6,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["reach","two_handed"],"mastery":"entangling","mastery_desc":"","ammo":null,"monk":false,"weight":"5 lb","value":null,"category":"Advanced","extraProps":["Hafted"],"baseOnly":true},{"key":"cavalry_flail","name":"Cavalry Flail","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":8,"type":"bludgeoning"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":[],"mastery":"swift","mastery_desc":"","ammo":null,"monk":false,"weight":"3 lb","value":null,"category":"Advanced","extraProps":["Momentum (1d12)"],"baseOnly":true},{"key":"cavalry_hammer","name":"Cavalry Hammer","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":8,"type":"bludgeoning"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":[],"mastery":"slow","mastery_desc":"","ammo":null,"monk":false,"weight":"3 lb","value":null,"category":"Advanced","extraProps":["Armor-Piercing","Momentum (1d12)"],"baseOnly":true},{"key":"cavalry_pick","name":"Cavalry Pick","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":8,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":[],"mastery":"sap","mastery_desc":"","ammo":null,"monk":false,"weight":"3 lb","value":null,"category":"Advanced","extraProps":["Armor-Piercing","Momentum (1d12)"],"baseOnly":true},{"key":"chakram","name":"Chakram","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":6,"type":"slashing"},"versatile_die":null,"range":"Melee","thrown_range":"30/120 ft","properties":["finesse","light","thrown"],"mastery":"returning","mastery_desc":"","ammo":null,"monk":false,"weight":"1 lb","value":null,"category":"Advanced","baseOnly":true},{"key":"claymore","name":"Claymore","type":"Martial","list":"melee","ability":"str","damage":{"count":2,"die":6,"type":"slashing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["heavy","two_handed"],"mastery":"brutal","mastery_desc":"","ammo":null,"monk":false,"weight":"7 lb","value":null,"category":"Advanced","baseOnly":true},{"key":"cleaver","name":"Cleaver","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":8,"type":"slashing"},"versatile_die":12,"range":"Melee","thrown_range":null,"properties":["heavy","versatile"],"mastery":"graze","mastery_desc":"","ammo":null,"monk":false,"weight":"4 lb","value":null,"baseOnly":true},{"key":"dagger_silver","name":"Dagger, Silver","type":"Simple","list":"melee","ability":"str","damage":{"count":1,"die":4,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":"20/60 ft","properties":["finesse","light","thrown"],"mastery":"nick","mastery_desc":"","ammo":null,"monk":false,"weight":"1 lb","value":null,"baseOnly":true},{"key":"dagger_wooden","name":"Dagger, Wooden","type":"Simple","list":"melee","ability":"str","damage":{"count":1,"die":4,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":"20/30 ft","properties":["finesse","light","thrown"],"mastery":"nick","mastery_desc":"","ammo":null,"monk":false,"weight":"½ lb","value":null,"baseOnly":true},{"key":"double_blade","name":"Double Blade","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":6,"type":"slashing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["two_handed"],"mastery":"set","mastery_desc":"","ammo":null,"monk":false,"weight":"5 lb","value":null,"category":"Advanced","extraProps":["Double","Momentum (1d10)"],"baseOnly":true},{"key":"double_spear","name":"Double Spear","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":6,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["two_handed"],"mastery":"set","mastery_desc":"","ammo":null,"monk":false,"weight":"4 lb","value":null,"category":"Advanced","extraProps":["Double","Momentum (1d10)"],"baseOnly":true},{"key":"elite_rapier","name":"Elite Rapier","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":8,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["finesse"],"mastery":"swift","mastery_desc":"","ammo":null,"monk":false,"weight":"2 lb","value":null,"category":"Advanced","baseOnly":true},{"key":"fighting_chain","name":"Fighting Chain","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":4,"type":"bludgeoning"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["finesse","reach","two_handed"],"mastery":"disarming","mastery_desc":"","ammo":null,"monk":false,"weight":"3 lb","value":null,"category":"Advanced","extraProps":["Double"],"baseOnly":true},{"key":"fighting_chain_brutal","name":"Fighting Chain, Brutal","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":6,"type":"slashing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["finesse","reach","two_handed"],"mastery":"brutal","mastery_desc":"","ammo":null,"monk":false,"weight":"6 lb","value":null,"category":"Advanced","extraProps":["Double"],"baseOnly":true},{"key":"fighting_chain_hook","name":"Fighting Chain, Hook","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":4,"type":"bludgeoning"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["finesse","reach","two_handed"],"mastery":"entangling","mastery_desc":"","ammo":null,"monk":false,"weight":"3 lb","value":null,"category":"Advanced","extraProps":["Damage (Piercing)","Double"],"baseOnly":true},{"key":"fighting_chain_sickle","name":"Fighting Chain, Sickle","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":4,"type":"bludgeoning"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["finesse","reach","two_handed"],"mastery":"entangling","mastery_desc":"","ammo":null,"monk":false,"weight":"3 lb","value":null,"category":"Advanced","extraProps":["Damage (Slashing)","Double"],"baseOnly":true},{"key":"gladiator_net","name":"Gladiator Net","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":6,"type":"bludgeoning"},"versatile_die":null,"range":"Melee","thrown_range":"10/30 ft","properties":["thrown"],"mastery":"entangling","mastery_desc":"","ammo":null,"monk":false,"weight":"5 lb","value":null,"category":"Advanced","baseOnly":true},{"key":"glaive_silver","name":"Glaive, Silver","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":10,"type":"slashing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["heavy","reach","two_handed"],"mastery":"graze","mastery_desc":"","ammo":null,"monk":false,"weight":"6 lb","value":null,"baseOnly":true},{"key":"greataxe_silver","name":"Greataxe, Silver","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":12,"type":"slashing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["heavy","two_handed"],"mastery":"cleave","mastery_desc":"","ammo":null,"monk":false,"weight":"7 lb","value":null,"baseOnly":true},{"key":"guardian_poleaxe","name":"Guardian Poleaxe","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":10,"type":"slashing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["heavy","reach","two_handed"],"mastery":"set","mastery_desc":"","ammo":null,"monk":false,"weight":"9 lb","value":null,"category":"Advanced","extraProps":["Damage (Piercing)","Hafted"],"baseOnly":true},{"key":"halberd_silver","name":"Halberd, Silver","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":10,"type":"slashing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["heavy","reach","two_handed"],"mastery":"cleave","mastery_desc":"","ammo":null,"monk":false,"weight":"6 lb","value":null,"baseOnly":true},{"key":"hand_claws","name":"Hand Claws","type":"Simple","list":"melee","ability":"str","damage":{"count":1,"die":4,"type":"slashing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["finesse","light"],"mastery":"vex","mastery_desc":"","ammo":null,"monk":false,"weight":"2 lb","value":null,"baseOnly":true},{"key":"handaxe_silver","name":"Handaxe, Silver","type":"Simple","list":"melee","ability":"str","damage":{"count":1,"die":6,"type":"slashing"},"versatile_die":null,"range":"Melee","thrown_range":"20/60 ft","properties":["light","thrown"],"mastery":"vex","mastery_desc":"","ammo":null,"monk":false,"weight":"2 lb","value":null,"baseOnly":true},{"key":"javelin_silver","name":"Javelin, Silver","type":"Simple","list":"melee","ability":"str","damage":{"count":1,"die":6,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":"30/120 ft","properties":["thrown"],"mastery":"slow","mastery_desc":"","ammo":null,"monk":false,"weight":"2 lb","value":null,"baseOnly":true},{"key":"javelin_wooden","name":"Javelin, Wooden","type":"Simple","list":"melee","ability":"str","damage":{"count":1,"die":6,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":"30/60 ft","properties":["thrown"],"mastery":"slow","mastery_desc":"","ammo":null,"monk":false,"weight":"1 lb","value":null,"baseOnly":true},{"key":"knightly_lance","name":"Knightly Lance","type":"Martial","list":"melee","ability":"str","damage":{"count":2,"die":6,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["reach","two_handed"],"mastery":"set","mastery_desc":"","ammo":null,"monk":false,"weight":"6 lb","value":null,"category":"Advanced","extraProps":["Momentum (2d10)"],"baseOnly":true},{"key":"knightly_sword","name":"Knightly Sword","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":8,"type":"slashing"},"versatile_die":10,"range":"Melee","thrown_range":null,"properties":["versatile"],"mastery":"defending","mastery_desc":"","ammo":null,"monk":false,"weight":"3 lb","value":null,"category":"Advanced","baseOnly":true},{"key":"lance_silver","name":"Lance, Silver","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":10,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["heavy","reach","two_handed"],"mastery":"topple","mastery_desc":"","ammo":null,"monk":false,"weight":"6 lb","value":null,"extraProps":["Two-Handed (unless mounted)"],"baseOnly":true},{"key":"lance_wooden","name":"Lance, Wooden","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":10,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["heavy","reach","two_handed"],"mastery":"topple","mastery_desc":"","ammo":null,"monk":false,"weight":"5 lb","value":null,"extraProps":["Two-Handed (unless mounted)"],"baseOnly":true},{"key":"military_fork","name":"Military Fork","type":"Martial","list":"melee","ability":"str","damage":{"count":2,"die":6,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["heavy","reach","two_handed"],"mastery":"disarming","mastery_desc":"","ammo":null,"monk":false,"weight":"8 lb","value":null,"category":"Advanced","extraProps":["Hafted"],"baseOnly":true},{"key":"morningstar_silver","name":"Morningstar, Silver","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":8,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":[],"mastery":"sap","mastery_desc":"","ammo":null,"monk":false,"weight":"4 lb","value":null,"baseOnly":true},{"key":"morningstar_wooden","name":"Morningstar, Wooden","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":8,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":[],"mastery":"sap","mastery_desc":"","ammo":null,"monk":false,"weight":"3 lb","value":null,"baseOnly":true},{"key":"parrying_dagger","name":"Parrying Dagger","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":4,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":"20/60 ft","properties":["finesse","light","thrown"],"mastery":"disarming","mastery_desc":"","ammo":null,"monk":false,"weight":"1 lb","value":null,"category":"Advanced","baseOnly":true},{"key":"pike_silver","name":"Pike, Silver","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":10,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["heavy","reach","two_handed"],"mastery":"push","mastery_desc":"","ammo":null,"monk":false,"weight":"18 lb","value":null,"baseOnly":true},{"key":"pike_wooden","name":"Pike, Wooden","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":10,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["heavy","reach","two_handed"],"mastery":"push","mastery_desc":"","ammo":null,"monk":false,"weight":"16 lb","value":null,"baseOnly":true},{"key":"polearm","name":"Polearm","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":12,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["heavy","reach","two_handed"],"mastery":"set","mastery_desc":"","ammo":null,"monk":false,"weight":"12 lb","value":null,"category":"Advanced","extraProps":["Hafted"],"baseOnly":true},{"key":"punch_knife","name":"Punch Knife","type":"Simple","list":"melee","ability":"str","damage":{"count":1,"die":4,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":[],"mastery":"sap","mastery_desc":"","ammo":null,"monk":false,"weight":"3 lb","value":null,"baseOnly":true},{"key":"punching_dagger","name":"Punching Dagger","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":4,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["finesse","light"],"mastery":"defending","mastery_desc":"","ammo":null,"monk":false,"weight":"1 lb","value":null,"category":"Advanced","extraProps":["Armor-Piercing"],"baseOnly":true},{"key":"rapier_wooden","name":"Rapier, Wooden","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":8,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["finesse"],"mastery":"vex","mastery_desc":"","ammo":null,"monk":false,"weight":"2 lb","value":null,"baseOnly":true},{"key":"returning_club","name":"Returning Club","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":4,"type":"bludgeoning"},"versatile_die":null,"range":"Melee","thrown_range":"20/60 ft","properties":["light","thrown"],"mastery":"returning","mastery_desc":"","ammo":null,"monk":false,"weight":"2 lb","value":null,"category":"Advanced","baseOnly":true},{"key":"sabre","name":"Sabre","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":8,"type":"slashing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["finesse"],"mastery":"swift","mastery_desc":"","ammo":null,"monk":false,"weight":"2 lb","value":null,"category":"Advanced","baseOnly":true},{"key":"scythe","name":"Scythe","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":10,"type":"slashing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["finesse","reach","two_handed"],"mastery":"cleave","mastery_desc":"","ammo":null,"monk":false,"weight":"6 lb","value":null,"baseOnly":true},{"key":"seax","name":"Seax","type":"Simple","list":"melee","ability":"str","damage":{"count":1,"die":4,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["finesse","light"],"mastery":"graze","mastery_desc":"","ammo":null,"monk":false,"weight":"2 lb","value":null,"baseOnly":true},{"key":"sheathed_staff","name":"Sheathed Staff","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":6,"type":"bludgeoning"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":[],"mastery":"topple","mastery_desc":"","ammo":null,"monk":false,"weight":"6 lb","value":null,"category":"Advanced","extraProps":["Double"],"baseOnly":true},{"key":"shortsword_wooden","name":"Shortsword, Wooden","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":6,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["finesse","light"],"mastery":"vex","mastery_desc":"","ammo":null,"monk":false,"weight":"2 lb","value":null,"baseOnly":true},{"key":"sickle_silver","name":"Sickle, Silver","type":"Simple","list":"melee","ability":"str","damage":{"count":1,"die":4,"type":"slashing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["light"],"mastery":"nick","mastery_desc":"","ammo":null,"monk":false,"weight":"2 lb","value":null,"baseOnly":true},{"key":"side_handle_baton","name":"Side-Handle Baton","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":4,"type":"bludgeoning"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["finesse","light"],"mastery":"swift","mastery_desc":"","ammo":null,"monk":false,"weight":"2 lb","value":null,"category":"Advanced","baseOnly":true},{"key":"snaerispear","name":"Snaerispear","type":"Simple","list":"melee","ability":"str","damage":{"count":1,"die":6,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":"30/90 ft","properties":["finesse","thrown"],"mastery":"slow","mastery_desc":"","ammo":null,"monk":false,"weight":"2 lb","value":null,"baseOnly":true},{"key":"spear_silver","name":"Spear, Silver","type":"Simple","list":"melee","ability":"str","damage":{"count":1,"die":6,"type":"piercing"},"versatile_die":8,"range":"Melee","thrown_range":"20/60 ft","properties":["thrown","versatile"],"mastery":"sap","mastery_desc":"","ammo":null,"monk":false,"weight":"3 lb","value":null,"baseOnly":true},{"key":"spear_wooden","name":"Spear, Wooden","type":"Simple","list":"melee","ability":"str","damage":{"count":1,"die":6,"type":"piercing"},"versatile_die":8,"range":"Melee","thrown_range":"20/30 ft","properties":["thrown","versatile"],"mastery":"sap","mastery_desc":"","ammo":null,"monk":false,"weight":"2 lb","value":null,"baseOnly":true},{"key":"steel_jaws","name":"Steel Jaws","type":"Martial","list":"melee","ability":"str","damage":{"count":2,"die":6,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["finesse"],"mastery":"topple","mastery_desc":"","ammo":null,"monk":false,"weight":"2 lb","value":null,"baseOnly":true},{"key":"trident_silver","name":"Trident, Silver","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":8,"type":"piercing"},"versatile_die":10,"range":"Melee","thrown_range":"20/60 ft","properties":["thrown","versatile"],"mastery":"topple","mastery_desc":"","ammo":null,"monk":false,"weight":"4 lb","value":null,"baseOnly":true},{"key":"trident_wooden","name":"Trident, Wooden","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":8,"type":"piercing"},"versatile_die":10,"range":"Melee","thrown_range":"20/60 ft","properties":["thrown","versatile"],"mastery":"topple","mastery_desc":"","ammo":null,"monk":false,"weight":"3 lb","value":null,"baseOnly":true},{"key":"ulfberht_blade","name":"Ulfberht Blade","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":8,"type":"slashing"},"versatile_die":10,"range":"Melee","thrown_range":null,"properties":["versatile"],"mastery":"graze","mastery_desc":"","ammo":null,"monk":false,"weight":"3 lb","value":null,"baseOnly":true},{"key":"war_pick_silver","name":"War Pick, Silver","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":8,"type":"piercing"},"versatile_die":10,"range":"Melee","thrown_range":null,"properties":["versatile"],"mastery":"sap","mastery_desc":"","ammo":null,"monk":false,"weight":"2 lb","value":null,"baseOnly":true},{"key":"war_pick_wooden","name":"War Pick, Wooden","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":8,"type":"piercing"},"versatile_die":10,"range":"Melee","thrown_range":null,"properties":["versatile"],"mastery":"sap","mastery_desc":"","ammo":null,"monk":false,"weight":"2 lb","value":null,"baseOnly":true},{"key":"whip_silver","name":"Whip, Silver","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":4,"type":"slashing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["finesse","reach"],"mastery":"slow","mastery_desc":"","ammo":null,"monk":false,"weight":"3 lb","value":null,"baseOnly":true},{"key":"wrath_axe","name":"Wrath Axe","type":"Martial","list":"melee","ability":"str","damage":{"count":2,"die":6,"type":"slashing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["heavy","two_handed"],"mastery":"brutal","mastery_desc":"","ammo":null,"monk":false,"weight":"12 lb","value":null,"category":"Advanced","extraProps":["Hafted","Momentum (2d8)"],"baseOnly":true},{"key":"wrath_maul","name":"Wrath Maul","type":"Martial","list":"melee","ability":"str","damage":{"count":2,"die":6,"type":"bludgeoning"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["heavy","two_handed"],"mastery":"brutal","mastery_desc":"","ammo":null,"monk":false,"weight":"15 lb","value":null,"category":"Advanced","extraProps":["Hafted","Momentum (2d8)"],"baseOnly":true},{"key":"arbalest","name":"Arbalest","type":"Martial","list":"ranged","ability":"dex","damage":{"count":2,"die":6,"type":"piercing"},"versatile_die":null,"range":"80/300 ft","thrown_range":null,"properties":["ammunition","heavy","loading","two_handed"],"mastery":"strong_draw","mastery_desc":"","ammo":"bolts","monk":false,"weight":"20 lb","value":null,"category":"Advanced","baseOnly":true},{"key":"assault_rifle","name":"Assault Rifle","type":"Martial","list":"firearm","ability":"dex","damage":{"count":2,"die":6,"type":"piercing"},"versatile_die":null,"range":"80/320 ft","thrown_range":null,"properties":["ammunition","two_handed"],"mastery":"automatic","mastery_desc":"","ammo":"bullet","monk":false,"weight":"7 lb","value":null,"category":"Firearm","extraProps":["Firearm","Modern Era","Reload"],"baseOnly":true},{"key":"axe","name":"Axe","type":"Simple","list":"melee","ability":"str","damage":{"count":1,"die":6,"type":"slashing"},"versatile_die":8,"range":"Melee","thrown_range":null,"properties":["versatile"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"3 lb","value":null,"baseOnly":true},{"key":"blackpowder_pistol","name":"Blackpowder Pistol","type":"Martial","list":"ranged","ability":"dex","damage":{"count":2,"die":4,"type":"piercing"},"versatile_die":null,"range":"20/80 ft","thrown_range":null,"properties":["ammunition","light","loading"],"mastery":"vex","mastery_desc":"","ammo":"paper_cartridge_bullet","monk":false,"weight":"4 lb","value":null,"category":"Advanced","extraProps":["Blackpowder"],"baseOnly":true},{"key":"blackpowder_rifle","name":"Blackpowder Rifle","type":"Martial","list":"ranged","ability":"dex","damage":{"count":2,"die":6,"type":"piercing"},"versatile_die":null,"range":"80/300 ft","thrown_range":null,"properties":["ammunition","loading","two_handed"],"mastery":"slow","mastery_desc":"","ammo":"paper_cartridge_bullet","monk":false,"weight":"10 lb","value":null,"category":"Advanced","extraProps":["Blackpowder"],"baseOnly":true},{"key":"blowgun","name":"Blowgun","type":"Martial","list":"ranged","ability":"dex","damage":{"count":1,"die":1,"type":"piercing"},"versatile_die":null,"range":"25/100 ft","thrown_range":null,"properties":["ammunition","loading"],"mastery":"vex","mastery_desc":"","ammo":"needles","monk":false,"weight":"1 lb","value":"10 GP"},{"key":"blunderbuss","name":"Blunderbuss","type":"Simple","list":"firearm","ability":"dex","damage":{"count":2,"die":4,"type":"piercing"},"versatile_die":null,"range":"20 ft","thrown_range":null,"properties":["ammunition","two_handed"],"mastery":"topple","mastery_desc":"","ammo":"firearm_rounds","monk":false,"weight":"10 lb","value":null,"category":"Firearm","extraProps":["Barrel 2","Blaring","Spread Fire","Twinned Barrel"],"baseOnly":true},{"key":"blunderbuss_hand","name":"Blunderbuss, Hand","type":"Martial","list":"ranged","ability":"dex","damage":{"count":2,"die":4,"type":"piercing"},"versatile_die":null,"range":"15/60 ft","thrown_range":null,"properties":["ammunition","loading"],"mastery":"scatter","mastery_desc":"","ammo":"paper_cartridge_bullet","monk":false,"weight":"4 lb","value":null,"category":"Advanced","extraProps":["Blackpowder"],"baseOnly":true},{"key":"cannon","name":"Cannon","type":"Martial","list":"ranged","ability":"dex","damage":{"count":3,"die":10,"type":"bludgeoning"},"versatile_die":null,"range":null,"thrown_range":null,"properties":["two_handed"],"mastery":"push","mastery_desc":"","ammo":null,"monk":false,"weight":"90 lb","value":null,"extraProps":["Artillery (Range 120/240 ft.; Cannonball)","Booming"],"baseOnly":true},{"key":"composite_longbow","name":"Composite Longbow","type":"Martial","list":"ranged","ability":"dex","damage":{"count":1,"die":8,"type":"piercing"},"versatile_die":null,"range":"200/600 ft","thrown_range":null,"properties":["ammunition","heavy","two_handed"],"mastery":"strong_draw","mastery_desc":"","ammo":"arrows","monk":false,"weight":"2 lb","value":null,"category":"Advanced","baseOnly":true},{"key":"composite_shortbow","name":"Composite Shortbow","type":"Martial","list":"ranged","ability":"dex","damage":{"count":1,"die":6,"type":"piercing"},"versatile_die":null,"range":"100/400 ft","thrown_range":null,"properties":["ammunition","two_handed"],"mastery":"strong_draw","mastery_desc":"","ammo":"arrows","monk":false,"weight":"2 lb","value":null,"category":"Advanced","baseOnly":true},{"key":"dart_silver","name":"Dart, Silver","type":"Simple","list":"ranged","ability":"dex","damage":{"count":1,"die":4,"type":"piercing"},"versatile_die":null,"range":null,"thrown_range":"20/60 ft","properties":["finesse","thrown"],"mastery":"vex","mastery_desc":"","ammo":null,"monk":false,"weight":"¼ lb","value":null,"baseOnly":true},{"key":"dart_wooden","name":"Dart, Wooden","type":"Simple","list":"ranged","ability":"dex","damage":{"count":1,"die":4,"type":"piercing"},"versatile_die":null,"range":null,"thrown_range":"20/30 ft","properties":["finesse","thrown"],"mastery":"vex","mastery_desc":"","ammo":null,"monk":false,"weight":"¼ lb","value":null,"baseOnly":true},{"key":"double_barrel_shotgun","name":"Double-Barrel Shotgun","type":"Simple","list":"firearm","ability":"dex","damage":{"count":2,"die":6,"type":"piercing"},"versatile_die":null,"range":"20/60 ft","thrown_range":null,"properties":["ammunition","two_handed"],"mastery":"scatter","mastery_desc":"","ammo":"shell","monk":false,"weight":"8 lb","value":null,"category":"Firearm","extraProps":["Firearm","Industrial Era","Recoil","Reload"],"baseOnly":true},{"key":"dragon_pistol","name":"Dragon Pistol","type":"Martial","list":"ranged","ability":"dex","damage":{"count":2,"die":4,"type":"piercing"},"versatile_die":null,"range":"20 ft","thrown_range":null,"properties":["ammunition","loading"],"mastery":"scatter","mastery_desc":"","ammo":"dragon_shot","monk":false,"weight":"4 lb","value":null,"category":"Advanced","extraProps":["Blackpowder"],"baseOnly":true},{"key":"dragon_rifle","name":"Dragon Rifle","type":"Martial","list":"ranged","ability":"dex","damage":{"count":2,"die":6,"type":"piercing"},"versatile_die":null,"range":"30 ft","thrown_range":null,"properties":["ammunition","loading"],"mastery":"scatter","mastery_desc":"","ammo":"dragon_shot","monk":false,"weight":"4 lb","value":null,"category":"Advanced","extraProps":["Blackpowder"],"baseOnly":true},{"key":"flame_bellows","name":"Flame Bellows","type":"Martial","list":"ranged","ability":"dex","damage":{"count":2,"die":6,"type":"fire"},"versatile_die":null,"range":"15 ft","thrown_range":null,"properties":["ammunition","loading","two_handed"],"mastery":"scatter","mastery_desc":"","ammo":"bellows_cannister","monk":false,"weight":"11 lb","value":null,"category":"Advanced","extraProps":["Cumbersome","Magazine (20)"],"baseOnly":true},{"key":"flare_gun","name":"Flare Gun","type":"Simple","list":"firearm","ability":"dex","damage":{"count":2,"die":6,"type":"fire"},"versatile_die":null,"range":"30/120 ft","thrown_range":null,"properties":["ammunition","loading"],"mastery":"slow","mastery_desc":"","ammo":"flare","monk":false,"weight":"1 lb","value":null,"category":"Firearm","extraProps":["Firearm","Modern Era"],"baseOnly":true},{"key":"flintlock","name":"Flintlock","type":"Simple","list":"firearm","ability":"dex","damage":{"count":1,"die":8,"type":"piercing"},"versatile_die":null,"range":"100/320 ft","thrown_range":null,"properties":["ammunition","light"],"mastery":"sap","mastery_desc":"","ammo":"firearm_rounds","monk":false,"weight":"3 lb","value":null,"category":"Firearm","extraProps":["Barrel 1","Blaring"],"baseOnly":true},{"key":"gatling_gun","name":"Gatling Gun","type":"Martial","list":"firearm","ability":"dex","damage":{"count":2,"die":6,"type":"piercing"},"versatile_die":null,"range":"60/240 ft","thrown_range":null,"properties":["ammunition","heavy","two_handed"],"mastery":"automatic","mastery_desc":"","ammo":"bullet","monk":false,"weight":"125 lb","value":null,"category":"Firearm","extraProps":["Firearm","Industrial Era","Reload"],"baseOnly":true},{"key":"hammer","name":"Hammer","type":"Simple","list":"melee","ability":"str","damage":{"count":1,"die":6,"type":"bludgeoning"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":[],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"3 lb","value":null,"baseOnly":true},{"key":"hand_crossbow_wooden_bolts","name":"Hand Crossbow (Wooden Bolts)","type":"Martial","list":"ranged","ability":"dex","damage":{"count":1,"die":4,"type":"piercing"},"versatile_die":null,"range":"30/60 ft","thrown_range":null,"properties":["ammunition","light","loading"],"mastery":"vex","mastery_desc":"","ammo":"bolts","monk":false,"weight":"3 lb","value":null,"baseOnly":true},{"key":"handgun","name":"Handgun","type":"Simple","list":"firearm","ability":"dex","damage":{"count":2,"die":4,"type":"piercing"},"versatile_die":null,"range":"30/120 ft","thrown_range":null,"properties":["ammunition","light"],"mastery":"vex","mastery_desc":"","ammo":"bullet","monk":false,"weight":"3 lb","value":null,"category":"Firearm","extraProps":["Firearm","Modern Era","Reload"],"baseOnly":true},{"key":"heavy_crossbow_wooden_bolts","name":"Heavy Crossbow (Wooden Bolts)","type":"Martial","list":"ranged","ability":"dex","damage":{"count":1,"die":8,"type":"piercing"},"versatile_die":null,"range":"100/200 ft","thrown_range":null,"properties":["ammunition","heavy","loading","two_handed"],"mastery":"push","mastery_desc":"","ammo":"bolts","monk":false,"weight":"18 lb","value":null,"baseOnly":true},{"key":"heavy_hammer","name":"Heavy Hammer","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":8,"type":"bludgeoning"},"versatile_die":10,"range":"Melee","thrown_range":null,"properties":["heavy","versatile"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"4 lb","value":null,"baseOnly":true},{"key":"hooked_shortspear","name":"Hooked Shortspear","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":4,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["light"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"2 lb","value":null,"baseOnly":true},{"key":"light_crossbow_wooden_bolts","name":"Light Crossbow (Wooden Bolts)","type":"Simple","list":"ranged","ability":"dex","damage":{"count":1,"die":6,"type":"piercing"},"versatile_die":null,"range":"80/160 ft","thrown_range":null,"properties":["ammunition","loading","two_handed"],"mastery":"slow","mastery_desc":"","ammo":"bolts","monk":false,"weight":"5 lb","value":null,"baseOnly":true},{"key":"light_repeating_crossbow","name":"Light Repeating Crossbow","type":"Simple","list":"ranged","ability":"dex","damage":{"count":1,"die":8,"type":"piercing"},"versatile_die":null,"range":"40/160 ft","thrown_range":null,"properties":["ammunition","two_handed"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"5 lb","value":null,"baseOnly":true},{"key":"longbow_wooden_arrows","name":"Longbow (Wooden Arrows)","type":"Martial","list":"ranged","ability":"dex","damage":{"count":1,"die":6,"type":"piercing"},"versatile_die":null,"range":"150/300 ft","thrown_range":null,"properties":["ammunition","heavy","two_handed"],"mastery":"slow","mastery_desc":"","ammo":"arrows","monk":false,"weight":"2 lb","value":null,"baseOnly":true},{"key":"magnum","name":"Magnum","type":"Martial","list":"firearm","ability":"dex","damage":{"count":2,"die":8,"type":"piercing"},"versatile_die":null,"range":"30/120 ft","thrown_range":null,"properties":["ammunition","heavy"],"mastery":"slow","mastery_desc":"","ammo":"bullet","monk":false,"weight":"6 lb","value":null,"category":"Firearm","extraProps":["Firearm","Modern Era","Recoil","Reload"],"baseOnly":true},{"key":"mattock","name":"Mattock","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":12,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["heavy","two_handed"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"10 lb","value":null,"baseOnly":true},{"key":"musket_wooden_bullets","name":"Musket (Wooden Bullets)","type":"Martial","list":"ranged","ability":"dex","damage":{"count":1,"die":10,"type":"piercing"},"versatile_die":null,"range":"40/60 ft","thrown_range":null,"properties":["ammunition","loading","two_handed"],"mastery":"slow","mastery_desc":"","ammo":"bullet","monk":false,"weight":"10 lb","value":null,"baseOnly":true},{"key":"parlor_gun","name":"Parlor Gun","type":"Simple","list":"firearm","ability":"dex","damage":{"count":2,"die":4,"type":"piercing"},"versatile_die":null,"range":"30/120 ft","thrown_range":null,"properties":["ammunition","light"],"mastery":"vex","mastery_desc":"","ammo":"bullet","monk":false,"weight":"1 lb","value":null,"category":"Firearm","extraProps":["Firearm","Industrial Era","Reload"],"baseOnly":true},{"key":"pistol_wooden_bullets","name":"Pistol (Wooden Bullets)","type":"Martial","list":"ranged","ability":"dex","damage":{"count":1,"die":8,"type":"piercing"},"versatile_die":null,"range":"30/45 ft","thrown_range":null,"properties":["ammunition","loading"],"mastery":"vex","mastery_desc":"","ammo":"bullet","monk":false,"weight":"3 lb","value":null,"baseOnly":true},{"key":"pump_shotgun","name":"Pump Shotgun","type":"Martial","list":"firearm","ability":"dex","damage":{"count":2,"die":8,"type":"piercing"},"versatile_die":null,"range":"20/60 ft","thrown_range":null,"properties":["ammunition","heavy","two_handed"],"mastery":"scatter","mastery_desc":"","ammo":"shell","monk":false,"weight":"7 lb","value":null,"category":"Firearm","extraProps":["Firearm","Modern Era","Recoil","Reload"],"baseOnly":true},{"key":"repeater_crossbow","name":"Repeater Crossbow","type":"Martial","list":"ranged","ability":"dex","damage":{"count":1,"die":8,"type":"piercing"},"versatile_die":null,"range":"80/300 ft","thrown_range":null,"properties":["ammunition","two_handed"],"mastery":"slow","mastery_desc":"","ammo":"bolts","monk":false,"weight":"7 lb","value":null,"category":"Advanced","extraProps":["Magazine (6)","Repeater"],"baseOnly":true},{"key":"repeater_crossbow_hand","name":"Repeater Crossbow, Hand","type":"Martial","list":"ranged","ability":"dex","damage":{"count":1,"die":6,"type":"piercing"},"versatile_die":null,"range":"30/120 ft","thrown_range":null,"properties":["ammunition","light"],"mastery":"vex","mastery_desc":"","ammo":"bolts","monk":false,"weight":"3 lb","value":null,"category":"Advanced","extraProps":["Magazine (3)","Repeater"],"baseOnly":true},{"key":"repeater_crossbow_heavy","name":"Repeater Crossbow, Heavy","type":"Martial","list":"ranged","ability":"dex","damage":{"count":1,"die":10,"type":"piercing"},"versatile_die":null,"range":"100/400 ft","thrown_range":null,"properties":["ammunition","heavy","two_handed"],"mastery":"push","mastery_desc":"","ammo":"bolts","monk":false,"weight":"20 lb","value":null,"category":"Advanced","extraProps":["Magazine (9)","Repeater"],"baseOnly":true},{"key":"repeater_needler","name":"Repeater Needler","type":"Martial","list":"ranged","ability":"dex","damage":{"count":1,"die":1,"type":"piercing"},"versatile_die":null,"range":"30/120 ft","thrown_range":null,"properties":["ammunition","light"],"mastery":"vex","mastery_desc":"","ammo":"needles","monk":false,"weight":"3 lb","value":null,"category":"Advanced","extraProps":["Magazine (6)","Repeater"],"baseOnly":true},{"key":"repeater_slinger","name":"Repeater Slinger","type":"Martial","list":"ranged","ability":"dex","damage":{"count":1,"die":8,"type":"bludgeoning"},"versatile_die":null,"range":"80/300 ft","thrown_range":null,"properties":["ammunition","two_handed"],"mastery":"slow","mastery_desc":"","ammo":"bullets","monk":false,"weight":"9 lb","value":null,"category":"Advanced","extraProps":["Magazine (9)","Repeater"],"baseOnly":true},{"key":"shortbow_wooden_arrows","name":"Shortbow (Wooden Arrows)","type":"Simple","list":"ranged","ability":"dex","damage":{"count":1,"die":4,"type":"piercing"},"versatile_die":null,"range":"80/160 ft","thrown_range":null,"properties":["ammunition","two_handed"],"mastery":"vex","mastery_desc":"","ammo":"arrows","monk":false,"weight":"2 lb","value":null,"baseOnly":true},{"key":"sniper_rifle","name":"Sniper Rifle","type":"Martial","list":"firearm","ability":"dex","damage":{"count":2,"die":8,"type":"piercing"},"versatile_die":null,"range":"100/400 ft","thrown_range":null,"properties":["ammunition","heavy","loading","two_handed"],"mastery":"sighted","mastery_desc":"","ammo":"bullet","monk":false,"weight":"8 lb","value":null,"category":"Firearm","extraProps":["Firearm","Modern Era"],"baseOnly":true},{"key":"submachine_gun","name":"Submachine Gun","type":"Martial","list":"firearm","ability":"dex","damage":{"count":2,"die":4,"type":"piercing"},"versatile_die":null,"range":"20/60 ft","thrown_range":null,"properties":["ammunition","light"],"mastery":"automatic","mastery_desc":"","ammo":"bullet","monk":false,"weight":"6 lb","value":null,"category":"Firearm","extraProps":["Firearm","Modern Era","Reload"],"baseOnly":true},{"key":"yklwa","name":"Yklwa","type":"Simple","list":"melee","ability":"str","damage":{"count":1,"die":8,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":"10/30 ft","properties":["thrown"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"3 lb","value":"1 GP"},{"key":"hand_sentira_lens","name":"Hand Sentira Lens","type":"Martial","list":"ranged","ability":"dex","damage":{"count":1,"die":6,"type":"psychic"},"versatile_die":null,"range":"30/120 ft","thrown_range":null,"properties":[],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"3 lb","value":null,"extraProps":["Psiactive"],"baseOnly":true},{"key":"hand_tommybow_2","name":"Hand Tommybow (2)","type":"Martial","list":"ranged","ability":"dex","damage":{"count":1,"die":6,"type":"piercing"},"versatile_die":null,"range":"30/60 ft","thrown_range":null,"properties":["ammunition","light"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"3 lb","value":null,"extraProps":["Reload (2)"],"baseOnly":true},{"key":"hand_tommybow_3","name":"Hand Tommybow (3)","type":"Martial","list":"ranged","ability":"dex","damage":{"count":1,"die":6,"type":"piercing"},"versatile_die":null,"range":"30/60 ft","thrown_range":null,"properties":["ammunition","light"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"3 lb","value":null,"extraProps":["Reload (3)"],"baseOnly":true},{"key":"hand_tommybow_4","name":"Hand Tommybow (4)","type":"Martial","list":"ranged","ability":"dex","damage":{"count":1,"die":6,"type":"piercing"},"versatile_die":null,"range":"30/60 ft","thrown_range":null,"properties":["ammunition","light"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"3 lb","value":null,"extraProps":["Reload (4)"],"baseOnly":true},{"key":"hand_tommybow_5","name":"Hand Tommybow (5)","type":"Martial","list":"ranged","ability":"dex","damage":{"count":1,"die":6,"type":"piercing"},"versatile_die":null,"range":"30/60 ft","thrown_range":null,"properties":["ammunition","light"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"3 lb","value":null,"extraProps":["Reload (5)"],"baseOnly":true},{"key":"hand_tommybow_6","name":"Hand Tommybow (6)","type":"Martial","list":"ranged","ability":"dex","damage":{"count":1,"die":6,"type":"piercing"},"versatile_die":null,"range":"30/60 ft","thrown_range":null,"properties":["ammunition","light"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"3 lb","value":null,"extraProps":["Reload (6)"],"baseOnly":true},{"key":"heavy_bayonet","name":"Heavy Bayonet","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":8,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["two_handed","special"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"1 lb","value":null,"baseOnly":true},{"key":"heavy_sentira_lens","name":"Heavy Sentira Lens","type":"Martial","list":"ranged","ability":"dex","damage":{"count":1,"die":6,"type":"psychic"},"versatile_die":null,"range":"30/120 ft","thrown_range":null,"properties":["heavy","two_handed"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"18 lb","value":null,"extraProps":["Psiactive"],"baseOnly":true},{"key":"heavy_tommybow_2","name":"Heavy Tommybow (2)","type":"Martial","list":"ranged","ability":"dex","damage":{"count":1,"die":10,"type":"piercing"},"versatile_die":null,"range":"100/200 ft","thrown_range":null,"properties":["ammunition","heavy","two_handed"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"18 lb","value":null,"extraProps":["Reload (2)"],"baseOnly":true},{"key":"heavy_tommybow_3","name":"Heavy Tommybow (3)","type":"Martial","list":"ranged","ability":"dex","damage":{"count":1,"die":10,"type":"piercing"},"versatile_die":null,"range":"100/200 ft","thrown_range":null,"properties":["ammunition","heavy","two_handed"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"18 lb","value":null,"extraProps":["Reload (3)"],"baseOnly":true},{"key":"heavy_tommybow_4","name":"Heavy Tommybow (4)","type":"Martial","list":"ranged","ability":"dex","damage":{"count":1,"die":10,"type":"piercing"},"versatile_die":null,"range":"100/200 ft","thrown_range":null,"properties":["ammunition","heavy","two_handed"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"18 lb","value":null,"extraProps":["Reload (4)"],"baseOnly":true},{"key":"heavy_tommybow_5","name":"Heavy Tommybow (5)","type":"Martial","list":"ranged","ability":"dex","damage":{"count":1,"die":10,"type":"piercing"},"versatile_die":null,"range":"100/200 ft","thrown_range":null,"properties":["ammunition","heavy","two_handed"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"18 lb","value":null,"extraProps":["Reload (5)"],"baseOnly":true},{"key":"heavy_tommybow_6","name":"Heavy Tommybow (6)","type":"Martial","list":"ranged","ability":"dex","damage":{"count":1,"die":10,"type":"piercing"},"versatile_die":null,"range":"100/200 ft","thrown_range":null,"properties":["ammunition","heavy","two_handed"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"18 lb","value":null,"extraProps":["Reload (6)"],"baseOnly":true},{"key":"light_bayonet","name":"Light Bayonet","type":"Simple","list":"melee","ability":"str","damage":{"count":1,"die":6,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["two_handed","special"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"1 lb","value":null,"baseOnly":true},{"key":"light_sentira_lens","name":"Light Sentira Lens","type":"Simple","list":"ranged","ability":"dex","damage":{"count":1,"die":6,"type":"psychic"},"versatile_die":null,"range":"30/120 ft","thrown_range":null,"properties":["two_handed"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"5 lb","value":null,"extraProps":["Psiactive"],"baseOnly":true},{"key":"light_tommybow_2","name":"Light Tommybow (2)","type":"Simple","list":"ranged","ability":"dex","damage":{"count":1,"die":8,"type":"piercing"},"versatile_die":null,"range":"80/162 ft","thrown_range":null,"properties":["ammunition","two_handed"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"5 lb","value":null,"extraProps":["Reload (2)"],"baseOnly":true},{"key":"light_tommybow_3","name":"Light Tommybow (3)","type":"Simple","list":"ranged","ability":"dex","damage":{"count":1,"die":8,"type":"piercing"},"versatile_die":null,"range":"80/162 ft","thrown_range":null,"properties":["ammunition","two_handed"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"5 lb","value":null,"extraProps":["Reload (3)"],"baseOnly":true},{"key":"light_tommybow_4","name":"Light Tommybow (4)","type":"Simple","list":"ranged","ability":"dex","damage":{"count":1,"die":8,"type":"piercing"},"versatile_die":null,"range":"80/162 ft","thrown_range":null,"properties":["ammunition","two_handed"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"5 lb","value":null,"extraProps":["Reload (4)"],"baseOnly":true},{"key":"light_tommybow_5","name":"Light Tommybow (5)","type":"Simple","list":"ranged","ability":"dex","damage":{"count":1,"die":8,"type":"piercing"},"versatile_die":null,"range":"80/162 ft","thrown_range":null,"properties":["ammunition","two_handed"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"5 lb","value":null,"extraProps":["Reload (5)"],"baseOnly":true},{"key":"light_tommybow_6","name":"Light Tommybow (6)","type":"Simple","list":"ranged","ability":"dex","damage":{"count":1,"die":8,"type":"piercing"},"versatile_die":null,"range":"80/162 ft","thrown_range":null,"properties":["ammunition","two_handed"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"5 lb","value":null,"extraProps":["Reload (6)"],"baseOnly":true},{"key":"wooden_staff","name":"Wooden Staff","type":"Simple","list":"melee","ability":"str","damage":{"count":1,"die":6,"type":"bludgeoning"},"versatile_die":8,"range":"Melee","thrown_range":null,"properties":["versatile"],"mastery":"topple","mastery_desc":"","ammo":null,"monk":false,"weight":"4 lb","value":"5 GP"},{"key":"automatic_pistol","name":"Automatic Pistol","type":"Martial","list":"firearm","ability":"dex","damage":{"count":2,"die":6,"type":"piercing"},"versatile_die":null,"range":"50/150 ft","thrown_range":null,"properties":["ammunition"],"mastery":null,"mastery_desc":"","ammo":"firearm_rounds","monk":false,"weight":"10 lb","value":null,"category":"Firearm","extraProps":["reload (15 shots)"],"baseOnly":true},{"key":"boarding_axe","name":"Boarding Axe","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":8,"type":"slashing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["special"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"10 lb","value":null,"extraProps":["alt. 1d8"],"baseOnly":true},{"key":"net","name":"Net","type":"Martial","list":"ranged","ability":"dex","damage":{"count":0,"die":0,"type":""},"versatile_die":null,"range":null,"thrown_range":"5/15 ft","properties":["thrown","special"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"10 lb","value":null,"baseOnly":true},{"key":"twinshot_hand_crossbow","name":"Twinshot Hand Crossbow","type":"Martial","list":"ranged","ability":"dex","damage":{"count":1,"die":6,"type":"piercing"},"versatile_die":null,"range":"30/90 ft","thrown_range":null,"properties":["ammunition","light","loading","special"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"10 lb","value":null,"baseOnly":true},{"key":"claw","name":"Claw","type":"Simple","list":"melee","ability":"str","damage":{"count":1,"die":6,"type":"slashing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["light"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"3 lb","value":null,"extraProps":["Attached"],"baseOnly":true},{"key":"nunchaku","name":"Nunchaku","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":6,"type":"bludgeoning"},"versatile_die":8,"range":"Melee","thrown_range":null,"properties":["finesse","versatile"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"3 lb","value":null,"extraProps":["Flourish"],"baseOnly":true},{"key":"tetherhooks","name":"Tetherhooks","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":8,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["reach","two_handed"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"3 lb","value":null,"extraProps":["Hookpull"],"baseOnly":true},{"key":"twinblades","name":"Twinblades","type":"Martial","list":"melee","ability":"str","damage":{"count":2,"die":4,"type":"slashing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["finesse","two_handed"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"3 lb","value":null,"extraProps":["Whirl"],"baseOnly":true}]);
+[["double_bladed_scimitar",{"value":"100 GP"}]].forEach(([k, ch]) => { const w = SRD_WEAPONS.find(x => x.key === k); if (w) Object.assign(w, ch); });
+// WEAPONS & ARMOUR AUDIT (step 47): Items.csv properties, ammunition, Reload, Special, new bases
+SRD_WEAPONS.push(...[{"key": "staff", "name": "Staff", "type": "Simple", "list": "melee", "ability": "str", "damage": {"count": 1, "die": 6, "type": "bludgeoning"}, "versatile_die": 8, "range": "Melee", "thrown_range": null, "properties": ["versatile"], "mastery": "topple", "ammo": null, "monk": false, "weight": "4 lb", "value": "5 GP", "desc": "An Arcane Focus takes a specific form and is bejeweled or carved to channel arcane magic. A Sorcerer, Warlock, or Wizard can use such an item as a Spellcasting Focus."}, {"key": "hoopak", "name": "Hoopak", "type": "Martial", "list": "melee", "ability": "dex", "damage": {"count": 1, "die": 6, "type": "piercing"}, "versatile_die": null, "range": "Melee, 40/160 ft", "thrown_range": null, "properties": ["finesse", "two_handed", "special"], "mastery": null, "ammo": null, "monk": false, "weight": "2 lb", "value": "1 SP", "source": "DSotDQ", "special_desc": _bt('0e941efd'), "desc": "A hoopak is a sturdy stick with a sling at one end and a pointed tip at the other."}]);
+[["double_bladed_scimitar", {"properties": ["two_handed", "special"], "special_desc": _bt('8ac64ff4')}], ["musket", {"ammo": "firearm_rounds"}], ["pistol", {"ammo": "firearm_rounds"}], ["pistol_laser", {"properties": ["reload"], "reload": 50}], ["pistol_semiautomatic", {"properties": ["reload"], "reload": 15}], ["revolver", {"properties": ["reload"], "reload": 6}], ["rifle_antimatter", {"properties": ["two_handed", "reload"], "reload": 2}], ["rifle_automatic", {"properties": ["two_handed", "reload", "burst_fire"], "reload": 30}], ["rifle_hunting", {"properties": ["two_handed", "reload"], "reload": 5}], ["rifle_laser", {"properties": ["two_handed", "reload"], "reload": 30}], ["shotgun", {"properties": ["two_handed", "reload"], "reload": 2}]].forEach(([k, ch]) => { const w = SRD_WEAPONS.find(x => x.key === k); if (w) Object.assign(w, ch); });
+SRD_WEAPONS.push(...[{"key":"bola","name":"Bola","type":"Martial","list":"ranged","ability":"dex","damage":{"count":1,"die":1,"type":"bludgeoning"},"versatile_die":null,"range":null,"thrown_range":"20/40 ft","properties":["finesse","thrown"],"mastery":"topple","mastery_desc":"","ammo":null,"monk":false,"weight":"2 lb","value":"2 GP"},{"key":"pitchfork","name":"Pitchfork","type":"Simple","list":"melee","ability":"str","damage":{"count":1,"die":6,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["reach","two_handed"],"mastery":"push","mastery_desc":"","ammo":null,"monk":false,"weight":"3 lb","value":"1 GP"},{"key":"weighted_chain","name":"Weighted Chain","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":8,"type":"bludgeoning"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["finesse","heavy","reach","two_handed"],"mastery":"graze","mastery_desc":"","ammo":null,"monk":false,"weight":"10 lb","value":"15 GP"},{"key":"slingshots","name":"Slingshots","type":"Simple","list":"ranged","ability":"dex","damage":{"count":1,"die":6,"type":"bludgeoning"},"versatile_die":null,"range":"20/60 ft","thrown_range":null,"properties":["two_handed"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"3 lb","value":"0 GP"},{"key":"master_of_ceremonies_whip","name":"Master of Ceremonies' Whip","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":4,"type":"slashing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["finesse","reach"],"mastery":"slow","mastery_desc":"","ammo":null,"monk":false,"weight":"3 lb","value":"2 GP"},{"key":"rifle","name":"Rifle","type":"Martial","list":"firearm","ability":"dex","damage":{"count":1,"die":12,"type":"piercing"},"versatile_die":null,"range":"120/480 ft","thrown_range":null,"properties":["ammunition","two_handed"],"mastery":null,"mastery_desc":"","ammo":"firearm_rounds","monk":false,"weight":"8 lb","value":"1,000 GP","category":"Firearm","extraProps":["Loud (500)","Reload (6)"]},{"key":"bloodwood_spear","name":"Bloodwood Spear","type":"Martial","list":"melee","ability":"str","damage":{"count":1,"die":10,"type":"piercing"},"versatile_die":null,"range":"Melee","thrown_range":null,"properties":["heavy","reach","two_handed"],"mastery":"sap","mastery_desc":"","ammo":null,"monk":false,"weight":"18 lb","value":"5 GP"},{"key":"hand_tommybow","name":"Hand Tommybow","type":"Martial","list":"ranged","ability":"dex","damage":{"count":1,"die":6,"type":"piercing"},"versatile_die":null,"range":"30/60 ft","thrown_range":null,"properties":["ammunition","light"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"3 lb","value":null,"extraProps":["Reload (undefined)"]},{"key":"heavy_tommybow","name":"Heavy Tommybow","type":"Martial","list":"ranged","ability":"dex","damage":{"count":1,"die":10,"type":"piercing"},"versatile_die":null,"range":"100/200 ft","thrown_range":null,"properties":["ammunition","light"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"18 lb","value":null,"extraProps":["Reload (undefined)"]},{"key":"light_tommybow","name":"Light Tommybow","type":"Simple","list":"ranged","ability":"dex","damage":{"count":1,"die":8,"type":"piercing"},"versatile_die":null,"range":"80/162 ft","thrown_range":null,"properties":["ammunition","light"],"mastery":null,"mastery_desc":"","ammo":null,"monk":false,"weight":"5 lb","value":null,"extraProps":["Reload (undefined)"]}]);   // 5e.tools import (step 74)
 const SRD_ARMOUR = [
 {"key": "shield", "weight": "6 lb", "name": "Shield", "ac": 2, "type": "shield", "stealthDisadv": false, "strReq": 0, "value": "10 GP"},
 {"key": "mage_armor", "name": "Mage armor", "ac": 13, "type": "light", "stealthDisadv": false, "strReq": 0},
@@ -11459,9 +11616,9 @@ const SRD_ARMOUR = [
 // separately from magic items/gear since these are loot/currency-
 // adjacent rather than equipment (no attunement, charges, or effects).
 // ═══════════════════════════════════════════════════════════
-SRD_ARMOUR.push(...[]);
+SRD_ARMOUR.push(...[{"key":"beinagrind","name":"Beinagrind","ac":15,"type":"heavy","stealthDisadv":false,"strReq":0,"weight":"40 lb","value":null,"baseOnly":true},{"key":"double_mail","name":"Double Mail","ac":17,"type":"heavy","stealthDisadv":false,"strReq":0,"weight":"65 lb","value":null,"baseOnly":true},{"key":"hardened_mail_shirt","name":"Hardened Mail Shirt","ac":15,"type":"medium","stealthDisadv":false,"strReq":0,"weight":"40 lb","value":null,"baseOnly":true},{"key":"walrus_hide","name":"Walrus Hide","ac":13,"type":"medium","stealthDisadv":false,"strReq":0,"weight":"20 lb","value":null,"baseOnly":true},{"key":"spiked_armor","name":"Spiked Armor","ac":14,"type":"medium","stealthDisadv":false,"strReq":0,"weight":"45 lb","value":null,"baseOnly":true},{"key":"leather_corslet","name":"Leather Corslet","ac":12,"type":"light","stealthDisadv":false,"strReq":0,"weight":"10 lb","value":null,"baseOnly":true},{"key":"leather_shirt","name":"Leather Shirt","ac":11,"type":"light","stealthDisadv":false,"strReq":0,"weight":"8 lb","value":null,"baseOnly":true},{"key":"scale_armour","name":"Scale Armour","ac":14,"type":"medium","stealthDisadv":false,"strReq":0,"weight":"40 lb","value":null,"baseOnly":true}]);   // ITEMS (step 42)
 [["chain_shirt",{"name":"Chain Shirt"}],["half_plate",{"name":"Half Plate Armor"}],["hide",{"name":"Hide Armor"}],["leather",{"name":"Leather Armor"}],["padded",{"name":"Padded Armor"}],["plate",{"name":"Plate Armor"}],["scale_mail",{"name":"Scale Mail"}],["splint",{"name":"Splint Armor"}],["studded_leather",{"name":"Studded Leather Armor"}]].forEach(([k, ch]) => { const a = SRD_ARMOUR.find(x => x.key === k); if (a) Object.assign(a, ch); });
-SRD_ARMOUR.push(...[]);
+SRD_ARMOUR.push(...[{"key":"epachrach_scale_mail","name":"Epachrach Scale Mail","ac":14,"type":"medium","stealthDisadv":true,"strReq":0,"weight":"45 lb","value":"50 GP"}]);   // 5e.tools import (step 74)
 const VALUABLES_CATALOG = [
 {"key": "chicken", "name": "Chicken", "category": "Trade Good", "value": "2 CP", "weight": null, "desc": "Trade Good. Merchants commonly exchange trade goods without using currency."},
 {"key": "cinnamon", "name": "Cinnamon", "category": "Trade Good", "value": "2 GP", "weight": "1 lb.", "desc": "Trade Good. Merchants commonly exchange trade goods without using currency."},
@@ -11526,16 +11683,18 @@ const MOUNTS_VEHICLES_CATALOG = [
 // avoid duplicating those pickers.
 const SRD_GEAR = JSON.parse(document.getElementById('data-srd-gear').textContent);
 
-MOUNTS_VEHICLES_CATALOG.push(...[]);
-[["airship",{"desc":"Speed. A ship sailing against a strong wind moves at half speed. In a dead calm (no wind), waterborne ships can't move under sail and must be rowed. Keelboats and Rowboats are used on lakes and rivers. If going downstream, add the speed of the current (typically 3 miles per hour) to the speed of the vehicle. These vehicles can't be rowed against any significant current, but they can be pulled upstream by draft animals on the shores. A Rowboat can be carried and weighs 100 pounds.\n\nCrew. A ship larger than a Keelboat or Rowboat needs a crew of skilled hirelings (see \"Services\") to function. The minimum number of skilled hirelings needed to crew a ship depends on the type of ship.\n\nPassengers. The number of Small and Medium passengers the ship can accommodate using hammocks. A ship outfitted with private accommodations can carry one-fifth as many passengers. A passenger usually pays 5 SP per day for a hammock, but prices can vary from ship to ship. A small private cabin usually costs 2 GP per day.\n\nDamage Threshold. See the rules glossary.\n\nShip Repair. Repairs to a damaged ship can be made while the vessel is berthed. Repairing 1 Hit Point of damage requires 1 day and costs 20 GP for materials and labor. If the repairs are made in a location where supplies and skilled labor are abundant, such as a city shipyard, the repair time and cost are halved."}],["galley",{"desc":"Speed. A ship sailing against a strong wind moves at half speed. In a dead calm (no wind), waterborne ships can't move under sail and must be rowed. Keelboats and Rowboats are used on lakes and rivers. If going downstream, add the speed of the current (typically 3 miles per hour) to the speed of the vehicle. These vehicles can't be rowed against any significant current, but they can be pulled upstream by draft animals on the shores. A Rowboat can be carried and weighs 100 pounds.\n\nCrew. A ship larger than a Keelboat or Rowboat needs a crew of skilled hirelings (see \"Services\") to function. The minimum number of skilled hirelings needed to crew a ship depends on the type of ship.\n\nPassengers. The number of Small and Medium passengers the ship can accommodate using hammocks. A ship outfitted with private accommodations can carry one-fifth as many passengers. A passenger usually pays 5 SP per day for a hammock, but prices can vary from ship to ship. A small private cabin usually costs 2 GP per day.\n\nDamage Threshold. See the rules glossary.\n\nShip Repair. Repairs to a damaged ship can be made while the vessel is berthed. Repairing 1 Hit Point of damage requires 1 day and costs 20 GP for materials and labor. If the repairs are made in a location where supplies and skilled labor are abundant, such as a city shipyard, the repair time and cost are halved."}],["keelboat",{"desc":"Speed. A ship sailing against a strong wind moves at half speed. In a dead calm (no wind), waterborne ships can't move under sail and must be rowed. Keelboats and Rowboats are used on lakes and rivers. If going downstream, add the speed of the current (typically 3 miles per hour) to the speed of the vehicle. These vehicles can't be rowed against any significant current, but they can be pulled upstream by draft animals on the shores. A Rowboat can be carried and weighs 100 pounds.\n\nCrew. A ship larger than a Keelboat or Rowboat needs a crew of skilled hirelings (see \"Services\") to function. The minimum number of skilled hirelings needed to crew a ship depends on the type of ship.\n\nPassengers. The number of Small and Medium passengers the ship can accommodate using hammocks. A ship outfitted with private accommodations can carry one-fifth as many passengers. A passenger usually pays 5 SP per day for a hammock, but prices can vary from ship to ship. A small private cabin usually costs 2 GP per day.\n\nDamage Threshold. See the rules glossary.\n\nShip Repair. Repairs to a damaged ship can be made while the vessel is berthed. Repairing 1 Hit Point of damage requires 1 day and costs 20 GP for materials and labor. If the repairs are made in a location where supplies and skilled labor are abundant, such as a city shipyard, the repair time and cost are halved."}],["longship",{"desc":"Speed. A ship sailing against a strong wind moves at half speed. In a dead calm (no wind), waterborne ships can't move under sail and must be rowed. Keelboats and Rowboats are used on lakes and rivers. If going downstream, add the speed of the current (typically 3 miles per hour) to the speed of the vehicle. These vehicles can't be rowed against any significant current, but they can be pulled upstream by draft animals on the shores. A Rowboat can be carried and weighs 100 pounds.\n\nCrew. A ship larger than a Keelboat or Rowboat needs a crew of skilled hirelings (see \"Services\") to function. The minimum number of skilled hirelings needed to crew a ship depends on the type of ship.\n\nPassengers. The number of Small and Medium passengers the ship can accommodate using hammocks. A ship outfitted with private accommodations can carry one-fifth as many passengers. A passenger usually pays 5 SP per day for a hammock, but prices can vary from ship to ship. A small private cabin usually costs 2 GP per day.\n\nDamage Threshold. See the rules glossary.\n\nShip Repair. Repairs to a damaged ship can be made while the vessel is berthed. Repairing 1 Hit Point of damage requires 1 day and costs 20 GP for materials and labor. If the repairs are made in a location where supplies and skilled labor are abundant, such as a city shipyard, the repair time and cost are halved."}],["rowboat",{"desc":"Speed. A ship sailing against a strong wind moves at half speed. In a dead calm (no wind), waterborne ships can't move under sail and must be rowed. Keelboats and Rowboats are used on lakes and rivers. If going downstream, add the speed of the current (typically 3 miles per hour) to the speed of the vehicle. These vehicles can't be rowed against any significant current, but they can be pulled upstream by draft animals on the shores. A Rowboat can be carried and weighs 100 pounds.\n\nCrew. A ship larger than a Keelboat or Rowboat needs a crew of skilled hirelings (see \"Services\") to function. The minimum number of skilled hirelings needed to crew a ship depends on the type of ship.\n\nPassengers. The number of Small and Medium passengers the ship can accommodate using hammocks. A ship outfitted with private accommodations can carry one-fifth as many passengers. A passenger usually pays 5 SP per day for a hammock, but prices can vary from ship to ship. A small private cabin usually costs 2 GP per day.\n\nDamage Threshold. See the rules glossary.\n\nShip Repair. Repairs to a damaged ship can be made while the vessel is berthed. Repairing 1 Hit Point of damage requires 1 day and costs 20 GP for materials and labor. If the repairs are made in a location where supplies and skilled labor are abundant, such as a city shipyard, the repair time and cost are halved."}],["sailing_ship",{"desc":"Speed. A ship sailing against a strong wind moves at half speed. In a dead calm (no wind), waterborne ships can't move under sail and must be rowed. Keelboats and Rowboats are used on lakes and rivers. If going downstream, add the speed of the current (typically 3 miles per hour) to the speed of the vehicle. These vehicles can't be rowed against any significant current, but they can be pulled upstream by draft animals on the shores. A Rowboat can be carried and weighs 100 pounds.\n\nCrew. A ship larger than a Keelboat or Rowboat needs a crew of skilled hirelings (see \"Services\") to function. The minimum number of skilled hirelings needed to crew a ship depends on the type of ship.\n\nPassengers. The number of Small and Medium passengers the ship can accommodate using hammocks. A ship outfitted with private accommodations can carry one-fifth as many passengers. A passenger usually pays 5 SP per day for a hammock, but prices can vary from ship to ship. A small private cabin usually costs 2 GP per day.\n\nDamage Threshold. See the rules glossary.\n\nShip Repair. Repairs to a damaged ship can be made while the vessel is berthed. Repairing 1 Hit Point of damage requires 1 day and costs 20 GP for materials and labor. If the repairs are made in a location where supplies and skilled labor are abundant, such as a city shipyard, the repair time and cost are halved."}],["warship",{"desc":"Speed. A ship sailing against a strong wind moves at half speed. In a dead calm (no wind), waterborne ships can't move under sail and must be rowed. Keelboats and Rowboats are used on lakes and rivers. If going downstream, add the speed of the current (typically 3 miles per hour) to the speed of the vehicle. These vehicles can't be rowed against any significant current, but they can be pulled upstream by draft animals on the shores. A Rowboat can be carried and weighs 100 pounds.\n\nCrew. A ship larger than a Keelboat or Rowboat needs a crew of skilled hirelings (see \"Services\") to function. The minimum number of skilled hirelings needed to crew a ship depends on the type of ship.\n\nPassengers. The number of Small and Medium passengers the ship can accommodate using hammocks. A ship outfitted with private accommodations can carry one-fifth as many passengers. A passenger usually pays 5 SP per day for a hammock, but prices can vary from ship to ship. A small private cabin usually costs 2 GP per day.\n\nDamage Threshold. See the rules glossary.\n\nShip Repair. Repairs to a damaged ship can be made while the vessel is berthed. Repairing 1 Hit Point of damage requires 1 day and costs 20 GP for materials and labor. If the repairs are made in a location where supplies and skilled labor are abundant, such as a city shipyard, the repair time and cost are halved."}]].forEach(([k, ch]) => { const v = MOUNTS_VEHICLES_CATALOG.find(x => x.key === k); if (v) Object.assign(v, ch); });
-MOUNTS_VEHICLES_CATALOG.push(...[]);
-MOUNTS_VEHICLES_CATALOG.push(...[]);
+MOUNTS_VEHICLES_CATALOG.push(...[{"key":"canoe","name":"Canoe","category":"Vehicle (Water)","value":"50 GP","weight":"100 lb.","desc":_bt('8f87d702'),"source":"ToA"},{"key":"dogsled","name":"Dogsled","category":"Vehicle (Land)","value":"20 GP","weight":"300 lb.","desc":"An empty sled costs 20 gp, weighs 300 pounds, and has room at the back for one driver.","source":"IDRotF"},{"key":"skyship_egw","name":"Skyship (EGW)","category":"Vehicle (Air)","value":"100,000 GP","weight":null,"desc":_bt('6cee0fad'),"source":"EGW"},{"key":"skyship_tdcsr","name":"Skyship (TDCSR)","category":"Vehicle (Air)","value":"100,000 GP","weight":null,"desc":_bt('84e78f63'),"source":"TDCSR"},{"key":"plainscow","name":"Plainscow","category":"Mount","value":"200 GP","weight":null,"desc":_bt('283962fd'),"source":"TDCSR"}]);   // ITEMS (step 42)
+[["airship",{"desc":"Speed. A ship sailing against a strong wind moves at half speed. In a dead calm (no wind), waterborne ships can't move under sail and must be rowed. Keelboats and Rowboats are used on lakes and rivers. If going downstream, add the speed of the current (typically 3 miles per hour) to the speed of the vehicle. These vehicles can't be rowed against any significant current, but they can be pulled upstream by draft animals on the shores. A Rowboat can be carried and weighs 100 pounds.\n\nCrew. A ship larger than a Keelboat or Rowboat needs a crew of skilled hirelings (see \"Services\") to function. The minimum number of skilled hirelings needed to crew a ship depends on the type of ship.\n\nPassengers. The number of Small and Medium passengers the ship can accommodate using hammocks. A ship outfitted with private accommodations can carry one-fifth as many passengers. A passenger usually pays 5 SP per day for a hammock, but prices can vary from ship to ship. A small private cabin usually costs 2 GP per day.\n\nDamage Threshold. See the rules glossary.\n\nShip Repair. Repairs to a damaged ship can be made while the vessel is berthed. Repairing 1 Hit Point of damage requires 1 day and costs 20 GP for materials and labor. If the repairs are made in a location where supplies and skilled labor are abundant, such as a city shipyard, the repair time and cost are halved."}],["bombard",{"desc":_bt('fd96a3ce')}],["damselfly_ship",{"desc":_bt('93b9fa9c')}],["ffolk_sailing_ship",{"desc":"Speed. A ship sailing against a strong wind moves at half speed. In a dead calm (no wind), waterborne ships can't move under sail and must be rowed. Keelboats and Rowboats are used on lakes and rivers. If going downstream, add the speed of the current (typically 3 miles per hour) to the speed of the vehicle. These vehicles can't be rowed against any significant current, but they can be pulled upstream by draft animals on the shores. A Rowboat can be carried and weighs 100 pounds.\n\nCrew. A ship larger than a Keelboat or Rowboat needs a crew of skilled hirelings (see \"Services\") to function. The minimum number of skilled hirelings needed to crew a ship depends on the type of ship.\n\nPassengers. The number of Small and Medium passengers the ship can accommodate using hammocks. A ship outfitted with private accommodations can carry one-fifth as many passengers. A passenger usually pays 5 SP per day for a hammock, but prices can vary from ship to ship. A small private cabin usually costs 2 GP per day.\n\nDamage Threshold. See the rules glossary.\n\nShip Repair. Repairs to a damaged ship can be made while the vessel is berthed. Repairing 1 Hit Point of damage requires 1 day and costs 20 GP for materials and labor. If the repairs are made in a location where supplies and skilled labor are abundant, such as a city shipyard, the repair time and cost are halved."}],["flying_fish_ship",{"desc":_bt('1d8f0c23')}],["galley",{"desc":"Speed. A ship sailing against a strong wind moves at half speed. In a dead calm (no wind), waterborne ships can't move under sail and must be rowed. Keelboats and Rowboats are used on lakes and rivers. If going downstream, add the speed of the current (typically 3 miles per hour) to the speed of the vehicle. These vehicles can't be rowed against any significant current, but they can be pulled upstream by draft animals on the shores. A Rowboat can be carried and weighs 100 pounds.\n\nCrew. A ship larger than a Keelboat or Rowboat needs a crew of skilled hirelings (see \"Services\") to function. The minimum number of skilled hirelings needed to crew a ship depends on the type of ship.\n\nPassengers. The number of Small and Medium passengers the ship can accommodate using hammocks. A ship outfitted with private accommodations can carry one-fifth as many passengers. A passenger usually pays 5 SP per day for a hammock, but prices can vary from ship to ship. A small private cabin usually costs 2 GP per day.\n\nDamage Threshold. See the rules glossary.\n\nShip Repair. Repairs to a damaged ship can be made while the vessel is berthed. Repairing 1 Hit Point of damage requires 1 day and costs 20 GP for materials and labor. If the repairs are made in a location where supplies and skilled labor are abundant, such as a city shipyard, the repair time and cost are halved."}],["keelboat",{"desc":"Speed. A ship sailing against a strong wind moves at half speed. In a dead calm (no wind), waterborne ships can't move under sail and must be rowed. Keelboats and Rowboats are used on lakes and rivers. If going downstream, add the speed of the current (typically 3 miles per hour) to the speed of the vehicle. These vehicles can't be rowed against any significant current, but they can be pulled upstream by draft animals on the shores. A Rowboat can be carried and weighs 100 pounds.\n\nCrew. A ship larger than a Keelboat or Rowboat needs a crew of skilled hirelings (see \"Services\") to function. The minimum number of skilled hirelings needed to crew a ship depends on the type of ship.\n\nPassengers. The number of Small and Medium passengers the ship can accommodate using hammocks. A ship outfitted with private accommodations can carry one-fifth as many passengers. A passenger usually pays 5 SP per day for a hammock, but prices can vary from ship to ship. A small private cabin usually costs 2 GP per day.\n\nDamage Threshold. See the rules glossary.\n\nShip Repair. Repairs to a damaged ship can be made while the vessel is berthed. Repairing 1 Hit Point of damage requires 1 day and costs 20 GP for materials and labor. If the repairs are made in a location where supplies and skilled labor are abundant, such as a city shipyard, the repair time and cost are halved."}],["lamprey_ship",{"desc":_bt('eee1ba34')}],["living_ship",{"desc":_bt('bb3fba5e')}],["longship",{"desc":"Speed. A ship sailing against a strong wind moves at half speed. In a dead calm (no wind), waterborne ships can't move under sail and must be rowed. Keelboats and Rowboats are used on lakes and rivers. If going downstream, add the speed of the current (typically 3 miles per hour) to the speed of the vehicle. These vehicles can't be rowed against any significant current, but they can be pulled upstream by draft animals on the shores. A Rowboat can be carried and weighs 100 pounds.\n\nCrew. A ship larger than a Keelboat or Rowboat needs a crew of skilled hirelings (see \"Services\") to function. The minimum number of skilled hirelings needed to crew a ship depends on the type of ship.\n\nPassengers. The number of Small and Medium passengers the ship can accommodate using hammocks. A ship outfitted with private accommodations can carry one-fifth as many passengers. A passenger usually pays 5 SP per day for a hammock, but prices can vary from ship to ship. A small private cabin usually costs 2 GP per day.\n\nDamage Threshold. See the rules glossary.\n\nShip Repair. Repairs to a damaged ship can be made while the vessel is berthed. Repairing 1 Hit Point of damage requires 1 day and costs 20 GP for materials and labor. If the repairs are made in a location where supplies and skilled labor are abundant, such as a city shipyard, the repair time and cost are halved."}],["moorbounder",{"desc":_bt('e6635b88')}],["nautiloid",{"desc":_bt('d5eecabf')}],["nightspider",{"desc":_bt('c66dd830')}],["norlander_longship",{"desc":"Speed. A ship sailing against a strong wind moves at half speed. In a dead calm (no wind), waterborne ships can't move under sail and must be rowed. Keelboats and Rowboats are used on lakes and rivers. If going downstream, add the speed of the current (typically 3 miles per hour) to the speed of the vehicle. These vehicles can't be rowed against any significant current, but they can be pulled upstream by draft animals on the shores. A Rowboat can be carried and weighs 100 pounds.\n\nCrew. A ship larger than a Keelboat or Rowboat needs a crew of skilled hirelings (see \"Services\") to function. The minimum number of skilled hirelings needed to crew a ship depends on the type of ship.\n\nPassengers. The number of Small and Medium passengers the ship can accommodate using hammocks. A ship outfitted with private accommodations can carry one-fifth as many passengers. A passenger usually pays 5 SP per day for a hammock, but prices can vary from ship to ship. A small private cabin usually costs 2 GP per day.\n\nDamage Threshold. See the rules glossary.\n\nShip Repair. Repairs to a damaged ship can be made while the vessel is berthed. Repairing 1 Hit Point of damage requires 1 day and costs 20 GP for materials and labor. If the repairs are made in a location where supplies and skilled labor are abundant, such as a city shipyard, the repair time and cost are halved."}],["rowboat",{"desc":"Speed. A ship sailing against a strong wind moves at half speed. In a dead calm (no wind), waterborne ships can't move under sail and must be rowed. Keelboats and Rowboats are used on lakes and rivers. If going downstream, add the speed of the current (typically 3 miles per hour) to the speed of the vehicle. These vehicles can't be rowed against any significant current, but they can be pulled upstream by draft animals on the shores. A Rowboat can be carried and weighs 100 pounds.\n\nCrew. A ship larger than a Keelboat or Rowboat needs a crew of skilled hirelings (see \"Services\") to function. The minimum number of skilled hirelings needed to crew a ship depends on the type of ship.\n\nPassengers. The number of Small and Medium passengers the ship can accommodate using hammocks. A ship outfitted with private accommodations can carry one-fifth as many passengers. A passenger usually pays 5 SP per day for a hammock, but prices can vary from ship to ship. A small private cabin usually costs 2 GP per day.\n\nDamage Threshold. See the rules glossary.\n\nShip Repair. Repairs to a damaged ship can be made while the vessel is berthed. Repairing 1 Hit Point of damage requires 1 day and costs 20 GP for materials and labor. If the repairs are made in a location where supplies and skilled labor are abundant, such as a city shipyard, the repair time and cost are halved."}],["rusted_hulk",{"desc":"Speed. A ship sailing against a strong wind moves at half speed. In a dead calm (no wind), waterborne ships can't move under sail and must be rowed. Keelboats and Rowboats are used on lakes and rivers. If going downstream, add the speed of the current (typically 3 miles per hour) to the speed of the vehicle. These vehicles can't be rowed against any significant current, but they can be pulled upstream by draft animals on the shores. A Rowboat can be carried and weighs 100 pounds.\n\nCrew. A ship larger than a Keelboat or Rowboat needs a crew of skilled hirelings (see \"Services\") to function. The minimum number of skilled hirelings needed to crew a ship depends on the type of ship.\n\nPassengers. The number of Small and Medium passengers the ship can accommodate using hammocks. A ship outfitted with private accommodations can carry one-fifth as many passengers. A passenger usually pays 5 SP per day for a hammock, but prices can vary from ship to ship. A small private cabin usually costs 2 GP per day.\n\nDamage Threshold. See the rules glossary.\n\nShip Repair. Repairs to a damaged ship can be made while the vessel is berthed. Repairing 1 Hit Point of damage requires 1 day and costs 20 GP for materials and labor. If the repairs are made in a location where supplies and skilled labor are abundant, such as a city shipyard, the repair time and cost are halved."}],["sailing_ship",{"desc":"Speed. A ship sailing against a strong wind moves at half speed. In a dead calm (no wind), waterborne ships can't move under sail and must be rowed. Keelboats and Rowboats are used on lakes and rivers. If going downstream, add the speed of the current (typically 3 miles per hour) to the speed of the vehicle. These vehicles can't be rowed against any significant current, but they can be pulled upstream by draft animals on the shores. A Rowboat can be carried and weighs 100 pounds.\n\nCrew. A ship larger than a Keelboat or Rowboat needs a crew of skilled hirelings (see \"Services\") to function. The minimum number of skilled hirelings needed to crew a ship depends on the type of ship.\n\nPassengers. The number of Small and Medium passengers the ship can accommodate using hammocks. A ship outfitted with private accommodations can carry one-fifth as many passengers. A passenger usually pays 5 SP per day for a hammock, but prices can vary from ship to ship. A small private cabin usually costs 2 GP per day.\n\nDamage Threshold. See the rules glossary.\n\nShip Repair. Repairs to a damaged ship can be made while the vessel is berthed. Repairing 1 Hit Point of damage requires 1 day and costs 20 GP for materials and labor. If the repairs are made in a location where supplies and skilled labor are abundant, such as a city shipyard, the repair time and cost are halved."}],["shrike_ship",{"desc":_bt('12264a6e')}],["squid_ship",{"desc":_bt('0a234050')}],["star_moth",{"desc":_bt('768323b4')}],["turtle_ship",{"desc":_bt('9812b941')}],["tyrant_ship",{"desc":_bt('9182a523')}],["warship",{"desc":"Speed. A ship sailing against a strong wind moves at half speed. In a dead calm (no wind), waterborne ships can't move under sail and must be rowed. Keelboats and Rowboats are used on lakes and rivers. If going downstream, add the speed of the current (typically 3 miles per hour) to the speed of the vehicle. These vehicles can't be rowed against any significant current, but they can be pulled upstream by draft animals on the shores. A Rowboat can be carried and weighs 100 pounds.\n\nCrew. A ship larger than a Keelboat or Rowboat needs a crew of skilled hirelings (see \"Services\") to function. The minimum number of skilled hirelings needed to crew a ship depends on the type of ship.\n\nPassengers. The number of Small and Medium passengers the ship can accommodate using hammocks. A ship outfitted with private accommodations can carry one-fifth as many passengers. A passenger usually pays 5 SP per day for a hammock, but prices can vary from ship to ship. A small private cabin usually costs 2 GP per day.\n\nDamage Threshold. See the rules glossary.\n\nShip Repair. Repairs to a damaged ship can be made while the vessel is berthed. Repairing 1 Hit Point of damage requires 1 day and costs 20 GP for materials and labor. If the repairs are made in a location where supplies and skilled labor are abundant, such as a city shipyard, the repair time and cost are halved."}],["wasp_ship",{"desc":_bt('0c990964')}],["whaleboat",{"desc":"Speed. A ship sailing against a strong wind moves at half speed. In a dead calm (no wind), waterborne ships can't move under sail and must be rowed. Keelboats and Rowboats are used on lakes and rivers. If going downstream, add the speed of the current (typically 3 miles per hour) to the speed of the vehicle. These vehicles can't be rowed against any significant current, but they can be pulled upstream by draft animals on the shores. A Rowboat can be carried and weighs 100 pounds.\n\nCrew. A ship larger than a Keelboat or Rowboat needs a crew of skilled hirelings (see \"Services\") to function. The minimum number of skilled hirelings needed to crew a ship depends on the type of ship.\n\nPassengers. The number of Small and Medium passengers the ship can accommodate using hammocks. A ship outfitted with private accommodations can carry one-fifth as many passengers. A passenger usually pays 5 SP per day for a hammock, but prices can vary from ship to ship. A small private cabin usually costs 2 GP per day.\n\nDamage Threshold. See the rules glossary.\n\nShip Repair. Repairs to a damaged ship can be made while the vessel is berthed. Repairing 1 Hit Point of damage requires 1 day and costs 20 GP for materials and labor. If the repairs are made in a location where supplies and skilled labor are abundant, such as a city shipyard, the repair time and cost are halved."}]].forEach(([k, ch]) => { const v = MOUNTS_VEHICLES_CATALOG.find(x => x.key === k); if (v) Object.assign(v, ch); });
+MOUNTS_VEHICLES_CATALOG.push(...[{"key": "wow_cenarion_war_hippogryph", "name": "Cenarion War Hippogryph", "category": "Mount", "value": "2,000 GP", "weight": null, "desc": _bt('601eb25a'), "source": "WoW"}, {"key": "wow_dire_wolf", "name": "Dire Wolf", "category": "Mount", "value": "750 GP", "weight": null, "desc": "Carrying Capacity: 510 lb.\n\nUse the Dire Wolf stat block.\n\nPrerequisite: Renown 10+ with Orgrimmar.", "source": "WoW"}, {"key": "wow_elekk", "name": "Elekk", "category": "Mount", "value": "400 GP", "weight": null, "desc": "Carrying Capacity: 510 lb.\n\nUse the Giant Goat stat block.\n\nPrerequisite: Renown 10+ with the Exodar.", "source": "WoW"}, {"key": "wow_flying_machine", "name": "Flying Machine", "category": "Vehicle (Air)", "value": null, "weight": null, "desc": _bt('42104013'), "source": "WoW"}, {"key": "wow_giant_goat", "name": "Giant Goat", "category": "Mount", "value": "400 GP", "weight": null, "desc": "Carrying Capacity: 510 lb.\n\nUse the Giant Goat stat block.\n\nPrerequisite: Renown 10+ with Ironforge.", "source": "WoW"}, {"key": "wow_giant_hyena", "name": "Giant Hyena", "category": "Mount", "value": "750 GP", "weight": null, "desc": "Carrying Capacity: 480 lb.\n\nUse the Giant Hyena stat block.\n\nPrerequisite: Renown 10+ with Steamwheedle Cartel.", "source": "WoW"}, {"key": "wow_giant_seahorse", "name": "Giant Seahorse", "category": "Mount", "value": "1,000 GP", "weight": null, "desc": "Carrying Capacity: 450 lb.\n\nUse the Giant Seahorse stat block.", "source": "WoW"}, {"key": "wow_goblin_trike", "name": "Goblin Trike", "category": "Vehicle (Land)", "value": "400 GP", "weight": null, "desc": _bt('4e3637ee'), "source": "WoW"}, {"key": "wow_gryphon", "name": "Gryphon", "category": "Mount", "value": "2,000 GP", "weight": null, "desc": "Carrying Capacity: 540 lb.\n\nUse the Griffon stat block.\n\nPrerequisite: Renown 25+ with the Alliance.", "source": "WoW"}, {"key": "wow_hawkstrider", "name": "Hawkstrider", "category": "Mount", "value": "150 GP", "weight": null, "desc": "Carrying Capacity: 420 lb.\n\nUse the Axe Beak stat block.\n\nPrerequisite: Renown 10+ with Silvermoon City.", "source": "WoW"}, {"key": "wow_kodo", "name": "Kodo", "category": "Mount", "value": "100 GP", "weight": null, "desc": "Carrying Capacity: 450 lb.\n\nUse the Giant Lizard stat block.\n\nPrerequisite: Renown 10+ with Thunder Bluff.", "source": "WoW"}, {"key": "wow_mechano_hog", "name": "Mechano-Hog", "category": "Vehicle (Land)", "value": "4,000 GP", "weight": null, "desc": _bt('38a81e4d'), "source": "WoW"}, {"key": "wow_mechanostrider", "name": "Mechanostrider", "category": "Mount", "value": "450 GP", "weight": null, "desc": "Carrying Capacity: 420 lb.\n\nUse the Mechanostrider stat block.\n\nPrerequisite: Renown 10+ with Gnomeregan.", "source": "WoW"}, {"key": "wow_mekgineers_chopper", "name": "Mekgineer's Chopper", "category": "Vehicle (Land)", "value": "4,000 GP", "weight": null, "desc": _bt('716bd45b'), "source": "WoW"}, {"key": "wow_nightsaber", "name": "Nightsaber", "category": "Mount", "value": "750 GP", "weight": null, "desc": "Carrying Capacity: 510 lb.\n\nUse the Tiger stat block.\n\nPrerequisite: Renown 10+ with Darnassus.", "source": "WoW"}, {"key": "wow_pandarian_dragon_turtle", "name": "Pandarian Dragon Turtle", "category": "Mount", "value": "500 GP", "weight": null, "desc": "Carrying Capacity: 480 lb.\n\nUse the Pandarian Dragon Turtle stat block.\n\nPrerequisite: Renown 10+ with the Huojin or the Tushui.", "source": "WoW"}, {"key": "wow_raptor", "name": "Raptor", "category": "Mount", "value": "1,000 GP", "weight": null, "desc": "Carrying Capacity: 570 lb.\n\nUse the Allosaurus stat block.\n\nPrerequisite: Renown 10+ with the Darkspear Tribe.", "source": "WoW"}, {"key": "wow_talbuk", "name": "Talbuk", "category": "Mount", "value": "150 GP", "weight": null, "desc": "Carrying Capacity: 480 lb.\n\nUse the Elk stat block.", "source": "WoW"}, {"key": "wow_warhorse", "name": "Warhorse (WoW)", "category": "Mount", "value": "400 GP", "weight": null, "desc": "Carrying Capacity: 540 lb.\n\nUse the Warhorse stat block.\n\nPrerequisite: Renown 10+ with Stormwind.", "source": "WoW"}, {"key": "wow_warhorse_skeleton", "name": "Warhorse Skeleton", "category": "Mount", "value": "500 GP", "weight": null, "desc": "Carrying Capacity: 540 lb.\n\nUse the Warhorse Skeleton stat block.\n\nPrerequisite: Renown 10+ with Undercity.", "source": "WoW"}, {"key": "wow_wind_rider", "name": "Wind Rider", "category": "Mount", "value": "2,000 GP", "weight": null, "desc": "Carrying Capacity: 450 lb.\n\nUse the Giant Bat stat block.\n\nPrerequisite: Renown 25+ with the Horde.", "source": "WoW"}, {"key": "wow_zhevra", "name": "Zhevra", "category": "Mount", "value": "200 GP", "weight": null, "desc": "Carrying Capacity: 480 lb.\n\nUse the Elk stat block.", "source": "WoW"}]);   // WoW mounts and vehicles (step 70)
+MOUNTS_VEHICLES_CATALOG.push(...[{"key":"andahestur","name":"Andahestur","category":"Mount","value":null,"weight":null,"desc":"Andahestur\n\n[+]\n\nLoading \"Andahestur\"...","source":"NWB"},{"key":"mammoth","name":"Mammoth","category":"Mount","value":"1,000 GP","weight":null,"desc":"Mammoth\n\n[+]\n\nLoading \"Mammoth\"...","source":"NWB"},{"key":"moose","name":"Moose","category":"Mount","value":"75 GP","weight":null,"desc":"Moose\n\n[+]\n\nLoading \"Moose\"...","source":"NWB"},{"key":"reindeer","name":"Reindeer","category":"Mount","value":"35 GP","weight":null,"desc":"Reindeer\n\n[+]\n\nLoading \"Reindeer\"...","source":"NWB"},{"key":"sea_serpent","name":"Sea Serpent","category":"Mount","value":null,"weight":null,"desc":"Reindeer\n\n[+]\n\nLoading \"Reindeer\"...","source":"NWB"},{"key":"sleipnirspringr","name":"Sleipnirspringr","category":"Mount","value":null,"weight":null,"desc":"Sleipnirspringr\n\n[+]\n\nLoading \"Sleipnirspringr\"...","source":"NWB"}]);   // 5e.tools import (step 74)
 window.MOUNTS_VEHICLES_CATALOG = MOUNTS_VEHICLES_CATALOG;
 
 
 // Weapon proficiency by class
 // Standard weapon property definitions - written from established, fixed
+// 5e (2024) rules text rather than sourced from an uploaded file, since
 // this specific text doesn't change between printings. If exact official
+// wording matters more than an accurate paraphrase, official source files
 // would let this be replaced with verbatim text instead.
 const WEAPON_PROPERTIES = {
   ammunition:  "You can use a weapon that has the Ammunition property to make a ranged attack only if you have ammunition to fire from it. The type of ammunition required is specified with the weapon's range. Each attack expends one piece of ammunition. Drawing the ammunition is part of the attack (you need a free hand to load a one-handed weapon). After a fight, you can spend 1 minute to recover half the ammunition (round down) you used in the fight; the rest is lost.",
@@ -11550,7 +11709,7 @@ const WEAPON_PROPERTIES = {
   special:     'A weapon with the Special property has unusual rules governing its use, explained in its own description.',
   burst_fire:  'You can expend ammunition equal to this weapon\'s normal rate of fire (10 rounds) to make the attack with Advantage. On a hit, the target takes an extra 1d8 damage of the weapon\'s type.',
 };
-Object.assign(WEAPON_PROPERTIES, {"finesse": "When making an attack with a Finesse weapon, use your choice of your Strength or Dexterity modifier for the attack and damage rolls. You must use the same modifier for both rolls.", "heavy": "You have Disadvantage on attack rolls with a Heavy weapon if it's a Melee weapon and your Strength score isn't at least 13 or if it's a Ranged weapon and your Dexterity score isn't at least 13.", "light": "When you take the Attack action on your turn and attack with a Light weapon, you can make one extra attack as a Bonus Action later on the same turn. That extra attack must be made with a different Light weapon, and you don't add your ability modifier to the extra attack's damage unless that modifier is negative. For example, you can attack with a Shortsword in one hand and a Dagger in the other using the Attack action and a Bonus Action, but you don't add your Strength or Dexterity modifier to the damage roll of the Bonus Action unless that modifier is negative.", "reach": "A Reach weapon adds 5 feet to your reach when you attack with it, as well as when determining your reach for Opportunity Attacks with it.", "thrown": "If a weapon has the Thrown property, you can throw the weapon to make a ranged attack, and you can draw that weapon as part of the attack. If the weapon is a Melee weapon, use the same ability modifier for the attack and damage rolls that you use for a melee attack with that weapon.", "two_handed": "A Two-Handed weapon requires two hands when you attack with it.", "versatile": "A Versatile weapon can be used with one or two hands. A damage value in parentheses appears with the property. The weapon deals that damage when used with two hands to make a melee attack.", "burst_fire": "As an action, you can expend 10 pieces of a Burst Fire weapon's ammunition to spray shots in a 10-foot Cube within the weapon's normal range. Each creature in that area must succeed on a DC 15 Dexterity saving throw or take damage. Roll the weapon's damage once, and apply it to each creature that failed the save.", "reload": "You can make a limited number of shots with a Reload weapon. You must then reload the weapon as an action or a Bonus Action."});
+Object.assign(WEAPON_PROPERTIES, {"finesse": "When making an attack with a Finesse weapon, use your choice of your Strength or Dexterity modifier for the attack and damage rolls. You must use the same modifier for both rolls.", "heavy": "You have Disadvantage on attack rolls with a Heavy weapon if it's a Melee weapon and your Strength score isn't at least 13 or if it's a Ranged weapon and your Dexterity score isn't at least 13.", "light": "When you take the Attack action on your turn and attack with a Light weapon, you can make one extra attack as a Bonus Action later on the same turn. That extra attack must be made with a different Light weapon, and you don't add your ability modifier to the extra attack's damage unless that modifier is negative. For example, you can attack with a Shortsword in one hand and a Dagger in the other using the Attack action and a Bonus Action, but you don't add your Strength or Dexterity modifier to the damage roll of the Bonus Action unless that modifier is negative.", "reach": "A Reach weapon adds 5 feet to your reach when you attack with it, as well as when determining your reach for Opportunity Attacks with it.", "thrown": "If a weapon has the Thrown property, you can throw the weapon to make a ranged attack, and you can draw that weapon as part of the attack. If the weapon is a Melee weapon, use the same ability modifier for the attack and damage rolls that you use for a melee attack with that weapon.", "two_handed": "A Two-Handed weapon requires two hands when you attack with it.", "versatile": "A Versatile weapon can be used with one or two hands. A damage value in parentheses appears with the property. The weapon deals that damage when used with two hands to make a melee attack.", "burst_fire": "As an action, you can expend 10 pieces of a Burst Fire weapon's ammunition to spray shots in a 10-foot Cube within the weapon's normal range. Each creature in that area must succeed on a DC 15 Dexterity saving throw or take damage. Roll the weapon's damage once, and apply it to each creature that failed the save.", "reload": "You can make a limited number of shots with a Reload weapon. You must then reload the weapon as an action or a Bonus Action."});   // step 47: Items.csv wording
 function getWeaponPropertyDesc(propKey, w) {
   const key = (propKey || '').toLowerCase().replace(/\s+/g, '_');
   if (key === 'special' && w && w.special_desc) return w.special_desc;
@@ -11592,8 +11751,11 @@ function getWeaponPropertyLabel(propKey, w) {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 
+// 2024 PHB base-class weapon proficiencies, verified against the actual
+// Core [Class] Traits tables (uploaded session source) rather than memory -
 // several entries here were previously stale 2014 data (Bard/Rogue's named
 // weapon lists, Druid's Scimitar exception) or outright wrong regardless of
+// edition (Sorcerer/Artificer). See HANDOFF5 for the audit.
 // `simpleMelee`/`martialMelee` grant only the melee half of that category
 // (e.g. a class with Simple weapons but not Simple ranged); `monkWeapon`
 // checks the SRD_WEAPONS catalog's own `monk` flag (Simple Melee + Martial
@@ -11630,11 +11792,16 @@ const AMMO_TYPES = {
   firearm_rounds:{ label: 'Firearm Bullets', icon: '⊙' },
   energy_cell:   { label: 'Energy Cell',    icon: '⚡' },
 };
-Object.assign(AMMO_TYPES, {"bellows_cannister":{"label":"Bellows Cannisters","icon":"•"},"bullet":{"label":"Bullets","icon":"•"},"cannonball":{"label":"Cannonballs","icon":"•"},"dragon_shot":{"label":"Dragon Shots","icon":"•"},"explosive_cannonball":{"label":"Explosive Cannonballs","icon":"•"},"flare":{"label":"Flares","icon":"•"},"paper_cartridge_bullet":{"label":"Paper Cartridge Bullets","icon":"•"},"shell":{"label":"Shells","icon":"•"},"shot":{"label":"Shots","icon":"•"},"modern_bullet":{"label":"Modern Bullets","icon":"•"},"renaissance_bullet":{"label":"Renaissance Bullets","icon":"•"}});
+Object.assign(AMMO_TYPES, {"bellows_cannister":{"label":"Bellows Cannisters","icon":"•"},"bullet":{"label":"Bullets","icon":"•"},"cannonball":{"label":"Cannonballs","icon":"•"},"dragon_shot":{"label":"Dragon Shots","icon":"•"},"explosive_cannonball":{"label":"Explosive Cannonballs","icon":"•"},"flare":{"label":"Flares","icon":"•"},"paper_cartridge_bullet":{"label":"Paper Cartridge Bullets","icon":"•"},"shell":{"label":"Shells","icon":"•"},"shot":{"label":"Shots","icon":"•"},"modern_bullet":{"label":"Modern Bullets","icon":"•"},"renaissance_bullet":{"label":"Renaissance Bullets","icon":"•"}});   // ITEMS (step 42): ammunition used by the CSV's weapons
 
 // ═══════════════════════════════════════════════════════════
+// DMG MAGIC ITEMS
 // ═══════════════════════════════════════════════════════════
+// SRD_MAGIC_ITEMS: the magic item catalogue (about 9 MB of text) is stored compressed in
 // It is unpacked in the background right after the page shows, or straight away by
+// ensureDmgItems() if something needs it first. Everything that reads the catalogue goes
+// through getEffectiveMagicItemsCatalog() / isBaselineItemKey(), which call ensureDmgItems().
+// tooling/pack_data.py unpacks it to JSON for editing and packs it back.
 const SRD_MAGIC_ITEMS = [];
 let _dmgItemsLoaded = false;
 const _dmgAfterFill = [];      // small additions to the catalogue, made once it is unpacked
@@ -11667,7 +11834,7 @@ const _dmgItemsBackground = async () => {
     const stream = new Blob([_dmgItemsBytes()]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
     const text = await new Response(stream).text();
     _dmgItemsFill(text);
-  } catch (e) {   }
+  } catch (e) { /* ensureDmgItems() unpacks it when first needed */ }
 };
 if (document.readyState === 'complete') setTimeout(_dmgItemsBackground, 0);
 else window.addEventListener('load', () => setTimeout(_dmgItemsBackground, 0), { once: true });
@@ -11717,11 +11884,18 @@ function _inflateRaw(src) {
 }
 // Notes kept from the data:
 // ═══════════════════════════════════════════════════════════
+// THE GRIFFON'S SADDLEBAG (TGSB1/TGSB2) homebrew items - imported in
+// bulk from the table's own sourcebook. Descriptions are the original
 // source text with repeated weapon-property reminder paragraphs
+// (Finesse./Light./Thrown./etc.) stripped, since those are already
 // covered by the app's own weapon property system. A handful of TGSB
 // items that already existed in this catalog from earlier sessions
 // were skipped here rather than duplicated or overwritten.
 // ═══════════════════════════════════════════════════════════
+// Warlock (The Genie patron): Genie's Vessel - a spellcasting focus
+// every Genie-patron warlock has by default, auto-granted the same way
+// Organic Weapons are for Metamorph psions (see applyChoiceEffects,
+// syncGeniesVessel). AC/HP are the character's own spell save DC and
 // warlock level + Proficiency Bonus - not fixed values - so they're
 // left out of this entry and explained in the text instead, same as
 // how the class feature itself already describes them.
@@ -11730,6 +11904,7 @@ const AU_MAGIC_ITEMS = JSON.parse(document.getElementById('data-au-magic-items')
 
 // ── DM catalog item overrides ─────────────────────────────
 // Lets the DM add brand-new magic items to the shared catalog, or override
+// fields on an existing one (official or homebrew), without editing this
 // file directly. Stored as a single shared GH file so every player's client
 // picks up the changes - a shared GH-backed JSON file, same pattern used
 // elsewhere in the DM panel.
@@ -11757,6 +11932,7 @@ function getAllSummonCreatures() {
   Object.entries(SUMMON_SPELL_DEFS).forEach(([key, def]) => {
     if (def.noStatBlock) return;
     if (def.imgKeyBase && SUMMON_SPELL_DEFS[def.imgKeyBase]) return;   // listed under the spell it shares with
+    if (key === 'create_magen' && typeof MAGEN_TYPES !== 'undefined') return;   // the Magen are listed under Magen
     const baseName = def.dmListName || def.creatureName || def.name;
     const _forms = def.allForms || def.forms;
     if (_forms?.length) {
@@ -12053,6 +12229,7 @@ function _dmFeatGrantResourceId(overrideKey, label) {
 }
 
 // A human-readable label for a grant key, used as the "source" shown next
+// to a granted spell/resource (e.g. "Fey Touched", "Rage", "Elf").
 function _dmGrantKeyLabel(overrideKey) {
   if (overrideKey.startsWith('pcrace:')) { const _t = typeof _spAddedTrait === 'function' ? _spAddedTrait(overrideKey) : null; return _t ? _t.name : 'Species trait'; }
   if (overrideKey.startsWith('feat:')) return overrideKey.slice(5);
@@ -12217,6 +12394,8 @@ function syncFeatCatalogGrantedResources() {
   });
 
   // Drop anything tagged as coming from a feat grant that's no longer
+  // live - grant removed by the DM, spell/resource entry deleted from
+  // it, or the character no longer qualifies (feat removed, level too
   // low, wrong subclass).
   currentChar.customResources = currentChar.customResources.filter(r => !r._fromFeatGrant || liveIds.has(r.id));
 }
@@ -12229,11 +12408,12 @@ window.syncFeatCatalogGrantedResources = syncFeatCatalogGrantedResources;
 // 'itemLimited' grants, which read their pip usage from the
 // customResources entry syncFeatCatalogGrantedResources() maintains.
 // Spells a class/subclass feature lets you cast (Animal Speaker's rituals,
-const FEATURE_GRANTED_SPELLS = [ ["paladin", 2, "Paladin's Smite", ["divine_smite"], "onceLR"], ["paladin", 5, "Faithful Steed", ["find_steed"], "onceLR"], ["druid", 1, "Druidic", ["speak_with_animals"], "listed"], ["bard", 20, "Words of Creation", ["power_word_heal", "power_word_kill"], "listed"]];
+// Consult the Spirits, ...), listed on the Spells tab under the feature's name.
+const FEATURE_GRANTED_SPELLS = [["barbarian/wild heart", 3, "Animal Speaker", ["beast_sense", "speak_with_animals"], "ritual"], ["barbarian/wild heart", 10, "Nature Speaker", ["commune_with_nature"], "ritual"], ["barbarian/path of lament", 6, "Commune with the Dead", ["speak_with_dead"], "ritual"], ["barbarian/ancestral guardian", 10, "Consult the Spirits", ["augury", "clairvoyance"], "listed"], ["barbarian/spiritual guardian", 10, "Consult the Spirits", ["augury", "clairvoyance"], "listed"], ["barbarian/giant", 3, "Giant Power", ["druidcraft", "thaumaturgy"], "atwill", "giant_power_cantrip"], ["fighter/arcane archer", 3, "Arcane Archer Lore", ["druidcraft", "prestidigitation"], "listed", "arcane_archer_lore_cantrip"], ["bard/glamour", 3, "Beguiling Magic", ["charm_person", "mirror_image"], "listed"], ["bard/glamour", 6, "Mantle of Majesty", ["command"], "listed"], ["bard/moon", 6, "Blessing of Moonlight", ["moonbeam"], "listed"], ["bard/college of spirits", 3, "Channeler", ["guidance"], "atwill"], ["bard/college of spirits", 6, "Empowered Channeling", ["spirit_guardians"], "onceLR"], ["fighter/banneret", 3, "Knightly Envoy", ["comprehend_languages"], "ritual"], ["monk/elements", 3, "Manipulate Elements", ["elementalism"], "listed"], ["ranger/drakewarden", 3, "Draconic Gift", ["thaumaturgy"], "listed"], ["ranger/swarmkeeper", 3, "Swarmkeeper Magic", ["mage_hand"], "listed"], ["rogue/house agent", 3, "House Insignia", ["friends"], "listed"], ["rogue/house agent", 3, "House Insignia", ["find_familiar"], "ritual"], ["rogue/house agent", 3, "House Insignia", ["charm_person"], "onceLR"], ["rogue/house agent", 5, "House Insignia", ["suggestion"], "onceLR"], ["rogue/house agent", 9, "House Insignia", ["hypnotic_pattern"], "onceLR"], ["sorcerer/faerzress sorcery", 14, "Faerzress Step", ["teleport"], "onceLR"], ["sorcerer/lunar sorcery", 1, "Moon Fire", ["sacred_flame"], "listed"], ["warlock/the undying", 1, "Among the Dead", ["spare_the_dying"], "listed"], ["warlock/the fathomless", 10, "Grasping Tentacles", ["evards_black_tentacles"], "onceLR"], ["wizard/illusionist", 3, "Improved Illusions", ["minor_illusion"], "listed"], ["wizard/illusionist", 6, "Phantasmal Creatures", ["summon_beast", "summon_fey"], "onceLR"], ["wizard/necromancy", 6, "Undead Thralls", ["animate_dead"], "onceLR"], ["wizard/transmutation", 3, "Wondrous Alteration", ["alter_self"], "onceLR"], ["wizard/transmutation", 10, "Shape-Shifter", ["polymorph"], "onceLR"], ["wizard/imaskarcanist", 10, "Secrets of Deep Imaskar", ["glyph_of_warding"], "onceLR"], ["cleric/freedom domain", 17, "Word of Freedom", ["freedom_of_movement"], "onceLR"], ["psion", 1, "Subtle Telekinesis", ["mage_hand"], "listed"], ["psion/psi warper", 3, "Teleportation", ["misty_step"], "onceLR"], ["paladin", 2, "Paladin's Smite", ["divine_smite"], "onceLR"], ["paladin", 5, "Faithful Steed", ["find_steed"], "onceLR"], ["druid", 1, "Druidic", ["speak_with_animals"], "listed"], ["druid", 2, "Wild Companion", ["find_familiar"], "listed"], ["bard", 20, "Words of Creation", ["power_word_heal", "power_word_kill"], "listed"]];
 // Spells that come with an option picked in a class/subclass choice
 const CHOICE_OPTION_SPELLS = [];
 // Spells chosen in a class/subclass spell picker (stored with feat spells, but owned by the class)
-const CLASS_CHOICE_PICKED_SPELLS = {"moon_primal_lore_cantrip": [3, "Primal Lore", "listed"], "primal_order_cantrip": ["druid", 1, "Primal Order", "listed"], "druidic_warrior_picks": ["ranger", 2, "Druidic Warrior", "listed"], "blessed_warrior_picks": ["paladin", 2, "Blessed Warrior", "listed"], "death_reaper_cantrip": [1, "Reaper", "listed"], "nature_domain_cantrip": [1, "Acolyte of Nature", "listed"], "arcana_domain_cantrips": [1, "Arcane Initiate", "listed"], "arcana_domain_wizard_cantrips": [1, "Arcane Initiate", "listed"], "magical_mastery_6": [17, "Arcane Mastery", "listed"], "magical_mastery_7": [17, "Arcane Mastery", "listed"], "magical_mastery_8": [17, "Arcane Mastery", "listed"], "magical_mastery_9": [17, "Arcane Mastery", "listed"], "spell_mastery_1st": ["wizard", 18, "Spell Mastery", "atwill"], "spell_mastery_2nd": ["wizard", 18, "Spell Mastery", "atwill"], "signature_spells": ["wizard", 20, "Signature Spells", "listed"]};
+const CLASS_CHOICE_PICKED_SPELLS = {"moon_primal_lore_cantrip": ["bard/moon", 3, "Primal Lore", "listed"], "primal_order_cantrip": ["druid", 1, "Primal Order", "listed"], "druidic_warrior_picks": ["ranger", 2, "Druidic Warrior", "listed"], "blessed_warrior_picks": ["paladin", 2, "Blessed Warrior", "listed"], "death_reaper_cantrip": ["cleric/death domain", 1, "Reaper", "listed"], "nature_domain_cantrip": ["cleric/nature domain", 1, "Acolyte of Nature", "listed"], "arcana_domain_cantrips": ["cleric/arcana", 1, "Arcane Initiate", "listed"], "arcana_domain_wizard_cantrips": ["cleric/arcana", 1, "Arcane Initiate", "listed"], "magical_mastery_6": ["cleric/arcana", 17, "Arcane Mastery", "listed"], "magical_mastery_7": ["cleric/arcana", 17, "Arcane Mastery", "listed"], "magical_mastery_8": ["cleric/arcana", 17, "Arcane Mastery", "listed"], "magical_mastery_9": ["cleric/arcana", 17, "Arcane Mastery", "listed"], "spell_mastery_1st": ["wizard", 18, "Spell Mastery", "atwill"], "spell_mastery_2nd": ["wizard", 18, "Spell Mastery", "atwill"], "signature_spells": ["wizard", 20, "Signature Spells", "listed"]};
 function getFeatureGrantedSpells() {
   if (!currentChar) return [];
   const _fs = currentChar.spells?.featSpells;
@@ -12299,7 +12479,7 @@ function getFeatCatalogGrantedSpells() {
         usesMax: gs.usesMax, recovery: gs.recovery,
         _resourceId: grantType === 'itemLimited' ? _dmFeatGrantResourceId(key, gs.spellName) : null,
         fixedDC: gs.fixedDC || null, fixedAtk: gs.fixedAtk || null,
-        ritual: (gs.ritual || phb.ritual),
+        ritual: gs.ritual || phb.ritual || false,
         available: true,
       });
     });
@@ -12310,6 +12490,7 @@ window.getFeatCatalogGrantedSpells = getFeatCatalogGrantedSpells;
 
 // Skill/tool/language proficiencies granted by feats/features, configured
 // from what's currently active" approach as the existing
+// syncArcaneArcherLoreSkills() - so a DM edit, a feat being removed, or a
 // level change that drops a feature's eligibility all clean up correctly,
 // while never touching a proficiency the player set some other way
 // (manually, from a class, background, race, etc.).
@@ -12392,6 +12573,7 @@ async function loadDMTextOverrides() {
     // etc.) simply failed to load rather than not existing. That's
     // exactly the kind of silent failure that looks like "everything
     // failure itself visible, even without knowing why it happened -
+    // sandboxed embeds (e.g. Obsidian's HTML reader) are one plausible
     // cause, since not every restriction they impose on network calls is
     // known/documented here.
     if (!_dmTextLoadedOnce) {
@@ -12518,6 +12700,7 @@ function isBaselineItemKey(key) {
 window.isBaselineItemKey = isBaselineItemKey;
 
 // Built once and reused: rebuilt only when the DM's overrides change
+// (a different object, a key added/removed, or an entry replaced).
 // Callers must treat the returned array as read-only.
 let _miCatCache = null;
 function getEffectiveMagicItemsCatalog() {
@@ -12666,6 +12849,8 @@ window.updateRowContainer = updateRowContainer;
 // Attunement slot overrides by class (base is always 3)
 // Format: { className: slotsAtLevel(level) => number }
 const ATTUNEMENT_SLOT_OVERRIDES = {
+  // Magic Item Adept (PHB 2024 / EFotA, Artificer): 4 slots at level 10, 5 at level 14, 6 at level 18
+  artificer: (level) => level >= 18 ? 6 : level >= 14 ? 5 : level >= 10 ? 4 : 3,
 };
 
 function getMaxAttunementSlots() {
@@ -12693,6 +12878,18 @@ const ACTIVE_EFFECT_DEFS = {
     color:      'var(--accent2)',
     desc:       '+1 Spell Save DC & Spell Attack, Advantage on spell attacks (1 min)',
   },
+  bladesong: {
+    label:      'Bladesong',
+    icon:       '♪',
+    classes:    ['wizard'],
+    subclasses: ['bladesinger'],
+    minLevel:   3,
+    dcBonus:    0,
+    atkBonus:   0,
+    bladesongBonus: true,  // +INT to AC while unarmored, +10 speed, advantage on Acrobatics
+    color:      'var(--accent2)',
+    desc:       '+INT to AC (unarmored), +10 Speed, Advantage on Acrobatics (1 min)',
+  },
   dragon_wings: {
     label:      'Dragon Wings',
     icon:       '🐉',
@@ -12709,6 +12906,18 @@ const ACTIVE_EFFECT_DEFS = {
     flySpeed:   40,
     color:      'var(--accent2)',
     desc:       "Fly Speed 40 ft while gripping the cloak's edges with both hands, in Dim Light or Darkness. Lost if you stop gripping it, or leave Dim Light/Darkness.",
+  },
+  shadow_ally: {
+    label:      'Shadow Ally (Urnblade)',
+    icon:       '🌑',
+    color:      'var(--purple)',
+    get desc() { return _bt('9ae28fd1'); }, set desc(v) { Object.defineProperty(this, 'desc', { value: v, writable: true, enumerable: true, configurable: true }); },
+  },
+  summon_dragon_active: {
+    label:      'Summon Dragon',
+    icon:       '🐲',
+    color:      'var(--accent2)',
+    get desc() { return _bt('d1277188'); }, set desc(v) { Object.defineProperty(this, 'desc', { value: v, writable: true, enumerable: true, configurable: true }); },
   },
   rage: {
     label:      'Rage',
@@ -12731,10 +12940,20 @@ const ACTIVE_EFFECT_DEFS = {
   mage_armor: {
     label:      'Mage Armor',
     icon:       '🛡',
-    classes:    ['wizard','sorcerer','bard','warlock','ranger','paladin','druid','cleric','fighter','rogue','monk'],
+    classes:    ['wizard','sorcerer','bard','warlock','artificer','ranger','paladin','druid','cleric','fighter','rogue','monk'],
     mageArmor:  true,    // AC = 13 + DEX when unarmored
     color:      'var(--accent)',
     desc:       'AC = 13 + DEX modifier while not wearing armor (Mage Armor spell)',
+  },
+  mutable_form: {
+    label:      'Mutable Form',
+    icon:       '◉',
+    classes:    ['psion'],
+    subclasses: ['metamorph'],
+    minLevel:   3,
+    mutableFormBonus: true,  // computed at render time: AC, speed, reach, resistances, adv on con saves
+    color:      'var(--accent)',
+    desc:       '+5 ft reach/speed, temp HP; optional Flesh Weaver (+2 AC) and Improved Mutable Form benefits',
   },
 };
 
@@ -12751,6 +12970,9 @@ function ensureActiveEffects() {
 
 function isEffectActive(id) {
   ensureActiveEffects();
+  if (id === 'mutable_form') return !!currentChar?._mutableForm?.active;
+  if (id === 'starry_form') return !!currentChar?._starryForm?.active;
+  if (id === 'starry_form_dragon') return !!currentChar?._starryForm?.active && currentChar._starryForm.constellation === 'dragon' && getCircleOfStarsLevel() >= 10;
   if (!isEffectEligible(id)) return false; // never report active if no longer eligible (e.g. after a subclass change)
   return !!currentChar._activeEffects[id];
 }
@@ -12763,31 +12985,48 @@ function toggleActiveEffect(id) {
     return;
   }
   currentChar._activeEffects[id] = !currentChar._activeEffects[id];
+  // Shadow Ally's weapon bonus (+1 -> +2) is read off this same flag by
   // getMagicItemBonusValue, but the weapon entry itself is only rebuilt by
   // syncMagicWeaponsToInventory - without this call the Attacks panel
   // would keep showing the old bonus until some unrelated action happened
   // to trigger a full recalc.
   if (typeof syncMagicWeaponsToInventory === 'function') syncMagicWeaponsToInventory();
+  if (id === 'shadow_ally' && typeof onShadowAllyToggle === 'function') onShadowAllyToggle(currentChar._activeEffects[id]);
   renderActiveEffects();
   renderSpellsActiveEffects();
   renderSpellStats();
   renderAttacksPanel();
   renderSavesBlock();
   calcSpeed();          // dragon wings affects speed display
-  renderACMethods();
+  renderACMethods();    // bladesong / mage_armor affect AC
   recalcQuickStats();
   if (typeof syncSummonSharedResistance === 'function') syncSummonSharedResistance();
 }
 
+// Shadow Ally adds/removes itself from the Summon tab's active-summons
 // list (see addActiveSummon/removeActiveSummon) - alongside whatever else
 // is already there (a familiar, a cast Summon spell, etc.), not in place
 // of it.
+function onShadowAllyToggle(active) {
+  if (!currentChar) return;
+  migrateSummonStateIfNeeded();
+  if (active) {
+    if (!currentChar._activeSummons.includes('urnblade_shadow')) currentChar._activeSummons.push('urnblade_shadow');
+  } else {
+    currentChar._activeSummons = currentChar._activeSummons.filter(k => k !== 'urnblade_shadow');
+  }
+  if (typeof renderSummonTab === 'function') renderSummonTab();
+  if (typeof renderSummonAddControl === 'function') renderSummonAddControl();
+  if (typeof updateSummonTabVisibility === 'function') updateSummonTabVisibility();
+}
+window.onShadowAllyToggle = onShadowAllyToggle;
 
 function hasMageArmorAccess() {
   if (!currentChar) return false;
   // Invocation: Armor of Shadows grants at-will Mage Armor
   const invocations = parseInvocations ? parseInvocations() : [];
   if (invocations.some(e => (e.name||'').toLowerCase().includes('armor of shadows'))) return true;
+  // Spell in spellbook (wizard) or prepared list or known list
   ensureSpellData();
   const allSpellKeys = [
     ...(currentChar.spells?.prepared || []),
@@ -12810,8 +13049,14 @@ function hasCloakOfBatFlightAccess() {
   return (currentChar.magicItems || []).some(item => item.key === 'cloak_of_the_bat' && item.attuned);
 }
 
+// Shadow Ally requires actually holding the urn (its own RAW text: "While
 // equipped, not just attuned - equipped is what the rest of the sheet
+// already uses to mean "the weapon is in hand" for Urnblade's own attack
 // entry (see syncMagicWeaponsToInventory).
+function hasShadowAllyAccess() {
+  if (!currentChar) return false;
+  return (currentChar.magicItems || []).some(item => item.key === 'urnblade' && item.attuned && item.equipped);
+}
 
 // Summon Dragon's Shared Resistance: only available while Summon Dragon
 // is the currently selected spell in the Summon tab - matches Cloak of
@@ -12826,6 +13071,9 @@ function hasSummonDragonActiveAccess() {
 // The Summon tab used to track exactly one creature at a time
 // (currentChar._activeSummonSpell/_activeSummonForm, read live off a
 // single dropdown/slot/form row). A character can genuinely have more
+// than one out at once, though - a Pact of the Chain/Battle Familiar
+// familiar, a cast Summon Beast, and an item-driven creature like
+// Urnblade's Shadow Ally are all independent of each other - so this is
 // now a list, each entry keyed by its own summon key with its own
 // remembered slot level, form, and HP (HP already lived in a per-key
 // map, _summonHP, so that one didn't need to change).
@@ -12869,6 +13117,7 @@ function setSummonSlotFor(key, lv) {
 }
 
 // Adds a summon to the active list (used by the Summon tab's "Add"
+// control for real spells, and by onShadowAllyToggle for item-driven
 // creatures). No-op if it's already active or isn't a real def.
 function addActiveSummon(key) {
   if (!currentChar || !SUMMON_SPELL_DEFS[key]) return;
@@ -12878,12 +13127,14 @@ function addActiveSummon(key) {
   const def = SUMMON_SPELL_DEFS[key];
   if (def.forms?.length && !currentChar._summonForm[key]) currentChar._summonForm[key] = def.forms[0];
   if (!def.fixedStatBlock && !currentChar._summonSlotLv[key]) {
-    currentChar._summonSlotLv[key] = def.minSlot || 1;
+    const _sem = typeof semblanceOfLifeSpell === 'function' ? semblanceOfLifeSpell() : null;
+    currentChar._summonSlotLv[key] = (_sem && _sem.key === key) ? Math.max(def.minSlot || 1, _sem.slot) : (def.minSlot || 1);
   }
   debouncedSave();
 }
 window.addActiveSummon = addActiveSummon;
 
+// Removes a summon from the active list. Urnblade's Shadow Ally is
 // governed by its own Active Effects toggle (shadow_ally) rather than
 // being freely addable/removable here, since the toggle also controls
 // the weapon's attack/damage bonus - removing it here routes through
@@ -12891,6 +13142,10 @@ window.addActiveSummon = addActiveSummon;
 function removeActiveSummon(key) {
   if (!currentChar) return;
   migrateSummonStateIfNeeded();
+  if (key === 'urnblade_shadow' && typeof isEffectActive === 'function' && isEffectActive('shadow_ally')) {
+    toggleActiveEffect('shadow_ally');
+    return;
+  }
   currentChar._activeSummons = currentChar._activeSummons.filter(k => k !== key);
   if (typeof deactivateIneligibleActiveEffects === 'function') deactivateIneligibleActiveEffects();
   if (typeof renderActiveEffects === 'function') renderActiveEffects();
@@ -12904,6 +13159,8 @@ function isEffectEligible(id) {
   if (!currentChar) return false;
   if (id === 'mage_armor') return hasMageArmorAccess();
   if (id === 'cloak_of_bat_flight') return hasCloakOfBatFlightAccess();
+  if (id === 'summon_dragon_active') return hasSummonDragonActiveAccess();
+  if (id === 'shadow_ally') return hasShadowAllyAccess();
   const def = ACTIVE_EFFECT_DEFS[id];
   if (!def) return false;
   const allEntries = getAllClasses();
@@ -12930,10 +13187,13 @@ function deactivateIneligibleActiveEffects() {
   if (!currentChar?._activeEffects) return;
   let changedAny = false;
   for (const id of Object.keys(ACTIVE_EFFECT_DEFS)) {
+    if (id === 'mutable_form') continue; // handled separately by deactivateMutableFormIfIneligible
     if (currentChar._activeEffects[id] && !isEffectEligible(id)) {
       currentChar._activeEffects[id] = false;
       changedAny = true;
+      // e.g. the Urnblade was unattuned/unequipped mid-session - clear its
       // Summon-tab entry the same way turning the toggle off manually would.
+      if (id === 'shadow_ally' && typeof onShadowAllyToggle === 'function') onShadowAllyToggle(false);
     }
   }
   if (changedAny && typeof renderActiveEffects === 'function') renderActiveEffects();
@@ -13018,6 +13278,43 @@ function renderActiveEffects() {
   container.style.display = '';
   container.innerHTML = '';
 
+  defs.forEach(([id, def]) => {
+    const active = isEffectActive(id);
+    const btn = document.createElement('button');
+    btn.className = 'active-effect-btn' + (active ? ' active' : '');
+    btn.style.setProperty('--effect-color', def.color);
+    btn.title = def.desc;
+    btn.innerHTML = `<span class="ae-icon">${def.icon}</span> ${def.label}`;
+    btn.addEventListener('click', () => {
+      if (id === 'mutable_form') { if (typeof openMutableFormModal === 'function') openMutableFormModal(); return; }
+      toggleActiveEffect(id);
+    });
+    container.appendChild(btn);
+
+    if (active) {
+      // Show effect summary
+      const lines = [];
+      if (def.dcBonus)      lines.push(`+${def.dcBonus} DC`);
+      if (def.atkBonus)     lines.push(`+${def.atkBonus} Spell Atk`);
+      if (def.spellAtkAdv)  lines.push('Adv. Spell Atk');
+      if (def.rageDmgBonus) lines.push(`+${getRageDmgBonus()} Dmg`);
+      if (def.physResist)   lines.push('B/P/S Resist');
+      if (def.strAdv)       lines.push('Adv. STR');
+      if (def.mutableFormBonus) {
+        const mfs = currentChar._mutableForm || {};
+        lines.push(`${mfs.tempHP||0} Temp HP`, '+5ft Reach/Speed');
+        if (mutableFormFleshWeaverActive()) lines.push('+2 AC');
+        if (mutableFormImfChoice() === 'unnatural_flexibility') lines.push('+1 AC');
+      }
+      if (lines.length) {
+        const badge = document.createElement('span');
+        badge.style.cssText = 'font-family:var(--font-ui);font-size:9px;color:var(--effect-color);letter-spacing:.3px;margin-left:4px';
+        badge.style.setProperty('--effect-color', def.color);
+        badge.textContent = lines.join(' · ');
+        container.appendChild(badge);
+      }
+    }
+  });
   // Keep defense panel checkbox in sync
   updateMageArmorCheckbox();
 }
@@ -13296,6 +13593,7 @@ function getAllClasses() {
     if (deduped.length !== currentChar.classes.length) currentChar.classes = deduped;
     return currentChar.classes;
   }
+  // Fallback to legacy fields (also handles empty/corrupt classes array)
   const cls = currentChar.class || '';
   if (!cls) return [];
   return [{ class: cls, subclass: currentChar.subclass || '', levels: Array.from({length: getLevel()}, (_,i) => i+1) }];
@@ -13342,6 +13640,7 @@ function migrateToMulticlass() {
   const lv  = Math.max(1, parseInt(currentChar.level) || 1);
 
   if (cls) {
+    // Migrate from legacy fields
     currentChar.classes = [{
       class: cls, subclass: sub,
       levels: Array.from({length: lv}, (_, i) => i + 1),
@@ -13349,6 +13648,7 @@ function migrateToMulticlass() {
     currentChar.levelPlan = {};
     for (let i = 1; i <= lv; i++) currentChar.levelPlan[i] = cls;
   } else {
+    // No legacy data - ensure at least one empty primary row exists
     if (!Array.isArray(currentChar.classes) || !currentChar.classes.length) {
       currentChar.classes = [{ class: '', subclass: '', levels: [1] }];
     }
@@ -13361,9 +13661,9 @@ function migrateToMulticlass() {
 // spellcasting subclass of a non-casting class) or 'none'. Warlock's
 // Pact Magic is never part of these slots; it is shown on its own.
 const SLOT_THIRD_CASTER_SUBCLASSES = {
-  fighter: [],
-  rogue:   [],
-  monk:    ['mystic arts'],
+  fighter: ['eldritch knight'],
+  rogue:   ['arcane trickster'],
+  monk:    ['warrior of the mystic arts', 'mystic arts'],
 };
 function slotCasterType(cls, sub) {
   cls = String(cls || '').toLowerCase();
@@ -13375,6 +13675,8 @@ function slotCasterType(cls, sub) {
 }
 
 // Caster level for the multiclass slot table: full levels, half levels
+// rounded up (2024 PHB Paladin/Ranger, and Artificer), a third of
+// Eldritch Knight / Arcane Trickster levels rounded down.
 function casterLevelForClasses(classes) {
   let casterLevel = 0;
   for (const entry of classes || []) {
@@ -13439,7 +13741,7 @@ function calcMulticlassHPMax(method) {
   const classes = getAllClasses();
   const total = getLevel();
   const toughBonus = (currentChar._toughBonus || 0) + getSpeciesHpBonus() + getSubclassHpBonus() + (currentChar._featHpBonus || 0) + (typeof _sfxHpNow === 'function' ? _sfxHpNow() : 0);   // incl. species per-level HP (Dwarven Toughness) and feats (Boon of Fortitude)
-  const hpMaxAdjust = (currentChar.hpMaxAdjust || 0) - (parseInt(currentChar._magenHpReduction, 10) || 0);
+  const hpMaxAdjust = (currentChar.hpMaxAdjust || 0) - (parseInt(currentChar._magenHpReduction, 10) || 0);   // incl. Create Magen's permanent reduction
 
   if (m === 'maximum') {
     let hp = 0;
@@ -14017,6 +14319,8 @@ function onAbilityChange(ab) {
 // simply toggled on, with that caveat surfaced in the tooltip rather
 // than silently assumed.
 // Ability-check effects from conditions. Poisoned and Frightened apply to
+// ALL ability checks regardless of ability (per PHB'24). Addled, Clumsy,
+// and Enfeebled are homebrew (MoDk) conditions that instead target one
 // specific ability's checks (INT/WIS/CHA, DEX, and STR respectively) - so
 // this needs the skill's own ability to check correctly, not a single
 // blanket answer for every skill. Blinded and Deafened auto-fail any check
@@ -14030,6 +14334,9 @@ function getConditionCheckEffect(abilityKey, skillKey) {
   let disadvantage = false, autoFail = false;
   if (conds.includes('Poisoned'))   { disadvantage = true; sources.push('Poisoned'); }
   if (conds.includes('Frightened')) { disadvantage = true; sources.push('Frightened (while the source is in sight)'); }
+  if (['int', 'wis', 'cha'].includes(abilityKey) && conds.includes('Addled')) { disadvantage = true; sources.push('Addled'); }
+  if (abilityKey === 'dex' && conds.includes('Clumsy'))    { disadvantage = true; sources.push('Clumsy'); }
+  if (abilityKey === 'str' && conds.includes('Enfeebled')) { disadvantage = true; sources.push('Enfeebled'); }
   if (skillKey === 'perception') {
     if (conds.includes('Blinded'))  { autoFail = true; sources.push('Blinded (sight-based check)'); }
     if (conds.includes('Deafened')) { autoFail = true; sources.push('Deafened (hearing-based check)'); }
@@ -14046,6 +14353,7 @@ window.getConditionCheckDisadvantage = getConditionCheckDisadvantage;
 // saves specifically. Paralyzed, Stunned, Unconscious, and Petrified all
 // cause an automatic failure on Str and Dex saves - not just
 // Disadvantage, an outright auto-fail per the condition rules. Addled,
+// Clumsy, Enfeebled, and Sickened are homebrew (MoDk) conditions with the
 // same ability-specific Disadvantage shape as Restrained, just targeting
 // different abilities.
 function getConditionSaveEffect(abilityKey) {
@@ -14054,6 +14362,10 @@ function getConditionSaveEffect(abilityKey) {
   const sources = [];
   let disadvantage = false, autoFail = false;
   if (abilityKey === 'dex' && conds.includes('Restrained')) { disadvantage = true; sources.push('Restrained'); }
+  if (['int', 'wis', 'cha'].includes(abilityKey) && conds.includes('Addled')) { disadvantage = true; sources.push('Addled'); }
+  if (abilityKey === 'dex' && conds.includes('Clumsy'))    { disadvantage = true; sources.push('Clumsy'); }
+  if (abilityKey === 'str' && conds.includes('Enfeebled')) { disadvantage = true; sources.push('Enfeebled'); }
+  if (abilityKey === 'con' && conds.includes('Sickened'))  { disadvantage = true; sources.push('Sickened'); }
   if (abilityKey === 'str' || abilityKey === 'dex') {
     ['Paralyzed', 'Stunned', 'Unconscious', 'Petrified'].forEach(c => {
       if (conds.includes(c)) { autoFail = true; sources.push(c); }
@@ -14087,6 +14399,7 @@ function renderSavesBlock() {
     const isProficient = !!currentChar.save_profs[s.key];
     const itemSaveBonus = getMagicItemSaveBonusByAbility(s.key);
     const itemAllBonus = getMagicItemSaveBonus(), auraBonus = getAuraOfProtectionBonus();
+    const _stSv = typeof _aeStyleSaveBonus === 'function' ? _aeStyleSaveBonus(s.key) : null;   // fighting styles (Swashbuckling Flourish)
     const total        = mod + (isProficient ? prof : 0) - exPen + itemAllBonus + itemSaveBonus + auraBonus;
     const totalStr     = (total >= 0 ? '+' : '') + total;
     const condEffect   = getConditionSaveEffect(s.key);
@@ -14138,6 +14451,7 @@ function renderSavesBlock() {
     // the same CON save bonus (proficiency and all), plus any bonuses that
     // only ever apply to Concentration checks specifically, never a
     // general CON save: Advantage from War Caster, Stony Epidermis, or
+    // Eldritch Mind; a flat +INT from Bladesong while that buff is active.
     // See calcConcentrationSave().
     if (s.key === 'con') {
       const conc = calcConcentrationSave();
@@ -14158,6 +14472,12 @@ function renderSavesBlock() {
   }
 
   // Unnatural Flexibility note: spend 5 ft movement to escape Restrained/Grappled
+  if (isEffectActive('mutable_form') && mutableFormImfChoice() === 'unnatural_flexibility') {
+    const escNote = document.createElement('div');
+    escNote.style.cssText = 'margin-top:8px;background:rgba(45,168,109,.1);border:1px solid var(--accent);border-radius:var(--radius);padding:6px 10px;font-family:var(--font-ui);font-size:10px;color:var(--accent)';
+    escNote.innerHTML = '◉ Unnatural Flexibility - Spend <strong>5 ft of movement</strong> to escape Restrained or Grappled (no check required)';
+    block.appendChild(escNote);
+  }
 }
 
 function toggleSaveProf(key) {
@@ -14326,8 +14646,10 @@ function getSkillProfSources(skillKey) {
 }
 window.getSkillProfSources = getSkillProfSources;
 
+// Applies Arcane Archer Lore's skill grant (see getSubclassChoiceDefs for
 // the picker UI and the full rationale). Called from recalcAll() so it
 // re-runs on load and after any change, not only when the picker itself
+// is touched - a freshly loaded Arcane Archer needs Arcana+Nature applied
 // immediately, before the player interacts with anything.
 function syncArcaneArcherLoreSkills() {
   if (!currentChar) return;
@@ -14341,7 +14663,7 @@ function syncArcaneArcherLoreSkills() {
   currentChar._arcaneArcherLoreSkills = [];
 
   const entry = typeof getClassEntry === 'function' ? getClassEntry('fighter') : null;
-  const isArcaneArcher = false;
+  const isArcaneArcher = (entry?.subclass || '').toLowerCase().includes('arcane archer');
   const clsLevel = entry?.levels?.length || 0;
   if (!isArcaneArcher || clsLevel < 3) return;
 
@@ -14442,8 +14764,10 @@ function renderSkillsBlock() {
   const exPen = exhaustionD20Penalty();
   const joat  = hasJackOfAllTrades();
   const halfProf = Math.floor(prof / 2);
-  const artiEntry2 = false;
-  const isInfiltratorArmorer = false;
+  // Armorer (Infiltrator model): Dampening Field grants Advantage on DEX (Stealth) checks
+  const artiEntry2 = getClassEntry('artificer');
+  const isInfiltratorArmorer = (artiEntry2?.subclass||'').toLowerCase() === 'armorer'
+    && (currentChar.class_choices?.armor_model || '').toLowerCase() === 'infiltrator' && (artiEntry2?.levels?.length||0) >= 3;
   if (!currentChar.skill_profs)  currentChar.skill_profs  = {};
   if (!currentChar.skill_expert) currentChar.skill_expert = {};
   block.innerHTML = '';
@@ -14537,10 +14861,12 @@ function getToolProfCategories() {
     if (!cats[label]) cats[label] = [];
     cats[label].push(g.name);
   });
+  // Vehicle proficiency was removed entirely in the 2024 rules - WotC's
   // stated reasoning was that it's covered by existing skills/tools
   // instead (Animal Handling for land vehicles typically pulled by an
   // animal, Navigator's Tools for water vehicles). Not a category with
   // nothing to show, an category that shouldn't exist here at all. A
+  // table that wants to keep using it as a house rule can just add it
   // through the Custom section below.
   return cats;
 }
@@ -14612,15 +14938,18 @@ function removeCustomWeaponArmorProf(name) {
 }
 window.removeCustomWeaponArmorProf = removeCustomWeaponArmorProf;
 
+// Class weapon/armor proficiency grants - standard 2024 PHB rules, from
 // general knowledge rather than found in this app's own data the way the
 // tool/language grants were (there's no armor/weapons field on SRD_CLASSES
 // to search, unlike feature text). Flagged here as the one auto-grant in
+// this whole system NOT cross-checked against your actual source files -
 // worth a second look if something seems off for a specific class.
 // Classes with the full broad category use the fixed Weapons/Armor toggle
 // names; classes restricted to a handful of named weapons (Wizard,
 // Sorcerer, Rogue, Bard, Monk) list those specific weapons instead, which
 // get auto-added as Custom entries rather than toggling the whole category
 // they don't actually have full access to.
+// Re-audited against the uploaded 2024 Core [Class] Traits source (see
 // HANDOFF5) rather than memory. Fixes from the prior (memory-based) version:
 // Druid no longer gets Medium Armor at base level (that's the Warden Primal
 // Order choice, not yet wired - see handoff); Bard lost its 2014 named-
@@ -14650,6 +14979,8 @@ const CLASS_WEAPON_ARMOR_GRANTS = {
 // leveling, etc.), and any class-specific named weapon that isn't one of
 // the four fixed categories is tracked as a Custom entry.
 // Subclass-level fixed armor/weapon grants - same "search real text" rule
+// as the tool/language grants, not memory. Cleric War Domain deliberately
+// has NO entry: unlike its 2014 version, the 2024 War Domain grants no
 // weapon/armor proficiency at all (War Priest replaced it) - confirmed
 // against the actual subclass text rather than assumed from the 2014
 // edition. Wizard/War Magic's grant is spelled out as its 11 actual
@@ -14663,6 +14994,7 @@ const CLASS_WEAPON_ARMOR_GRANTS_SUBCLASS = {
 // check or uncheck sticks even if this re-evaluates (switching classes,
 // leveling, etc.), and any class-specific named weapon that isn't one of
 // the four fixed categories is tracked as a Custom entry. Also covers
+// subclass-level fixed grants (College of Swords, Hexblade, etc.) and the
 // two base-class radio choices that grant proficiency - Divine Order
 // "Protector" (Cleric) and Primal Order "Warden" (Druid) - which are
 // choices, not subclasses, so getSubclassKey doesn't cover them; both
@@ -14716,6 +15048,7 @@ function applyClassWeaponArmorGrants() {
     [...(grant.armor||[]), ...(grant.weapons||[])].forEach(name => {
       const key = toolProfKey(name);
       if (currentChar._manualWeaponArmorProfs[key]) return; // player has
+      // explicitly touched this one (checked, unchecked, or removed) -
       // hands off entirely, don't re-add the name or re-check it
       if (fixedNames.has(name)) {
         currentChar._clsWeaponArmorProfs.push(key);
@@ -14776,6 +15109,7 @@ window.renderWeaponArmorProfsBlock = renderWeaponArmorProfsBlock;
 // Pulls the tool's default ability score straight from its real SRD_GEAR
 // description ("Ability: Dexterity" etc.) - the 2024 rules pin one down
 // per tool, it's not actually freeform like the 2014 rules were. A few
+// homebrew/exotic musical instruments in the catalog are missing their own
 // that's a stated category-wide rule (all Instruments use Charisma), not a
 // per-instrument quirk - so any Instrument-category item without its own
 // line falls back to Charisma rather than nothing. Custom tools (added
@@ -14815,6 +15149,7 @@ function getToolAbility(name) {
 // have proficiency in a skill used with that check" - there's no fixed
 // tool-to-skill table, and approximating it off shared ability alone
 // (any Dexterity skill for a Dexterity tool, etc.) was too loose to be
+// trustworthy; removed rather than show a maybe-wrong ADV badge.
 function computeToolModifier(name, isProficient) {
   const abilKey = getToolAbility(name);
   const pb = getProf();
@@ -14896,6 +15231,7 @@ const CLASS_TOOL_GRANTS = {
 // text like "Common + 2 of your choice" for every species), plus
 // whatever a background separately grants via its langExtra field
 // (currently 0 on every built-in background, but present in the data
+// shape for homebrew/DM-added backgrounds that do grant extra picks).
 // This does NOT enforce Standard-vs-Rare eligibility on which slot can
 // hold which language - the Languages panel has never restricted that,
 // and adding that restriction is out of scope here; this only tracks
@@ -14920,7 +15256,9 @@ function getExpectedLanguageChoiceCount() {
 
 const CLASS_LANGUAGE_CHOICES = {
   'rogue': [1, 1],              // Thieves' Cant: "and one other language of your choice"
-  'ranger': [2, 2],   // Knightly Envoy: "You learn one language"
+  'ranger': [2, 2],             // Deft Explorer: "You know two languages of your choice"
+  'rogue/mastermind': [3, 2],   // Master of Intrigue: "two languages of your choice"
+  'fighter/banneret': [3, 1],   // Knightly Envoy: "You learn one language"
 };
 function getClassLanguageChoiceCount() {
   let n = 0;
@@ -14946,6 +15284,7 @@ function applyClassLanguageGrants() {
   if (!currentChar._manualLanguageProfs) currentChar._manualLanguageProfs = {};
   if (!currentChar._manualToolProfs) currentChar._manualToolProfs = {};
 
+  // Every character always knows Common (2024 PHB) - force it on
   // unconditionally rather than routing it through the class-grant
   // undo/reapply cycle above, since it's never granted or revoked by a
   // class/subclass and should never be togglable off.
@@ -15037,11 +15376,14 @@ function renderToolLanguageProfsBlock() {
 
   const langBlock = document.getElementById('lang-profs-block');
   if (langBlock) {
+    // Homebrew languages merge directly into Standard/Rare based on the
     // rarity the DM gave them when adding it, rather than sitting in
+    // their own separate bucket - a Standard-tier homebrew language
     // belongs alongside Common and Draconic, not set apart from them.
     const allCategories = {
       'Standard': [...SRD_LANGUAGE_CATEGORIES['Standard']],
       'Rare': [...SRD_LANGUAGE_CATEGORIES['Rare']],
+      'Creature (Monster Manual)': [...(SRD_LANGUAGE_CATEGORIES['Creature (Monster Manual)'] || [])],
     };
     _dmCustomLanguages.forEach(l => {
       const bucket = l.rarity === 'Rare' ? 'Rare' : 'Standard';
@@ -15281,9 +15623,15 @@ function toggleSkillExpert(key) {
 
 // Returns { total, parts[] } for all class/subclass-based initiative bonuses
 // across every class the character has (handles multiclass). Parts are
+// tooltip-ready strings like "Gloom Stalker WIS +3".
 // Sources covered:
+//   Gloom Stalker Ranger (lvl 3+): +WIS
+//   Chronurgy Magic Wizard (lvl 2+): +INT
 //   War Magic Wizard (lvl 2+): +INT
+//   Swashbuckler Rogue (lvl 3+): +CHA
+//   Astral Self Monk (lvl 7+, aura active bonus): +PROF
 //     - tracked in _alertBonus path already since it's a toggle, skip here
+//   Way of the Astral Self is handled separately via _alertBonus; not double-counted
 function getClassInitiativeBonus(abs, prof) {
   const parts = [];
   let total = 0;
@@ -15293,15 +15641,31 @@ function getClassInitiativeBonus(abs, prof) {
     const clsKey   = (cls || '').toLowerCase();
     const subKey   = (subclass || '').toLowerCase();
 
+    // Gloom Stalker Ranger - "Dread Ambusher" at level 3: add WIS modifier
+    if (clsKey === 'ranger' && subKey.includes('gloom stalker') && clsLevel >= 3) {
+      const mod = abilityMod(abs.wis);
+      if (mod !== 0) { total += mod; parts.push(`Gloom Stalker WIS ${mod >= 0 ? '+' : ''}${mod}`); }
+    }
 
+    // Chronurgy Magic Wizard - "Temporal Awareness" at level 2: add INT modifier
     if (clsKey === 'wizard' && subKey.includes('chronurgy') && clsLevel >= 2) {
       const mod = abilityMod(abs.int);
       if (mod !== 0) { total += mod; parts.push(`Chronurgy INT ${mod >= 0 ? '+' : ''}${mod}`); }
     }
 
     // War Magic Wizard - "Tactical Wit" at level 2: add INT modifier
+    if (clsKey === 'wizard' && subKey.includes('war magic') && clsLevel >= 2) {
+      const mod = abilityMod(abs.int);
+      if (mod !== 0) { total += mod; parts.push(`War Magic INT ${mod >= 0 ? '+' : ''}${mod}`); }
+    }
 
+    // Swashbuckler Rogue - "Rakish Audacity" at level 3: add CHA modifier
+    if (clsKey === 'rogue' && subKey.includes('swashbuckler') && clsLevel >= 3) {
+      const mod = abilityMod(abs.cha);
+      if (mod !== 0) { total += mod; parts.push(`Swashbuckler CHA ${mod >= 0 ? '+' : ''}${mod}`); }
+    }
 
+    // Astral Self Monk - "Awakened Astral Self" at level 7: +PROF to initiative
     // (the whole party aura; the bonus applies to the monk themselves always while active)
     if (clsKey === 'monk' && subKey.includes('astral self') && clsLevel >= 7) {
       if (prof > 0) { total += prof; parts.push(`Astral Self +${prof}`); }
@@ -15436,6 +15800,7 @@ function onSpeedOverrideChange() {
     if (hoverEl.checked) currentChar.speedOverrides.hover = true;
     else delete currentChar.speedOverrides.hover;
   }
+  // Keep legacy base_speed in sync with walk override
   currentChar.speed = currentChar.speedOverrides.walk || currentChar._racialSpeed || 30;
   calcSpeed();
   autoSave();
@@ -15464,13 +15829,16 @@ function calcSpeed() {
   const base       = overrides.walk > 0 ? overrides.walk : racialWalk;
   currentChar.speed = base;
 
-  const superiorStride = false;
+  const superiorStride = isEffectActive('mutable_form') && mutableFormImfChoice() === 'superior_stride';
 
   const exLevel   = parseInt(currentChar.exhaustion) || 0;
   const penalty   = exLevel * 5;
   const featBonus = parseInt(currentChar._featSpeedBonus) || 0;
-  const mutableFormSpeedBonus = (0);
-  const isInfiltratorArmorer = false;
+  const mutableFormSpeedBonus = isEffectActive('mutable_form') ? 5 : 0;
+  // Armorer (Infiltrator model): Powered Steps grants +5 ft Speed
+  const artiEntry = getAllClasses().find(e => (e.class||'').toLowerCase().trim() === 'artificer');
+  const isInfiltratorArmorer = (artiEntry?.subclass||'').toLowerCase() === 'armorer'
+    && (currentChar.class_choices?.armor_model || '').toLowerCase() === 'infiltrator' && (artiEntry?.levels?.length||0) >= 3;
   const infiltratorSpeedBonus = isInfiltratorArmorer ? 5 : 0;
   // Monk Unarmored Movement (2024): +10/15/20/25/30 ft at levels 2/6/10/14/18,
   // while not wearing armor or wielding a Shield. This was previously only
@@ -15488,6 +15856,7 @@ function calcSpeed() {
     else if (monkLv >= 6)  unarmoredMovementBonus = 15;
     else                   unarmoredMovementBonus = 10;
   }
+  // Barbarian Fast Movement (level 5) and Ranger Roving (level 6): both
   // grant +10 ft Speed while not wearing HEAVY armor specifically (unlike
   // Monk's Unarmored Movement above, light/medium armor doesn't disable
   // these). Previously only in the feature text and class progression
@@ -15498,6 +15867,7 @@ function calcSpeed() {
   const rangerLv = getClassLevelCount('ranger');
   const rovingActive = rangerLv >= 6 && !_umWearingHeavyArmor;
   const rovingBonus = rovingActive ? 10 : 0;
+  // Oath of Glory's Aura of Alacrity (level 7): "Your Speed increases by 10 feet."
   const _gloryEntry = getAllClasses().find(e => (e.class||'').toLowerCase().trim() === 'paladin' && /oath of glory/i.test(e.subclass||''));
   const alacrityBonus = (_gloryEntry?.levels?.length || 0) >= 7 ? 10 : 0;
   const _armStrPen = (_umArmorData && _umArmorData.strReq && (getAbilities().str || 10) < _umArmorData.strReq) ? 10 : 0;
@@ -15505,6 +15875,8 @@ function calcSpeed() {
 
   // after flat bonuses/penalties, same convention as other halving effects.
 
+  // Bladesong speed bonus: +10 ft
+  if (isEffectActive('bladesong')) final = Math.max(0, final + 10);
 
   // currentChar.speed was set to the un-penalized base value earlier and
   // never actually updated to the real, fully-adjusted speed - only the
@@ -15521,16 +15893,18 @@ function calcSpeed() {
   // the static _raceFlySpeed snapshot taken once at race selection, so it
   // stays in sync with anything that changes walk speed later (exhaustion,
   // feats, Unarmored Movement, etc.).
-  const isAarakocra = (!!(typeof getRaceData === 'function' && getRaceData(currentChar.race)?.flyEqualsSpeed));
+  const isAarakocra = (currentChar.race || '').toLowerCase() === 'multiverse_aarakocra' || !!(typeof getRaceData === 'function' && getRaceData(currentChar.race)?.flyEqualsSpeed);
   const raceFly   = isAarakocra ? final : (currentChar?._raceFlySpeed || 0);
   const effectFly = isEffectActive('dragon_wings') ? (ACTIVE_EFFECT_DEFS.dragon_wings.flySpeed || 60) : 0;
+  const starryFly = isEffectActive('starry_form_dragon') ? 20 : 0;
   const cloakFly  = isEffectActive('cloak_of_bat_flight') ? (ACTIVE_EFFECT_DEFS.cloak_of_bat_flight.flySpeed || 40) : 0;
   const _sfxFly = typeof _sfxMove === 'function' ? _sfxMove('fly', final) : 0;   // SPELL EFFECTS (Fly...)
-  const autoFly   = Math.max(raceFly, effectFly, cloakFly, _sfxFly);
+  const autoFly   = Math.max(raceFly, effectFly, starryFly, cloakFly, _sfxFly);
   const flySpeed   = overrides.fly > 0 ? overrides.fly : autoFly;
   const canHover   = !!overrides.hover;
-  const flySource  = overrides.fly > 0 ? '' : effectFly > 0 ? ' (Dragon Wings)' : cloakFly > 0 ? ' (Cloak of the Bat)' : raceFly > 0 ? ' (Racial)' : _sfxFly > 0 ? ' (' + _sfxMoveName('fly') + ')' : '';
+  const flySource  = overrides.fly > 0 ? '' : effectFly > 0 ? ' (Dragon Wings)' : starryFly > 0 ? ' (Starry Form)' : cloakFly > 0 ? ' (Cloak of the Bat)' : raceFly > 0 ? ' (Racial)' : _sfxFly > 0 ? ' (' + _sfxMoveName('fly') + ')' : '';
 
+  // Cloak of the Manta Ray: passive 60 ft Swim Speed while attuned - unlike
   // Cloak of the Bat's flight, this needs no activation/toggle, so it's
   // just an attunement check, same pattern as other always-on attuned item
   // bonuses elsewhere on the sheet (Robe of Eyes' senses, etc).
@@ -15542,20 +15916,33 @@ function calcSpeed() {
   const glovesClimb = hasSwimClimbGloves ? final : 0;
   const glovesSwim = hasSwimClimbGloves ? final : 0;
 
-  const pantherClimb = 0, salmonSwim = 0, seaSwim = 0, stormSeaSwim = 0;
+  // Wild Heart Barbarian's Aspect of the Wilds (level 6): Panther grants a
+  // Climb Speed equal to Speed, Salmon grants a Swim Speed equal to Speed.
+  const wildHeartEntry = getAllClasses().find(e => (e.class||'').toLowerCase().trim() === 'barbarian' && (e.subclass||'').toLowerCase().includes('wild heart'));
+  const wildHeartAspectLv = wildHeartEntry?.levels?.length || 0;
+  const aspectOfWilds = (currentChar.class_choices?.aspect_of_the_wilds || '').toLowerCase();
+  const pantherClimb = (wildHeartAspectLv >= 6 && aspectOfWilds === 'panther') ? final : 0;
+  const salmonSwim   = (wildHeartAspectLv >= 6 && aspectOfWilds === 'salmon') ? final : 0;
+  // Circle of the Sea's Aquatic Affinity (level 6): a Swim Speed equal to your Speed
+  const _seaEntry = getAllClasses().find(e => (e.class||'').toLowerCase().trim() === 'druid' && /circle of the sea/i.test(e.subclass||''));
+  const seaSwim = (_seaEntry?.levels?.length || 0) >= 6 ? final : 0;
+  // Storm Herald's Storm Soul (Sea, level 6): a Swim Speed equal to your Speed
+  const _stormEntry = getAllClasses().find(e => (e.class||'').toLowerCase().trim() === 'barbarian' && (e.subclass||'').toLowerCase().includes('storm herald'));
+  const stormSeaSwim = ((_stormEntry?.levels?.length || 0) >= 6 && (currentChar.class_choices?.storm_herald_env || '').toLowerCase() === 'sea') ? final : 0;
 
+  // Species Climb Speed equal to Speed (e.g. Dhampir's Spider Climb) -
   // flagged on the race data as climbEqualsSpeed, computed live from
   // `final` so it follows anything that changes walking Speed.
   const _spdRaceData = typeof getRaceData === 'function' ? getRaceData(currentChar.race) : null;
-  const featClimb = currentChar._featClimb ? final : 0;
+  const featClimb = currentChar._featClimb ? final : 0;   // Athlete
   const raceClimb = (_spdRaceData?.climbEqualsSpeed ? final : (+_spdRaceData?.climbSpeed || 0)) || featClimb;
   const raceSwim  = _spdRaceData?.swimEqualsSpeed ? final : (+_spdRaceData?.swimSpeed || 0);
 
   // Build all speed parts
   const parts = [];
   if (final > 0)       parts.push({ label: 'Walk',   val: final,            note: [exLevel > 0 ? `−${penalty} exh` : '', unarmoredMovementBonus > 0 ? `+${unarmoredMovementBonus} Unarmored Movement` : '', fastMovementBonus > 0 ? '+10 Fast Movement' : '', rovingBonus > 0 ? '+10 Roving' : '', _armStrPen ? `−10 ${_umArmorData.name}: needs STR ${_umArmorData.strReq}` : ''].filter(Boolean).map(s=>` (${s})`).join('') });
-  if ((overrides.climb) || rovingActive || glovesClimb || pantherClimb || raceClimb) parts.push({ label: 'Climb',  val: ((rovingActive)) ? final : (overrides.climb || glovesClimb || pantherClimb || raceClimb),  note: (rovingActive && !overrides.climb ? ' (Roving)' : (glovesClimb && !overrides.climb ? ' (Gloves of Swimming and Climbing)' : (pantherClimb && !overrides.climb ? ' (Panther Aspect)' : (raceClimb && !overrides.climb ? (featClimb && !(_spdRaceData?.climbEqualsSpeed || _spdRaceData?.climbSpeed) ? ' (Feat)' : ' (Racial)') : '')))) });
-  if ((overrides.swim) || rovingActive || mantaRaySwim || glovesSwim || salmonSwim || stormSeaSwim || seaSwim || raceSwim) parts.push({ label: 'Swim',   val: ((rovingActive)) ? final : (overrides.swim || mantaRaySwim || glovesSwim || salmonSwim || stormSeaSwim || seaSwim || raceSwim),   note: (rovingActive && !overrides.swim  ? ' (Roving)' : (overrides.swim ? '' : (mantaRaySwim ? ' (Cloak of the Manta Ray)' : (glovesSwim ? ' (Gloves of Swimming and Climbing)' : (salmonSwim ? ' (Salmon Aspect)' : (stormSeaSwim ? ' (Storm Soul)' : (seaSwim ? ' (Aquatic Affinity)' : (raceSwim ? ' (Racial)' : '')))))))) });
+  if (overrides.climb || superiorStride || rovingActive || glovesClimb || pantherClimb || raceClimb) parts.push({ label: 'Climb',  val: (superiorStride || rovingActive) ? final : (overrides.climb || glovesClimb || pantherClimb || raceClimb),  note: superiorStride && !overrides.climb ? ' (Superior Stride)' : (rovingActive && !overrides.climb ? ' (Roving)' : (glovesClimb && !overrides.climb ? ' (Gloves of Swimming and Climbing)' : (pantherClimb && !overrides.climb ? ' (Panther Aspect)' : (raceClimb && !overrides.climb ? (featClimb && !(_spdRaceData?.climbEqualsSpeed || _spdRaceData?.climbSpeed) ? ' (Athlete)' : ' (Racial)') : '')))) });
+  if (overrides.swim || superiorStride || rovingActive || mantaRaySwim || glovesSwim || salmonSwim || stormSeaSwim || seaSwim || raceSwim) parts.push({ label: 'Swim',   val: (superiorStride || rovingActive) ? final : (overrides.swim || mantaRaySwim || glovesSwim || salmonSwim || stormSeaSwim || seaSwim || raceSwim),   note: superiorStride && !overrides.swim ? ' (Superior Stride)' : (rovingActive && !overrides.swim  ? ' (Roving)' : (overrides.swim ? '' : (mantaRaySwim ? ' (Cloak of the Manta Ray)' : (glovesSwim ? ' (Gloves of Swimming and Climbing)' : (salmonSwim ? ' (Salmon Aspect)' : (stormSeaSwim ? ' (Storm Soul)' : (seaSwim ? ' (Aquatic Affinity)' : (raceSwim ? ' (Racial)' : '')))))))) });
   if (flySpeed > 0)    parts.push({ label: 'Fly',    val: flySpeed,         note: flySource + (canHover ? ' (hover)' : '') });
   if (overrides.burrow)parts.push({ label: 'Burrow', val: overrides.burrow, note: '' });
   if (typeof _sfxSpeedParts === 'function') _sfxSpeedParts(parts, final);   // SPELL EFFECTS (Spider Climb...)
@@ -15567,7 +15954,7 @@ function calcSpeed() {
     const airLabel = flySpeed > 0 ? `Fly ${flySpeed}${canHover ? ' (hover)' : ''}` : '';
     el.textContent = hasAir ? `${final} (${airLabel})` : final;
     el.style.color = hasAir ? 'var(--amber)' : exLevel > 0 ? 'var(--exh-colour)' : 'var(--text)';
-    const unnaturalFlexTip = ('');
+    const unnaturalFlexTip = (isEffectActive('mutable_form') && mutableFormImfChoice() === 'unnatural_flexibility') ? ' · Can move through 1-inch spaces (Unnatural Flexibility)' : '';
     el.title = parts.map(p => `${p.label} ${p.val} ft${p.note}`).join(' · ') + unnaturalFlexTip;
   }
 
@@ -15575,7 +15962,7 @@ function calcSpeed() {
   const note = document.getElementById('speed-note');
   if (note) {
     const extraParts = parts.filter(p => p.label !== 'Walk');
-    const unnaturalFlex = false;
+    const unnaturalFlex = isEffectActive('mutable_form') && mutableFormImfChoice() === 'unnatural_flexibility';
     let noteHtml = '';
     if (extraParts.length) {
       noteHtml = extraParts.map(p =>
@@ -15584,6 +15971,9 @@ function calcSpeed() {
       ).join('<br>');
     } else if (exLevel > 0) {
       noteHtml = `<span style="color:var(--exh-colour)">−${penalty} exh</span>`;
+    }
+    if (unnaturalFlex) {
+      noteHtml += (noteHtml ? '<br>' : '') + '<span style="color:var(--accent)">Squeeze: 1-inch spaces</span>';
     }
     note.innerHTML = noteHtml;
     note.style.color = '';
@@ -15794,10 +16184,30 @@ function toggleACMethodLock(locked) {
 window.toggleACMethodLock = toggleACMethodLock;
 window.selectACMethod     = selectACMethod;
 
+function getMutableFormACBonus() {
+  if (!currentChar?._mutableForm?.active) return 0;
+  let bonus = 0;
+  if (mutableFormFleshWeaverActive()) bonus += 2;                       // Organic Defense
+  if (mutableFormImfChoice() === 'unnatural_flexibility') bonus += 1;   // Improved Mutable Form
+  return bonus;
+}
 
+// Flesh Weaver (lv6) and Improved Mutable Form (lv10) benefits should only ever apply at
+// the Psion level that grants them - these helpers re-check the current level every time,
 // so stale state from a previous higher-level save (or a level edited downward) can never
 // keep granting a benefit the character is no longer high enough level for.
+function mutableFormFleshWeaverActive() {
+  if (!currentChar?._mutableForm?.fleshWeaverActive) return false;
+  return (getClassLevelCount('psion') || getLevel()) >= 6;
+}
+window.mutableFormFleshWeaverActive = mutableFormFleshWeaverActive;
 
+function mutableFormImfChoice() {
+  const choice = currentChar?._mutableForm?.imfChoice;
+  if (!choice) return null;
+  return (getClassLevelCount('psion') || getLevel()) >= 10 ? choice : null;
+}
+window.mutableFormImfChoice = mutableFormImfChoice;
 
 const SUBCLASS_UNARMORED_DEFENSE = {};
 // [{ab, feature}] for each subclass Unarmored Defense that applies right now (no armour assumed by caller)
@@ -15815,7 +16225,7 @@ function calcAC() {
   const abs    = getAbilities();
   const method = currentChar.ac_method || 'base';
   const isWearingArmorEarly = ['light','medium','heavy','natural'].includes(method);
-  const bonus  = (parseInt(currentChar.ac_bonus) || 0) + getMagicItemACBonus()
+  const bonus  = (parseInt(currentChar.ac_bonus) || 0) + getMagicItemACBonus() + getMutableFormACBonus()
                + (isWearingArmorEarly ? getMagicArmorBonus() : 0) + getMagicShieldBonus();
   const shield = document.getElementById('ci-shield')?.checked ? 2 : 0;
   const dex = abilityMod(abs.dex);
@@ -15854,9 +16264,10 @@ function calcAC() {
   }
 
   // Unarmored options - always computed, take highest applicable
-  const bsBonus = (0);
-  candidates.push(10 + dex + bsBonus);
+  const bsBonus = (isEffectActive('bladesong') && !currentChar.ac_armor_key && !shield) ? Math.max(1, abilityMod(abs.int)) : 0;
+  candidates.push(10 + dex + bsBonus);                          // base / bladesong
 
+  // Mage Armor: 13 + DEX when not wearing physical armor (Bladesong stacks on top)
   if (isEffectActive('mage_armor') && !isWearingArmor) candidates.push(13 + dex + bsBonus);
 
   const monkSub = (getClassEntry('monk')?.subclass || '').toLowerCase();
@@ -15866,7 +16277,7 @@ function calcAC() {
   if (!isWearingArmor) {
     if (hasClass('barbarian'))
       candidates.push(10 + dex + abilityMod(abs.con));            // Unarmored Defense (CON)
-    if (!shield && hasClass('monk'))   // a Monk's Unarmored Defense needs no Shield
+    if (!shield && (hasClass('monk') || monkSub.includes('mercy') || monkSub.includes('open hand') || monkSub.includes('shadow') || monkSub.includes('four elements') || monkSub.includes('kensei') || monkSub.includes('drunken') || monkSub.includes('long death') || monkSub.includes('sun soul') || monkSub.includes('astral self')))   // a Monk's Unarmored Defense needs no Shield
       candidates.push(10 + dex + abilityMod(abs.wis));            // Unarmored Defense (WIS)
     if ((sorcSub.includes('draconic') && getClassLevelCount('sorcerer') >= 3) || palSub.includes('noble genies'))
       candidates.push(10 + dex + abilityMod(abs.cha));            // Unarmored Defense (CHA)
@@ -15915,7 +16326,7 @@ function calcACBreakdown() {
   const abs    = getAbilities();
   const method = currentChar.ac_method || 'base';
   const isWearingArmor = ['light','medium','heavy','natural'].includes(method);
-  const bonus      = (parseInt(currentChar.ac_bonus) || 0);
+  const bonus      = (parseInt(currentChar.ac_bonus) || 0) + getMutableFormACBonus();
   const magicACBon = getMagicItemACBonus();
   const magicArmorBon  = isWearingArmor ? getMagicArmorBonus() : 0;
   const magicShieldBon = getMagicShieldBonus();
@@ -15937,7 +16348,7 @@ function calcACBreakdown() {
   const monkSub2 = (getClassEntry('monk')?.subclass || '').toLowerCase();
   const sorcSub2 = (getClassEntry('sorcerer')?.subclass || '').toLowerCase();
   const palSub2  = (getClassEntry('paladin')?.subclass || '').toLowerCase();
-  const bsBonus = (0);
+  const bsBonus = (isEffectActive('bladesong') && !currentChar.ac_armor_key && !shield) ? Math.max(1, intM) : 0;
 
   const candidates = []; // { val, label }
   const s = v => v >= 0 ? `+${v}` : `${v}`;
@@ -15967,15 +16378,17 @@ function calcACBreakdown() {
   }
 
   // Unarmored base
-  const baseLabel = `10 + DEX ${s(dex)}`;
+  const baseLabel = bsBonus
+    ? `10 + DEX ${s(dex)} + INT ${s(bsBonus)} (Bladesong)`
+    : `10 + DEX ${s(dex)}`;
   candidates.push({ val: 10 + dex + bsBonus, label: baseLabel });
 
   if (!isWearingArmor) {
     if (hasClass('barbarian'))
       candidates.push({ val: 10 + dex + con, label: `Unarmored Defense: 10 + DEX ${s(dex)} + CON ${s(con)}` });
-    if (!shield && hasClass('monk'))
+    if (!shield && (hasClass('monk') || monkSub2.includes('mercy') || monkSub2.includes('open hand') || monkSub2.includes('shadow') || monkSub2.includes('four elements') || monkSub2.includes('kensei') || monkSub2.includes('drunken') || monkSub2.includes('long death') || monkSub2.includes('sun soul') || monkSub2.includes('astral self')))
       candidates.push({ val: 10 + dex + wis, label: `Unarmored Defense: 10 + DEX ${s(dex)} + WIS ${s(wis)}` });
-    if ((sorcSub2.includes('draconic') && getClassLevelCount('sorcerer') >= 3))
+    if ((sorcSub2.includes('draconic') && getClassLevelCount('sorcerer') >= 3) || palSub2.includes('noble genies'))
       candidates.push({ val: 10 + dex + cha, label: `Unarmored Defense: 10 + DEX ${s(dex)} + CHA ${s(cha)}` });
     getSubclassUnarmoredDefenses(!!shield).forEach(u => { const m = abilityMod(abs[u.ab]); candidates.push({ val: 10 + dex + m, label: `${u.feature}: 10 + DEX ${s(dex)} + ${u.ab.toUpperCase()} ${s(m)}` }); });
   }
@@ -15983,8 +16396,11 @@ function calcACBreakdown() {
   if (naturalAC)
     candidates.push({ val: naturalAC, label: naturalType === 'flat' ? `Natural Armor ${naturalAC}` : `Natural Armor ${naturalBase} + ${naturalType === 'dex' ? 'DEX' : String(naturalType).toUpperCase()} ${s(naturalType === 'dex' ? dex : abilityMod(getAbilities()[naturalType] ?? 10))}` });
 
+  // Mage Armor: 13 + DEX when not wearing physical armor (Bladesong stacks on top)
   if (isEffectActive('mage_armor') && !isWearingArmor) {
-    const maLabel = `Mage Armor: 13 + DEX ${s(dex)}`;
+    const maLabel = bsBonus
+      ? `Mage Armor: 13 + DEX ${s(dex)} + INT ${s(bsBonus)} (Bladesong)`
+      : `Mage Armor: 13 + DEX ${s(dex)}`;
     candidates.push({ val: 13 + dex + bsBonus, label: maLabel });
   }
 
@@ -16211,7 +16627,7 @@ function calcHPMax(method) {
   const conMod = abilityMod(getAbilities().con);
   const m      = method || currentChar.hp_method || 'average';
   const toughBonus = (currentChar._toughBonus || 0) + getSpeciesHpBonus() + getSubclassHpBonus() + (currentChar._featHpBonus || 0) + (typeof _sfxHpNow === 'function' ? _sfxHpNow() : 0);   // incl. species per-level HP (Dwarven Toughness) and feats (Boon of Fortitude)
-  const hpMaxAdjust = (currentChar.hpMaxAdjust || 0) - (parseInt(currentChar._magenHpReduction, 10) || 0);
+  const hpMaxAdjust = (currentChar.hpMaxAdjust || 0) - (parseInt(currentChar._magenHpReduction, 10) || 0);   // incl. Create Magen's permanent reduction
 
   switch (m) {
     case 'average': {
@@ -16266,7 +16682,7 @@ function hpMethodFormula(method) {
   const _magenRed = parseInt(currentChar._magenHpReduction, 10) || 0;
   const _speciesHp = getSpeciesHpBonus(), _subHp = getSubclassHpBonus();
   const _featHp = currentChar._featHpBonus || 0;
-  const toughStr = (toughBonus ? ` + Bonus(${toughBonus})` : '') + (_featHp ? ` + Feat(${_featHp})` : '') + (_speciesHp ? ` + Species(${_speciesHp})` : '') + (_subHp ? ` + Draconic Resilience(${_subHp})` : '') + (hpMaxAdjust ? ` + Adj(${hpMaxAdjust>0?'+':''}${hpMaxAdjust})` : '') + (_magenRed ? ` \u2212 Magen(${_magenRed})` : '');
+  const toughStr = (toughBonus ? ` + Tough(${toughBonus})` : '') + (_featHp ? ` + Feat(${_featHp})` : '') + (_speciesHp ? ` + Species(${_speciesHp})` : '') + (_subHp ? ` + Draconic Resilience(${_subHp})` : '') + (hpMaxAdjust ? ` + Adj(${hpMaxAdjust>0?'+':''}${hpMaxAdjust})` : '') + (_magenRed ? ` \u2212 Magen(${_magenRed})` : '');
 
   if (isMulticlass()) {
     const classes = getAllClasses();
@@ -16435,6 +16851,7 @@ function applyHPMethod() {
 // HP) - this isn't a Temp HP buffer, it's a change to the baseline.
 // Stored separately from hp_max itself (in currentChar.hpMaxAdjust) so it
 // survives the HP Method modal's recalculation instead of being silently
+// overwritten by it, the same way the Tough feat bonus does.
 function onHPMaxAdjustChange() {
   if (!currentChar) return;
   const adjEl = document.getElementById('hp-max-adjust');
@@ -16611,7 +17028,12 @@ if (document.readyState === 'loading') {
 // Takes any character object (not just currentChar) so the DM's party
 // views can compute this per-member without duplicating the check.
 function getDeathSaveRules(char) {
-  const hasHat = false;
+  const hasHat = (char?.magicItems || []).some(i =>
+    i.key === 'hat_of_the_sanguine_coven' && i.attuned
+  );
+  if (hasHat) {
+    return { max: 6, successThreshold: 15, note: 'Hat of the Sanguine Coven: 6 successes/failures to stabilize or die - only a natural 15+ counts as a success.' };
+  }
   return { max: 3, successThreshold: 10, note: null };
 }
 
@@ -16623,6 +17045,7 @@ function getDeathSaveRules(char) {
 // wrong data for a character that isn't currently loaded, or worse, mutate
 // the DM's own loaded character's state by accident. This mirrors the same
 // tables and logic renderSpellSlots() uses, just parameterized safely.
+// Known gap: doesn't account for spell_slot_overrides or homebrew bonus-slot
 // effects (e.g. Font of Magic) the way the player's own view does - those
 // require DOM/currentChar-specific context this function intentionally
 function computeSpellSlotsForChar(char) {
@@ -16695,6 +17118,11 @@ function renderDeathSaves() {
   if (noteEl) {
     if (rules.note) { noteEl.textContent = '⚠ ' + rules.note; noteEl.style.display = ''; }
     else { noteEl.style.display = 'none'; }
+  }
+  const lastStandEl = document.getElementById('last-stand-callout');
+  if (lastStandEl) {
+    const atZeroHP = (parseInt(c.hp_current) || 0) <= 0;
+    lastStandEl.style.display = atZeroHP ? '' : 'none';
   }
 }
 
@@ -16848,6 +17276,7 @@ function renderConditions() {
 // Generic condition-description modal - Blinded, Poisoned, all the MoDk
 // conditions (Addled, Bleeding, Weakened, etc.), anything with a
 // use this: they're cumulative-level mechanics with their own dedicated
+// tracked UI (pips, mutation rolls) that this simple lookup doesn't
 // attempt to replicate - this is just "what does this condition do."
 // Turns a bare mention of another condition's name inside a condition's
 // own description (e.g. "the Incapacitated and Prone conditions" inside
@@ -16950,6 +17379,7 @@ function _linkifyText(seg, built) {
   }
   return last ? out + seg.slice(last) : seg;
 }
+// cheap fingerprint of the spell names (custom spells can be added or renamed)
 let _snsArr = null, _snsLen = -1, _snsVal = 0, _snsAt = 0;
 function _spellNamesSig() {
   const now = Date.now();
@@ -17013,6 +17443,7 @@ function _linkifyBuild(html, exclude) {
   // being captured as part of the term itself, so "Attack Rolls" still
   // resolves to the "attack roll" entry while displaying the "s" as
   // written. The whole pattern is case-insensitive so "hit points" in
+  // ordinary prose matches the same as "Hit Points" in PHB-style text -
   // the matched text itself is what gets displayed either way, never
   // replaced with the canonical casing.
   const names = [...terms.keys()].sort((a, b) => b.length - a.length);
@@ -17189,6 +17620,7 @@ window.removeCustomCondition = removeCustomCondition;
 // resistance/immunity/vulnerability, purely so the UI can show "granted by
 // sourceKey and the {type, label} pairs it's CURRENTLY granting; this wipes
 // that source's prior contributions across every type first, so e.g.
+// switching Genie Kind cleanly drops the old label without needing separate
 // retraction logic duplicated here. Multiple sources can legitimately grant
 // the same type at once (a race and a magic item both giving Fire
 // resistance) - all of them show, not just one.
@@ -17217,6 +17649,7 @@ function getResistanceSourceText(type) {
 }
 window.getResistanceSourceText = getResistanceSourceText;
 
+// Applies the race's computed damage resistances (currentChar._dmgres,
 // already correctly derived from base race + subrace) into the manual
 // Resistances tracker. Auto-granted entries are tracked separately in
 // _autoGrantedResistances so that changing race later correctly retracts
@@ -17282,6 +17715,7 @@ function toggleRageActive() {
 window.toggleRageActive = toggleRageActive;
 
 // Applies/retracts Rage's damage resistances based on _rageActive - same
+// auto-grant/auto-retract discipline as syncRacialResistances, so a
 // player's own manual Immune/Vulnerable override for the same damage type
 // is never silently overwritten or clobbered.
 function syncRageResistances() {
@@ -17295,7 +17729,9 @@ function syncRageResistances() {
     const barbEntry = getAllClasses().find(e => (e.class||'').toLowerCase().trim() === 'barbarian');
     const subclass = (barbEntry?.subclass || '').toLowerCase();
     const barbLv = barbEntry?.levels?.length || 0;
+    // Path of Lament's Otherworldly Anguish (level 10+): "Resistance to
     // Cold and Necrotic damage while Raging" - plain always-on-while-
+    // raging wording, unlike Zealot's Rage of the Gods (a separate
     // limited-use, 1-minute activation, not simply tied to raging at all
     // - deliberately not auto-applied here).
     if (subclass.includes('lament') && barbLv >= 10) {
@@ -17333,15 +17769,18 @@ window.syncRageResistances = syncRageResistances;
 
 // Permanent, always-on-once-you-have-the-feature subclass resistances -
 // verified individually against each feature's exact wording to exclude
+// anything conditional/temporary (e.g. Zealot's Rage of the Gods is a
 // separate limited-use 1-minute activation, not simply tied to Raging,
+// so it's deliberately excluded here; Path of Lament's IS simply "while
 // Rage, since it depends on the Rage toggle rather than just level).
-const CHOICE_RESISTANCE = {"tattoo_nature_type": [11, "Tattooed Warrior (Nature Tattoo)"], "genie_aura_shielding": [7, "Aura of Elemental Shielding"], "draconic_essence": [7, "Drakewarden (Bond of Fang and Scale)"]};
+const CHOICE_RESISTANCE = {"tattoo_nature_type": ["monk/tattooed warrior", 11, "Tattooed Warrior (Nature Tattoo)"], "genie_aura_shielding": ["paladin/oath of the noble genies", 7, "Aura of Elemental Shielding"], "draconic_essence": ["ranger/drakewarden", 7, "Drakewarden (Bond of Fang and Scale)"]};
 const SUBCLASS_FIXED_GRANTS = { "monk": [{"lv": 14, "save": "str"}, {"lv": 14, "save": "dex"}, {"lv": 14, "save": "con"}, {"lv": 14, "save": "int"}, {"lv": 14, "save": "wis"}, {"lv": 14, "save": "cha"}], "rogue": [{"lv": 15, "save": "wis"}, {"lv": 15, "save": "cha"}]};
 
 const SUBCLASS_RESISTANCE_TABLE = {
 };
 
 // Condition immunities a subclass feature gives permanently (not ones that
+// only last while a form/aura/rage is active). Granted and removed
 // automatically like the subclass resistances above; a condition the player
 // set by hand is never touched.
 const SUBCLASS_CONDITION_IMMUNITY_TABLE = {
@@ -17379,8 +17818,10 @@ function syncSubclassConditionImmunities() {
 const SUBCLASS_DAMAGE_IMMUNITY_TABLE = {};
 window.syncSubclassConditionImmunities = syncSubclassConditionImmunities;
 
+// Damage type per Genie Kind choice, straight from Elemental Gift's own text.
 const GENIE_KIND_RESISTANCE = { dao: 'bludgeoning', djinni: 'thunder', efreeti: 'fire', marid: 'cold' };
 
+// Damage type per Dread Allegiance choice, straight from Scion of the Three's
 // own text (Bane: Psychic, Bhaal: Poison, Myrkul: Necrotic).
 const SCION_ALLEGIANCE_RESISTANCE = { bane: 'psychic', bhaal: 'poison', myrkul: 'necrotic' };
 
@@ -17388,6 +17829,8 @@ const SCION_ALLEGIANCE_RESISTANCE = { bane: 'psychic', bhaal: 'poison', myrkul: 
 // not a blind regex scan of every feature's text for "Darkvision/Blindsight N
 // standing trait: Warlock's "The Third Eye" invocation is a once-per-rest
 // activated toggle (one of several alternative benefits, not always-on), and
+// Druid's Circle of the Titan only grants Darkvision while physically
+// shapeshifted into Titan Form. A blind scan would have wrongly granted both
 // permanently. `stacks:true` means the grant explicitly adds to an existing
 // value of that sense (matches each feature's own wording); `stacks:false`
 // means it's simply the better of the two, per normal 5e rules for multiple
@@ -17404,11 +17847,16 @@ const SUBCLASS_SENSE_TABLE = {
   },
   truesight: {},
   telepathy: {
-    
+    'psion/telepath': { minLevel: 6, ft: 60, stacks: false }, // Potent Thoughts - doubles the base 30 ft from Psionic Power
+    'cleric/knowledge': { minLevel: 6, ft: 60, stacks: false }, // Unfettered Mind
+    'druid/circle of spores': { minLevel: 3, ft: 10, addIfHas: 10, ftAt: { 10: 20 } }, // Halo of Spores: telepathy to the Halo's range (20 ft from Improved Halo of Spores, level 10), or +10 ft if you already have telepathy
   },
 };
 
+// Base-class (not subclass-gated) permanent sense grants - e.g. every Psion
+// has 30 ft of innate telepathy from 1st-level Psionic Power's Telepathic
 // Connection, regardless of subclass. The temporary Bonus-Action range boost
+// from spending a Psionic Energy Die (+10 ft × roll, 1 hour) is deliberately
 // excluded here for the same reason Tremorsense is - it's an activated,
 // resource-limited effect, not a standing trait.
 const CLASS_SENSE_TABLE = {
@@ -17421,9 +17869,11 @@ const CLASS_SENSE_TABLE = {
 };
 
 // Feat-granted senses - same permanent/passive-only rule as the subclass
+// table above. Sharp Eye (VRGtR origin feat) is the only one currently in
 // the sheet's feat list that grants a standing sense.
 const FEAT_SENSE_TABLE = {
   darkvision: {
+    'Sharp Eye': { ft: 60, stacks: true }, // "or your existing Darkvision range increases by 60 feet"
   },
   blindsight: {},
 };
@@ -17443,7 +17893,7 @@ const ITEM_SENSE_TABLE = {
 // class_choices values.
 const FIGHTING_STYLE_SENSE_TABLE = {
   blindsight: {
-    
+    'Blind Fighting': { ft: 10, stacks: false },
   },
 };
 
@@ -17453,6 +17903,7 @@ const FIGHTING_STYLE_SENSE_TABLE = {
 // into the final currentChar._darkvision / _blindsight / _truesight /
 // _telepathy. Most sources of the same sense don't stack with each other by
 // RAW - you just use the best one - but a source can explicitly say
+// otherwise (Gloom Stalker's Umbral Sight: "Darkvision 60 ft (stacks with
 // assuming one way or the other.
 //
 // Deliberately NOT covered here: Dwarf's Stonecunning (Tremorsense). It's a
@@ -17507,6 +17958,7 @@ function syncFeatureSenses() {
       if (grant) { if (grant.stacks) stackingBonus += grant.ft; else best = Math.max(best, grant.ft); }
     });
 
+    // Wild Heart Barbarian's Aspect of the Wilds - Owl grants Darkvision 60
     // ft, or +60 ft to an existing Darkvision range (explicitly stacks per
     // its own text, same convention as Sharp Eye/Umbral Sight above).
     if (sense === 'darkvision') {
@@ -17576,16 +18028,55 @@ function syncSubclassResistances() {
       if (affinity) { grantList.push(affinity); labelList.push({ type: affinity, label: 'Draconic Sorcery (Elemental Affinity)' }); }
     }
 
+    // Genie Warlock's Elemental Gift (level 6+, tied to Genie Kind choice) -
     // the subclass's own feature text places this at level 6, not 3; the
+    // Genie Kind CHOICE itself is a level-1 decision (ties to bonus spells
+    // and Genie's Wrath from level 1), but the resistance it also
     // determines doesn't unlock until Elemental Gift does at level 6.
+    if (subKey === 'warlock/the genie') {
+      const genieKind = (currentChar.class_choices?.genie_kind || '').toLowerCase().replace(/\s*\(.*\)/, '').trim();
+      const dmgType = level >= 6 ? GENIE_KIND_RESISTANCE[genieKind] : null;
+      // Self-healing: only one of these four types should ever be
+      // resistant at a time (or none, below level 6), but the generic
+      // cleanup below only removes what THIS function itself previously
+      // tracked granting - a resistance from switching Genie Kind, or set
+      // before that tracking existed, or left over from the level-3
+      // threshold this used to have, can get stranded with no path to
+      // remove it. Since it's a closed 4-type set 1:1 with Genie Kind,
+      // it's safe to actively reconcile all four here directly.
+      Object.values(GENIE_KIND_RESISTANCE).forEach(t => {
+        if (t !== dmgType && currentChar.damageStates[t] === 'resistant') delete currentChar.damageStates[t];
+      });
+      if (dmgType) { grantList.push(dmgType); labelList.push({ type: dmgType, label: 'The Genie (Elemental Gift)' }); }
+    }
 
+    // Scion of the Three Rogue's Dread Allegiance (level 3): Resistance
     // depends on which of the Dead Three you've pledged to, and can be
+    // changed whenever you finish a Long Rest (not locked in like Genie
     // Kind), so this re-reads the live choice every time rather than only
+    // reconciling once. Same self-healing pattern as Genie Kind above -
     // only one of the three types should ever be resistant at a time.
+    if (subKey === 'rogue/scion of the three' && level >= 3) {
+      const allegiance = (currentChar.class_choices?.dread_allegiance || '').toLowerCase().trim();
+      const dmgType = SCION_ALLEGIANCE_RESISTANCE[allegiance] || null;
+      Object.values(SCION_ALLEGIANCE_RESISTANCE).forEach(t => {
+        if (t !== dmgType && currentChar.damageStates[t] === 'resistant') delete currentChar.damageStates[t];
+      });
+      if (dmgType) { grantList.push(dmgType); labelList.push({ type: dmgType, label: 'Scion of the Three (Dread Allegiance)' }); }
+    }
 
+    // Wild Heart Barbarian's Rage of the Wilds - Bear aspect grants a
     // broad resistance to everything except Force/Necrotic/Psychic/
     // Radiant. Changeable at will via a plain selector rather than gated
     // to "only when you enter Rage," per request - Eagle/Wolf grant none.
+    if (subKey === 'barbarian/wild heart' && level >= 3) {
+      const aspect = (currentChar.class_choices?.wild_heart_aspect || '').toLowerCase();
+      if (aspect === 'bear') {
+        DAMAGE_TYPES.map(t => t.toLowerCase()).filter(t => !['force','necrotic','psychic','radiant'].includes(t)).forEach(type => {
+          grantList.push(type); labelList.push({ type, label: 'Wild Heart (Aspect of the Wilds - Bear)' });
+        });
+      }
+    }
 
     // Resistance to a damage type picked in a subclass choice (Tattooed Warrior's Nature Tattoo, ...)
     Object.entries(CHOICE_RESISTANCE).forEach(([id, [k, minLv, lab]]) => {
@@ -17594,12 +18085,33 @@ function syncSubclassResistances() {
       if (type) { grantList.push(type); labelList.push({ type, label: lab }); }
     });
 
-    // environment chosen the last time you entered your Rage.
+    // Path of the Storm Herald's Storm Soul (level 6): Resistance by the
+    
+    if (subKey === 'barbarian/storm herald' && level >= 6) {
+      const type = ({ desert: 'fire', sea: 'lightning', tundra: 'cold' })[(currentChar.class_choices?.storm_herald_env || '').toLowerCase()];
+      if (type) { grantList.push(type); labelList.push({ type, label: 'Storm Herald (Storm Soul)' }); }
+    }
 
+    // Primordial Patron's Elemental Fortitude (level 10): Resistance to your element's damage type (Primordial Patrons table)
+    if (subKey === 'warlock/primordial patron' && level >= 10) {
+      const _pt = {"air": "thunder", "earth": "acid", "fire": "fire", "water": "cold"}[String(currentChar.class_choices?.primordial_element || '').toLowerCase()];
+      if (_pt) { grantList.push(_pt); labelList.push({ type: _pt, label: 'Primordial Patron (Elemental Fortitude)' }); }
+    }
 
+    
     // Necrotic for an Undead, Radiant for a Celestial) while within 30 feet of it - the form picked on the Companions tab
+    if (subKey === 'warlock/vestige patron' && level >= 6) {
+      const _vf = String(currentChar._companionChoice?.vestige_form || 'vestige_celestial');
+      const _vt = { vestige_celestial: 'radiant', vestige_fiend: 'fire', vestige_undead: 'necrotic' }[_vf];
+      if (_vt) { grantList.push(_vt); labelList.push({ type: _vt, label: 'Vestige Power (while within 30 feet of your vestige)' }); }
+    }
 
+    // Lunar Sorcery's Lunar Empowerment (level 14), Crescent Moon: Necrotic and Radiant resistance
+    if (subKey === 'sorcerer/lunar sorcery' && level >= 14 && currentChar.class_choices?.lunar_phase === 'Crescent Moon') {
+      ['necrotic', 'radiant'].forEach(type => { grantList.push(type); labelList.push({ type, label: 'Lunar Sorcery (Crescent Moon)' }); });
+    }
 
+    // Circle of the Land Druid's Nature's Ward (level 10): Resistance to a
     // damage type tied to the current land choice - Arid=Fire, Polar=Cold,
     // Temperate=Lightning, Tropical=Poison.
     if (subKey === 'druid/land' && level >= 10) {
@@ -17609,8 +18121,13 @@ function syncSubclassResistances() {
       if (type) { grantList.push(type); labelList.push({ type, label: "Circle of the Land (Nature's Ward)" }); }
     }
 
+    // Hell Knight's Infernal Resilience - RAW re-chooses at the end of
     // each rest and is further conditioned on wearing Heavy armor or a
     // Shield; simplified to a plain changeable-at-will selector per request.
+    if (subKey === 'fighter/hell knight' && level >= 7) {
+      const type = (currentChar.class_choices?.infernal_resilience_type || '').toLowerCase();
+      if (type) { grantList.push(type); labelList.push({ type, label: 'Hell Knight (Infernal Resilience)' }); }
+    }
 
     // Fiend Warlock's Fiendish Resilience - same simplification: RAW
     // re-chooses at the end of each rest, here just changeable at will.
@@ -17684,6 +18201,7 @@ function syncItemResistances() {
     // tracking for consumed items yet. Without this guard, simply having
     // one in inventory (with a resistance type chosen at add-time)
     // permanently granted that resistance regardless of whether it had
+    // ever actually been drunk - reported by a player as "potions are
     // always assumed to be in effect."
     if ((item.type || '').toLowerCase() === 'potion') return;
 
@@ -17761,8 +18279,10 @@ const FEAT_RESISTANCE_CHOICES = {
 // Applies resistances granted by feats - both the unconditional table and
 // the choice-dependent ones (reading the player's saved pick from
 // currentChar.class_choices, same as syncSubclassResistances does for
+// subclass choices). Same auto-grant/auto-retract discipline as every
 // other syncXResistances() function: never overwrites a state the player
 // set some other way, and cleanly retracts exactly what THIS function
+// granted if the feat is removed or the choice changes.
 function syncFeatResistances() {
   if (!currentChar) return;
   if (!currentChar.damageStates) currentChar.damageStates = {};
@@ -17837,6 +18357,7 @@ window.getFeatResistanceChoiceDefs = getFeatResistanceChoiceDefs;
 
 // Spirit): while the spell/form is selected AND the summon is marked
 // active via the "Summon Dragon" Active Effects toggle (same pattern as
+// Bladesong, Cloak of the Bat, etc.), the CASTER personally gains
 // resistance to whichever of the five types is currently chosen - not
 // just the summoned creature. Selecting a summon spell to view its stat
 // block or as your default choice for later isn't the same as the
@@ -17849,6 +18370,13 @@ function syncSummonSharedResistance() {
 
   let grant = null;
   let spellKey = null;
+  if (typeof isEffectActive === 'function' && isEffectActive('summon_dragon_active')
+      && (currentChar._activeSummons || []).includes('summon_dragon')) {
+    spellKey = 'summon_dragon';
+    const def = SUMMON_SPELL_DEFS?.[spellKey];
+    const form = getSummonFormFor(spellKey);
+    if (def?.sharedResistance && form) grant = form.toLowerCase();
+  }
 
   if (prevAuto && prevAuto !== grant && currentChar.damageStates[prevAuto] === 'resistant') {
     delete currentChar.damageStates[prevAuto];
@@ -18018,6 +18546,7 @@ function cycleConditionState(cond) {
   const next = CONDITION_STATE_CYCLE[(idx + 1) % CONDITION_STATE_CYCLE.length];
   if (next === null) delete states[cond];
   else states[cond] = next;
+  // Keep the legacy array in sync for any other code still reading it -
   currentChar.conditionImmunities = Object.keys(states).filter(c => states[c] === 'immune');
   renderConditionImmunities();
   debouncedSave();
@@ -18091,6 +18620,7 @@ function renderExhaustion() {
 
 function onLevelChange() {
   if (!currentChar) return;
+  // With multiclass, level is controlled by class rows - this path is legacy only
   const level = parseInt(document.getElementById('ci-level')?.value) || 1;
   currentChar.level = Math.max(1, Math.min(20, level));
   // Sync primary class level in classes array
@@ -18138,19 +18668,43 @@ function refreshAutoHPMax() {
   }
 }
 
+// Dragonmark feats (Mark of Warding etc.) grant 1-3 spells, some of which
 // don't unlock until character level 3 - this was computed once at
 // feat-selection time in applyFeatDetailEffects, which correctly handles
 // the case where the feat is taken AT level 3+, but doesn't handle a
 // character who took the feat at level 1 and later leveled up: the
 // second spell would never retroactively appear without something
 // re-checking. Runs on every recalcAll() (so on every level change),
+// looking at every feat slot to find dragonmark feats and refreshing
 // their featSpells entry to match the current level - idempotent, so
 // calling it repeatedly with no level change is a no-op.
+function syncDragonmarkFeatSpells() {
+  if (!currentChar?.featSlots) return;
+  const charLv = getLevel();
+  let changed = false;
+  Object.entries(currentChar.featSlots).forEach(([slotId, dec]) => {
+    if (dec?.choice !== 'feat' || !dec.feat) return;
+    const cleanName = dec.feat.toLowerCase().replace(/\s*\[.*?\]/g, '').trim();
+    const extra = FEAT_EXTRA_CHOICES[cleanName];
+    if (extra?.type !== 'dragonmark_spells') return;
+    const wantKeys = (extra.spells || []).filter(s => charLv >= (s.minLevel || 1)).map(s => s.key);
+    if (extra.cantrip) wantKeys.push(extra.cantrip);
+    ensureSpellData();
+    if (!currentChar.spells.featSpells) currentChar.spells.featSpells = {};
+    const haveKeys = currentChar.spells.featSpells[slotId] || [];
+    if (JSON.stringify(haveKeys) !== JSON.stringify(wantKeys)) {
+      currentChar.spells.featSpells[slotId] = wantKeys;
+      changed = true;
+    }
+  });
+  if (changed && typeof renderKnownSpells === 'function') renderKnownSpells();
+}
 
 // ── Creature Type (Character panel) ─────────────────────────────────────
 // Worked out from what the character actually has, never typed in:
 //   1. a simulacrum is a Construct;
 //   2. a feat or class/subclass feature whose own text says "Your creature
+//      Ceremorphosis...) - these override the species;
 //   3. the species: its `type`, or a trait that says "Your creature type is X";
 //   4. otherwise Humanoid.
 const _CREATURE_TYPE_RX = /\bYour creature type is (?:an? )?([A-Z][a-z]+)/;
@@ -18212,9 +18766,11 @@ function recalcAll() {
   if (typeof syncMagicItemGrantedProficiencies === 'function') syncMagicItemGrantedProficiencies(); // item-granted skill/tool profs, expertise, languages
   if (typeof syncFeatCatalogGrantedProficiencies === 'function') syncFeatCatalogGrantedProficiencies(); // DM-configured feat/feature skill/tool/language grants
   if (typeof _feProfs === 'function') { _feProfs(); _feSyncSpells(); }   // FEAT ENGINE: feat skills/tools/languages, feat spells
+  if (typeof syncDragonmarkFeatSpells === 'function') syncDragonmarkFeatSpells(); // re-evaluate level-3-gated dragonmark spell grants
   applyFeatSlotEffects();   // ensure feat bonuses (speed, HP, etc.) are up to date
   // calcSpeed() was never actually called here - it correctly factors in
   // Exhaustion's −5 ft/level penalty (and everything else: Unarmored
+  // Movement, Fast Movement, Bladesong, etc.), but nothing ever re-ran it
   // when those things changed. Clicking an exhaustion pip updated the
   // level and called this function, which touched every other stat except
   // the speed display, leaving it stuck at whatever it showed before.
@@ -18405,7 +18961,7 @@ function populateMainSheet() {
       el.value = ''; el.placeholder = 'Private - not shown in preview.'; return;
     }
     let val = key.includes('.') ? key.split('.').reduce((o,k) => o?.[k], c) : c[key];
-    if (key === 'charName' && !val) val = c.name;
+    if (key === 'charName' && !val) val = c.name;   // legacy files that only have `name`
     if (val === undefined || val === null) {
       if (el.type === 'checkbox') el.checked = false; else el.value = '';
       return;
@@ -18600,6 +19156,7 @@ function updateCurrencyTotal() {
     currentChar.currency.gp = gp;
     currentChar.currency.pp = pp;
   }
+  // 50 coins of any denomination weigh 1 lb, per the PHB - applies to the
   // total coin count regardless of mix (100 cp weighs the same as 100 pp).
   const coinCount = cp + sp + gp + pp;
   const coinWeight = coinCount / 50;
@@ -18678,6 +19235,7 @@ document.addEventListener('input', e => {
 // Kept as a thin wrapper so every existing call site (addEquipItem,
 // removeEquipItem, switchPage, onLevelChange, etc.) keeps working
 // unchanged - the standalone Equipment panel this used to render into
+// was removed as a duplicate of the Gear section already in the unified
 // Inventory list (same currentChar.equipment array), which has the
 // full-featured editor (click-to-expand modal, auto-growing description)
 // this old inline version never had.
@@ -18830,7 +19388,7 @@ const RARITY_COLOURS = {
   common:            '#b0d4c0',
   uncommon:          '#4dcc85',
   rare:              '#3a7fc1',
-  'very rare':       '#d94fd1',
+  'very rare':       '#d94fd1',   // vibrant magenta - was a dull, low-contrast purple too close to the sheet's own accent colour
   legendary:         '#c9a84c',
   artifact:          '#c04040',
   'primeval vestige':'#20b8c4',
@@ -18838,6 +19396,7 @@ const RARITY_COLOURS = {
   unknown:           '#9aa0a6',
 };
 
+// Old magic item functions replaced by new DMG item system above
 
 
 function addFeat() {
@@ -18876,6 +19435,8 @@ function removeFeat(i) {
   // and ASI/config detail by its ARRAY INDEX ('feat_'+i) rather than a
   // stable id - see openFeatListModal/openFeatSpellPicker. Splicing the
   // array shifts every later feat down one position, so without this:
+  // the removed feat's own data (at the now-unused top index) is left
+  // behind forever - exactly how a removed Magic Initiate's spells kept
   // showing up as a resource - and every surviving feat after it in the
   // list would silently inherit whatever spells/config used to belong to
   // the feat that's now shifted into its old index.
@@ -18942,7 +19503,7 @@ function populateAllTabs() {
       val = c.currency?.[sub] ?? 0;
     } else {
       val = c[key];
-      if (key === 'charName' && !val) val = c.name;
+      if (key === 'charName' && !val) val = c.name;   // legacy files that only have `name`
       if (key === 'notes_bg' || key === 'backstory') val = deobfuscateText(val);
     }
     if (val === undefined || val === null) {
@@ -18971,6 +19532,7 @@ function populateAllTabs() {
 // SPELL SLOT TABLES (5.5e - same as 5e)
 // ═══════════════════════════════════════════════════════════
 
+// Full casters (Bard, Cleric, Druid, Sorcerer, Wizard, Artificer*)
 const SLOTS_FULL = [
   [],                              // Lv 0 (unused)
   [2],                             // Lv 1
@@ -18995,10 +19557,13 @@ const SLOTS_FULL = [
   [4,3,3,3,3,2,2,1,1],             // Lv 20
 ];
 
+// Half casters (Paladin, Ranger, Artificer) - 2024 PHB moved Paladin/Ranger
+// spellcasting to level 1 (it was level 2 in the 2014 rules); Artificer has
 // always started at level 1. Verified directly against the official 2024
 // Paladin/Ranger Features tables, which list 2 first-level slots at
 // character level 1, not level 2.
 const SLOTS_HALF = [
+  // 2024 PHB moved Paladin/Ranger Spellcasting to level 1 (previously level 2
   // in 2014) - confirmed via the class's own catalog entry here
   // (SRD_CLASSES.paladin/ranger list "Spellcasting" as a level-1 feature
   // with 2 prepared spells at level 1) and independently via the official
@@ -19012,6 +19577,7 @@ const SLOTS_HALF = [
   [4,3,3,3,1],[4,3,3,3,1],[4,3,3,3,2],[4,3,3,3,2],
 ];
 
+// Third casters (Eldritch Knight Fighter, Arcane Trickster Rogue) - start Lv 3
 const SLOTS_THIRD = [
   [],[],[],[2],[3],[3],[3],[4,2],[4,2],[4,2],[4,3],
   [4,3],[4,3],[4,3,2],[4,3,2],[4,3,2],[4,3,3],[4,3,3],[4,3,3],[4,3,3,1],[4,3,3,1],
@@ -19041,15 +19607,17 @@ const CLASS_CASTER_TYPE = {
   monk:'none', // monk has ki, not spell slots
 };
 
+// 2024 PHB fixed prepared-spell tables - single source of truth, shared by
 // CLASS_PREP_FORMULA (below, feeds the Spells tab stat display) and
 // getPreparedMax() (feeds the Manage Spells modal cap). These used to be
 // two separate implementations - one still using the old 2014 "level +
 // level 1. Verified directly against the official Features tables.
-const FULL_PREPARED_TABLE_2024 = [4,5,6,7,9,10,11,12,14,15,16,16,17,17,18,18,19,20,21,22];
+const FULL_PREPARED_TABLE_2024 = [4,5,6,7,9,10,11,12,14,15,16,16,17,17,18,18,19,20,21,22]; // Bard, Cleric, Druid, Psion
 const SORCERER_PREPARED_TABLE_2024 = [2,4,6,7,9,10,11,12,14,15,16,16,17,17,18,18,19,20,21,22]; // Sorcerer's own table
 const WARLOCK_PREPARED_TABLE_2024 = [2,3,4,5,6,7,8,9,10,10,11,11,12,12,13,13,14,14,15,15]; // Warlock's own table - different from full casters
 const WIZARD_PREPARED_TABLE_2024 = [4,5,6,7,9,10,11,12,14,15,16,16,17,18,19,21,22,23,24,25];
 const HALF_PREPARED_TABLE_2024 = [2,3,4,5,6,6,7,7,9,9,10,10,11,11,12,12,14,14,15,15]; // Paladin, Ranger
+// Artificer 2024 - index 0 unused (no level 0).
 const ARTIFICER_PREPARED_TABLE_2024 = [0,2,3,4,5,6,6,7,7,9,9,10,10,11,11,12,12,14,14,15,15];
 
 // Prepared spell limit formula by class - 2024 fixed tables, no ability
@@ -19083,6 +19651,7 @@ function getWarlockSlotLevel(level) {
 
 // Returns the race/subrace's hardcoded default spellcasting ability
 // every race that grants a spell this way (Elven Lineage, Tiefling
+// Legacy, Gnomish Lineage, etc.) is that the player CHOOSES Int, Wis, or
 // Cha once, when they select the lineage - it isn't fixed, and it isn't
 // automatically whatever their class uses.
 function getRacialSpellAbilityDefault() {
@@ -19231,6 +19800,7 @@ function renderSpellStats() {
     }
   }
 
+  // Path-feat spells (Death Knight: CHA; Lich: chosen ability) get their own
   // DC/attack line when that ability isn't the class one shown above.
   const featNoteEl = document.getElementById('sp-feat-stats-note');
   if (featNoteEl) {
@@ -19266,6 +19836,7 @@ function renderSpellStats() {
     } else if (sc && isSwapOnLU(sc.cls)) {
       if (lbl) lbl.textContent = 'SPELLS';
       // Count spells in the known list (auto-prepared for these casters) -
+      // excludes granted spells (items, Book of Shadows, feats, etc.), same
       // as countPreparedSpells does for prepare-freely casters.
       const knownCount = buildKnownSpellRows().filter(r=>r.level>0 && !r.locked).length;
       const cd = getClassData(sc.cls);
@@ -19476,6 +20047,7 @@ function openLevelUpSpellModal() {
   if (!scClasses.some(c => c.cls === _luSelectedClass)) {
     // Wizard is intentionally never auto-selected here even when it's the
     // primary class - this modal's fixed-cap known-list logic doesn't
+    // represent Wizard's spellbook mechanic (see sp-levelup-btn comment),
     // so default to the first NON-Wizard spellcasting class instead when
     // one exists, same as how the button itself is hidden for solo Wizards.
     const nonWiz = scClasses.find(c => c.cls !== 'wizard');
@@ -19559,6 +20131,7 @@ function _getLuMaxSpellLevel() {
   const entry = getAllClasses().find(e => e.class?.toLowerCase() === cls);
   const lv = entry?.levels?.length || 1;
   const type = getClassData(cls)?.spellcasting?.type;
+  // Eldritch Knight / Arcane Trickster / Mystic Arts: level 1 slots from 3, 2 from 7, 3 from 13, 4 from 19
   if (getSubclassCasting(cls, entry?.subclass)) return lv >= 19 ? 4 : lv >= 13 ? 3 : lv >= 7 ? 2 : 1;
   if (type === 'full')  return Math.min(9, Math.ceil(lv / 2));
   if (type === 'half')  return Math.min(5, Math.ceil(lv / 4));
@@ -19595,6 +20168,7 @@ function _getLuSpellCap() {
 //      (cantrips vs leveled), primary class first; if all are full, the
 //      primary class.
 // Rows granted by something else (feat, item, invocation, subclass,
+// racial, Book of Shadows...) never reach a class bucket, because every
 // caller only counts pipType 'prepared'/'cantrip' rows.
 function resolveSpellRowClasses(rows) {
   const out = new Map();
@@ -19640,6 +20214,7 @@ function _getKnownSpellsForClass(cls, isCantrip) {
     if (r.locked) return false;
     if (isCantrip ? r.level !== 0 : r.level === 0) return false;
     // A spell tagged with .cls (added after multiclass scoping existed)
+    // matches exactly. Untagged legacy spells (added before this fix) fall
     // back to: if the spell is only on ONE of the character's classes'
     // lists, assume that's the one it belongs to; if genuinely ambiguous,
     // default to counting it under the primary class only, which is
@@ -20040,6 +20615,7 @@ function _renderSpellSlotsInner() {
     // Use the Warlock class entry's own level count rather than overall
     // character level - normally identical for a true single-class
     // Warlock, but this keeps Pact Magic scaling off warlock levels
+    // specifically even if legacy class fields and classes[] ever
     // disagree (this branch is otherwise unreachable for multiclass
     // Warlocks, which are caught earlier by the hasWarlock check above).
     const warlockLv = getAllClasses().find(e => e.class?.toLowerCase() === 'warlock')?.levels?.length || level;
@@ -20047,8 +20623,9 @@ function _renderSpellSlotsInner() {
     return;
   }
 
+  // Check subclass for third-caster (Eldritch Knight, Arcane Trickster, etc.)
   const primarySub = (currentChar.subclass || '').toLowerCase();
-  const THIRD_CASTER_SUBS = ['mystic arts'];
+  const THIRD_CASTER_SUBS = ['eldritch knight','arcane trickster','warrior of the mystic arts','mystic arts'];
   const isThirdCaster = THIRD_CASTER_SUBS.some(s => primarySub.includes(s));
 
   let slots = getSpellSlots(cls, level);
@@ -20110,12 +20687,14 @@ function makeSlotBlock(slotLevel, total, ORDINALS, isPact) {
   // slot too, since they were literally the same storage key.
   const keyFor  = (i) => isPact ? `pact_slot_${i}` : `slot_${slotLevel}_${i}`;
   const usedKey = isPact ? 'pact_slot' : `slot_${slotLevel}`;
+  // Count individual pip states; fall back to legacy aggregate key
   let used = 0;
   let hasPerPip = false;
   for (let pi = 0; pi < total; pi++) {
     if (currentChar.spell_slots_used[keyFor(pi)]) { used++; hasPerPip = true; }
   }
   if (!hasPerPip) {
+    // Legacy: use aggregate key
     used = Math.min(parseInt(currentChar.spell_slots_used[usedKey]) || 0, total);
   }
   const block   = document.createElement('div');
@@ -20124,7 +20703,7 @@ function makeSlotBlock(slotLevel, total, ORDINALS, isPact) {
   let pipsHTML = '';
   // Each pip independently toggles used/available
   for (let i = 0; i < total; i++) {
-    const isUsed = (currentChar.spell_slots_used[keyFor(i)]);
+    const isUsed = currentChar.spell_slots_used[keyFor(i)] || false;
     const pipClass = isUsed ? 'used' : (isPact ? 'avail short-rest' : 'avail');
     pipsHTML += `<div class="slot-pip ${pipClass}"
       onclick="toggleSlotPipIndividual(${slotLevel}, ${i}, ${!!isPact})"
@@ -20147,10 +20726,61 @@ function makeSlotBlock(slotLevel, total, ORDINALS, isPact) {
 // flag stored directly on the owned item instance (reset by doLongRest,
 // below) rather than the generic customResources system, since this is a
 // one-off unique action rather than a repeatable spell-charge cost.
+function useRodOfPactKeeper(ownedIdx) {
+  const item = currentChar?.magicItems?.[ownedIdx];
+  if (!item) return;
+  // The rod requires attunement (item.attunement === true) - all of its
+  // properties, including this one, only function while attuned, same as
+  // any other attunement-requiring item. Previously this only checked
+  // ownership, so an owned-but-unattuned rod could still restore a slot.
+  if (item.attunement && !item.attuned) {
+    toast('You must be attuned to the rod to use this.', 'warn');
+    return;
+  }
+  if (item._rodPactSlotUsedThisRest) {
+    toast('Already used this long rest.', 'warn');
+    return;
+  }
+  const warlockEntry = (typeof getAllClasses === 'function' ? getAllClasses() : []).find(e => (e.class||'').toLowerCase() === 'warlock');
+  const warlockLevel = warlockEntry?.levels?.length || 0;
+  if (!warlockLevel) {
+    toast('Requires Pact Magic (Warlock levels).', 'warn');
+    return;
+  }
+  const totalSlots = (SLOTS_WARLOCK[warlockLevel] || [])[0] || 0;
+  if (!currentChar.spell_slots_used) currentChar.spell_slots_used = {};
+  let restoredIdx = -1;
+  for (let i = 0; i < totalSlots; i++) {
+    if (currentChar.spell_slots_used[`pact_slot_${i}`]) { restoredIdx = i; break; }
+  }
+  if (restoredIdx === -1) {
+    toast('No expended Pact Magic slots to restore.', 'warn');
+    return;
+  }
+  currentChar.spell_slots_used[`pact_slot_${restoredIdx}`] = false;
+  item._rodPactSlotUsedThisRest = true;
+  if (typeof renderSpellSlots === 'function') renderSpellSlots();
+  if (typeof renderResourceTracker === 'function') renderResourceTracker();
+  // Close whichever modal this was actually triggered from (detail view
+  // or edit form - the button lives in both) rather than hardcoding one,
+  // and re-render the other's button state too so it doesn't show stale
+  closeModal('mi-detail-modal');
+  closeModal('mi-edit-modal');
+  toast('Regained a Pact Magic slot.', 'ok');
+  debouncedSave();
+}
+window.useRodOfPactKeeper = useRodOfPactKeeper;
 
 // Wrapper for the Resource Tracker's button, which doesn't have a specific
 // owned-item index handy the way the item's own detail/edit modal does -
 // finds the owned rod itself, then reuses the same core logic either way.
+function useRodOfPactKeeperFromResource() {
+  const idx = (currentChar?.magicItems || []).findIndex(i => i.key === 'rod_of_the_pact_keeper___1___2__or__3');
+  if (idx === -1) return;
+  useRodOfPactKeeper(idx);
+  if (typeof renderResourceTracker === 'function') renderResourceTracker();
+}
+window.useRodOfPactKeeperFromResource = useRodOfPactKeeperFromResource;
 
 function toggleSlotPipIndividual(slotLevel, pipIdx, isPact) {
   if (!currentChar) return;
@@ -20191,6 +20821,7 @@ function resetAllSlots() {
 }
 
 // ═══════════════════════════════════════════════════════════
+// SPELL LIST (manual entry - PHB browser added later)
 // ═══════════════════════════════════════════════════════════
 
 // ═══════════════════════════════════════════════════════════
@@ -20283,6 +20914,7 @@ function repairSpellData() {
   // Only 'feat_<slotId>_cantrips' / 'feat_<slotId>_spells' are genuine
   // two-pass temp keys - a bare '_cantrips'/'_spells' suffix check also
   // matches the permanent 'pact_tome_cantrips' key, which would wrongly
+  // reclassify Book of Shadows cantrips as generic rescued known spells
   // and then delete the key they're supposed to live in.
   Object.entries(fs).forEach(([key, arr]) => {
     if (!Array.isArray(arr)) return;
@@ -20340,6 +20972,7 @@ function ensureSpellData() {
   // 'feat_<slotId>_spells' (see openFeatSpellPicker) - must check the
   // 'feat_' prefix too, not just the suffix, or this wrongly sweeps up
   // permanent keys that happen to end the same way, like
+  // 'pact_tome_cantrips' (Book of Shadows), deleting those selections
   // almost immediately after they're saved since this function runs on
   // nearly every spell-related action.
   const fs = currentChar.spells.featSpells;
@@ -20360,12 +20993,14 @@ function ensureSpellData() {
 // ── Caster type helpers ───────────────────────────────────
 
 // Swap on Long Rest: prep/unprep freely between long rests
+// PHB 2024: Cleric, Druid, Paladin, Ranger, Artificer, Wizard
 function isSwapOnLR(cls) {
-  return ['cleric','druid','paladin','ranger','wizard'].includes(cls?.toLowerCase());
+  return ['cleric','druid','paladin','ranger','artificer','wizard'].includes(cls?.toLowerCase());
 }
 // Swap on Level Up: fixed list, replace one spell when gaining a level
+// PHB 2024: Bard, Sorcerer, Warlock, Psion (EK/AT handled via subclass check)
 function isSwapOnLU(cls) {
-  return ['bard','sorcerer','warlock'].includes(cls?.toLowerCase());
+  return ['bard','sorcerer','warlock','psion'].includes(cls?.toLowerCase());
 }
 // Aliases so existing call sites keep working
 function isKnownCaster(cls)    { return isSwapOnLU(cls); }
@@ -20392,6 +21027,7 @@ function getClassCantripsMax(cls, lv, sub) {
   sub = (sub || '').toLowerCase();
   // EK / AT: override fighter/rogue to 2 cantrips at subclass
   // Eldritch Knight: two Wizard cantrips, another at Fighter 10.
+  // Arcane Trickster: three (Mage Hand and two others), another at Rogue 10.
   if (cls === 'fighter' && sub.includes('eldritch')) return lv >= 10 ? 3 : lv >= 3 ? 2 : 0;
   if (cls === 'rogue' && sub.includes('arcane')) return lv >= 10 ? 4 : lv >= 3 ? 3 : 0;
   const _thaum = cls === 'cleric' && currentChar?.class_choices?.divine_order === 'thaumaturge' ? 1 : 0;
@@ -20432,7 +21068,7 @@ function getClassPreparedMax(cls, lv) {
 
   if (cls === 'sorcerer') {
     classMax = SORCERER_PREPARED_TABLE_2024[Math.min(lv, SORCERER_PREPARED_TABLE_2024.length) - 1] || 0;
-  } else if ((cls === 'bard')) {
+  } else if (cls === 'bard' || cls === 'psion') {
     classMax = FULL_PREPARED_TABLE_2024[Math.min(lv, FULL_PREPARED_TABLE_2024.length) - 1] || 0;
   } else if (cls === 'warlock') {
     classMax = WARLOCK_PREPARED_TABLE_2024[Math.min(lv, WARLOCK_PREPARED_TABLE_2024.length) - 1] || 0;
@@ -20444,6 +21080,8 @@ function getClassPreparedMax(cls, lv) {
   } else if (TABLE_2024_CLASSES.includes(cls)) {
     const table = type === 'full' ? FULL_PREPARED_TABLE_2024 : HALF_PREPARED_TABLE_2024;
     classMax = table[Math.min(lv, table.length) - 1] || 0;
+  } else if (cls === 'artificer') {
+    classMax = ARTIFICER_PREPARED_TABLE_2024[Math.min(lv, ARTIFICER_PREPARED_TABLE_2024.length - 1)] || 0;
   } else if (type === 'full')  {
     classMax = lv + mod;
   } else if (type === 'half')  {
@@ -20457,6 +21095,7 @@ function getClassPreparedMax(cls, lv) {
 
 function getPreparedMax() {
   // Returns { max, breakdown } - the spell count cap for each class.
+  // Uses the shared FULL/WIZARD/HALF/ARTIFICER_PREPARED_TABLE_2024 constants
   // (defined above, near CLASS_PREP_FORMULA) rather than a local copy, so
   // this and the Spells-tab stat display can never drift out of sync again.
   let total = 0;
@@ -20489,6 +21128,7 @@ function getPreparedMax() {
 }
 
 // their ability, and (when known) the Prepared Spells column of their table, by class level.
+// Prepared Spells for a third caster (Eldritch Knight, Arcane Trickster, Warrior of the Mystic Arts), class levels 1-20
 const THIRD_CASTER_PREPARED = [0, 0, 3, 4, 4, 4, 5, 6, 6, 7, 8, 8, 9, 10, 10, 11, 11, 11, 12, 13];
 const SUBCLASS_SPELLCASTING = {
   
@@ -20513,6 +21153,7 @@ function getCharSpellClasses() {
     const cls = entry.class?.toLowerCase();
     const cd  = getClassData(cls);
     if (cd?.spellcasting?.type && cd.spellcasting.type !== 'none') result.push(cls);
+    // Eldritch Knight / Arcane Trickster / Warrior of the Mystic Arts
     const _sc = getSubclassCasting(cls, entry.subclass);
     if (_sc && (entry.levels?.length || 0) >= _sc.minLevel && !result.includes(cls)) result.push(cls);
   });
@@ -20609,6 +21250,8 @@ function getRacialBonusSpells() {
   const subKey     = (race && subrace) ? `${race}/${subrace}` : null;
   const subSrc     = (subKey && _spSpells(subKey)) || [];
   // Merge bonus spells from EVERY class the character has, not just
+  // whichever is listed first - a Fighter 1 / Psion 6 character still
+  // needs their Psion bonus cantrip.
   const classSrc   = getAllClasses().flatMap(e => CLASS_BONUS_SPELLS[(e.class||'').toLowerCase().trim()] || []);
   const allSpells  = [...raceSrc, ...subSrc, ...classSrc];
 
@@ -20626,7 +21269,7 @@ function getRacialBonusSpells() {
         pipType:  s.cantrip ? 'cantrip' : 'subclass',
         locked:   true,
         label:    s.label || 'Racial',
-        noResource: (s.noResource),
+        noResource: s.noResource || false,
         available: true,
       };
     });
@@ -20640,7 +21283,10 @@ function subclassSpellMinClassLevel(spellLevel, casterType) {
   }
   if (casterType === 'half') {
     // Paladin / Ranger
+    // Paladin/Ranger domain-style spells follow the standard half-caster
     // progression: 1st-level spell -> class level 3, 2nd -> 5, 3rd -> 9,
+    // 4th -> 13, 5th -> 17 (confirmed directly against source: Gloom
+    // Stalker's own table is Disguise Self/3, Rope Trick/5, Fear/9,
     // Greater Invisibility/13, Seeming/17). The previous {2:3, 4:9} here
     // wrongly compressed 2nd-level spells into the 1st-level tier and
     // 4th-level spells into the 3rd-level tier for every Paladin Oath and
@@ -20648,6 +21294,7 @@ function subclassSpellMinClassLevel(spellLevel, casterType) {
     const gates = {0:1, 1:3, 2:5, 3:9, 4:13, 5:17};
     return gates[spellLevel] ?? (spellLevel * 2 + 1);
   }
+  // Full casters (bard, cleric, druid, sorcerer, warlock, wizard, psion)
   const gates = {0:1, 1:3, 2:3, 3:5, 4:7, 5:9, 6:11, 7:13, 8:15, 9:17};
   return gates[spellLevel] ?? (spellLevel * 2 + 1);
 }
@@ -20677,6 +21324,8 @@ function _getSubclassBonusSpellsUncached() {
     // SRD_SUBCLASSES may use compound key 'class/subkey' OR plain 'subkey'
     const subData = (subKey ? SRD_SUBCLASSES[subKey] : null)
                  || (subKey ? SRD_SUBCLASSES[subKey.split('/')[1]] : null);
+    // The Genie (a 1st-level patron): its Genie Expanded Spells - the shared
+    // spell plus the one for the chosen genie kind at each spell level - are
     // listed like any other subclass's always-prepared spells, each one
     // available from the Warlock level that can cast its spell level
     // (1st: 1, 2nd: 3, 3rd: 5, 4th: 7, 5th: 9) and shown locked until then.
@@ -20719,6 +21368,7 @@ function _getSubclassBonusSpellsUncached() {
       }
       return;
     }
+    // subclasses chosen at level 1 (2014 Cleric domains, Divine Soul) get their spells from level 1
     const _subStart = Math.min(3, ...(subData?.features || []).map(f => f.level || 3));
     if ((entry.levels?.length || 0) < _subStart) return;
     if (!subData?.bonusSpells?.length && !subData?.bonusSpellsByChoice) return;
@@ -20726,6 +21376,7 @@ function _getSubclassBonusSpellsUncached() {
     const castType  = clsData?.spellcasting?.type || 'full';
     const charLv    = entry.levels?.length ?? 0;
 
+    // bonusSpellsByChoice: choose based on class choice (e.g. Genie Kind)
     let bonusSpellKeys = subData.bonusSpells || [];
     if (subData.bonusSpellsByChoice) {
       const choiceKey = subData.bonusSpellChoiceId || 'genie_kind';
@@ -20742,6 +21393,7 @@ function _getSubclassBonusSpellsUncached() {
       const key          = phb?.key  || rawKey.toLowerCase().replace(/\s+/g,'_').replace(/[^a-z0-9_]/g,'');
       const name         = phb?.name || rawKey.replace(/_/g,' ').replace(/\b\w/g, c => c.toUpperCase());
       const spLevel      = phb?.level ?? 1;
+      // 1st-level subclasses (2014 domain tables): spell level 1 at class level 1, 2 at 3, 3 at 5 ...
       const minClassLv   = (_subStart === 1 && castType === 'full') ? Math.max(1, spLevel * 2 - 1) : subclassSpellMinClassLevel(spLevel, castType);
       const available    = charLv >= minClassLv;
       result.push({ key, name, level: spLevel, source:'subclass', subclass: sub,
@@ -20752,6 +21404,7 @@ function _getSubclassBonusSpellsUncached() {
 }
 
 function getFeatGrantedSpells() {
+  // Returns spells granted by feats (Magic Initiate, Fey Touched etc) from featSpells store
   // Excludes pact tome, mystic arcanum, and magical secrets (those have their own renderers)
   ensureSpellData();
   const EXCLUDED_PREFIXES = ['pact_tome', 'book_of_ancient_secrets', 'mystic_arcanum', 'magical_secrets', 'magical_discoveries'];
@@ -20808,7 +21461,7 @@ function getMagicItemGrantedSpells() {
         // spell's base level, the rules default for spells cast from items.
         castLevel: gs.castLevel || null, maxCastLevel: gs.maxCastLevel || null,
         chargeByLevel: gs.chargeByLevel || null,
-        ritual: (gs.ritual || phb?.ritual),
+        ritual: gs.ritual || phb?.ritual || false,
         available: true,
       });
     });
@@ -20838,6 +21491,7 @@ function countKnownCantrips() {
 // never double-counted even if it also happens to sit in spells.known.
 // Extracted so counting functions can filter this same list instead of
 // re-deriving "is this spell granted" a second, separate way - which is
+// exactly what let a granted spell (Genie patron, Book of Shadows, etc.)
 // quietly inflate the known-spell count above what's actually shown:
 // this list already gets it right, a second computation didn't need to
 // exist in the first place.
@@ -20917,13 +21571,15 @@ function buildKnownSpellRows() {
     }
   });
 
+  // Enchantment/Evocation/Illusion/Necromancy/Transmutation Adept) grant a
   // fixed list of always-prepared spells once you have spell slots of the
   // matching level ("that level and lower"). Read live from
   // SRD_FEATS_FULL's adeptSpells table against the character's actual
   // current spell slots - no player choice involved, so this is computed
   // fresh every render rather than stored, the same "locked, always shown,
   (() => {
-    const ADEPT_FEAT_KEYS = [];
+    const ADEPT_FEAT_KEYS = ['abjuration adept','conjuration adept','divination adept','enchantment adept',
+      'evocation adept','illusion adept','necromancy adept','transmutation adept'];
     const slotInfo = computeSpellSlotsForChar(currentChar);
     // Pact Magic slots count too - a Warlock's Pact Magic slots are real
     // spell slots (they just recover on a Short Rest), so a multiclass
@@ -21014,6 +21670,7 @@ function buildKnownSpellRows() {
     _shownKeys.add(sp.key);
   });
 
+  // Wizard's spellbook (prepared/ritual-only) and every OTHER spellcasting
   // class's own known-spell list are not mutually exclusive - a Sorcerer/
   // Wizard multiclass character has both at once. This used to be an
   // if/else that only ever showed one or the other depending on whether
@@ -21087,9 +21744,11 @@ function buildKnownSpellRows() {
 function countPreparedSpells() {
   ensureSpellData();
   // Counts every class's currently-prepared leveled spells together - a
+  // multiclass character's Wizard spellbook-prepared subset AND any other
   // class's own known/prepared spells (Sorcerer, Cleric, etc.) at once,
   // since buildKnownSpellRows() now correctly surfaces both simultaneously
   // rather than showing only one depending on whether Wizard happened to
+  // be present anywhere on the character. Ritual-only spellbook entries
   // that aren't actually prepared don't count against the cap - you can
   // still ritual-cast those without preparing them. Same for an empty
   // pipType: that's a spell a prepared caster (e.g. Paladin) knows/has
@@ -21117,6 +21776,7 @@ function addSpellToKnown(spellKey, source) {
     }
   }
 
+  // Wizard: cantrips go to known, spells go to spellbook
   if (isWizard && !isCantrip) {
     addSpellToSpellbook(spellKey); return;
   }
@@ -21155,11 +21815,14 @@ function addSpellToKnown(spellKey, source) {
   renderActiveEffects();
 }
 
+// Wizard's spellbook: starts with 6 level-1 spells, +2 per Wizard level
+// after 1st (the spellbook is the larger "known" pool you prepare FROM,
 // separate from the prepared-spell cap already tracked via
 // WIZARD_PREPARED_TABLE_2024). Subclasses with a Savant feature
 // (Abjurer/Conjurer/Diviner/Enchanter/Evoker/Illusionist/Necromancer/
 // Transmuter) add 2 free spells at level 3, plus 1 more each time the
 // Wizard gains access to a new spell slot level after that (5/7/9/11/
+// 13/15/17) - this was previously entirely uncapped, so a spellbook
 // could grow arbitrarily past what RAW allows.
 function getSpellbookMax() {
   const entry = getAllClasses().find(e => (e.class||'').toLowerCase().trim() === 'wizard');
@@ -21238,10 +21901,11 @@ function toggleSpellPrepared(spellKey) {
   const phb = SRD_SPELL_LIST.find(s => s.key === spellKey);
   if (!phb || phb.level === 0) return; // cantrips always prepared
 
+  // Check if in spellbook (wizard) or known
   const isWizard = getCharSpellClasses().includes('wizard');
   const source = isWizard
     ? (currentChar.spells.spellbook.find(s => s.key === spellKey)
-       || currentChar.spells.known.find(s => s.key === spellKey))
+       || currentChar.spells.known.find(s => s.key === spellKey))  // fallback for legacy data
     : currentChar.spells.known.find(s => s.key === spellKey);
   if (!source) return;
 
@@ -21288,6 +21952,7 @@ function renderSpellSchoolLegend() {
 // Clicking a card jumps straight into that class's tab in the Manage
 // Spells modal, which already supports every casting class and style
 // (isSwapOnLR vs isSwapOnLU) internally - Wizard is the one exception,
+// since it's excluded from that modal in favor of its own Spellbook
 // panel below (same reason sp-levelup-btn hides for solo Wizards).
 function renderClassManageBar() {
   const bar = document.getElementById('sp-class-manage-bar');
@@ -21302,7 +21967,7 @@ function renderClassManageBar() {
     const cls = c.cls;
     const isWiz = cls === 'wizard';
     const max = getClassPreparedMax(cls, c.level);
-    if (max <= 0) return '';
+    if (max <= 0) return ''; // e.g. a 1st/2nd-level Eldritch Knight/Arcane Trickster with no spells yet
     const current = rows.filter(r => r.level > 0 && !r.locked && r.pipType === 'prepared' && owner.get(r.key) === cls).length;
     const short = max - current;
     // Cantrips known, separately from prepared/known leveled spells - a
@@ -21377,6 +22042,8 @@ function renderKnownSpells() {
   // already adapts to caster type (swap-on-LU vs prepare-freely) via
   // getPreparedMax()/isSwapOnLR(), so restricting it to swap-on-LU only
   // was an artificial limit. Wizards specifically are excluded because
+  // they have their own dedicated Spellbook panel below, which correctly
+  // models their unlimited-spellbook-plus-daily-preparation mechanic -
   // this modal's fixed-cap known-list logic doesn't represent that.
   const luBtn = document.getElementById('sp-levelup-btn');
   if (luBtn) luBtn.style.display = (sc && !isWiz) ? 'inline-flex' : 'none';
@@ -21384,6 +22051,7 @@ function renderKnownSpells() {
   const sbsBtn = document.getElementById('sp-spellbook-setup-btn');
   if (sbsBtn) sbsBtn.style.display = isWiz ? 'inline-flex' : 'none';
 
+  // Wizard subtitle: spellbook count + prep count
   let _wizSubtitle = document.getElementById('sp-wiz-subtitle');
   if (isWiz) {
     if (!_wizSubtitle) {
@@ -21469,6 +22137,13 @@ function renderKnownSpells() {
   let lastLv = -1;
   body.innerHTML = '';
 
+  // Mutable Form active banner
+  if (typeof isEffectActive === 'function' && isEffectActive('mutable_form')) {
+    const mfBanner2 = document.createElement('div');
+    mfBanner2.style.cssText = 'background:rgba(45,168,109,.1);border:1px solid var(--accent);border-radius:var(--radius);padding:7px 12px;margin-bottom:10px;font-family:var(--font-ui);font-size:11px;color:var(--accent)';
+    mfBanner2.innerHTML = '◉ Mutable Form Active - Touch spells with 1-action cast time have <strong>10 ft range</strong>';
+    body.appendChild(mfBanner2);
+  }
 
   rows.forEach(sp => {
     // Level group header
@@ -21506,6 +22181,7 @@ function renderKnownSpells() {
 
     const canToggle = !sp.locked && sp.level > 0 && sp.pipType !== 'ritual-only';
     // Pip color and the level-badge school abbreviation both key off the
+    // spell's school - reuses `phb` (already looked up above) instead of
     // querying SRD_SPELL_LIST a second time for the same spell.
     const _schoolName = phb?.school || '';
     const _schoolColor = getSpellSchoolColor(_schoolName);
@@ -21525,8 +22201,10 @@ function renderKnownSpells() {
     // comma - reaction spells' full cast-time text is often a whole
     // trigger clause, too long for a compact badge).
     if (phb?.time) {
+      // phb.time is stored pre-abbreviated in the catalog itself (e.g.
       // "1 a", "1 bns", "1 rea", "1 h", "10 min"), not spelled out - my
       // first pass here wrongly assumed "1 Action"-style text and just
+      // stripped a leading "1 ", which left one-letter fragments like "a"
       // unit codes instead - also covers the "bns" vs "bonus" wording the
       // catalog uses inconsistently, and preserves a "*" or "(D)" suffix
       // where the catalog attaches one (both carry real meaning - "*"
@@ -21546,6 +22224,7 @@ function renderKnownSpells() {
       // The dagger (costly consumed material) is already called out via
       // its own amber M+ tag below, and the material's own descriptive
       // parenthetical (e.g. "(a sprig of holly)") is too long for a
+      // compact badge - both stripped here, letters only.
       const _comp = phb.components.replace(/\u2020/g, '').replace(/\([^)]*\)/g, '')
         .split(',').map(s => s.trim()).filter(Boolean).join('');
       if (_comp) tags.push(`<span class="sp-tag" style="color:var(--text);border-color:var(--border2)" title="Components: ${phb.components.replace(/"/g,'&quot;')}">${_comp}</span>`);
@@ -21622,7 +22301,7 @@ function renderKnownSpells() {
       ? `${phb?.desc||''} [${sp.label}]`
       : (phb?.desc||'');
 
-    const phbEntry = phb;
+    const phbEntry = phb; // same lookup as `phb` above - reused rather than re-querying SRD_SPELL_LIST
     const shortDesc = phbEntry?.desc ? phbEntry.desc.slice(0, 100) + (phbEntry.desc.length > 100 ? '…' : '') : '';
     const _spTtDesc = (phbEntry?.desc||phb?.desc||'').replace(/"/g,'&quot;');
     const _spTtMeta = [phbEntry?.school, phbEntry?.time ? `Cast: ${phbEntry.time}` : '', phbEntry?.duration ? `Duration: ${phbEntry.duration}` : ''].filter(Boolean).join(' · ').replace(/"/g,'&quot;');
@@ -21678,6 +22357,7 @@ function renderKnownSpells() {
       openSpellDetailModal(sp.key, sp.name, { row: sp });
     });
 
+    // Wire del button - wizard removes from spellbook, others from known
     const delBtn = row.querySelector('.sp-del-btn');
     if (delBtn) {
       delBtn.addEventListener('click', (e) => {
@@ -21694,6 +22374,7 @@ function renderKnownSpells() {
   });
 }
 
+// ── Spellbook ─────────────────────────────────────────────
 
 let _spellbookOpen = true; // Start expanded for prepared casters
 
@@ -22024,8 +22705,11 @@ function renderSpellbookVisibility() {
   renderFullClassSpellListVisibility();
 }
 
+// Cleric, Druid, Paladin, Ranger, Artificer all prepare from their entire
 // class spell list each day - there's no "learned/known" subset the way
+// a Wizard's spellbook works, so this panel computes the eligible list
 // fresh from SRD_SPELL_LIST every render rather than reading a stored,
+// curated array. Wizard is excluded since their dedicated Spellbook panel
 // above already correctly models their different (learned-subset) mechanic.
 let _fullClassListOpen = true;
 function toggleFullClassSpellList() {
@@ -22190,6 +22874,7 @@ function toggleFullClassListPrep(spellKey) {
     const knownEntry = currentChar.spells.known.find(s => s.key === spellKey);
     if (knownEntry) knownEntry.cls = cls;
     // This modal's whole purpose is "prepare directly from the full class
+    // swap-on-LU casters (Bard/Sorcerer/Warlock/Psion), since for those
     // classes "known" and "prepared" are the same thing by rule. A
     // swap-on-LR caster (Paladin/Cleric/Druid/Ranger/Wizard) instead
     // chooses which of their known spells are prepared each day - without
@@ -22263,6 +22948,7 @@ function ensureWeaponData() {
 const CLASS_WEAPON_PROFS_SUBCLASS = {
 };
 
+// Way of the Kensei: the chosen kensei weapons (proficient; they are monk weapons)
 function isKenseiWeapon(weaponName, ch) {
   ch = ch || currentChar;
   if (!ch || !weaponName) return false;
@@ -22303,6 +22989,7 @@ function isWeaponProficient(weaponKey, weaponType) {
     const cls = entry.class?.toLowerCase();
     // Only the character's FIRST class gives its full starting weapon
     // proficiencies; every class after that only grants the much smaller
+    // 2024 PHB Multiclassing set (e.g. Fighter's multiclass grant is just
     // Martial weapons, not the full Simple-and-Martial a starting Fighter
     // has) - most classes (Cleric, Monk, Sorcerer, etc.) grant no weapon
     // proficiency at all on multiclassing.
@@ -22328,6 +23015,7 @@ function hasFeat(featName) {
   // Strip a trailing "[Tag]" suffix (e.g. "[Origin]") from stored feat
   // names before comparing - featName itself is always passed bracket-free
   // by every caller, but some stored feats (the ten official Origin feats,
+  // plus e.g. Portal Jumper/Familiar Friend/etc.) carry that suffix in
   // currentChar.feats[].name / featSlots decisions, and would otherwise
   // never match here even though characterHasFeatNamed() already treats
   // them as equivalent.
@@ -22339,6 +23027,7 @@ function hasFeat(featName) {
     const dec = decisions[s.id];
     return dec?.choice === 'feat' && clean(dec.feat) === name;
   }) || (currentChar.feats||[]).some(f => clean(f.name) === name)) return true;
+  // A non-dual background's origin feat (e.g. House Lyrandar Heir -> Mark
   // of Storm) is assigned directly from SRD_BACKGROUNDS and never written
   // into currentChar.featSlots at all - only dual-option ("X or Y")
   // backgrounds record their choice there. Without this fallback, every
@@ -22348,6 +23037,7 @@ function hasFeat(featName) {
   // Familiar, and getTakenFeatDetail(); fixing it here once covers every
   // current and future hasFeat() caller instead of re-discovering it a
   // fourth time (this session's own case: syncFeatResistances() never
+  // granting Mark of Storm's Lightning resistance for that background).
   const bgKey = (currentChar.background || '').toLowerCase().trim().replace(/\s+/g, '_');
   const bgFeatRaw = SRD_BACKGROUNDS[bgKey]?.originFeat || SRD_BACKGROUNDS[bgKey]?.feat;
   if (bgFeatRaw && !_bgFeatIsChoice(bgFeatRaw) && clean(bgFeatRaw) === name) return true;
@@ -22405,7 +23095,7 @@ function getWeaponMasteries() {
   }
   // properties you can use with Weapon Mastery)"
   if (getAllClasses().some(e => (e.class || '').toLowerCase() === 'rogue' && /soulknife/i.test(e.subclass || '') && (e.levels || []).length >= 3)) {
-     
+    masteries.add('psychic blade'); masteries.add('psychic blade (bonus action)');
   }
   return masteries;
 }
@@ -22580,7 +23270,9 @@ function calcWeaponAttack(entry) {
   if (isMonk && monkDie) {
     abilityKey = (abs.str >= abs.dex) ? 'str' : 'dex';
   }
+  // abilityOverride: organic weapons (Metamorph) use INT
   if (entry.abilityOverride && abs[entry.abilityOverride] !== undefined) abilityKey = entry.abilityOverride;
+  // Pact weapon (Pact of the Blade): always use CHA (PHB 2024 rule)
   if (entry.pactWeapon) abilityKey = 'cha';
   const abilMod = abilityMod(abs[abilityKey]);
 
@@ -22632,6 +23324,7 @@ function calcWeaponAttack(entry) {
     } else {
       dmgCount = best.count; dmgDie = best.die; dmgType = best.type;
     }
+    // Source that swaps the damage modifier only (Dhampir Vampiric Bite: CON)
     if (best.dmgAbility && abs[best.dmgAbility] !== undefined) {
       unarmedDmgAbility = best.dmgAbility;
     }
@@ -22651,10 +23344,13 @@ function calcWeaponAttack(entry) {
     }
   }
   dmgType = dmgType || phbWeapon?.damage?.type || '';
+  // Item-driven damage type conversion (e.g. Urnblade: slashing -> necrotic).
+  // Applied before the Piercer/Slasher/Crusher feat checks below so those
   // correctly key off the weapon's actual current damage type.
   if (entry.dmgTypeOverride) dmgType = entry.dmgTypeOverride;
 
   // Damage modifier - normally the attack ability's, unless the unarmed
+  // source says otherwise (unarmedDmgAbility, set above).
   const dmgAbilMod = unarmedDmgAbility ? abilityMod(abs[unarmedDmgAbility]) : abilMod;
   let dmgBonus = entry.offhand ? (dmgAbilMod < 0 ? dmgAbilMod : 0) : dmgAbilMod; // off-hand: no positive mod unless TWF style, but negative mod still applies
   if (entry.offhand && hasFightingStyle('two-weapon')) dmgBonus = dmgAbilMod;
@@ -22665,15 +23361,18 @@ function calcWeaponAttack(entry) {
   if (isThrown && hasFightingStyle('thrown weapon')) dmgBonus += 2;
 
   // GWM: +prof to damage on Heavy melee weapons
+  if (isHeavy && hasFeat('Great Weapon Master')) dmgBonus += prof;
 
   // Rage damage bonus (melee weapon attacks using Strength only)
   if (!isRanged && abilityKey === 'str') dmgBonus += getRageDmgBonus();
 
   dmgBonus += (entry.damageBonus || 0); // magic item bonus
   // (a magic weapon's +1/+2/+3 reaches damage through damageBonus, set with attackBonus; adding attackBonus
+  // here too counted it twice - fixed 27 Oct)
   dmgBonus += ammoBonus; // magic ammunition bonus also adds to damage
   dmgBonus += dmgLineBonus; // flat bonus on the weapon's own first damage line
 
+  // Frenzy (Path of the Berserker): bonus dice on the first hit each turn while Raging + using Reckless Attack
   let frenzyDieStr = null;
   const _berserkerLv = (getSubclassKey('barbarian', getClassEntry('barbarian')?.subclass || '') === 'barbarian/berserker') ? getClassLevelCount('barbarian') : 0;
   if (_berserkerLv >= 3 && abilityKey === 'str' && isEffectActive('rage') && isEffectActive('reckless_attack')) {
@@ -22699,6 +23398,10 @@ function calcWeaponAttack(entry) {
   if (!isProficient) notes.push('No proficiency');
   if (isFinesse) notes.push('Finesse');
   if (hasFightingStyle('great weapon fighting') && (isHeavy || isTwoHanded)) notes.push('GWF: reroll 1/2');
+  if (isHeavy && hasFeat('Great Weapon Master')) notes.push(`GWM +${prof} dmg`);
+  if (hasFeat('Piercer') && dmgType === 'piercing') notes.push('Piercer: reroll 1 dmg die');
+  if (hasFeat('Slasher') && dmgType === 'slashing') notes.push('Slasher: −10 spd on hit');
+  if (hasFeat('Crusher') && dmgType === 'bludgeoning') notes.push('Crusher: push 5 ft');
   if (isMonk && monkDie) notes.push(`Martial Arts d${monkDie}`);
   if (phbWeapon?.ammo) notes.push(AMMO_TYPES[phbWeapon.ammo]?.label || phbWeapon.ammo);
   if (frenzyDieStr) notes.push('Frenzy: first hit/turn only');
@@ -22730,23 +23433,49 @@ function getUnarmedDamage() {
   // 2. Racial unarmed die
   const race = currentChar?.race?.toLowerCase() || '';
   const RACIAL_UNARMED = {
-    
+    'multiverse_aarakocra':  { count:1, die:6, type:'slashing',    name:'Talons' },
+    'multiverse_lizardfolk': { count:1, die:6, type:'slashing',    name:'Bite' },
+    'multiverse_centaur':    { count:1, die:6, type:'bludgeoning', name:'Hooves' },
+    'multiverse_minotaur':   { count:1, die:6, type:'piercing',    name:'Horns' },
+    'tabaxi_motm':           { count:1, die:6, type:'slashing',    name:'Claws' },
+    'tortle_motm':           { count:1, die:6, type:'slashing',    name:'Claws' },
+    'multiverse_satyr':      { count:1, die:6, type:'bludgeoning', name:'Ram' },
+    'multiverse_goliath':    { count:1, die:6, type:'bludgeoning', name:'Powerful Strike' },
+    // Dhampir (RtHW) Vampiric Bite: 1d4 + Constitution modifier Piercing
+    // instead of the normal Unarmed Strike damage. The attack roll is
+    // still a normal Unarmed Strike - only the damage modifier changes.
+    'dhampir':               { count:1, die:4, type:'piercing',    name:'Vampiric Bite', dmgAbility:'con' },
   };
   if (RACIAL_UNARMED[race]) {
     const r = RACIAL_UNARMED[race];
     results.push({ ...r, source:`${r.name} (Racial)` });
   }
   // choice in the source picker rather than applied all the time.
+  if (race === 'shifter' && (currentChar?.subrace || '').toLowerCase() === 'longtooth') {
+    results.push({ count:1, die:6, type:'piercing', name:'Longtooth', source:'Longtooth fangs (while shifted)' });
+  }
 
+  // Natural weapons named in the species data (SPECIES ENGINE): Rangol claws, Feathren talons, Gnoll bite...
   { const _rd = typeof getRaceData === 'function' ? getRaceData(race) : null; const _lv = typeof getLevel === 'function' ? getLevel() : 1;
     (_rd?.natWeapons || []).filter(w => _lv >= (w.minLevel || 1) && !results.some(x => x.name === w.name)).forEach(w =>
       results.push({ count: w.count, die: w.die, type: w.type, name: w.name, source: `${w.name} (Racial)`, ...(w.ability && w.ability !== 'str' ? { dmgAbility: w.ability } : {}) })); }
+  // 3. Feat: Tavern Brawler
+  const hasTB = (currentChar?.feats||[]).some(f => f.name?.toLowerCase().includes('tavern brawler'))
+             || Object.values(currentChar?.featSlots||{}).some(s => s?.feat?.toLowerCase().includes('tavern brawler'));
+  if (hasTB) {
+    results.push({ count:1, die:4, type:'bludgeoning', source:'Tavern Brawler (feat)' });
+  }
   if (typeof _feUnarmed === 'function') { _feUnarmed().forEach(u => results.push(u));
   }
 
+  // 4. Base unarmed (PHB 2024: 1 + STR mod - no die roll)
   results.push({ count:0, die:0, type:'bludgeoning', source:'Base (1 + STR mod)', flat: true });
 
+  // Lupin (RtHW) Feral Pounce: Unarmed Strikes deal Slashing damage
   // instead of Bludgeoning - applies to every source, including the base.
+  if (race === 'lupin') {
+    results.forEach(r => { if (r.type === 'bludgeoning') r.type = 'slashing'; });
+  }
 
   // Return best by die size (count*die), preferring highest
   results.sort((a, b) => (b.count * b.die) - (a.count * a.die));
@@ -25602,6 +26331,7 @@ const KNOWN_CASTER_TABLE_CLASSES = ['sorcerer', 'bard'];
 // subclass's own features are merged into the same map at their levels,
 // clamped to a minimum of 3 - same rule renderClassFeatures/
 // populateFeaturesTab already apply, since 2024 rules guarantee no
+// subclass feature unlocks before level 3 even though some older Domain/
 // Circle-style subclass data is still tagged at level 1 or 2.
 function getClassFeaturesByLevel(clsKey, subKey) {
   const byLevel = {};
@@ -25623,6 +26353,7 @@ function getClassFeaturesByLevel(clsKey, subKey) {
 window.getClassFeaturesByLevel = getClassFeaturesByLevel;
 
 // Renders one progression table (used for both the main per-class table and
+// Battle Master's separate Superiority Dice table). When featuresByLevel is
 // spans - one per feature at that level, opening openClassFeatureInfoModal
 // with the same verbatim name shown, never a paraphrase. subKey (optional)
 // is threaded through to that click handler so it can find a subclass
@@ -25692,6 +26423,7 @@ window.renderScalingTableHTML = renderScalingTableHTML;
 
 // Same table-building logic as renderScalingTable(), but returns each
 // logical table (base progression, an optional subclass resource table
+// like Battle Master's Superiority Dice, an optional spell-slot table)
 // as a separate array entry instead of one concatenated HTML string.
 // renderScalingTable() below is just this joined - existing callers see
 // no change - but callers that want to lay multiple tables out
@@ -25707,6 +26439,7 @@ function renderScalingTableParts(cls, sub, clsLevel) {
   const className = SRD_CLASSES[key]?.name || (key.charAt(0).toUpperCase() + key.slice(1));
   // Subclass features (if one's selected) merge into the same Features
   // column as the base class ones - getSubclassKey resolves whatever
+  // display name is stored on the character (e.g. "Path of the Berserker")
   // to the "class/shortkey" SRD_SUBCLASSES actually uses.
   const subKey = sub ? getSubclassKey(key, sub) : null;
   const featuresByLevel = getClassFeaturesByLevel(key, subKey);
@@ -25805,10 +26538,14 @@ function renderScalingTableParts(cls, sub, clsLevel) {
 
   parts.push(renderScalingTableHTML(baseTable, featuresByLevel, key, currentLv, subKey));
 
+  // Battle Master's Superiority Dice (levels 3/7/10/15/18) is a genuinely
   // separate subclass resource table, not part of every Fighter's base
   // progression - stays additional/conditional exactly as before. No
   // Features column here: the base Fighter table above already covers
   // every base-class feature by level.
+  if (key === 'fighter' && subL.includes('battle master')) {
+    parts.push(renderScalingTableHTML(CLASS_SCALING_TABLES['fighter_battle_master'], null, key, currentLv));
+  }
 
   return parts;
 }
@@ -25829,6 +26566,13 @@ function renderAttacksPanel() {
 
   body.innerHTML = '';
 
+  // Mutable Form active banner: +5 ft reach note
+  if (typeof isEffectActive === 'function' && isEffectActive('mutable_form')) {
+    const mfBanner = document.createElement('div');
+    mfBanner.style.cssText = 'background:rgba(45,168,109,.1);border:1px solid var(--accent);border-radius:var(--radius);padding:6px 12px;margin-bottom:8px;font-family:var(--font-ui);font-size:11px;color:var(--accent)';
+    mfBanner.innerHTML = '◉ Mutable Form Active - Melee weapon attacks have <strong>+5 ft reach</strong>';
+    body.appendChild(mfBanner);
+  }
 
   const level = getLevel();
   const prof  = getProf();
@@ -25932,17 +26676,30 @@ function renderAttacksPanel() {
     rowEl.appendChild(mainRow);
 
     // Polearm Master bonus action row
+    if (!calc.isRanged && hasFeat('Polearm Master') && phb && POLEARM_MASTER_WEAPONS.includes(phb.key)) {
+      const pamRow = document.createElement('div');
+      pamRow.className = 'attack-row';
+      pamRow.style.cssText = 'background:var(--bg3);border:1px dashed var(--border);border-radius:var(--radius);display:grid;grid-template-columns:minmax(120px,auto) 1fr auto auto auto;gap:0 8px;align-items:center;padding:4px 8px;margin-top:3px;opacity:.85';
+      const pamDmg = `1d4${calc.abilMod >= 0 ? '+' : ''}${calc.abilMod} ${phb.damage.type}`;
+      pamRow.innerHTML = `
+        <div><div class="attack-name" style="font-size:11px">${entry.name||phb.name} (Polearm Master)</div>
+        <div class="attack-sub">Bonus Action · Butt end</div></div>
+        <div style="text-align:center"><div class="attack-stat">${atkStr}</div><div class="attack-stat-label">To Hit</div></div>
+        <div style="text-align:center"><div class="attack-stat" style="font-size:11px">${pamDmg}</div><div class="attack-stat-label">Damage</div></div>
+        <div></div>`;
+      rowEl.appendChild(pamRow);
+    }
 
     // Off-hand attack: need two equipped weapons where this one is light
     // and the other is light OR Dual Wielder feat allows non-two-handed
     const otherWeapons = equippedWeapons.filter(e2 => e2 !== entry);
-    const dualWielder = false;
+    const dualWielder = hasFeat('Dual Wielder');
     const canOffhand = calc.isLight && otherWeapons.some(e2 => {
       const p2 = SRD_WEAPONS.find(w => w.key === e2.weaponKey);
       if (!p2) return dualWielder;
       const p2TwoHanded = p2.properties?.includes('two_handed');
       if (p2TwoHanded) return false;
-      return (p2.properties?.includes('light'));
+      return p2.properties?.includes('light') || dualWielder;
     });
 
     if (canOffhand) {
@@ -26039,6 +26796,7 @@ function renderAttacksPanel() {
     `;
     body.appendChild(fobRow);
 
+    // Bonus Action Unarmed Strike (Step of the Wind / general BA unarmed)
     const baRow = document.createElement('div');
     baRow.className = 'attack-row';
     baRow.style.cssText = 'background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);display:grid;grid-template-columns:minmax(100px,160px) minmax(120px,1fr) auto auto;gap:0 8px;align-items:start;padding:5px 8px;margin-bottom:4px;cursor:pointer';
@@ -26113,6 +26871,7 @@ function renderAttacksPanel() {
           </div>`;
           const descDiv = `<div class="attack-row-desc" style="font-family:var(--font-body);font-size:11px;color:var(--text2);padding:2px 8px;line-height:1.5">${atk.notes || ''}${dcNote}</div>`;
           // Unlike weapon/spell attacks, a familiar's numbers come straight
+          // from its own Monster Manual stat block - its own ability scores
           // and proficiency, not the character's - so the breakdown here
           // says that plainly rather than pretending it derives the number.
           const atkBreakdown = `${familiar.name}'s own attack bonus (its stat block), not derived from your ability scores`;
@@ -26154,6 +26913,12 @@ function renderAttacksPanel() {
       div.style.cssText = 'font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:2px';
       div.textContent = 'Cantrip Attacks';
       body.appendChild(div);
+    }
+    if (typeof isEffectActive === 'function' && isEffectActive('mutable_form')) {
+      const touchBanner = document.createElement('div');
+      touchBanner.style.cssText = 'background:rgba(45,168,109,.1);border:1px solid var(--accent);border-radius:var(--radius);padding:6px 12px;margin-bottom:6px;font-family:var(--font-ui);font-size:11px;color:var(--accent)';
+      touchBanner.innerHTML = '◉ Mutable Form Active - Touch spells with 1-action cast time have <strong>10 ft range</strong>';
+      body.appendChild(touchBanner);
     }
     hasAnyAttack = true;
 
@@ -26239,6 +27004,7 @@ function renderAttacksPanel() {
       const saveLabel = data.saveAbility ? data.saveAbility.toUpperCase()+' Save' : 'Save';
 
       // School dot + abbreviation, same convention as the Spells page pips
+      // (SPELL_SCHOOL_COLORS/SPELL_SCHOOL_ABBR) - reuses `phb`, already
       // looked up above for this cantrip, rather than a second lookup.
       const _schoolName = phb?.school || '';
       const _schoolColor = getSpellSchoolColor(_schoolName);
@@ -26277,7 +27043,8 @@ function renderAttacksPanel() {
     const isRangerForHM = getAllClasses().some(e => e.class?.toLowerCase() === 'ranger' && (e.levels?.length || 0) >= 1)
       || (currentChar?.class || '').toLowerCase() === 'ranger';
     if (isRangerForHM) {
-      const hmDie = (typeof getClassLevelCount === 'function' ? getClassLevelCount('ranger') : 0) >= 20 ? '1d10' : '1d6';
+      const _hm0 = (SRD_SPELL_LIST.find(s => s.key === 'hunters_mark') || {}).level === 0, _hmLv = typeof getLevel === 'function' ? getLevel() : 1;
+      const hmDie = _hm0 ? (_hmLv >= 17 ? '1d12' : _hmLv >= 11 ? '1d10' : _hmLv >= 5 ? '1d8' : '1d6') : (typeof getClassLevelCount === 'function' ? getClassLevelCount('ranger') : 0) >= 20 ? '1d10' : '1d6';
 
       if (hasAnyAttack) {
         const sep = document.createElement('div');
@@ -26293,13 +27060,14 @@ function renderAttacksPanel() {
       hmRow.title = "View full Hunter's Mark spell";
       hmRow.onclick = () => openSpellDetailModal('hunters_mark', "Hunter's Mark");
       // Hunter's Mark is a real catalog spell (school: Divination) unlike
+      // the Starry Form row below, which has no PHB entry to look up.
       const _hmSchool = SRD_SPELL_LIST.find(s => s.key === 'hunters_mark')?.school || '';
       const _hmColor = getSpellSchoolColor(_hmSchool);
       const _hmAbbr = SPELL_SCHOOL_ABBR[_hmSchool] || '';
       hmRow.innerHTML = `
         <div>
           <div class="attack-name">Hunter's Mark</div>
-          <div class="attack-sub" style="display:flex;align-items:center;gap:5px">Bonus Action · 1st level · Concentration · Favored Enemy
+          <div class="attack-sub" style="display:flex;align-items:center;gap:5px">Bonus Action · ${_hm0 ? 'Cantrip' : '1st level · Concentration'} · Favored Enemy
             ${_hmAbbr ? `<span style="display:flex;align-items:center;gap:3px;font-size:8px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:${_hmColor}" title="${_hmSchool}"><span style="width:6px;height:6px;border-radius:50%;background:${_hmColor};display:inline-block;flex-shrink:0"></span>${_hmAbbr}</span>` : ''}
           </div>
         </div>
@@ -26322,8 +27090,13 @@ function renderAttacksPanel() {
   {
     const SMITE_QUICKREF = {
       searing_smite:    { dmg: '1d6 Fire',     effect: 'Ignites; extra Fire damage each turn until it ends or saves.' },
+      thunderous_smite: { dmg: '2d6 Thunder',  effect: 'Save or pushed 10 ft and knocked Prone.' },
+      wrathful_smite:   { dmg: '1d6 Necrotic', effect: 'Save or Frightened until it ends.' },
       divine_smite:     { dmg: '2d8 Radiant',  effect: '+1d8 more against Fiends and Undead.' },
       shining_smite:    { dmg: '2d6 Radiant',  effect: 'Sheds light; attacks against it have Advantage; no Invisible.' },
+      blinding_smite:   { dmg: '3d8 Radiant',  effect: 'Save or Blinded until it ends.' },
+      staggering_smite: { dmg: '4d6 Psychic',  effect: _bt('3b4215e4') },
+      banishing_smite:  { dmg: '5d10 Force',   effect: 'At 50 HP or fewer, save or banished until the spell ends.' },
     };
     const rows = buildKnownSpellRows();
     const activeSmites = Object.keys(SMITE_QUICKREF)
@@ -26363,8 +27136,46 @@ function renderAttacksPanel() {
     }
   }
 
+  // ── Starry Form: Archer constellation ──────────────────────
   // Only a real, clickable attack row while the form is actually active
   // with Archer chosen - disappears the instant the form ends or the
+  // constellation is switched, so it can't be mistaken for a standing option.
+  if (typeof isEffectActive === 'function' && isEffectActive('starry_form') && currentChar._starryForm?.constellation === 'archer') {
+    if (hasAnyAttack) {
+      const div = document.createElement('div');
+      div.style.cssText = 'font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:2px';
+      div.textContent = 'Starry Form';
+      body.appendChild(div);
+    }
+    hasAnyAttack = true;
+
+    const starsLv = getCircleOfStarsLevel();
+    const upgraded = starsLv >= 10;
+    const wisMod = abilityMod(getAbilities().wis);
+    const dmgStr = upgraded ? `2d8${wisMod!==0?(wisMod>=0?' + '+wisMod:' - '+Math.abs(wisMod)):''} Radiant` : `1d8${wisMod!==0?(wisMod>=0?' + '+wisMod:' - '+Math.abs(wisMod)):''} Radiant`;
+    const atkStr = spellAtk!==null ? (spellAtk>=0?'+':'')+spellAtk+(hasSpellAtkAdvantage()?' (Adv)':'') : '-';
+    const dmgBreakdown = `${upgraded?'2d8':'1d8'}${wisMod!==0?` + WIS mod (${wisMod>=0?'+':''}${wisMod})`:''} Radiant`;
+
+    const archerRow = document.createElement('div');
+    archerRow.className = 'attack-row';
+    archerRow.style.cssText = 'background:var(--bg3);border:1px solid var(--accent);border-radius:var(--radius);display:grid;grid-template-columns:minmax(120px,auto) 1fr auto auto auto;gap:0 8px;align-items:center;padding:5px 8px;margin-bottom:3px';
+    archerRow.innerHTML = `
+      <div>
+        <div class="attack-name">Luminous Arrow</div>
+        <div class="attack-sub">Ranged Spell Attack · 60 ft · Bonus Action</div>
+      </div>
+      <div style="font-family:var(--font-body);font-size:11px;color:var(--text2);padding:0 12px;line-height:1.4;align-self:center">Archer constellation - hurl a luminous arrow of starlight.</div>
+      <div style="text-align:center" title="${spellAtkBreakdown.replace(/"/g,'&quot;')}">
+        <div class="attack-stat" style="cursor:help">${atkStr}</div>
+        <div class="attack-stat-label">To Hit</div>
+      </div>
+      <div style="text-align:center" title="${dmgBreakdown.replace(/"/g,'&quot;')}">
+        <div class="attack-stat" style="font-size:11px;cursor:help">${dmgStr}</div>
+        <div class="attack-stat-label">Damage</div>
+      </div>
+      <div><span class="attack-type-badge cantrip" style="background:var(--accent);color:#000">STARRY</span></div>`;
+    body.appendChild(archerRow);
+  }
 
   if (!hasAnyAttack) {
     body.innerHTML = '<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);padding:8px 0;text-align:center;letter-spacing:.5px">No weapons equipped. Add weapons using the button below.</div>';
@@ -26484,7 +27295,9 @@ function openAddAmmoModal() {
   ensureWeaponData();
   const select = document.getElementById('add-ammo-name');
   // Standard ammunition types already tracked by the Ammo Overview panel
+  // (PHB 2024 core types plus the DMG 2024 modern/futuristic rounds),
   // skipping any the character already has a custom entry for under the
+  // same key, then a Custom Ammunition option for anything homebrew.
   select.innerHTML = Object.entries(AMMO_TYPES)
     .map(([key, def]) => `<option value="${key}">${def.label}</option>`)
     .join('') + '<option value="__custom__">── Custom Ammunition ──</option>';
@@ -26779,6 +27592,7 @@ function openWeaponEdit(idx) {
     _wmDamageLines = entry.damageLines.map(l => ({ ...l }));
     _wmDamageLinesAutoFilled = false;
   } else if (entry.customDamage) {
+    // Migrate the legacy single "XdY" string into one editable line.
     const cm = entry.customDamage.match(/^(\d+)d(\d+)$/i);
     _wmDamageLines = cm ? [{ count: parseInt(cm[1]), die: parseInt(cm[2]), bonus: 0, type: '' }] : [];
     _wmDamageLinesAutoFilled = false;
@@ -26991,7 +27805,7 @@ async function applyWeaponModal() {
   ensureWeaponData();
   if (_weaponEditIdx !== null) {
     // Preserve versatile mode when editing
-    entry.versatileMode = (currentChar.weapons[_weaponEditIdx].versatileMode);
+    entry.versatileMode = currentChar.weapons[_weaponEditIdx].versatileMode || false;
     currentChar.weapons[_weaponEditIdx] = entry;
   } else {
     currentChar.weapons.push(entry);
@@ -27226,7 +28040,9 @@ async function applyArmorModal() {
 
 // Marks exactly one armorOwned entry as worn, unmarking all others, and
 // points ac_armor_key at it (catalog armor only - a fully custom armor with
+// no PHB key still shows as "worn" in the owned list, but AC continues to
 // be driven by whatever ac_armor_key/manual AC setup already exists, since
+// there's no SRD_ARMOUR key to point at for a homebrew entry).
 function applyArmorWornState(wornIdx) {
   const wornEntry = currentChar.armorOwned[wornIdx];
   const wornPhb = SRD_ARMOUR.find(a => a.key === wornEntry?.key);
@@ -27292,6 +28108,7 @@ function removeArmorOwned(idx) {
 // Kept as a thin wrapper - every existing call site (toggleArmorWorn,
 // applyArmorModal, level-up, etc.) still expects calling this to refresh
 // the armor display. The standalone Armor panel it used to render into was
+// removed as a duplicate of the Armor section already in the unified
 // Inventory list (a Worn checkbox now lives directly on those rows
 // instead), so this just needs to keep the chain alive, unconditionally -
 // unlike before, this no longer silently no-ops if a specific DOM element
@@ -27337,6 +28154,7 @@ function renderUnifiedInventory() {
   const ownedContainerUids = new Set(ownedContainers.map(c => c.item._uid));
   // Resolves an entry's containerUid to a still-valid one, clearing it
   // (on the actual data, not just the display) if that container was sold
+  // or removed since - so nothing silently vanishes from the weight total
   // by pointing at a container that no longer exists.
   const resolveContainerUid = (entry) => {
     if (entry.containerUid && !ownedContainerUids.has(entry.containerUid)) entry.containerUid = '';
@@ -27357,6 +28175,7 @@ function renderUnifiedInventory() {
   const mountRows  = [];
   let totalWeight = 0; // running total, in lb - excludes anything validly stored in an owned container
 
+  // Name-based dedupe guard for legacy/stray weapon-array and armorOwned-
   // array entries that duplicate an owned magic weapon/armor by name but
   // were never tagged _fromMagicItem (predates that system, or added some
   // other way) - mirrors the existing guard in renderPartyOverview.
@@ -27370,6 +28189,7 @@ function renderUnifiedInventory() {
   (currentChar.weapons || []).forEach((entry, idx) => {
     if (entry._fromMagicItem) return; // proxy for an equipped magic weapon - the real entry renders from magicItems below instead
     // Also excludes plain weapon entries whose name matches an owned magic
+    // weapon's - catches legacy/duplicate entries that predate the
     // _fromMagicItem tagging system above (or were added some other way)
     // and would otherwise show up as a second, separate row alongside the
     // real magic-item entry for the same weapon. Same guard Party Overview
@@ -27395,7 +28215,7 @@ function renderUnifiedInventory() {
   });
 
   (currentChar.armorOwned || []).forEach((entry, idx) => {
-    if (magicArmourNames.has((entry.name || '').toLowerCase().trim())) return;
+    if (magicArmourNames.has((entry.name || '').toLowerCase().trim())) return; // same legacy-duplicate guard as weapons above
     const phb = SRD_ARMOUR.find(a => a.key === entry.key);
     const qty = entry.qty || 1;
     const containerUid = resolveContainerUid(entry);
@@ -27555,6 +28375,8 @@ function renderUnifiedInventory() {
     });
   });
 
+  // Coin purse: 50 coins of any denomination weigh 1 lb, per the PHB -
+  // easy to miss (it's a genuine RAW rule, not house rule, and even
   // official tools have shipped without it), so it's included by default
   // rather than left out like it doesn't exist.
   if (currentChar.currency) {
@@ -27713,6 +28535,7 @@ function openGearEditModal(idx) {
   document.getElementById('gear-edit-desc').value = item.desc || '';
   document.getElementById('gear-edit-status').textContent = '';
   // Gear entries carry no stored catalog key (free-text by design, so
+  // homebrew plot items/MacGuffins fit here too) - same one-off name
   // match against SRD_GEAR already used in openInventoryItemDetailModal's
   // gear branch, not a hot-path loop so the .find() cost is a non-issue.
   const imgEl = document.getElementById('gear-edit-img');
@@ -28161,6 +28984,7 @@ function inventoryArrayForKind(kind) {
 // ── Drag-to-reorder ───────────────────────────────────────────────────
 // Native HTML5 drag-and-drop (draggable="true") doesn't fire at all on
 // touch devices - it's a desktop/mouse-only API - which matters a lot
+// here since this sheet is primarily used on mobile. Pointer Events
 // (pointerdown/move/up) fire consistently for both mouse and touch, so
 // the whole thing is built on those instead. Reordering only happens
 // within a row's own group (Weapons stay with Weapons, Gear with Gear,
@@ -28268,8 +29092,10 @@ function parseWeightLb(weightStr) {
   return m ? parseFloat(m[0]) || 0 : 0;
 }
 
+// 2024 PHB Carrying Capacity table - multiplier applied to Strength score,
 // keyed by creature size. Small and Medium share the same multiplier, which
 // covers every standard player race; Tiny/Large/Huge/Gargantuan exist for
+// homebrew races, polymorphed/wildshaped forms, or reduce/enlarge effects.
 const CARRY_CAPACITY_TABLE = {
   'Tiny':       { carry: 7.5, dragLiftPush: 15  },
   'Small':      { carry: 15,  dragLiftPush: 30  },
@@ -28346,6 +29172,7 @@ function getCarryCapacityFor(char) {
 
 // The higher drag/lift/push threshold - dragging, lifting, or pushing more
 // than the character's own carry capacity (not this cap) is what limits
+// Speed to 5 ft, per the 2024 PHB rule; this cap is simply the max weight
 // that can be dragged/lifted/pushed at all, regardless of Speed.
 function getDragCapacityFor(char) {
   const str = parseInt(char?.abilities?.str) || 10;
@@ -28354,6 +29181,7 @@ function getDragCapacityFor(char) {
 
 // Renders the Carrying Capacity tracker on the Inventory tab: current
 // carried weight against the character's max-carry threshold, plus the
+// separate (higher) drag/lift/push threshold from the same 2024 PHB table.
 // Called from renderUnifiedInventory with the totalWeight it already
 // computed, so the weight isn't summed twice.
 function renderEncumbranceTracker(totalWeight, carryCap) {
@@ -28395,6 +29223,7 @@ window.renderEncumbranceTracker = renderEncumbranceTracker;
 // Kept as a thin wrapper - every existing call site (openWeaponEdit,
 // removeWeapon, level-up, etc.) still expects calling this to refresh the
 // weapon display and, in turn, armor. The standalone Weapons panel it used
+// to render into was removed as a duplicate of the Weapons section already
 // in the unified Inventory list (an Equipped checkbox now lives directly
 // on those rows instead).
 function renderFeatItemsWeapons() {
@@ -28414,6 +29243,7 @@ let _msCurrentId    = null; // 'magical_secrets' or 'magical_discoveries'
 let _msSourceLists  = [];   // class lists to show
 let _msMaxCount     = 2;
 // Null unless the def sets a real minCount distinct from its cap (only
+// Book of Ancient Secrets today - see openMagicalSecretsDef) - drives
 // showing "min N required, up to Y allowed" instead of "X / Y selected"
 // in the modal, since for that one feature Y is a generous ceiling for
 // spells found during play, not a target the player needs to hit.
@@ -28709,6 +29539,7 @@ function getEffectiveItemDesc(item) {
       return `${base}\n\n---\n\n**${spell.name}** (${lvLabel} ${spell.school})\n\n${spellText}`;
     }
   }
+  // Genie's Vessel: AC/HP aren't fixed catalog numbers, they're derived
   // from the character (spell save DC, warlock level + Proficiency Bonus,
   // same formula the class feature itself states) - substituted into the
   // template placeholders here so the description shows real numbers
@@ -28754,6 +29585,7 @@ window.getEffectiveItemWeight = getEffectiveItemWeight;
 // moment it isn't. Called from ensureMagicItems (so it takes effect as
 // soon as the item shows up anywhere in the Inventory tab) and from
 // applyChoiceEffects (which also needs the hasIt flag for the separate
+// organic-weapon attack/damage bonus, Metamorph-only and unrelated to
 // this resource). Returns whether the character currently has the item,
 // so callers needing that don't have to re-scan magicItems themselves.
 // Ensures every owned magic item's grantedResources (generic named
@@ -28812,6 +29644,8 @@ function syncMagicItemGrantedResources() {
   });
 
   // Remove anything tagged as coming from a magic item's grantedResources
+  // that's no longer live (item removed, or that specific granted
+  // resource removed/renamed) - and separately collapse any genuine
   // duplicate that shares the same still-live id down to one entry,
   // that same live id.
   const seenGrIds = new Set();
@@ -28825,10 +29659,39 @@ function syncMagicItemGrantedResources() {
 }
 window.syncMagicItemGrantedResources = syncMagicItemGrantedResources;
 
+// Warlock (The Genie patron): every Genie-patron warlock has a Genie's
 // Vessel from level 1 - not something they choose to carry, so it's
+// auto-granted the same way Metamorph's Organic Weapons are, rather than
 // requiring the player to manually add it via the item catalog. Self-heals
+// every call: adds it while the subclass is The Genie, removes it (tagged
+// via geniesVessel:true, not by key, so a player-renamed/customized vessel
 // still gets cleaned up correctly) the moment it isn't - e.g. multiclassing
 // away or a subclass mistake getting corrected.
+function syncGeniesVessel() {
+  if (!currentChar) return false;
+  const isGenie = (getClassEntry('warlock')?.subclass || '').toLowerCase() === 'the genie';
+  if (!currentChar.magicItems) currentChar.magicItems = [];
+  const idx = currentChar.magicItems.findIndex(i => i.geniesVessel);
+  if (isGenie && idx === -1) {
+    currentChar.magicItems.push({
+      key: 'genies_vessel', name: "Genie's Vessel", quantity: 1, weight: '', attuned: false,
+      geniesVessel: true, _uid: 'mi_' + Math.random().toString(36).slice(2, 10),
+    });
+  } else if (isGenie && idx !== -1) {
+    // Backfill for a vessel granted before name was added to the push
+    // above - without this, a character who already had one stays broken
+    // (missing name → getItemDisplayName's fallbacks aside, other spots
+    // like the currency container picker read item.name directly) even
+    // after the code fix, since this branch never touched it again.
+    const existing = currentChar.magicItems[idx];
+    if (!existing.name) existing.name = "Genie's Vessel";
+    if (!existing._uid) existing._uid = 'mi_' + Math.random().toString(36).slice(2, 10);
+  } else if (!isGenie && idx !== -1) {
+    currentChar.magicItems.splice(idx, 1);
+  }
+  return isGenie;
+}
+window.syncGeniesVessel = syncGeniesVessel;
 
 // Heroic Inspiration is a resource for every character now, not just
 // Humans - sits first in the Resource Tracker (minLevel:0, see the
@@ -28842,7 +29705,7 @@ window.syncMagicItemGrantedResources = syncMagicItemGrantedResources;
 function syncHeroicInspirationResource() {
   if (!currentChar) return false;
   // currentChar.race isn't reliably just "human" - some save paths write
-  // the display name instead (e.g. "Human (2024)"), a known ambiguity
+  // the display name instead (e.g. "Human (PHB24)"), a known ambiguity
   // renderResourceTracker already has to normalize around. An exact match
   // here would silently treat every Human with that stored form as
   // non-Human, which is exactly what was happening.
@@ -28888,6 +29751,7 @@ function ensureMagicItems() {
   syncMagicItemGrantedResources();
   if (typeof syncFeatCatalogGrantedResources === 'function') syncFeatCatalogGrantedResources();
   if (typeof syncFeatCatalogGrantedProficiencies === 'function') syncFeatCatalogGrantedProficiencies();
+  syncGeniesVessel();
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -29025,6 +29889,7 @@ function itemDetailImgTag(key) {
   // list-row thumbnail (itemThumbImg, plain URL, no query string) were
   // failing to load in this exact modal (itemDetailImgTag, same URL PLUS
   // a cache-busting query param) for the very same item/key. This app is
+  // embedded in an Obsidian-plugin iframe, which this file has already
   // hit other query-string/URL-matching quirks with elsewhere (see the
   // position:fixed clipping history near .item-detail-img-outside) - a
   // proxy or CSP layer there mishandling the query string is the most
@@ -29099,6 +29964,7 @@ function getMagicItemBonusValue(item) {
   if (item.attunement && !item.attuned) return 0;
   const eff = item.effects;
   // Some items' bonus is higher while a specific character state is active
+  // (e.g. Urnblade: +1 normally, +2 while its Shadow Ally is out) - checked
   // first so it overrides the flat/variable cases below whenever it applies.
   // If more than one listed effect happens to be active at once, the
   // highest of their bonuses wins.
@@ -29145,6 +30011,9 @@ function getCompatibleWeaponKeys(typeStr) {
 // Auto-created entries are tagged with _fromMagicItem (the owning item's _uid)
 // so they can be found again, updated, or cleaned up without disturbing
 // weapons the player created manually.
+// Racial natural weapons (Aarakocra Talons, Centaur Hooves, Tabaxi Cat's
+// Claws, Dhampir Vampiric Fangs) - same "grown from your own body, not
+// no weight contribution, auto-removed if the race changes away from it.
 // currentChar.race isn't reliably just the plain key - some save paths
 // write the display name instead (the same ambiguity that caused a real
 // bug in Heroic Inspiration's Human detection) - so this matches against
@@ -29153,11 +30022,15 @@ function syncNaturalWeapons() {
   if (!currentChar) return;
   ensureWeaponData();
   const NATURAL_WEAPON_BY_RACE = {
+    multiverse_aarakocra: 'aarakocra_talons',
+    multiverse_centaur:   'centaur_hooves',
+    tabaxi_motm:          'tabaxi_claws',
     dhampir_boh:          'dhampir_fangs',
   };
   const raceRaw = (currentChar.race || '').toLowerCase().trim();
   let wantedKey = NATURAL_WEAPON_BY_RACE[raceRaw] || null;
   if (!wantedKey) {
+    // Fall back to matching by display name (e.g. "Tabaxi (MPMM)") in
     // case race was saved as the name rather than the key.
     for (const [raceKey, weaponKey] of Object.entries(NATURAL_WEAPON_BY_RACE)) {
       const raceName = (SRD_RACES[raceKey]?.name || '').toLowerCase();
@@ -29228,6 +30101,7 @@ function syncMagicWeaponsToInventory() {
     }
   });
 
+  // Remove auto-synced entries whose source item was unequipped/removed/unattuned
   currentChar.weapons = currentChar.weapons.filter(w => !w._fromMagicItem || activeUids.has(w._fromMagicItem));
 }
 
@@ -29814,6 +30688,8 @@ function setMagicAmmoType(idx, type) {
 }
 
 // Lets a logged-in player hand an item they own off to another member of
+// their own party - a genuine transfer (removed from the giver, added to
+// the receiver), not a DM-style creation out of nothing. Works across all
 // carried-item sources: magicItems, equipment (general gear), weapons,
 // armorOwned, and valuables (treasure). Mounts/vehicles are deliberately
 // excluded - see GIVE_ITEM_KIND_SOURCE.
@@ -29821,6 +30697,7 @@ let _giveItemSource = null; // { source: 'magicItems'|'equipment'|'weapons'|'arm
 
 // Resolves a display name for any give-able source - magicItems has its
 // own naming pipeline (getItemDisplayName), weapons/armorOwned fall back
+// to the PHB catalog entry when the row has no custom name override, and
 // valuables have no `name` field at all (only a catalog `key`) so they
 // must always resolve through VALUABLES_CATALOG.
 function getGiveItemDisplayName(source, item) {
@@ -29932,6 +30809,7 @@ async function confirmGiveItem(targetId) {
         if (item.dmgres) givenItem.dmgres = item.dmgres;
         givenItem.quantity = item.quantity || 1;
       } else {
+        // Not in the catalog (custom item, DM-made vestige, or the
         // recipient already owns a non-stackable copy) - clone the item as
         // given, but still reset the per-owner mechanical state so the
         // recipient doesn't inherit the giver's equip/attune/weapon-link
@@ -30194,6 +31072,7 @@ function renderMagicItemBrowser() {
   const ownedKeys = new Set((currentChar?.magicItems || []).map(i => i.key));
 
   let filtered = getEffectiveMagicItemsCatalog().filter(item => {
+    // DM-only items (imported in bulk and not yet individually audited) are
     // hidden from this player-facing search entirely - the DM can still
     // browse and grant them from the DM Panel's own item list, which reads
     // the same catalog without this filter.
@@ -30345,6 +31224,7 @@ function refreshVariableItemText(item) {
       const lv = item.scrollSpellLevel ?? spell.level;
       const lvLabel = lv === 0 ? 'Cantrip' : `${lv}${lv===1?'st':lv===2?'nd':lv===3?'rd':'th'} Level`;
       item.name = `${item._baseName || 'Spell Scroll'} of ${spell.name} (${lvLabel})`;
+      // Official Spell Scroll rarity-by-level table (PHB'24) - cantrip and
       // 1st both common, then two levels per rarity step up to Legendary at 9th.
       item.rarity = lv <= 1 ? 'common' : lv <= 3 ? 'uncommon' : lv <= 5 ? 'rare' : lv <= 8 ? 'very rare' : 'legendary';
       item.desc = item._baseDesc || item.desc;
@@ -30422,15 +31302,15 @@ function addMagicItemToCharacter(char, key) {
     key: def.key, name: def.name, rarity: def.rarity,
     type: def.type, desc: def.desc,
     attunement: def.attunement, attuned: false,
-    attunementNoSlot: (def.attunementNoSlot),
+    attunementNoSlot: def.attunementNoSlot || false,
     isWeapon: def.isWeapon, isArmour: def.isArmour, isAmmo: def.isAmmo,
     effects: def.effects || null,
     rarityByBonus: def.rarityByBonus || null,
     maxBonus: def.maxBonus || null,
     tiers: def.tiers || null,
     resistanceOptions: def.resistanceOptions || null,
-    resistanceIsDragonColor: (def.resistanceIsDragonColor),
-    resistanceVulnBackfire: (def.resistanceVulnBackfire),
+    resistanceIsDragonColor: def.resistanceIsDragonColor || false,
+    resistanceVulnBackfire: def.resistanceVulnBackfire || false,
     resistanceChoice: '',
     dmgres: def.dmgres || null,
     // Preserved so the cleaned-up display name/desc (once a tier is
@@ -30613,6 +31493,21 @@ function populateMagicItemEditForm(item, resetPending = true) {
     // picked yet), so this is often the first place a player actually
     // sees the item at all. Only showing it in the detail view meant it
     // was easy to never notice.
+    if (item.key === 'rod_of_the_pact_keeper___1___2__or__3' && item._uid) {
+      const ownedIdx = (currentChar.magicItems || []).indexOf(item);
+      if (ownedIdx !== -1) {
+        const notAttuned = item.attunement && !item.attuned;
+        const used = !!item._rodPactSlotUsedThisRest;
+        const disabled = notAttuned || used;
+        const label = notAttuned ? 'Not attuned' : used ? 'Already used this rest' : '✦ Regain a Pact Magic Slot';
+        desc.innerHTML += `
+          <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
+            <button class="tbtn" ${disabled ? 'disabled style="opacity:.5;cursor:not-allowed"' : ''} onclick="useRodOfPactKeeper(${ownedIdx})">
+              ${label}
+            </button>
+          </div>`;
+      }
+    }
   }
 
   const restypeRow = document.getElementById('mi-edit-restype-row');
@@ -30780,6 +31675,7 @@ async function dmOpenItemEdit(charId, charName, idx) {
 }
 window.dmOpenItemEdit = dmOpenItemEdit;
 
+// DM-remote equivalent for custom/vestige items specifically - these carry
 // fields (effects, charges, granted spells) the regular mi-edit-modal
 // doesn't expose at all, so they need the full custom-item editor, not
 // dmOpenItemEdit's limited form.
@@ -30888,12 +31784,14 @@ async function applyMagicItemEdit() {
 }
 
 // ── Custom magic item creator/editor ──────────────────────
+// Lets the player author their own items (homebrew, campaign-specific, etc.)
 // directly in the sheet, with the same effects/linking machinery catalog
 // items use, plus optional charge tracking via the Resources panel.
 
 let _ciEditIdx = null; // null = creating a new item; otherwise editing currentChar.magicItems[idx]
 let _ciMode = 'character'; // 'character' = owned custom item; 'catalog' = DM editing the shared catalog
 let _ciCatalogKey = null;  // catalog key being edited (catalog mode), or null when creating new
+// Set when a DM opens a SPECIFIC PLAYER'S ALREADY-OWNED custom/vestige item
 // for editing (as opposed to the shared catalog template in 'catalog' mode,
 // or the player's own item in 'character' mode). Previously there was no
 // way to edit an already-granted instance remotely at all - only its
@@ -31433,6 +32331,7 @@ async function saveCustomItemModal() {
     item._resourceId = null;
   }
 
+  // Granted spells → resolve PHB spell keys, link/clean up resources for limited-use grants
   if (!targetChar.customResources) targetChar.customResources = [];
   const oldResourceIds = new Set((item.grantedSpells || []).map(gs => gs._resourceId).filter(Boolean));
   const keptResourceIds = new Set();
@@ -31473,6 +32372,7 @@ async function saveCustomItemModal() {
       return out;
     });
 
+  // Clean up resources for grants that were removed or switched off limited-use
   oldResourceIds.forEach(resId => {
     if (!keptResourceIds.has(resId)) {
       targetChar.customResources = targetChar.customResources.filter(r => r.id !== resId);
@@ -31536,6 +32436,7 @@ async function saveCustomItemModal() {
 
       // Propagate the same definitional update to every other character
       // who owns a matching instance (same key) - a shared/evolving item
+      // like a Primeval Vestige can exist on more than one PC, and all of
       // them need to reflect the same growth, not just whichever one the
       // DM happened to click on. Only the "what the item IS" fields sync;
       // nothing about how a specific player has configured or used their
@@ -31674,9 +32575,11 @@ function openDMCatalogItemModal(key) {
 
 // Per-item art upload, direct from the catalog editor - the single-item
 // counterpart to the bulk Item Art Sync tool above. Especially useful
+// for homebrew items, which will never appear in a bulk art pack keyed
 // to official item names. Same item-images/{key}.webp convention and
 // same Store.getFileShaAtPath + Store.putBinaryFile pair as everything else
 // that writes to that folder, so this, the bulk sync tool, and every
+// render site all stay interchangeable - whichever path last uploaded
 // to a given key is what every view shows.
 async function dmUploadCatalogItemArt(file) {
   const fileInput = document.getElementById('ci-item-art-file');
@@ -31795,6 +32698,7 @@ async function saveDMCatalogItem() {
     if (typeof renderMagicItemBrowser === 'function') renderMagicItemBrowser();
     broadcastCatalogUpdate();
 
+    // Every character who owns this item gets the edit, keeping each copy's own choices (step 48)
     let syncedCount = 0;
     try {
       const r = await dmPushItemToOwners(key); syncedCount = r.n;
@@ -31824,6 +32728,7 @@ async function deleteDMCatalogItem() {
     dmRenderItemsList();
     if (typeof renderMagicItemBrowser === 'function') renderMagicItemBrowser();
     broadcastCatalogUpdate();
+    // reverted to the book: copies that followed the DM's version go back too (step 48)
     let _n = 0; if (isOverrideOfOfficial && typeof dmPushItemToOwners === 'function') { try { _n = (await dmPushItemToOwners(key)).n; } catch (e) {} }
     toast((isOverrideOfOfficial ? 'Reverted to original' : 'Item deleted') + (_n ? ` and updated on ${_n} character${_n > 1 ? 's' : ''}` : ''), 'ok');
   } catch(e) {
@@ -31983,6 +32888,7 @@ function debouncedDmRenderFeatsList() {
 }
 window.debouncedDmRenderFeatsList = debouncedDmRenderFeatsList;
 
+// Flattens SRD_FEATS_FULL + legacy SRD_FEATS into one deduped list of
 // { overrideKey, name, desc, prereq, source } rows. The two catalogs are
 // keyed differently and sometimes contain the same feat by name (see
 // findFeatCatalogEntry, which already has to handle this same overlap for
@@ -32056,7 +32962,7 @@ function _dmGetAllSubclassFeatureRows() {
 function _dmGetAllRaceFeatureRows() {
   const rows = [];
   Object.entries(SRD_RACES).forEach(([raceKey, race]) => {
-    if (race.hidden) return;
+    if (race.hidden) return;   // not on the DM's list
     (race.features || []).forEach(f => {
       if (!f?.name) return;
       rows.push({
@@ -32078,7 +32984,7 @@ function _dmGetAllRaceFeatureRows() {
 function _dmGetAllSubraceRows() {
   const rows = [];
   Object.entries(SRD_RACES).forEach(([raceKey, race]) => {
-    if (race.hidden) return;
+    if (race.hidden) return;   // not on the DM's list
     Object.entries(race.subraces || {}).forEach(([subKey, sub]) => {
       if (!sub?.name || !(sub.trait || '').trim()) return;
       rows.push({
@@ -32290,6 +33196,7 @@ window.dmRenderFeatsList = dmRenderFeatsList;
 // list was last rendered) and opens the shared override-edit modal.
 function dmEditFeatText(overrideKey, label) {
   // Spells get their own fast-path lookup rather than joining
+  // _dmGetAllSpellRows() into the combined list below - that list is
   // rebuilt on every call, and re-mapping the (much larger) full spell
   // list just to resolve one fallback string would be wasteful for the
   // common case of editing a feat/feature, not a spell.
@@ -32536,6 +33443,7 @@ function confirmInsertTable() {
   if (format === 'feature') {
     const title = document.getElementById('it-title').value || '';
     // above) - a DM typing either into a cell by coincidence would
+    // otherwise silently corrupt the table structure, so they're stripped
     // from typed content rather than escaped (there's no escape syntax
     // for this pipe-free format to preserve them with).
     const clean = s => (s || '').replace(/;;|~~/g, '');
@@ -33256,6 +34164,7 @@ function dmQuickGrantGear() {
 window.dmQuickGrantGear = dmQuickGrantGear;
 
 // ═══════════════════════════════════════════════════════════
+// ITEM ART SYNC - bulk-match a zip of item images to SRD_MAGIC_ITEMS
 // keys by normalized filename, show the DM a match report, then upload
 // only on explicit confirmation. See HANDOFF10/11 for the design
 // decisions (no catalog data changes, base-filename-only for rarity
@@ -33300,6 +34209,7 @@ const ITEM_ART_VARIANT_FAMILIES = [
 // Builds normalized-name -> [keys] indices for all four flat item
 // catalogs that share the item-images/{key}.webp namespace, plus two
 // variant-grouping indices used only as later-priority fallbacks:
+//   - bonusTier: catalog names with a leading "+1/+2/+3 " stripped, so
 //     a bare filename like "Manual of Occult Anatomy" can fan out to
 //     all three +N keyed variants.
 //   - families: the curated ITEM_ART_VARIANT_FAMILIES table above.
@@ -33307,12 +34217,15 @@ const ITEM_ART_VARIANT_FAMILIES = [
 // across any pair of the four flat catalogs, so one shared upload
 // namespace is safe. Magic items use the live effective catalog
 // (official + DM overrides/additions); weapons/armor/gear are the
+// file's fixed PHB catalogs, since those aren't DM-editable the way
 // magic items are.
 //
+// Armor gets a second, suffix-stripped index alongside the plain one:
 // the armor catalog's own names often omit the trailing word "Armor"
 // ("Padded", "Half Plate", "Splint") while the art pack's filenames
 // include it ("Padded Armor", "Half Plate Armor", "Splint Armor"). The
 // plain index is checked first so an exact match always wins; the
+// stripped index only kicks in as a fallback in _itemArtLookup.
 function _itemArtCatalogIndex() {
   const magic = {}, weapon = {}, armor = {}, armorStripped = {}, gear = {}, bonusTier = {};
   const addTo = (idx, name, key) => { const n = _itemArtNormalize(name); if (n) (idx[n] = idx[n] || []).push(key); };
@@ -33323,6 +34236,7 @@ function _itemArtCatalogIndex() {
     addTo(magic, it.name, it.key);
     // Bonus-tier catalog names appear in this file both as a leading
     // "+1 Hoopak" and a trailing "Manual of Occult Anatomy +1" - index
+    // both stripped forms so a bare filename fans out to all tiers
     // regardless of which convention that item happens to use.
     const strippedPrefix = it.name.replace(/^\+\d+\s+/, '');
     if (strippedPrefix !== it.name) addTo(bonusTier, strippedPrefix, it.key);
@@ -33682,6 +34596,7 @@ function buildClassDropdown() {
 function buildSubclassDropdown(cls) {
   const el = document.getElementById('ci-subclass');
   if (!el) return;
+  // Prefer classes array subclass over legacy field
   const primarySub = (currentChar?.classes?.length && currentChar.classes[0]?.class)
     ? (currentChar.classes.find(e => e.class?.toLowerCase() === (cls||'').toLowerCase())?.subclass || currentChar?.subclass || '')
     : (currentChar?.subclass || '');
@@ -33720,6 +34635,8 @@ function onClassChange() {
     currentChar.classes[0].class = currentChar.class;
   }
   buildSubclassDropdown(currentChar.class);
+  deactivateMutableFormIfIneligible();
+  deactivateStarryFormIfIneligible();
   deactivateIneligibleActiveEffects();
   updateHDDisplay();
   recalcAll();
@@ -33742,6 +34659,7 @@ function onClassChange() {
   populateFeaturesTab();
   updateCharSummary();
 }
+// suggestACMethod removed - replaced by autoSetACMethod
 // ── On subclass change ─────────────────────────────────────
 function onSubclassChange() {
   if (!currentChar) return;
@@ -33753,6 +34671,8 @@ function onSubclassChange() {
     const entry = currentChar.classes.find(e => e.class?.toLowerCase() === cls) || currentChar.classes[0];
     if (entry) entry.subclass = newSub;
   }
+  deactivateMutableFormIfIneligible();
+  deactivateStarryFormIfIneligible();
   deactivateIneligibleActiveEffects();
   autoSetACMethod();
   recalcAll();
@@ -33778,11 +34698,13 @@ function onSubclassChange() {
 // Shared formatter: feature/subclass descriptions often list several
 // run-on paragraph, split multi-part descriptions into a real bullet list;
 // single-part descriptions render unchanged as plain text.
+// items under one heading - Invocations Known, Book of Shadows, Mystic
 // Arcanum - each item getting its own bold name and properly paragraph-
 // formatted body (via formatFeatDescHtml), separated by a light divider,
 // instead of stuffing every item into one flat bulleted <ul> where a
 // multi-paragraph item's own " | " separators showed up as literal
 // unrendered pipe characters (Invocations Known in particular, since
+// SRD_INVOCATIONS entries like Book of Ancient Secrets/Pact of the Tome
 // have real multi-paragraph RAW text, not a single sentence).
 function renderCombinedFeatureItemsHtml(items) {
   return items.map(({ name, desc }, i) => {
@@ -33798,6 +34720,7 @@ function renderCombinedFeatureItemsHtml(items) {
 }
 
 // Table variant of the above - for combined cards where every item in a
+// group shares the exact same boilerplate rule text (Book of Shadows'
 // cantrip, Mystic Arcanum's "cast once without a spell slot" applying to
 // every arcanum spell). renderCombinedFeatureItemsHtml repeats that
 // sentence once per item; this states it once per group instead, then
@@ -33822,8 +34745,10 @@ function renderCombinedFeatureTableHtml(groups) {
 // INLINE FEATURE TABLES (proof of concept)
 // ═══════════════════════════════════════════════════════════
 // Several subclass features embed a "TagName [+]" marker in their desc
+// text (e.g. "Titan Appearance [+]") that was clearly meant to expand
 // into an actual reference table - but nothing ever consumed that
 // marker; it just sits there as inert text. This is the first table
+// wired up as a proof of concept, extracted from Circle of the Titan's
 // content already existed as prose in that other feature's desc, just
 // not in table form). Keyed by the exact tag text that precedes " [+]"
 // in a feature's desc. See renderInlineFeatureTables for the consumer.
@@ -33838,6 +34763,8 @@ const SUBCLASS_INLINE_TABLES = {
 // shows). Independent of the currently-loaded character: shows every
 // tier regardless of the viewer's own level, since this is reference
 // text on the feature card, not a live "what do I have right now" list.
+// Returns null for subclasses using bonusSpellsByChoice (Vestige Patron,
+// Primordial Patron) - those depend on a player choice, so a fixed
 // class-agnostic table doesn't represent them correctly; left as plain
 // text rather than showing a wrong or empty table.
 function buildSubclassSpellTable(subKey) {
@@ -33865,16 +34792,106 @@ function buildSubclassSpellTable(subKey) {
   return { headers: [clsData?.name ? `${clsData.name} Level` : 'Class Level', 'Prepared Spells'], rows };
 }
 
+// The Genie warlock patron uses its own bespoke genieExpandedSpells shape
 // (level -> {shared, dao, djinni, efreeti, marid}) instead of the plain
+// bonusSpells array every other subclass uses - see SRD_SUBCLASSES['warlock/the genie'].
 // A flat per-class-level table like buildSubclassSpellTable produces
 // wouldn't represent it correctly: the actual spell offered at each row
+// depends on which genie kind the player chose. If a kind has been
+// chosen (class_choices.genie_kind), the table shows that kind's actual
 // column plus the shared entry; with no choice made yet, it shows every
 // kind side-by-side so the player can compare before picking - matching
 // what the source table itself displays.
+function buildGenieExpandedSpellTable() {
+  const subData = SRD_SUBCLASSES['warlock/the genie'];
+  const rows_by_level = subData?.genieExpandedSpells;
+  if (!rows_by_level) return null;
+  const genieKind = (currentChar?.class_choices?.genie_kind || '').toLowerCase().replace(/\s*\(.*\)/, '').trim();
+  const kindLabel = { dao: 'Dao', djinni: 'Djinni', efreeti: 'Efreeti', marid: 'Marid' }[genieKind];
 
+  const levels = Object.keys(rows_by_level).map(Number).sort((a, b) => a - b);
+  if (kindLabel) {
+    const rows = levels.map(lv => {
+      const row = rows_by_level[lv];
+      const spells = [row.shared, row[genieKind]].filter(Boolean).join(', ');
+      return [`${lv}${lv===1?'st':lv===2?'nd':lv===3?'rd':'th'} Level`, spells];
+    });
+    return { headers: [`Warlock Level`, `Spells (${kindLabel})`], rows };
+  }
+  // No genie kind chosen yet - show all four kinds side by side.
+  const rows = levels.map(lv => {
+    const row = rows_by_level[lv];
+    const shared = row.shared ? `${row.shared} (all)` : '';
+    const kinds = ['dao','djinni','efreeti','marid'].map(k => row[k]).filter(Boolean).join(', ');
+    return [`${lv}${lv===1?'st':lv===2?'nd':lv===3?'rd':'th'} Level`, [shared, kinds].filter(Boolean).join(', ')];
+  });
+  return { headers: ['Warlock Level', 'Spells (shared + Dao/Djinni/Efreeti/Marid)'], rows };
+}
 
+function buildVestigeDomainSpellTable() {
+  const subData = SRD_SUBCLASSES['warlock/vestige patron'];
+  const byChoice = subData?.bonusSpellsByChoice;
+  if (!byChoice) return null;
+  const castType = SRD_CLASSES['warlock']?.spellcasting?.type || 'full';
+  const domainLabel = { life: 'Life', light: 'Light', trickery: 'Trickery', war: 'War' };
+
+  // Same clickable-name convention used throughout the rest of the app
+  // (see the spell browser rows) - dotted underline + openSpellDetailModal.
+  function spellLinkHtml(key, name) {
+    const safeName = name.replace(/'/g, "\\'");
+    return `<span style="cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px" title="Click to view full description" onclick="event.stopPropagation();openSpellDetailModal('${key}','${safeName}')">${name}</span>`;
+  }
+
+  function levelGroupsFor(keys) {
+    const byLevel = {};
+    (keys || []).forEach(rawKey => {
+      const phb = SRD_SPELL_LIST.find(s => s.key === rawKey)
+               || SRD_SPELL_LIST.find(s => s.name.toLowerCase() === rawKey.toLowerCase());
+      const name = phb?.name || rawKey.replace(/_/g,' ').replace(/\b\w/g, c => c.toUpperCase());
+      const key  = phb?.key  || rawKey;
+      const spLevel = phb?.level ?? 1;
+      const minClassLv = subclassSpellMinClassLevel(spLevel, castType);
+      (byLevel[minClassLv] = byLevel[minClassLv] || []).push({ key, name });
+    });
+    return byLevel;
+  }
+  const joinSpells = list => (list || []).map(s => spellLinkHtml(s.key, s.name)).join(', ');
+
+  const chosenRaw = (currentChar?.class_choices?.vestige_domain || '').toLowerCase();
+  const chosenKey = chosenRaw ? Object.keys(byChoice).find(k => chosenRaw.includes(k) || k.includes(chosenRaw)) : null;
+
+  if (chosenKey) {
+    const byLevel = levelGroupsFor(byChoice[chosenKey]);
+    const rows = Object.keys(byLevel).map(Number).sort((a,b) => a-b)
+      .map(lv => [`${lv}${lv===1?'st':lv===2?'nd':lv===3?'rd':'th'} Level`, joinSpells(byLevel[lv])]);
+    if (!rows.length) return null;
+    return { headers: ['Warlock Level', `Spells (${domainLabel[chosenKey] || chosenKey})`], rows };
+  }
+
+  const domainKeys = ['life','light','trickery','war'].filter(k => byChoice[k]);
+  const perDomain = {};
+  domainKeys.forEach(k => { perDomain[k] = levelGroupsFor(byChoice[k]); });
+  const allLevels = [...new Set(domainKeys.flatMap(k => Object.keys(perDomain[k]).map(Number)))].sort((a,b) => a-b);
+  if (!allLevels.length) return null;
+  const rows = allLevels.map(lv => {
+    const lvLabel = `${lv}${lv===1?'st':lv===2?'nd':lv===3?'rd':'th'} Level`;
+    return [lvLabel, ...domainKeys.map(k => joinSpells(perDomain[k][lv]) || '-')];
+  });
+  return { headers: ['Warlock Level', ...domainKeys.map(k => domainLabel[k] || k)], rows };
+}
+
+function openVestigeDomainPreview() {
+  const body = document.getElementById('vdp-body');
+  const table = buildVestigeDomainSpellTable();
+  body.innerHTML = table
+    ? renderMiniTableHtml(table.headers, table.rows)
+    : '<div style="padding:12px;font-family:var(--font-ui);font-size:11px;color:var(--text3)">No spell data available.</div>';
+  openModal('vestige-domain-preview-modal', true);
+}
+window.openVestigeDomainPreview = openVestigeDomainPreview;
 
 // Shared low-level table-HTML builder - used by renderInlineFeatureTables
+// ([+] tag tables) and renderCombinedFeatureTableHtml (Book of Shadows /
 // Mystic Arcanum combined cards) so both produce visually consistent
 // tables instead of two slightly-different hand-rolled markups.
 function renderMiniTableHtml(headers, rows) {
@@ -33888,6 +34905,7 @@ function renderMiniTableHtml(headers, rows) {
   // so the value column lands at a different width (and so a different
   // X position) in each table even though the values themselves are
   // similarly short and the header text is identical. A column with
+  // genuinely long content (e.g. a full sentence, as in the Soulknife
   // Psychic Blade table below) is left exactly as before, so it still
   // wraps normally instead of being force-shrunk into a scrollbar.
   const stripHtml = s => (s || '').replace(/<[^>]+>/g, '');
@@ -33905,9 +34923,11 @@ function renderMiniTableHtml(headers, rows) {
 }
 
 // Post-processes already-rendered feature HTML: any "TagName [+]" text
+// that has a matching table (static, dynamic spell-list, or the Genie's
 // bespoke one) becomes that table, rendered immediately visible - not
 // collapsed behind a click, so a player scanning the Features tab sees
 // the actual content without an extra interaction. Tags without any
+// matching data yet just get their trailing " [+]" stripped so they
 // read as plain text instead of a dead-looking marker.
 //
 // Also handles ad-hoc tables written directly into the source text:
@@ -33937,6 +34957,8 @@ function renderInlineFeatureTables(html, subKey) {
   return html.replace(/([A-Za-z][A-Za-z0-9' \u2019-]*?)\s\[\+\]/g, (match, tagNameRaw) => {
     const tagName = tagNameRaw.trim();
     let table = SUBCLASS_INLINE_TABLES[tagName];
+    if (!table && tagName === 'Genie Expanded Spells') table = buildGenieExpandedSpellTable();
+    if (!table && tagName === 'Vestige Domain Spells') table = buildVestigeDomainSpellTable();
     if (!table && /\sSpells$/.test(tagName)) table = buildSubclassSpellTable(subKey);
     if (!table) return tagName; // no data yet - just drop the marker, keep the label
     return `<div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:.5px;margin-top:4px">${tagName}</div>` +
@@ -34007,6 +35029,7 @@ function renderClassFeatures() {
     // classes -- but WITHIN each class's block, class features and subclass
     // features are sorted together by actual level. Previously subclass
     // features were always appended after every class feature regardless
+    // of level, so a 3rd-level subclass feature (e.g. Combat Superiority)
     // would show up after 5th-level class features (Extra Attack).
     const classEntries = [];
 
@@ -34025,7 +35048,7 @@ function renderClassFeatures() {
         id: `cf_${ci}_${i}`, name: f.name, level: f.level,
         source: entry.subclass ? `${cls} (${entry.subclass})` : cls,
         desc: f.desc, usages: f.usages, recovery: f.recovery,
-        isTable: (f.isTable),
+        isTable: f.isTable || false,
         _asiChoice: isASISlot ? getASIFeatSlotChoiceText(cls, f.level) : null,
       });
     });
@@ -34036,13 +35059,14 @@ function renderClassFeatures() {
     if (subData?.features) {
       // Clamped to a minimum of level 3 - see populateFeaturesTab for why:
       // 2024 rules guarantee no subclass feature unlocks before level 3 for
+      // any class, but a lot of the underlying data (mostly older Domain/
       // Circle-style subclasses) still has features tagged at level 1 or 2.
       subData.features.filter(f => Math.max(3, f.level) <= eLv).forEach((f, i) => {
         classEntries.push({
           id: `scf_${ci}_${i}`, name: f.name, level: Math.max(3, f.level),
           source: subData.name || entry.subclass,
           desc: f.desc, usages: f.usages, recovery: f.recovery,
-          isTable: (f.isTable), subKey, cls,
+          isTable: f.isTable || false, subKey, cls,
         });
       });
     }
@@ -34140,41 +35164,168 @@ function getSubclassKey(cls, sub) {
   const c = cls.toLowerCase().trim();
   // Map subclass display name to file key
     const subMap = {
+    'aberrant sorcery':'aberrant',
     'abjurer':'abjurer',
+    'alchemist':'alchemist',
     'ancestral':'ancestral',
     'arcana':'arcana',
+    'arcana domain':'arcana',
+    'arcane archer':'arcane archer',
+    'arcane trickster':'arcane trickster',
+    'armorer':'armorer',
+    'artillerist':'artillerist',
     'ascendant dragon':'ascendant dragon',
     'assassin':'assassin',
+    'banneret':'banneret',
+    'battle master':'battle master',
+    'battle smith':'battle smith',
+    'beast master':'beast master',
+    'bladesinger':'bladesinger',
+    'cartographer':'cartographer',
     'cavalier':'cavalier',
     'champion':'champion',
+    'chronurgy magic':'chronurgy magic',
+    'circle of dreams':'circle of dreams',
+    'circle of preservation':'preservation',
+    'circle of spores':'circle of spores',
+    'circle of stars':'stars',
     'circle of the land':'land',
+    'circle of the moon':'moon',
+    'circle of the sea':'sea',
+    'circle of the shepherd':'circle of the shepherd',
+    'circle of the titan':'circle of the titan',
+    'circle of wildfire':'circle of wildfire',
+    'clockwork sorcery':'clockwork',
+    'defiled sorcery':'defiled sorcery',
+    'college of creation':'college of creation',
+    'college of dance':'dance',
+    'college of eloquence':'college of eloquence',
+    'college of glamour':'glamour',
     'college of lore':'lore',
+    'college of spirits':'college of spirits',
+    'college of swords':'swords',
+    'college of the moon':'moon',
+    'college of valor':'valor',
+    'college of whispers':'college of whispers',
     'conjuration':'conjuration',
+    'conjurer':'conjuration',
+    'death domain':'death domain',
+    'demonic sorcery':'demonic sorcery',
+    'divine soul':'divine soul',
     'diviner':'diviner',
     'draconic sorcery':'draconic',
+    'drakewarden':'drakewarden',
+    'echo knight':'echo knight',
+    'eldritch knight':'eldritch knight',
     'enchantment':'enchantment',
+    'enchanter':'enchantment',
     'evoker':'evoker',
+    'fey wanderer':'fey wanderer',
     'gladiator':'gladiator',
+    'forge domain':'forge domain',
+    'gloom stalker':'gloom stalker',
+    'grave domain':'grave domain',
+    'graviturgy magic':'graviturgy magic',
+    'hell knight':'hell knight',
+    'horizon walker':'horizon walker',
     'hunter':'hunter',
     'illusionist':'illusionist',
     'inquisitive':'inquisitive',
+    'knowledge domain':'knowledge',
     'life domain':'life',
+    'light domain':'light',
+    'lunar sorcery':'lunar sorcery',
     'mastermind':'mastermind',
+    'metamorph':'metamorph',
+    'monster slayer':'monster slayer',
+    'nature domain':'nature domain',
     'necromancy':'necromancy',
+    'necromancer':'necromancy',
+    'oath of conquest':'oath of conquest',
     'oath of devotion':'devotion',
+    'oath of glory':'glory',
+    'oath of redemption':'oath of redemption',
+    'oath of the ancients':'ancients',
+    'oath of the crown':'oath of the crown',
+    'oath of the noble genies':'oath of the noble genies',
+    'oath of the spellguard':'oath of the spellguard',
+    'oath of the watchers':'oath of the watchers',
+    'oath of vengeance':'vengeance',
+    'oathbreaker':'oathbreaker',
+    'order domain':'order domain',
+    'order of scribes':'order of scribes',
+    'path of lament':'path of lament',
+    'path of the ancestral guardian':'ancestral guardian',
+    'path of the battlerager':'battlerager',
+    'path of the beast':'path of the beast',
     'path of the berserker':'berserker',
+    'path of the giant':'giant',
+    'path of the storm herald':'storm herald',
+    'path of the spiritual guardian':'spiritual guardian',
+    'path of the wild heart':'wild heart',
+    'path of the world tree':'world tree',
+    'path of the zealot':'zealot',
+    'path of wild magic':'path of wild magic',
+    'peace domain':'peace domain',
+    'pestilence domain':'pestilence domain',
     'phantom':'phantom',
+    'primordial patron':'primordial patron',
+    'sorcerer-king patron':'sorcerer-king patron',
+    'vestige patron':'vestige patron',
+    'psi warper':'psi warper',
+    'psi warrior':'psi warrior',
+    'psykinetic':'psykinetic',
+    'rune knight':'rune knight',
     'samurai':'samurai',
+    'scion of the three':'scion of the three',
     'scout':'scout',
+    'shadow magic':'shadow sorcery',
+    'soulknife':'soulknife',
+    'spellfire sorcery':'spellfire sorcery',
+    'storm sorcery':'storm sorcery',
+    'swarmkeeper':'swarmkeeper',
+    'swashbuckler':'swashbuckler',
+    'tattooed warrior':'tattooed warrior',
+    'telepath':'telepath',
+    'tempest domain':'tempest domain',
+    'the archfey':'the archfey',
+    'the celestial':'the celestial',
+    'the fathomless':'the fathomless',
     'the fiend':'the fiend',
+    'the genie':'the genie',
+    'the great old one':'the great old one',
+    'the hexblade':'the hexblade',
+    'the undead':'the undead',
+    'the undying':'the undying',
     'thief':'thief',
     'transmutation':'transmutation',
+    'transmuter':'transmutation',
+    'trickery domain':'trickery',
+    'twilight domain':'twilight domain',
+    'war domain':'war',
+    'war magic':'war magic',
+    'warrior of mercy':'mercy',
+    'warrior of shadow':'shadow',
+    'warrior of the elements':'elements',
     'warrior of the open hand':'open hand',
+    'warrior of venom':'warrior of venom',
     'way of mercy':'mercy',
     'way of shadow':'shadow',
+    'way of the astral self':'way of the astral self',
     'way of the drunken master':'way of the drunken master',
+    'warrior of intoxication':'warrior of intoxication',
     'way of the elements':'elements',
-    'way of the open hand':'open hand'};
+    'way of the kensei':'way of the kensei',
+    'way of the long death':'way of the long death',
+    'way of the open hand':'open hand',
+    'way of the sun soul':'way of the sun soul',
+    'wild magic sorcery':'wild magic',
+    'winter walker':'winter walker',
+    'ancestral sorcery':'ancestral',
+    'way of the ascendant dragon':'ascendant dragon',
+    'warrior of the mystic arts':'mystic arts',
+    'magic stealer':'magic stealer',
+  'shadow sorcery': 'shadow sorcery'};
   const subKey = subMap[sub.toLowerCase().trim()] || sub.toLowerCase().trim();
   return `${c}/${subKey}`;
 }
@@ -34365,37 +35516,147 @@ function getSubclassChoiceDefs(cls, sub, clsLevel) {
       wires: ['elemental_affinity']
     });
   }
-  
+  // Divine Soul: Divine Magic affinity choice
+  if (cls === 'sorcerer' && subLower === 'divine soul' && level >= 1) {
+    defs.push({
+      id: 'divine_soul_affinity',
+      label: 'Divine Magic Affinity',
+      minLevel: 1,
+      type: 'dropdown',
+      options: ['Good','Evil','Law','Chaos','Neutrality'],
+      desc: _bt('c48ab6c0'),
+      wires: ['divine_soul_affinity']
+    });
+  }
+  // Bladesinger: Training in War & Song - proficiency in Acrobatics, Athletics, Performance, or Persuasion
+  if (cls === 'wizard' && subLower.includes('bladesing') && level >= 3) {
+    defs.push({
+      id: 'bladesinger_skill_prof',
+      label: 'Training in War & Song',
+      minLevel: 3,
+      type: 'skill-select',
+      count: 1,
+      pool: ['Acrobatics','Athletics','Performance','Persuasion'],
+      desc: _bt('aee144cb'),
+      wires: ['skill_prof']
+    });
+  }
 
   // Druid Land: terrain type
   // ── Fighter subclass proficiency choices (skills / tools) ──
   if (cls === 'fighter' && level >= 3) {
     const _sk = (id, label, pool, desc) => defs.push({ id, label, minLevel: 3, type: 'skill-select', count: 1, pool, desc, wires: ['skill_prof'] });
-    
-    
-    
-    
+    if (subLower === 'battle master') {
+      defs.push({ id: 'bm_student_of_war_tool', label: "Student of War - Artisan's Tools", minLevel: 3, type: 'dropdown',
+        options: (getToolProfCategories()["Artisan's Tools"] || []).slice().sort(),
+        desc: _bt('3976ab5d'), wires: ['display'] });
+      _sk('bm_student_of_war_skill', 'Student of War - Skill', ["Acrobatics", "Animal Handling", "Athletics", "History", "Insight", "Intimidation", "Persuasion", "Perception", "Survival"], _bt('39737bcf'));
+    }
+    if (subLower.includes('banneret')) _sk('banneret_well_spoken', 'Knightly Envoy - Well Spoken', ['Insight','Intimidation','Persuasion','Performance'], _bt('c776bca0'));
+    if (subLower.includes('cavalier')) _sk('cavalier_bonus_skill', 'Bonus Proficiency', ['Animal Handling','History','Insight','Performance','Persuasion'], _bt('b1e1e8c9'));
+    if (subLower.includes('samurai')) _sk('samurai_bonus_skill', 'Bonus Proficiency', ['History','Insight','Performance','Persuasion'], _bt('795738d1'));
+    if (subLower.includes('samurai') && level >= 7) defs.push({ id: 'samurai_courtier_save', label: 'Elegant Courtier - Saving Throw (only if you already had Wisdom)', minLevel: 7, type: 'dropdown',
+      options: ['Intelligence','Charisma'],
+      desc: _bt('c7add49e'), wires: ['display'] });
+    if (subLower.includes('gladiator')) _sk('gladiator_bonus_skill', 'Combat Theatrics - Bonus Proficiency', ['Acrobatics','Athletics','Deception','Intimidation','Performance'], _bt('3b9a8c6c'));
+    if (subLower.includes('hell knight')) _sk('hell_knight_talent_skill', "Diabolical Gift - Devil's Talents", ['Deception','Performance','Sleight of Hand'], _bt('343c392e'));
+    if (subLower.includes('rune knight')) {
+      const _runeX = window.RUNE_EXTRA || {}, _runeLv = Object.assign({"Cloud Rune": 3, "Fire Rune": 3, "Frost Rune": 3, "Hill Rune": 7, "Stone Rune": 3, "Storm Rune": 7}, Object.fromEntries(Object.entries(_runeX).map(([n, r]) => [n, r.lv]))), _runeDesc = Object.assign({"Cloud Rune": _bt('9bf212ff'), "Fire Rune": _bt('44250694'), "Frost Rune": _bt('6ecd9667'), "Hill Rune": _bt('8be57e5e'), "Stone Rune": _bt('cfa3b9ac'), "Storm Rune": _bt('57646c84')}, Object.fromEntries(Object.entries(_runeX).map(([n, r]) => [n, r.desc])));
+      defs.push({ id: 'rune_knight_runes', label: 'Rune Carver - Runes Known', minLevel: 3, type: 'multi-select',
+        options: ["Cloud Rune", "Fire Rune", "Frost Rune", "Hill Rune", "Stone Rune", "Storm Rune"].concat(Object.keys(_runeX)).filter(r => level >= _runeLv[r]), optionDescs: _runeDesc,
+        maxCount: level >= 15 ? 5 : level >= 10 ? 4 : level >= 7 ? 3 : 2,
+        desc: _bt('c8bedbab'), wires: ['display'] });
+    }
   }
 
   // ── Tattooed Warrior (Monk): the magic tattoos ──
-  
+  if (cls === 'monk' && subLower.includes('tattooed') && level >= 3) {
+    const _td = {"Bat": _bt('f97a8083'), "Butterfly": _bt('1e6077f2'), "Crane": _bt('2255ad1b'), "Horse": _bt('0d655664'), "Tortoise": _bt('7292c77c'), "Comet": _bt('68c6fe26'), "Eclipse": _bt('7608c44e'), "Sunburst": _bt('80c73568'), "Sea Storm": _bt('1fc3dc7c'), "Volcano": _bt('9a134a34'), "Beholder": _bt('d951faf6'), "Chromatic Dragon": _bt('5827be13'), "Displacer Beast": _bt('b308697c'), "Troll": _bt('6d99402e')};
+    defs.push({ id: 'tattoo_beast', label: 'Beast Tattoos', minLevel: 3, type: 'multi-select', maxCount: 2,
+      options: ["Bat", "Butterfly", "Crane", "Horse", "Tortoise"], optionDescs: _td,
+      desc: _bt('9e37ec82'), wires: ['display'] });
+    if (level >= 6) defs.push({ id: 'tattoo_celestial', label: 'Celestial Tattoo', minLevel: 6, type: 'dropdown',
+      options: ["Comet", "Eclipse", "Sunburst"], desc: _bt('a3ff89e3'), wires: ['display'] });
+    if (level >= 11) {
+      defs.push({ id: 'tattoo_nature', label: 'Nature Tattoo', minLevel: 11, type: 'dropdown',
+        options: ["Sea Storm", "Volcano"], desc: _bt('3f083b34'), wires: ['display'] });
+      const _nt = currentChar?.class_choices?.tattoo_nature;
+      if (_nt) defs.push({ id: 'tattoo_nature_type', label: 'Nature Tattoo - Resistance', minLevel: 11, type: 'dropdown',
+        options: _nt === 'Volcano' ? ['Acid','Fire','Poison'] : ['Cold','Lightning','Thunder'],
+        desc: _bt('9596c0df'), wires: ['display'] });
+    }
+    if (level >= 17) defs.push({ id: 'tattoo_monster', label: 'Monster Tattoo', minLevel: 17, type: 'dropdown',
+      options: ["Beholder", "Chromatic Dragon", "Displacer Beast", "Troll"], desc: _bt('f333e35d'), wires: ['display'] });
+  }
   // ── Warrior of Intoxication (Monk): Bonus Proficiencies ──
-  
-  
+  if (cls === 'monk' && subLower.includes('intoxication') && level >= 3) {
+    defs.push({ id: 'intox_bonus_skill', label: 'Bonus Proficiencies - Skill (only if you already had Performance)', minLevel: 3, type: 'skill-select', count: 1,
+      pool: ['Acrobatics','Athletics','History','Insight','Religion','Stealth'],
+      desc: _bt('57e0674d'), wires: ['skill_prof'] });
+  }
+  // ── Way of the Kensei (Monk): Way of the Brush ──
+  if (cls === 'monk' && subLower.includes('kensei') && level >= 3) {
+    defs.push({ id: 'kensei_brush_tool', label: 'Way of the Brush', minLevel: 3, type: 'dropdown',
+      options: ["Calligrapher's Supplies", "Painter's Supplies"],
+      desc: _bt('1051a63c'), wires: ['display'] });
+  }
 
   // ── Rogue subclass proficiency choices ──
-  
+  if (cls === 'rogue' && subLower.includes('house agent') && level >= 3) {
+    defs.push({ id: 'house_agent_presence_skill', label: 'Charming Presence - Skill', minLevel: 3, type: 'skill-select', count: 1,
+      pool: ['Deception','Intimidation','Performance','Persuasion'],
+      desc: _bt('52ec9a72'), wires: ['skill_prof'] });
+  }
+  if (cls === 'rogue' && subLower.includes('mastermind') && level >= 3) {
+    defs.push({ id: 'mastermind_gaming_set', label: 'Master of Intrigue - Gaming Set', minLevel: 3, type: 'dropdown',
+      options: (getToolProfCategories()['Gaming Sets'] || []).slice().sort(),
+      desc: _bt('1e83cc72'), wires: ['display'] });
+  }
 
   // ── Enchanter (Wizard): Enchanting Conversationalist ──
-  
+  if (cls === 'wizard' && (subLower.includes('enchant')) && level >= 3) {
+    defs.push({ id: 'enchanter_conversation_skill', label: 'Enchanting Conversationalist - Skill', minLevel: 3, type: 'skill-select', count: 1,
+      pool: ['Deception','Intimidation','Persuasion'],
+      desc: _bt('0e052632'), wires: ['skill_prof'] });
+  }
 
+  // Battle Master: maneuver selections
+  if (cls === 'fighter' && subLower === 'battle master' && level >= 3) {
+    const count = level >= 15 ? 9 : level >= 10 ? 7 : level >= 7 ? 5 : 3;
+    defs.push({
+      id: 'maneuvers',
+      label: `Maneuvers (${count} known)`,
+      minLevel: 3,
+      type: 'multi-select-named',
+      maxCount: count,
+      options: SRD_MANEUVERS.map(m => m.name),
+      optionDescs: Object.fromEntries(SRD_MANEUVERS.map(m => [m.name, m.desc])),
+      desc: _bt('b6e18ad8'),
+      wires: ['display']
+    });
+  }
+  // Bard: College of Lore - Bonus Proficiencies (three skills)
   if (cls === 'bard' && subLower.includes('lore') && level >= 3) {
     defs.push({ id: 'lore_bonus_skills', label: 'Bonus Proficiencies', minLevel: 3, type: 'skill-select', count: 3,
       desc: 'You gain proficiency with three skills of your choice.', wires: ['skill_prof'] });
   }
-  
-  
+  // Bard: College of the Moon - Primal Lore (one Druid cantrip, one skill)
+  if (cls === 'bard' && subLower.includes('moon') && level >= 3) {
+    defs.push({ id: 'moon_primal_lore_cantrip', label: 'Primal Lore - Druid Cantrip', minLevel: 3, type: 'magical-secrets', count: 1,
+      cantripOnly: true, sourceLists: ['druid'],
+      desc: _bt('c6f1c673'), wires: ['display'] });
+    defs.push({ id: 'moon_primal_lore_skill', label: 'Primal Lore - Skill', minLevel: 3, type: 'skill-select', count: 1,
+      pool: ['Animal Handling','Insight','Medicine','Nature','Perception','Survival'],
+      desc: _bt('b3da845a'), wires: ['skill_prof'] });
+  }
+  // Bard: College of Swords - Fighting Style
+  if (cls === 'bard' && subLower.includes('sword') && level >= 3) {
+    defs.push({ id: 'fighting_style_swords', label: 'Fighting Style (College of Swords)', minLevel: 3, type: 'dropdown',
+      options: ['Dueling','Two-Weapon Fighting'],
+      desc: _bt('b8729b6a'), wires: ['display'] });
+  }
 
+  // Bard: Magical Discoveries (College of Lore lv6)
   if (cls === 'bard' && subLower.includes('lore') && level >= 6) {
     defs.push({
       id: 'magical_discoveries',
@@ -34411,8 +35672,36 @@ function getSubclassChoiceDefs(cls, sub, clsLevel) {
 
   // Warlock subclass - already handled by main warlock choices
 
-  
+  // ── Kensei (Monk) ──────────────────────────────────────────
+  if (cls === 'monk' && subLower.includes('kensei') && level >= 3) {
+    const count = level >= 17 ? 5 : level >= 11 ? 4 : level >= 6 ? 3 : 2;
+    defs.push({
+      id: 'kensei_weapons',
+      label: `Kensei Weapons (${count} chosen)`,
+      minLevel: 3,
+      type: 'multi-select',
+      maxCount: count,
+      options: ['Club','Dagger','Greatclub','Handaxe','Javelin','Light Hammer','Mace','Quarterstaff','Sickle','Spear',
+        'Dart','Light Crossbow','Shortbow','Sling',
+        'Battleaxe','Flail','Longsword','Morningstar','Rapier','Scimitar','Shortsword','Trident','War Pick','Warhammer','Whip',
+        'Hand Crossbow','Longbow','Musket','Pistol'],
+      desc: _bt('98b3e676'),
+      wires: ['display']
+    });
+  }
 
+  // ── Drakewarden (Ranger) ────────────────────────────────────
+  if (cls === 'ranger' && subLower.includes('drakewarden') && level >= 3) {
+    defs.push({
+      id: 'draconic_essence',
+      label: 'Draconic Essence',
+      minLevel: 3,
+      type: 'dropdown',
+      options: ['Acid','Cold','Fire','Lightning','Poison','Thunder'],
+      desc: _bt('2130f8ae'),
+      wires: ['display']
+    });
+  }
 
   // ── Hunter (Ranger) ─────────────────────────────────────────
   if (cls === 'ranger' && subLower === 'hunter' && level >= 3) {
@@ -34438,25 +35727,129 @@ function getSubclassChoiceDefs(cls, sub, clsLevel) {
     });
   }
 
+  // Arcane Archer's arcane_shot_options picker lives in the static
   // SRD_CLASS_CHOICES['fighter'] table (id 'arcane_shot_options',
+  // showIfSubclass: 'Arcane Archer') - it has the real countByLevel
   // progression and option names ("Banishing Shot" etc.) that match
   // ARCANE_SHOT_DESCS. A second, stale copy of this picker used to live
   // any description lookup, and with the same id as the static one -
   // since allDefs concatenates classDefs + getSubclassChoiceDefs() with
+  // no dedup, both rendered at once. Removed; see HANDOFF notes.
 
+  // ── Arcana Domain (Cleric) - Student of Arcana: Magical Knowledge ──
   // (the two Wizard cantrips are the arcana_domain_wizard_cantrips choice)
-  
+  if (cls === 'cleric' && subLower.includes('arcana') && level >= 3) {
+    defs.push({ id: 'arcana_magical_knowledge', label: 'Student of Arcana - Magical Knowledge', minLevel: 3, type: 'skill-select', count: 1,
+      pool: ['Arcana','History','Insight','Medicine','Persuasion','Religion'],
+      desc: _bt('1ecf7a23'), wires: ['skill_prof'] });
+  }
 
+  // ── Arcane Archer Lore (Fighter/Arcane Archer) - cantrip + skills ──
+  if (cls === 'fighter' && subLower.includes('arcane archer') && level >= 3) {
+    defs.push({
+      id: 'arcane_archer_lore_cantrip',
+      label: 'Arcane Archer Lore - Cantrip',
+      minLevel: 3,
+      type: 'dropdown',
+      options: ['Druidcraft', 'Prestidigitation'],
+      desc: _bt('2d896018'),
+      wires: ['display']
+    });
 
-  
-  
-  
-  
-  
-  
+    // Skills: automatically grants Arcana + Nature proficiency (applied
+    // by syncArcaneArcherLoreSkills, called from recalcAll - not this
+    // function, since this function only builds picker UI, it doesn't
+    // mutate the character). If either is already held from another
+    // source, that slot instead becomes a free pick from the skills
+    // available to Fighters at level 1. _arcaneArcherLoreSkills tracks
+    // exactly which skill keys this feature itself granted last sync, so
+    // "already held" here means "held by something else" - without that
+    // tracking, the feature's own grant would immediately look like a
+    // pre-existing proficiency on the very next render and the picker
+    // would never go away. Only shown when a swap is actually needed -
+    // most characters get Arcana+Nature with nothing to pick, matching
+    // RAW exactly rather than forcing an always-visible "choice" that
+    // usually isn't one.
+    const _ownedArcana = currentChar?._arcaneArcherLoreSkills?.includes('arcana');
+    const _ownedNature = currentChar?._arcaneArcherLoreSkills?.includes('nature');
+    const _hasArcanaElsewhere = !!currentChar?.skill_profs?.arcana && !_ownedArcana;
+    const _hasNatureElsewhere = !!currentChar?.skill_profs?.nature && !_ownedNature;
+    const _swapCount = (_hasArcanaElsewhere ? 1 : 0) + (_hasNatureElsewhere ? 1 : 0);
+    if (_swapCount > 0) {
+      const _dupSkills = [_hasArcanaElsewhere ? 'Arcana' : null, _hasNatureElsewhere ? 'Nature' : null].filter(Boolean).join(' and ');
+      defs.push({
+        id: 'arcane_archer_lore_skills',
+        label: `Arcane Archer Lore - Replacement Skill${_swapCount > 1 ? 's' : ''}`,
+        minLevel: 3,
+        type: 'skill-select',
+        count: _swapCount,
+        pool: ['Acrobatics', 'Animal Handling', 'Athletics', 'History', 'Insight', 'Intimidation', 'Persuasion', 'Perception', 'Survival'],
+        desc: `You already have ${_dupSkills} proficiency, so choose ${_swapCount} replacement skill${_swapCount > 1 ? 's' : ''}${_bt('4e981b17')}`,
+        wires: ['skill_prof']
+      });
+    }
+  }
+
+  // ── Nature Domain (Cleric) - 1 Druid cantrip ────────────────
+  if (cls === 'cleric' && subLower.includes('nature') && level >= 1) {
+    defs.push({
+      id: 'nature_domain_cantrip',
+      label: 'Acolyte of Nature - Druid Cantrip',
+      minLevel: 1,
+      type: 'magical-secrets',
+      count: 1,
+      cantripOnly: true,
+      sourceLists: ['druid'],
+      desc: _bt('a36deed2'),
+      wires: ['display']
+    });
+    defs.push({ id: 'nature_domain_skill', label: 'Acolyte of Nature - Skill', minLevel: 1, type: 'skill-select', count: 1,
+      pool: ['Animal Handling','Nature','Survival'],
+      desc: _bt('2c00525e'), wires: ['skill_prof'] });
+  }
+  // ── Order Domain (Cleric) - Bonus Proficiencies skill ──
+  if (cls === 'cleric' && subLower.includes('order') && level >= 1) {
+    defs.push({ id: 'order_domain_skill', label: 'Bonus Proficiencies - Skill', minLevel: 1, type: 'skill-select', count: 1,
+      pool: ['Intimidation','Persuasion'],
+      desc: _bt('82dc30d9'), wires: ['skill_prof'] });
+  }
+  // ── Peace Domain (Cleric) - Implement of Peace ──
+  if (cls === 'cleric' && subLower.includes('peace') && level >= 1) {
+    defs.push({ id: 'peace_domain_skill', label: 'Implement of Peace', minLevel: 1, type: 'skill-select', count: 1,
+      pool: ['Insight','Performance','Persuasion'],
+      desc: _bt('7a1174f8'), wires: ['skill_prof'] });
+  }
+  // ── Death Domain (Cleric) - Reaper cantrip ──
+  if (cls === 'cleric' && subLower.includes('death') && level >= 1) {
+    defs.push({ id: 'death_reaper_cantrip', label: 'Reaper - Necromancy Cantrip', minLevel: 1, type: 'magical-secrets', count: 1,
+      cantripOnly: true, sourceLists: ['artificer','bard','cleric','druid','paladin','psion','ranger','sorcerer','warlock','wizard'],
+      desc: _bt('abb3d163'), wires: ['display'] });
+  }
+  // ── Knowledge Domain (Cleric) - Blessings of Knowledge, Unfettered Mind ──
+  if (cls === 'cleric' && subLower.includes('knowledge') && level >= 3) {
+    defs.push({ id: 'knowledge_artisan_tool', label: "Blessings of Knowledge - Artisan's Tools", minLevel: 3, type: 'dropdown',
+      options: (getToolProfCategories()["Artisan's Tools"] || []).slice().sort(),
+      desc: _bt('046353f8'), wires: ['display'] });
+    defs.push({ id: 'knowledge_blessing_skills', label: 'Blessings of Knowledge - Skills (Expertise)', minLevel: 3, type: 'skill-select', count: 2,
+      pool: ['Arcana','History','Nature','Religion'],
+      desc: _bt('046353f8'), wires: ['skill_prof'] });
+    if (level >= 6) defs.push({ id: 'knowledge_unfettered_save', label: 'Unfettered Mind - Saving Throw (only if you already had Intelligence)', minLevel: 6, type: 'dropdown',
+      options: ['Strength','Dexterity','Constitution','Wisdom','Charisma'],
+      desc: _bt('7a75c58f'), wires: ['display'] });
+  }
+  // ── Freedom Domain (Cleric) - Unstoppable ──
+  if (cls === 'cleric' && subLower.includes('freedom') && level >= 6) {
+    defs.push({ id: 'freedom_unstoppable_save', label: 'Unstoppable - Saving Throw (only if you already had Dexterity)', minLevel: 6, type: 'dropdown',
+      options: ['Strength','Constitution','Intelligence','Wisdom','Charisma'],
+      desc: _bt('63b378e6'), wires: ['display'] });
+  }
 
   // ── Circle of Preservation (Druid) - Student of Preservation: Artisan's Tools ──
-  
+  if (cls === 'druid' && subLower.includes('preservation') && level >= 3) {
+    defs.push({ id: 'preservation_artisan_tool', label: "Student of Preservation - Artisan's Tools", minLevel: 3, type: 'dropdown',
+      options: (getToolProfCategories()["Artisan's Tools"] || []).slice().sort(),
+      desc: _bt('347ab603'), wires: ['display'] });
+  }
 
   // ── Paladin Fighting Style: Blessed Warrior - two Cleric cantrips ──
   if (cls === 'paladin' && level >= 2 && currentChar?.class_choices?.fighting_style_paladin === 'Blessed Warrior') {
@@ -34464,13 +35857,27 @@ function getSubclassChoiceDefs(cls, sub, clsLevel) {
       cantripOnly: true, sourceLists: ['cleric'],
       desc: "You learn two Cleric cantrips of your choice. Guidance and Sacred Flame are recommended. The chosen cantrips count as Paladin spells for you, and Charisma is your spellcasting ability for them. Whenever you gain a Paladin level, you can replace one of these cantrips with another Cleric cantrip.", wires: ['display'] });
   }
-  
+  // ── Oath of the Noble Genies: Genie's Splendor skill, Aura of Elemental Shielding ──
+  if (cls === 'paladin' && subLower.includes('noble genies') && level >= 3) {
+    defs.push({ id: 'genie_splendor_skill', label: "Genie's Splendor - Skill", minLevel: 3, type: 'skill-select', count: 1,
+      pool: ['Acrobatics','Intimidation','Performance','Persuasion'],
+      desc: _bt('52ca9e96'), wires: ['skill_prof'] });
+    if (level >= 7) defs.push({ id: 'genie_aura_shielding', label: 'Aura of Elemental Shielding', minLevel: 7, type: 'dropdown',
+      options: ['Acid','Cold','Fire','Lightning','Thunder'],
+      desc: _bt('13adf88d'), wires: ['display'] });
+  }
 
   // ── Ranger Fighting Style: Druidic Warrior - two Druid cantrips ──
   if (cls === 'ranger' && level >= 2 && currentChar?.class_choices?.fighting_style_ranger === 'Druidic Warrior') {
     defs.push({ id: 'druidic_warrior_picks', label: 'Druidic Warrior - Druid Cantrips', minLevel: 2, type: 'magical-secrets', count: 2,
       cantripOnly: true, sourceLists: ['druid'],
       desc: "You learn two Druid cantrips of your choice. Guidance and Starry Wisp are recommended. The chosen cantrips count as Ranger spells for you, and Wisdom is your spellcasting ability for them. Whenever you gain a Ranger level, you can replace one of these cantrips with another Druid cantrip.", wires: ['display'] });
+  }
+  // ── Fey Wanderer: Otherworldly Glamour skill ──
+  if (cls === 'ranger' && subLower.includes('fey wanderer') && level >= 3) {
+    defs.push({ id: 'fey_glamour_skill', label: 'Otherworldly Glamour - Skill', minLevel: 3, type: 'skill-select', count: 1,
+      pool: ['Deception','Performance','Persuasion'],
+      desc: _bt('04b1d133'), wires: ['skill_prof'] });
   }
 
   // ── Primal Order: Magician (Druid) - 1 extra cantrip ─────────
@@ -34488,19 +35895,84 @@ function getSubclassChoiceDefs(cls, sub, clsLevel) {
     });
   }
 
-  
+  // ── Storm Herald (Barbarian) ────────────────────────────────
+  if (cls === 'barbarian' && subLower.includes('storm herald') && level >= 3) {
+    defs.push({
+      id: 'storm_herald_env',
+      label: 'Storm Herald - Environment',
+      minLevel: 3,
+      type: 'dropdown',
+      options: ['Desert','Sea','Tundra'],
+      desc: _bt('a9c7e9d4'),
+      wires: ['display']
+    });
+  }
 
-  
+  // ── Path of the Zealot (Barbarian) ──────────────────────────
+  if (cls === 'barbarian' && subLower.includes('zealot') && level >= 3) {
+    defs.push({
+      id: 'zealot_fury_type',
+      label: 'Divine Fury - Damage Type',
+      minLevel: 3,
+      type: 'dropdown',
+      options: ['Necrotic','Radiant'],
+      desc: _bt('e4063cae'),
+      wires: ['display']
+    });
+  }
 
-  
+  // ── Path of the Giant (Barbarian): Giant Power cantrip ──────
+  if (cls === 'barbarian' && subLower.includes('giant') && level >= 3) {
+    defs.push({
+      id: 'giant_power_cantrip',
+      label: 'Giant Power - Cantrip',
+      minLevel: 3,
+      type: 'dropdown',
+      options: ['Druidcraft','Thaumaturgy'],
+      desc: _bt('d36c53a8'),
+      wires: ['display']
+    });
+  }
 
-  
+  // ── Path of the Giant (Barbarian) ───────────────────────────
+  if (cls === 'barbarian' && subLower.includes('giant') && level >= 6) {
+    defs.push({
+      id: 'elemental_cleaver_type',
+      label: 'Elemental Cleaver - Damage Type',
+      minLevel: 6,
+      type: 'dropdown',
+      options: ['Acid','Cold','Fire','Lightning','Thunder'],
+      desc: _bt('276df0c3'),
+      wires: ['display']
+    });
+  }
 
-  
+  // ── Lunar Sorcery (Sorcerer): current lunar phase ──
+  if (cls === 'sorcerer' && subLower.includes('lunar') && level >= 1) {
+    defs.push({ id: 'lunar_phase', label: 'Lunar Embodiment - Phase', minLevel: 1, type: 'dropdown',
+      options: ['Full Moon','New Moon','Crescent Moon'],
+      desc: _bt('fb3d6d61'), wires: ['display'] });
+  }
 
-  
+  // ── Primordial Patron (Warlock): chosen element ──
+  if (cls === 'warlock' && subLower.includes('primordial') && level >= 3) {
+    defs.push({ id: 'primordial_element', label: 'Primordial Patron - Element', minLevel: 3, type: 'dropdown',
+      options: ['Air','Earth','Fire','Water'],
+      desc: _bt('d73fad49'), wires: ['display'] });
+  }
 
-  
+  // ── Ancestral Sorcery (Sorcerer) ────────────────────────────
+  if (cls === 'sorcerer' && subLower.includes('ancestral') && level >= 3) {
+    defs.push({
+      id: 'ancestral_skill',
+      label: "Ancestor's Lore - Bonus Skill",
+      minLevel: 3,
+      type: 'dropdown',
+      options: ['Arcana','History','Investigation','Nature','Religion'],
+      desc: _bt('f0b5999b'),
+      wires: ['skill_prof']
+    });
+  }
 
   return defs;
 }
@@ -34528,10 +36000,16 @@ function renderChoiceDef(def, _choiceCls) {
     inner += `<div class="choice-desc">${_ccEffectiveDesc}${_ccPencil}</div>`;
   }
 
+  // Vestige Patron's domain choice is otherwise just a bare dropdown with
   // no way to see what any option actually grants. A full comparison
   // table doesn't fit legibly inside the narrow choice pill itself
   // (4-5 columns of spell names need real width) - open it in a modal
   // instead, sized properly, rather than crushing it into place here.
+  if (def.id === 'vestige_domain' && typeof buildVestigeDomainSpellTable === 'function') {
+    inner += `<div style="margin:6px 0">
+      <button class="tbtn" style="font-size:10px;padding:5px 12px" onclick="event.stopPropagation();openVestigeDomainPreview()">📊 Preview Domain Spells</button>
+    </div>`;
+  }
 
   if (def.type === 'radio') {
     isUnfilled = !saved;
@@ -34586,9 +36064,35 @@ function renderChoiceDef(def, _choiceCls) {
       }
     }
 
+  } else if (def.type === 'starry-form-button') {
+    const _sfState = currentChar._starryForm || {};
+    const _sfActive = !!_sfState.active;
+    const _constLabel = {archer:'Archer', chalice:'Chalice', dragon:'Dragon'};
+    inner += '<div style="display:flex;flex-direction:column;gap:6px">'
+           + '<div style="display:flex;align-items:center;gap:8px">'
+           + '<button style="font-family:var(--font-ui);font-size:10px;padding:5px 12px;background:' + (_sfActive ? 'var(--accent)' : 'var(--bg3)') + ';border:1px solid var(--accent);border-radius:var(--radius);color:' + (_sfActive ? '#000' : 'var(--accent)') + ';cursor:pointer;font-weight:600" onclick="' + (def.buttonFn||'') + '">✦ ' + (_sfActive ? 'Starry Form Active' : 'Starry Form') + '</button>'
+           + '</div>'
+           + (_sfActive && _sfState.constellation ? '<div style="font-family:var(--font-body);font-size:11px;color:var(--accent)">' + (_constLabel[_sfState.constellation]||_sfState.constellation) + ' constellation</div>' : '')
+           + '</div>';
+
   } else if (def.type === 'modal-button') {
-    inner += '<div style="display:flex;align-items:center;gap:8px">'
+    // Generic modal-button: show a button + summary of current state
+    const _mfState = currentChar._mutableForm || {};
+    const _subLv = getClassLevelCount(_choiceCls) || getLevel();
+    const _fwLabel  = {organic_defense:'Organic Defense',empowered_healing:'Empowered Healing'};
+    const _imfLabel = {stony_epidermis:'Stony Epidermis',superior_stride:'Superior Stride',unnatural_flexibility:'Unnatural Flexibility'};
+    const _parts = [];
+    if (_subLv >= 6  && _mfState.fleshWeaverChoice) _parts.push(_fwLabel[_mfState.fleshWeaverChoice]||'');
+    if (_subLv >= 10 && _mfState.imfChoice)          _parts.push(_imfLabel[_mfState.imfChoice]||'');
+    const _partsHtml = _parts.length
+      ? '<div style="font-family:var(--font-body);font-size:11px;color:var(--accent)">' + _parts.join(' · ') + '</div>'
+      : '';
+    inner += '<div style="display:flex;flex-direction:column;gap:6px">'
+           + '<div style="display:flex;align-items:center;gap:8px">'
            + '<button class="tbtn" style="font-size:10px;padding:5px 12px" onclick="' + (def.buttonFn||'') + '">' + (def.buttonLabel||'⚙ Configure') + '</button>'
+           + '<span style="font-family:var(--font-ui);font-size:10px;color:var(--text3)">Uses 1 Psionic Energy Die</span>'
+           + '</div>'
+           + _partsHtml
            + '</div>';
 
   } else if (def.type === 'weapon-mastery') {
@@ -34621,7 +36125,54 @@ function renderChoiceDef(def, _choiceCls) {
     const over = selected.length > maxCount;
     isUnfilled = selected.length < maxCount;
 
-    {
+    // Psionic Disciplines: use a modal like Eldritch Invocations
+    if (def.id === 'arcane_shot_options') {
+      inner += `<div style="display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;align-items:center;gap:10px">
+          <span class="choice-pills-count ${over?'over':''}" style="margin:0">${selected.length} / ${maxCount} selected</span>
+          <button class="tbtn" style="font-size:10px;padding:5px 12px" onclick="openArcaneShotModal()">⚙ Configure Arcane Shot Options</button>
+        </div>
+        ${selected.length ? `<div style="font-family:var(--font-body);font-size:11px;color:var(--text2);line-height:1.6">
+          ${selected.map(name => `<span style="display:inline-flex;align-items:center;gap:4px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:2px 4px 2px 7px;margin:2px;font-size:10px">
+            ${name}
+            <span style="cursor:pointer;color:var(--text3);font-size:11px;line-height:1;padding:0 2px" title="Remove"
+              onclick="toggleArcaneShotOption('${name.replace(/'/g,"\\'")}',${maxCount})">×</span>
+          </span>`).join('')}
+        </div>` : `<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3)">No Arcane Shot options selected yet</div>`}
+      </div>`;
+    } else if (def.id === 'psionic_disciplines') {
+      inner += `<div style="display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;align-items:center;gap:10px">
+          <span class="choice-pills-count ${over?'over':''}" style="margin:0">${selected.length} / ${maxCount} selected</span>
+          <button class="tbtn" style="font-size:10px;padding:5px 12px" onclick="openDisciplinesModal()">⚙ Configure Disciplines</button>
+        </div>
+        ${selected.length ? `<div style="font-family:var(--font-body);font-size:11px;color:var(--text2);line-height:1.6">
+          ${selected.map(name => `<span style="display:inline-flex;align-items:center;gap:4px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:2px 4px 2px 7px;margin:2px;font-size:10px">
+            ${name}
+            <span style="cursor:pointer;color:var(--text3);font-size:11px;line-height:1;padding:0 2px" title="Remove"
+              onclick="toggleDiscipline('${name.replace(/'/g,"\\'")}',${maxCount})">×</span>
+          </span>`).join('')}
+        </div>` : `<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3)">No disciplines selected yet</div>`}
+      </div>`;
+    } else if (def.id === 'infusions_known') {
+      // Replicate Magic Item: dynamic rarity-tiered picker, modal-driven (selected values are item keys)
+      inner += `<div style="display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;align-items:center;gap:10px">
+          <span class="choice-pills-count ${over?'over':''}" style="margin:0">${selected.length} / ${maxCount} known</span>
+          <button class="tbtn" style="font-size:10px;padding:5px 12px" onclick="openReplicateMagicItemModal()">⚙ Choose Arcane Plans</button>
+        </div>
+        ${selected.length ? `<div style="font-family:var(--font-body);font-size:11px;color:var(--text2);line-height:1.6">
+          ${selected.map(key => {
+            const nm = typeof artificerPlanLabel === 'function' ? artificerPlanLabel(key) : (getMagicItemDef(key)?.name || key);
+            return `<span style="display:inline-flex;align-items:center;gap:4px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:2px 4px 2px 7px;margin:2px;font-size:10px">
+            ${nm}
+            <span style="cursor:pointer;color:var(--text3);font-size:11px;line-height:1;padding:0 2px" title="Remove"
+              onclick="toggleArtificerPlan('${key.replace(/'/g,"\\'")}',${maxCount})">×</span>
+          </span>`;
+          }).join('')}
+        </div>` : `<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3)">No arcane plans known yet</div>`}
+      </div>`;
+    } else {
       // Standard inline multi-select
       let options = def.options || [];
       inner += `<div class="choice-pills-wrap">
@@ -34717,6 +36268,8 @@ function renderChoiceDef(def, _choiceCls) {
     // `count` doubles as a hard cap on how many the picker modal allows
     // (openMagicalSecretsDef passes it straight through as maxCount) -
     // for most magical-secrets defs that cap IS the required amount
+    // (Mystic Arcanum: exactly 1, Book of Shadows rituals: exactly 2),
+    // but Book of Ancient Secrets sets count:20 purely as a generous
     // ceiling for spells found during play, not a requirement - its real
     // msMaxCount when a def has no minCount override.
     const msRequiredCount = def.minCount != null ? def.minCount : msMaxCount;
@@ -34731,10 +36284,13 @@ function renderChoiceDef(def, _choiceCls) {
       </button>
     </div>`;
 
-  } else ;
+  } else if (def.type === 'display') {
+    // desc already rendered universally above; nothing else to show for this type
+  }
 
   // Highlight this entry if it still needs player input - see the
   // per-branch isUnfilled assignments above. 'display' and other
+  // non-choice types (modal-button, starry-form-button, etc.) are
   // deliberately left at the default isUnfilled=false: they're either
   // pure info or an optional/re-configurable ability toggle, not a
   // one-time pick a player could forget to make.
@@ -34751,6 +36307,8 @@ const _msDefRegistry = {};
 function openMagicalSecretsDef(id) {
   const def = _msDefRegistry[id];
   if (!def) return;
+  // countByLevel support (mirrors the pattern used for infusions_known,
+  // psionic_disciplines, etc.) so counts that grow with class level - like
   // Bard's Magical Secrets - don't need a separate hardcoded modal.
   const maxCount = def.countByLevel
     ? (def.countByLevel[getClassLevelCount(def.forClass) || getLevel()] || def.count || 0)
@@ -34763,9 +36321,12 @@ window.openMagicalSecretsDef = openMagicalSecretsDef;
 window.openMagicalSecrets    = openMagicalSecrets;
 
 // ═══════════════════════════════════════════════════════════
+// WIZARD SPELLBOOK SETUP - for a Wizard joining a campaign at a
 // higher level, or anyone catching an existing character's
+// spellbook up to what the rules say it should contain by now.
 // ═══════════════════════════════════════════════════════════
 
+// Base progression (Spellbook feature): 6 level-1 spells at Wizard
 // level 1, +2 Wizard spells (any school, of a level you have slots
 // for) each level thereafter.
 // Savant progression (all 8 core subclasses use the identical
@@ -34870,10 +36431,13 @@ window.computeExpectedSpellbookCounts = computeExpectedSpellbookCounts;
 let _sbsDraftBase = [];
 let _sbsDraftSavant = [];
 
+// Allocates existing spellbook entries to specific level-steps, earliest
 // first - since a spell could only have been picked once its level was
 // actually unlocked, this gives a consistent, deterministic view of
+// spellbook data itself doesn't track that. School-matching spells are
 // claimed by Savant slots first (the more restrictive pool), with
 // anything left over falling through to Base slots.
+// Every non-spellbook way a spell might already be accessible to this
 // character - racial traits, feats (Magic Initiate etc.), subclass
 // bonus spells, magic-item-granted spells. Reuses the exact same
 // aggregator functions the Known Spells list is built from, rather than
@@ -35015,6 +36579,7 @@ function renderSpellbookSetupLevels() {
       // either base or savant) shouldn't also be offered here - otherwise
       // the same spell (e.g. Find Familiar drafted at level 1) stays
       // selectable at every later level until the draft is actually saved,
+      // since inBookKeys only knows about the persisted spellbook, not the
       // draft. This level+category's own selections stay visible, just not
       // duplicated into every other picker.
       const otherDraftKeys = new Set();
@@ -35027,6 +36592,7 @@ function renderSpellbookSetupLevels() {
       let optionsHtml = '';
       // Spells already accessible via racial traits, feats, subclass bonus
       // spells, or magic items - previously just labeled inline (and still
+      // selectable, wasting a spellbook slot on something already free).
       // Now excluded outright, with a note so their absence isn't a silent
       // mystery.
       const excludedExternal = [];
@@ -35145,6 +36711,7 @@ window.setFeatPickerSourceFilter = function(slotId, source, domId) {
 };
 // Same two filters as the main Feat/ASI slot picker above, applied to the
 // Additional Feats list instead - that picker had a type-pill row (All/
+// Origin/General/Fighting Style/Path/Dark Gift/Dragonmark) and a source
 // dropdown that this list never had, even though both pickers otherwise
 // share the exact same search-input+dropdown mechanism. Keyed by the
 // feat's real index in currentChar.feats (realIdx), same idea as slot.id
@@ -35263,16 +36830,201 @@ function openInvocationsModal() {
 }
 window.openInvocationsModal = openInvocationsModal;
 
+// ── Psionic Disciplines Modal ────────────────────────────
+function openDisciplinesModal() {
+  _disciplinesSearchQuery = '';
+  renderDisciplinesModal();
+  openModal('disciplines-modal');
+}
+window.openDisciplinesModal = openDisciplinesModal;
 
 let _disciplinesSearchQuery = '';
 
+function filterDisciplinesModal(query) {
+  _disciplinesSearchQuery = query;
+  renderDisciplinesModal();
+}
+window.filterDisciplinesModal = filterDisciplinesModal;
 
+const DISCIPLINE_DESCS = {};   // filled by a content module
+function renderDisciplinesModal() {
+  if (!currentChar) return;
+  const body    = document.getElementById('disciplines-modal-body');
+  const countEl = document.getElementById('disciplines-modal-count');
+  if (!body) return;
 
+  const def = (SRD_CLASS_CHOICES['psion']||[]).find(d => d.id === 'psionic_disciplines');
+  if (!def) return;
 
+  const psionLv  = getClassLevelCount('psion') || getLevel();
+  const maxCount = def.countByLevel ? (def.countByLevel[String(psionLv)] || def.countByLevel[psionLv] || 2) : 2;
+  const chosen   = new Set(Array.isArray(currentChar.class_choices?.psionic_disciplines)
+    ? currentChar.class_choices.psionic_disciplines : []);
 
+  countEl.textContent = `${chosen.size} / ${maxCount} selected`;
+  countEl.style.color  = chosen.size > maxCount ? 'var(--red)' : 'var(--text3)';
 
+  // Options are now clean names
+  const allNames = def.options || [];
+  const q = (_disciplinesSearchQuery || '').trim().toLowerCase();
+  const visibleNames = q ? allNames.filter(n => n.toLowerCase().includes(q) || (DISCIPLINE_DESCS[n]||'').toLowerCase().includes(q)) : allNames;
 
+  const searchBar = `
+    <input class="spell-search-input" placeholder="Search disciplines…" value="${(_disciplinesSearchQuery||'').replace(/"/g,'&quot;')}"
+      oninput="filterDisciplinesModal(this.value)" style="width:100%;box-sizing:border-box;margin-bottom:14px"/>`;
+
+  if (!visibleNames.length) {
+    body.innerHTML = `
+      <div style="font-family:var(--font-body);font-size:13px;color:var(--text3);margin-bottom:14px;line-height:1.5">
+        ${def.desc || 'Choose your Psionic Disciplines. You can select one per turn.'}
+      </div>
+      ${searchBar}
+      <div style="font-family:var(--font-ui);font-size:11px;color:var(--text3);text-align:center;padding:16px">No disciplines match "${_disciplinesSearchQuery}".</div>`;
+    return;
+  }
+
+  body.innerHTML = `
+    <div style="font-family:var(--font-body);font-size:13px;color:var(--text3);margin-bottom:14px;line-height:1.5">
+      ${def.desc || 'Choose your Psionic Disciplines. You can select one per turn.'}
+    </div>
+    ${searchBar}
+    <div style="display:flex;flex-direction:column;gap:14px">
+      ${visibleNames.map(name => {
+        const isSelected = chosen.has(name);
+        const fullDesc   = DISCIPLINE_DESCS[name] || '';
+        // Pipe-delimited descriptions (like Sharpened Mind's "Bypassing
+        // Psionics." / "Attack Mode." sub-options) run through the same
+        // formatter class feature cards already use, turning them into a
+        // real bulleted list with each part's own line, instead of one
+        // dense run-on paragraph with " | " barely visible as a separator.
+        const descHtml = formatFeatureDescHtml(fullDesc);
+        return `
+          <div onclick="toggleDiscipline('${name.replace(/'/g,"\\'")}',${maxCount})"
+            style="border:1px solid ${isSelected ? 'var(--accent)' : 'var(--border)'};
+              background:${isSelected ? 'rgba(45,168,109,.08)' : 'var(--bg3)'};
+              border-radius:var(--radius);padding:14px 16px;cursor:pointer;
+              transition:border-color .15s,background .15s">
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:${fullDesc?'8px':'0'}">
+              <div style="width:16px;height:16px;border-radius:50%;flex-shrink:0;
+                border:2px solid ${isSelected ? 'var(--accent)' : 'var(--border2)'};
+                background:${isSelected ? 'var(--accent)' : 'transparent'};
+                display:flex;align-items:center;justify-content:center">
+                ${isSelected ? '<div style="width:7px;height:7px;border-radius:50%;background:#000"></div>' : ''}
+              </div>
+              <span style="font-family:var(--font-ui);font-size:14px;font-weight:600;
+                color:${isSelected ? 'var(--accent)' : 'var(--text)'}">
+                ${name}
+              </span>
+            </div>
+            ${fullDesc ? `<div style="font-family:var(--font-body);font-size:13px;color:var(--text2);
+              line-height:1.6;padding-left:28px">${descHtml}</div>` : ''}
+          </div>`;
+      }).join('')}
+    </div>`;
+}
+window.renderDisciplinesModal = renderDisciplinesModal;
+
+function toggleDiscipline(name, max) {
+  if (!currentChar.class_choices) currentChar.class_choices = {};
+  let chosen = Array.isArray(currentChar.class_choices.psionic_disciplines)
+    ? [...currentChar.class_choices.psionic_disciplines] : [];
+  const idx = chosen.indexOf(name);
+  if (idx > -1) {
+    chosen.splice(idx, 1);
+  } else {
+    if (chosen.length >= max) return; // at cap
+    chosen.push(name);
+  }
+  currentChar.class_choices.psionic_disciplines = chosen;
+  renderDisciplinesModal();
+  renderClassChoices();
+  debouncedSave();
+}
+window.toggleDiscipline = toggleDiscipline;
+
+// ── Arcane Shot Options Modal (Fighter / Arcane Archer) ───
+function openArcaneShotModal() {
+  renderArcaneShotModal();
+  openModal('arcane-shot-modal');
+}
+window.openArcaneShotModal = openArcaneShotModal;
+
+function renderArcaneShotModal() {
+  if (!currentChar) return;
+  const body    = document.getElementById('arcane-shot-modal-body');
+  const countEl = document.getElementById('arcane-shot-modal-count');
+  if (!body) return;
+
+  const def = (SRD_CLASS_CHOICES['fighter']||[]).find(d => d.id === 'arcane_shot_options');
+  if (!def) return;
+
+  const fighterLv = getClassLevelCount('fighter') || getLevel();
+  const maxCount  = def.countByLevel ? (def.countByLevel[String(fighterLv)] || def.countByLevel[fighterLv] || 2) : 2;
+  const chosen    = new Set(Array.isArray(currentChar.class_choices?.arcane_shot_options)
+    ? currentChar.class_choices.arcane_shot_options : []);
+
+  countEl.textContent = `${chosen.size} / ${maxCount} selected`;
+  countEl.style.color  = chosen.size > maxCount ? 'var(--red)' : 'var(--text3)';
+
+  const allNames = def.options || [];
+
+  body.innerHTML = `
+    <div style="font-family:var(--font-body);font-size:12px;color:var(--text3);margin-bottom:14px;line-height:1.5">
+      ${def.desc || 'Choose your Arcane Shot options.'}
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      ${allNames.map(name => {
+        const isSelected = chosen.has(name);
+        const fullDesc   = ARCANE_SHOT_DESCS[name] || '';
+        return `
+          <div onclick="toggleArcaneShotOption('${name.replace(/'/g,"\\'")}',${maxCount})"
+            style="border:1px solid ${isSelected ? 'var(--accent)' : 'var(--border)'};
+              background:${isSelected ? 'rgba(45,168,109,.08)' : 'var(--bg3)'};
+              border-radius:var(--radius);padding:10px 14px;cursor:pointer;
+              transition:border-color .15s,background .15s">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:${fullDesc?'5px':'0'}">
+              <div style="width:14px;height:14px;border-radius:50%;flex-shrink:0;
+                border:2px solid ${isSelected ? 'var(--accent)' : 'var(--border2)'};
+                background:${isSelected ? 'var(--accent)' : 'transparent'};
+                display:flex;align-items:center;justify-content:center">
+                ${isSelected ? '<div style="width:6px;height:6px;border-radius:50%;background:#000"></div>' : ''}
+              </div>
+              <span style="font-family:var(--font-ui);font-size:12px;font-weight:600;
+                color:${isSelected ? 'var(--accent)' : 'var(--text)'}">
+                ${name}
+              </span>
+            </div>
+            ${fullDesc ? `<div style="font-family:var(--font-body);font-size:11px;color:var(--text2);
+              line-height:1.5;padding-left:24px">${fullDesc}</div>` : ''}
+          </div>`;
+      }).join('')}
+    </div>`;
+}
+window.renderArcaneShotModal = renderArcaneShotModal;
+
+function toggleArcaneShotOption(name, max) {
+  if (!currentChar.class_choices) currentChar.class_choices = {};
+  let chosen = Array.isArray(currentChar.class_choices.arcane_shot_options)
+    ? [...currentChar.class_choices.arcane_shot_options] : [];
+  const idx = chosen.indexOf(name);
+  if (idx > -1) {
+    chosen.splice(idx, 1);
+  } else {
+    if (chosen.length >= max) return; // at cap
+    chosen.push(name);
+  }
+  currentChar.class_choices.arcane_shot_options = chosen;
+  renderArcaneShotModal();
+  renderClassChoices();
+  debouncedSave();
+}
+window.toggleArcaneShotOption = toggleArcaneShotOption;
+
+// ── Replicate Magic Item (Artificer): dynamic rarity-tiered arcane plan picker ──
+// Faithful port of EFotA's AddArtificerMI()/getRarityLevel(): named items are checked
 // against the exact override lists first, then a rarity/type fallback applies.
+// ── Replicate Magic Item (Artificer): the Magic Item Plans tables, exactly as the class text lists them ──
+// [plan tier (Artificer level), plan name as written, catalogue item name, magic bonus for +N plans]
 const ARTIFICER_PLANS = [
   [2],[2,'Bag of Holding','bag of holding'],[2],
   [2,'Goggles of Night','goggles of night'],[2],[2],
@@ -35301,13 +37053,157 @@ const ARTIFICER_PLAN_GENERIC = [
   [14, "Rare Wondrous Item that isn't cursed",     it => (it.rarity||'').toLowerCase() === 'rare' && /wondrous/i.test(it.type||'')],
 ];
 const _artPlanCursed = it => /\bcurse/i.test(it.desc || '');
+function _artPlanItem(name) {
+  const all = getEffectiveMagicItemsCatalog().filter(i => (i.name || '').toLowerCase() === name);
+  return all.find(i => !i.source || i.source === "DMG'24" || i.source === 'EFotA') || all[0] || null;
+}
 // A plan id is the catalogue key, plus "@N" for a +N plan ("weapon___1___2__or__3@2" = Weapon, +2).
+function artificerPlanLabel(pid) {
+  const [key, b] = String(pid).split('@');
+  const named = ARTIFICER_PLANS.find(p => { const it = _artPlanItem(p[2]); return it && it.key === key && String(p[3] || '') === String(b || p[3] || ''); });
+  if (named) return named[1];
+  const it = getMagicItemDef(key); return it ? it.name : key;
+}
+window.artificerPlanLabel = artificerPlanLabel;
 
+function getArtificerMaxPlanTier(level) {
+  return level >= 14 ? 14 : level >= 10 ? 10 : level >= 6 ? 6 : 2;
+}
 
+function getEligibleArtificerPlans(maxTier) {
+  const out = [], namedKeys = new Set();
+  ARTIFICER_PLANS.forEach(([tier, label, name, bonus]) => {
+    const it = _artPlanItem(name); if (!it) return;
+    namedKeys.add(it.key);
+    if (tier <= maxTier) out.push({ it, tier, label, bonus: bonus || 0, pid: bonus ? it.key + '@' + bonus : it.key, group: tier });
+  });
+  ARTIFICER_PLAN_GENERIC.forEach(([tier, label, test]) => {
+    if (tier > maxTier) return;
+    getEffectiveMagicItemsCatalog()
+      .filter(it => it && it.key && !namedKeys.has(it.key) && test(it) && !_artPlanCursed(it))
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .forEach(it => out.push({ it, tier, label: it.name, bonus: 0, pid: it.key, group: tier + 'g', groupLabel: label }));
+  });
+  return out;
+}
 
+function openReplicateMagicItemModal() {
+  renderReplicateMagicItemModal();
+  openModal('replicate-magic-item-modal');
+}
+window.openReplicateMagicItemModal = openReplicateMagicItemModal;
 
+function renderReplicateMagicItemModal() {
+  if (!currentChar) return;
+  const body    = document.getElementById('rmi-modal-body');
+  const countEl = document.getElementById('rmi-modal-count');
+  if (!body) return;
 
+  const def = (SRD_CLASS_CHOICES['artificer']||[]).find(d => d.id === 'infusions_known');
+  if (!def) return;
 
+  const artLv    = getClassLevelCount('artificer') || getLevel();
+  const maxCount = def.countByLevel ? (def.countByLevel[String(artLv)] || def.countByLevel[artLv] || 0) : 0;
+  const maxTier  = getArtificerMaxPlanTier(artLv);
+  const chosen   = new Set(Array.isArray(currentChar.class_choices?.infusions_known)
+    ? currentChar.class_choices.infusions_known : []);
+
+  if (countEl) {
+    countEl.textContent = `${chosen.size} / ${maxCount} known · eligible up to tier ${maxTier} (Artificer ${artLv})`;
+    countEl.style.color = chosen.size > maxCount ? 'var(--red)' : 'var(--text3)';
+  }
+
+  const searchEl = document.getElementById('rmi-search');
+  const search = (searchEl?.value || '').toLowerCase().trim();
+
+  let eligible = getEligibleArtificerPlans(maxTier);
+
+  if (search) eligible = eligible.filter(x => x.label.toLowerCase().includes(search) || x.it.name.toLowerCase().includes(search));
+  const tierLabel = { 2: 'Magic Item Plans (Artificer Level 2+)', 6: 'Magic Item Plans (Artificer Level 6+)', 10: 'Magic Item Plans (Artificer Level 10+)', 14: 'Magic Item Plans (Artificer Level 14+)' };
+  let lastTier = null;
+  let rows = '';
+  for (const { it, tier, label, pid, group, groupLabel } of eligible) {
+    if (group !== lastTier) {
+      rows += `<div style="font-family:var(--font-ui);font-size:10px;font-weight:700;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin:${lastTier===null?'0':'12px'} 0 6px">${tierLabel[tier]}${groupLabel ? ' \u00b7 ' + groupLabel : ''}</div>`;
+      lastTier = group;
+    }
+    const isSelected = chosen.has(pid) || (chosen.has(it.key) && pid.startsWith(it.key + '@1'));
+    const isKnownAtCap = !isSelected && chosen.size >= maxCount;
+    rows += `
+      <div onclick="${isKnownAtCap ? '' : `toggleArtificerPlan('${pid.replace(/'/g,"\\'")}',${maxCount})`}"
+        style="border:1px solid ${isSelected ? 'var(--accent)' : 'var(--border)'};
+          background:${isSelected ? 'rgba(45,168,109,.08)' : 'var(--bg3)'};
+          opacity:${isKnownAtCap ? '0.45' : '1'};
+          border-radius:var(--radius);padding:8px 12px;cursor:${isKnownAtCap ? 'default' : 'pointer'};margin-bottom:5px;
+          display:flex;align-items:center;gap:10px">
+        <div style="width:14px;height:14px;border-radius:4px;flex-shrink:0;
+          border:2px solid ${isSelected ? 'var(--accent)' : 'var(--border2)'};
+          background:${isSelected ? 'var(--accent)' : 'transparent'};
+          display:flex;align-items:center;justify-content:center">
+          ${isSelected ? '<span style="color:#000;font-size:10px;font-weight:700">✓</span>' : ''}
+        </div>
+        <div style="flex:1">
+          <span style="font-family:var(--font-ui);font-size:12px;font-weight:600;color:${isSelected ? 'var(--accent)' : 'var(--text)'}">${label}</span>
+          <span style="font-family:var(--font-ui);font-size:9px;color:var(--text3);margin-left:6px;text-transform:capitalize">${it.rarity} ${it.type}</span>
+        </div>
+        ${isSelected ? `<button class="tbtn" style="font-size:9px;padding:3px 8px" onclick="event.stopPropagation();replicateArtificerPlan('${pid.replace(/'/g,"\\'")}')">+ Add to Inventory</button>` : ''}
+      </div>`;
+  }
+  if (!rows) rows = '<div style="font-family:var(--font-ui);font-size:11px;color:var(--text3);padding:20px;text-align:center">No eligible items match your search.</div>';
+
+  body.innerHTML = `
+    <div style="font-family:var(--font-body);font-size:12px;color:var(--text3);margin-bottom:12px;line-height:1.5">
+      Choose arcane plans to know (Replicate Magic Item). Selecting a plan doesn't create the item yet -
+      click <strong>+ Add to Inventory</strong> on a known plan to replicate &amp; attune it (respects your Replicated Items cap and attunement slots).
+    </div>
+    ${rows}`;
+}
+window.renderReplicateMagicItemModal = renderReplicateMagicItemModal;
+
+function toggleArtificerPlan(key, max) {
+  if (!currentChar.class_choices) currentChar.class_choices = {};
+  let chosen = Array.isArray(currentChar.class_choices.infusions_known)
+    ? [...currentChar.class_choices.infusions_known] : [];
+  const idx = chosen.indexOf(key);
+  if (idx > -1) {
+    chosen.splice(idx, 1);
+  } else {
+    if (chosen.length >= max) return; // at cap
+    chosen.push(key);
+  }
+  currentChar.class_choices.infusions_known = chosen;
+  renderReplicateMagicItemModal();
+  renderClassChoices();
+  debouncedSave();
+}
+window.toggleArtificerPlan = toggleArtificerPlan;
+
+function replicateArtificerPlan(pid) {
+  ensureMagicItems();
+  const [key, b] = String(pid).split('@'); const bonus = parseInt(b) || 0;
+  let idx = currentChar.magicItems.findIndex(i => i.key === key && (!bonus || (parseInt(i.magicBonus) || 0) === bonus));
+  if (idx === -1) {
+    const res = addMagicItemToCharacter(currentChar, key);
+    if (!res.added) { toast(res.reason === 'Already owned' ? 'Already in your items' : (res.reason || 'Could not add item'), 'warn'); return; }
+    const item = res.item;
+    if (bonus) {   // a +N plan makes the item at that bonus
+      const fx = item.effects || {};
+      item.magicBonus = bonus;
+      if (fx.spellAtkBonus === 'variable') item.spellAtkMagicBonus = bonus;
+      if (fx.spellDCBonus === 'variable') item.spellDCMagicBonus = bonus;
+      if (typeof applySpellBonusEffects === 'function') applySpellBonusEffects(item);
+      if (typeof refreshVariableItemText === 'function') refreshVariableItemText(item);
+    }
+    renderMagicItemsPanel(); if (typeof renderResourceTracker === 'function') renderResourceTracker(); recalcAll(); debouncedSave();
+    toast(`${item.customName || item.name} created`, 'ok');
+    idx = currentChar.magicItems.indexOf(item);
+  }
+  if (idx !== -1 && !currentChar.magicItems[idx].attuned) {
+    toggleAttunement(idx);
+  }
+  renderReplicateMagicItemModal();
+}
+window.replicateArtificerPlan = replicateArtificerPlan;
 
 // Get known damage cantrips for picker
 function getPickableCantrips(pickType) {
@@ -35338,6 +37234,7 @@ function getPickableCantrips(pickType) {
   });
 }
 
+// Parse stored invocations - supports legacy strings and new {name, cantrip} objects
 function parseInvocations() {
   const raw = currentChar?.class_choices?.eldritch_invocations || [];
   return raw.map(i => typeof i === 'string' ? { name: i, cantrip: null } : i).concat(typeof _feInvocations === 'function' ? _feInvocations() : []);
@@ -35620,6 +37517,7 @@ function pruneInvalidInvocations() {
     if (inv.invocReq) {
       const reqClean = inv.invocReq.replace(/ \(.*\)$/, '');
       if (!selectedNames.has(reqClean)) {
+        // Check again after filtering - reqClean itself might have been removed this pass
         // Use the unfiltered selectedNames for a single pass; a second pass handles chain removal
         return false;
       }
@@ -35627,6 +37525,7 @@ function pruneInvalidInvocations() {
     return true;
   });
 
+  // Second pass in case chain dependencies (A→B→C, B removed, C should go too)
   const survivedNames = new Set(arr.map(e => typeof e === 'string' ? e : e.name));
   arr = arr.filter(entry => {
     const name = typeof entry === 'string' ? entry : entry.name;
@@ -35636,7 +37535,7 @@ function pruneInvalidInvocations() {
     return survivedNames.has(reqClean);
   });
 
-  if (arr.length === before) return false;
+  if (arr.length === before) return false; // nothing removed
 
   const removed = before - arr.length;
   currentChar.class_choices.eldritch_invocations = arr;
@@ -35768,18 +37667,24 @@ function applyChoiceEffects() {
 
   // Aboleth Brain: "Otherworldly Memories" is a 1/day (Dawn recovery, not
   // Long Rest) feature available to anyone who has the item, independent
+  // of class or subclass - unlike Improved Mutations (organic-weapon
   // attack/damage bonus, below) and Devouring Urge (an unlimited
   // once-per-turn combat option, so it needs no tracked resource at all),
+  // which only matter for Metamorph psions with organic weapons. The
   // resource itself is now handled generically via the item's own
   // grantedResources (see syncMagicItemGrantedResources) - called here
   // too, not just from ensureMagicItems, so it reacts immediately rather
   // than only after the Inventory tab next renders.
-  const hasAbolethBrain = false;
+  const hasAbolethBrain = (currentChar.magicItems || []).some(i => i.key === 'aboleth_brain');
   if (typeof syncMagicItemGrantedResources === 'function') syncMagicItemGrantedResources();
   if (typeof syncFeatCatalogGrantedResources === 'function') syncFeatCatalogGrantedResources();
   if (typeof syncFeatCatalogGrantedProficiencies === 'function') syncFeatCatalogGrantedProficiencies();
 
+  // Warlock (The Genie patron): auto-grant/remove Genie's Vessel - see
+  // syncGeniesVessel() for the full rationale. Called here too (not just
+  // from ensureMagicItems) so it reacts the moment the patron is chosen in
   // Class Choices, not only whenever the Inventory tab next renders.
+  syncGeniesVessel();
 
   // Human (Resourceful): auto-grant/remove the Heroic Inspiration resource
   // - see syncHeroicInspirationResource() for the full rationale.
@@ -35789,18 +37694,19 @@ function applyChoiceEffects() {
   // rationale.
   syncNaturalWeapons();
 
+  // Soulknife: Psychic Blades (level 3) - the blade and the Bonus Action second blade, only while you're a Soulknife.
   // Manifested from psychic energy: no weight, always proficient, Finesse uses your better of Strength or Dexterity.
   {
     const _rog = getClassEntry('rogue');
     const _sk = /soulknife/i.test(_rog?.subclass || '') && (_rog?.levels?.length || 0) >= 3;
-    const _keys = ['psychic_blade_bonus'];
+    const _keys = ['psychic_blade', 'psychic_blade_bonus'];
     if (_sk) {
       ensureWeaponData();
       _keys.forEach(wk => {
         if (currentChar.weapons.some(w => w.weaponKey === wk)) return;
         const phb = SRD_WEAPONS.find(w => w.key === wk);
         if (phb) currentChar.weapons.push({ weaponKey: wk, name: phb.name, equipped: true, proficient: true, pactWeapon: false,
-          versatile: false, customDamage: '' });
+          versatile: false, customDamage: '', psychicBlade: true });
       });
     } else {
       let _rm = false;
@@ -35812,9 +37718,44 @@ function applyChoiceEffects() {
     }
   }
 
-  const _isMetamorph = false;
-  {
-    const organicKeys = [];
+  // Metamorph: auto-add organic weapons when Metamorph subclass selected
+  const _isMetamorph = (getClassEntry('psion')?.subclass || '').toLowerCase() === 'metamorph';
+  if (_isMetamorph) {
+    ensureWeaponData();
+    const organicKeys = ['bone_blade','flesh_maul','viscera_launcher'];
+    // Aboleth Brain (Improved Mutations): +1 to attack and damage rolls
+    // with organic weapons. The item itself has no isWeapon/weaponKey tie
+    // to any single weapon (it's a wondrous item boosting a whole weapon
+    // category), so it can't go through the normal per-weapon magic-item
+    // bonus lookup - it's synced directly onto each organic weapon entry
+    // here instead, the same way the Armorer's Arcane Armor weapon bonus is.
+    const organicBonus = hasAbolethBrain ? 1 : 0;
+    organicKeys.forEach(wk => {
+      const existing = currentChar.weapons.find(w => w.weaponKey === wk);
+      if (!existing) {
+        const phb = SRD_WEAPONS.find(w => w.key === wk);
+        // No `weight` field here, and none on the SRD_WEAPONS catalog
+        // entries for these three keys either - Organic Weapons are
+        // reformed from the psion's own body (Bone Blade/Flesh Maul/
+        // Viscera Launcher), not a separate carried item, so they must
+        // never contribute to carrying capacity. Every totalWeight sum
+        // in the app reads entry.weight (never a SRD_WEAPONS fallback),
+        // and parseWeightLb treats a missing/falsy weight as 0 - leave
+        // this field unset rather than defaulting it to '0 lb' or
+        // copying a catalog weight that shouldn't exist for these.
+        if (phb) currentChar.weapons.push({
+          weaponKey: wk, name: phb.name, attackBonus: organicBonus, damageBonus: organicBonus,
+          equipped: true, proficient: true, pactWeapon: false,
+          versatile: false, customDamage: '', abilityOverride: 'int', organicWeapon: true
+        });
+      } else if (existing.attackBonus !== organicBonus || existing.damageBonus !== organicBonus) {
+        existing.attackBonus = organicBonus;
+        existing.damageBonus = organicBonus;
+      }
+    });
+  } else {
+    // Remove organic weapons if no longer Metamorph
+    const organicKeys = ['bone_blade','flesh_maul','viscera_launcher'];
     let removedAny = false;
     for (let idx = currentChar.weapons.length - 1; idx >= 0; idx--) {
       const w = currentChar.weapons[idx];
@@ -35853,6 +37794,7 @@ function applyChoiceEffects() {
   }
 
   // ── Saving throw proficiency from a subclass feature ─────
+  // Gloom Stalker's Iron Mind (Ranger 7): "You gain proficiency in Wisdom
   // saving throws. If you already have this proficiency, you instead gain
   // proficiency in Intelligence or Charisma saving throws (your choice)."
   // Only the Wisdom case is automatic; the either/or case is left to the
@@ -35925,6 +37867,7 @@ function applyChoiceEffects() {
         }
       });
     });
+    // skill proficiencies picked in a subclass choice (College of Lore's three skills, ...)
     ["lore_bonus_skills", "moon_primal_lore_skill", "arcana_magical_knowledge", "nature_domain_skill", "order_domain_skill", "peace_domain_skill", "bm_student_of_war_skill", "banneret_well_spoken", "cavalier_bonus_skill", "samurai_bonus_skill", "gladiator_bonus_skill", "hell_knight_talent_skill", "genie_splendor_skill", "fey_glamour_skill", "house_agent_presence_skill", "bladesinger_skill_prof", "enchanter_conversation_skill"].forEach(id => {
       const v = currentChar.class_choices?.[id]; (Array.isArray(v) ? v : v ? [v] : []).forEach(name => {
         const sk = SKILLS.find(s => s.name === name);
@@ -35953,14 +37896,17 @@ function applyChoiceEffects() {
     currentChar._autoSkillProfs.push(skillKey);
   });
 
+  // Primal Order (Magician) skill proficiency removed - see
   // getOrderSkillBonus() note above the Thaumaturge removal.
 
+  // ── Ancestral Sorcery: Ancestor's Lore skill ─────────────
   if (hasClass('sorcerer') && choices.ancestral_skill) {
     const sk = SKILLS.find(s => s.name === choices.ancestral_skill);
     if (sk) { currentChar.skill_profs[sk.key] = true; currentChar._autoSkillProfs.push(sk.key); }
   }
 
   // ── Pact of the Blade weapon ─────────────────────────────────
+  // Derive active pact(s) from invocations (Pact Boons ARE invocations in PHB 2024,
   // and 2024 rules explicitly allow holding more than one simultaneously)
   const invocList = parseInvocations ? parseInvocations() : (Array.isArray(choices.eldritch_invocations) ? choices.eldritch_invocations.map(e => ({name: typeof e === 'string' ? e : e.name})) : []);
   const _activePactsForWeapon = new Set();
@@ -35968,6 +37914,7 @@ function applyChoiceEffects() {
   if (invocList.some(e => e.name.includes('Pact of the Chain'))) _activePactsForWeapon.add('chain');
   if (invocList.some(e => e.name.includes('Pact of the Tome')))  _activePactsForWeapon.add('tome');
   const hasPactOfBlade = _activePactsForWeapon.has('blade');
+  // pact_boon kept as a single-value snapshot for any external/legacy reads; prefer
   // checking invocations directly (via parseInvocations) for anything pact-related.
   const pactBoon = hasPactOfBlade ? 'blade' : _activePactsForWeapon.has('chain') ? 'chain' : _activePactsForWeapon.has('tome') ? 'tome' : null;
   if (!choices.pact_boon || choices.pact_boon !== pactBoon) choices.pact_boon = pactBoon;
@@ -36028,8 +37975,44 @@ function applyChoiceEffects() {
     setTimeout(() => renderAttacksPanel(), 0);
   }
 
-  const _artiEntryForArmor = false;
-  {
+  // ── Armorer: Arcane Armor weapon (Force Demolisher / Thunder Pulse / Lightning Launcher) ──
+  const _artiEntryForArmor = getClassEntry('artificer');
+  if ((_artiEntryForArmor?.subclass||'').toLowerCase() === 'armorer') {
+    ensureWeaponData();
+    const modelKeyMap = { 'dreadnaught': 'force_demolisher', 'guardian': 'thunder_pulse', 'infiltrator': 'lightning_launcher' };
+    const chosenModel = (choices.armor_model || 'guardian').toLowerCase();
+    const modelWeaponKey = modelKeyMap[chosenModel] || 'thunder_pulse';
+    const dieUpgrade = { 'force_demolisher': '2d6', 'thunder_pulse': '1d10', 'lightning_launcher': '2d6' };
+    const bonus = level >= 9 ? 1 : 0; // Improved Armorer: +1 atk & dmg with Arcane Armor weapon
+    const customDmg = level >= 15 ? (dieUpgrade[modelWeaponKey] || null) : null; // Perfected Armor: bigger die
+    let existingArmorWeapon = currentChar.weapons.findIndex(w => w.arcaneArmorWeapon);
+    if (existingArmorWeapon === -1) {
+      const phbW = SRD_WEAPONS.find(w => w.key === modelWeaponKey);
+      if (phbW) {
+        currentChar.weapons.push({
+          weaponKey: modelWeaponKey, name: phbW.name, attackBonus: bonus, damageBonus: bonus,
+          customDamage: customDmg, equipped: true, proficient: true,
+          versatileMode: false, offhand: false, arcaneArmorWeapon: true, abilityOverride: 'int',
+        });
+        renderFeatItemsWeapons();
+        setTimeout(() => renderAttacksPanel(), 0);
+      }
+    } else {
+      const aw = currentChar.weapons[existingArmorWeapon];
+      const changed = aw.weaponKey !== modelWeaponKey || aw.attackBonus !== bonus || aw.damageBonus !== bonus || aw.customDamage !== customDmg;
+      if (changed) {
+        const phbW = SRD_WEAPONS.find(w => w.key === modelWeaponKey);
+        aw.weaponKey = modelWeaponKey;
+        aw.name = phbW?.name || aw.name;
+        aw.attackBonus = bonus;
+        aw.damageBonus = bonus;
+        aw.customDamage = customDmg;
+        renderFeatItemsWeapons();
+        setTimeout(() => renderAttacksPanel(), 0);
+      }
+    }
+  } else {
+    // Remove the Arcane Armor weapon if no longer an Armorer
     const armorIdx = (currentChar.weapons||[]).findIndex(w => w.arcaneArmorWeapon);
     if (armorIdx !== -1) {
       currentChar.weapons.splice(armorIdx, 1);
@@ -36047,11 +38030,15 @@ function applyChoiceEffects() {
   if (invocations.some(i => (typeof i === 'string' ? i : i.name||'').includes('Devouring Blade')))  currentChar._extraAttacks = 2;
 
   const EXTRA_ATTACK_CLASSES = {
+    'artificer':  { 5: 1 },
     'barbarian': { 5: 1 },
+    'bard':      { 6: 1 },
     'fighter':   { 5: 1, 11: 2, 20: 3 },
     'monk':      { 5: 1 },
     'paladin':   { 5: 1 },
+    'psion':     { 6: 1 },
     'ranger':    { 5: 1 },
+    'wizard':    { 6: 1 },
   };
   // Check all classes for extra attack
   getAllClasses().forEach(entry => {
@@ -36060,6 +38047,10 @@ function applyChoiceEffects() {
     const eLv  = entry.levels?.length || 0;
     const extraByClass = EXTRA_ATTACK_CLASSES[eCls];
     if (!extraByClass) return;
+    if (eCls === 'bard' && !eSub.includes('valor') && !eSub.includes('sword')) return;
+    if (eCls === 'wizard' && !eSub.includes('bladesing')) return;
+    if (eCls === 'artificer' && !eSub.includes('battle smith') && !eSub.includes('armorer')) return;
+    if (eCls === 'psion' && !eSub.includes('metamorph')) return;
     const validLevels = Object.keys(extraByClass).map(Number).filter(l => l <= eLv);
     if (validLevels.length) {
       currentChar._extraAttacks = Math.max(currentChar._extraAttacks, extraByClass[Math.max(...validLevels)]);
@@ -36213,6 +38204,7 @@ function renderResourceTracker() {
             withOverride = r;
           }
           // _resClass: eCls was missing here entirely - a subclass resource
+          // (Arcane Ward, Superiority Dice, Psionic Energy Dice, etc.) was
           // silently falling through renderResourceEntry()'s "def._resClass
           // ? getClassLevelCount(...) : level" check to the raw character-
           // wide level instead of this specific class's own level, for any
@@ -36281,6 +38273,8 @@ function renderResourceTracker() {
     getFeatGrantedSpells().filter(s => s.level > 0).forEach(s => {
       const id = `feat_spell_${s.key}`.replace(/[^a-z0-9_]/g,'_');
       if (allDefs.find(d => d.id === id)) return;
+      // Path feats: Death Knight spells are paid from the Death Points
+      // pool (no counter of their own); Lich Ascension's Fear has ability-
       // modifier uses. Everything else keeps the usual 1 per Long Rest.
       const _fsMax = getFeatSpellFreeCastMax(s);
       if (_fsMax <= 0) return;
@@ -36295,6 +38289,13 @@ function renderResourceTracker() {
   }
 
   if (typeof _feAdjustDefs === 'function') _feAdjustDefs(allDefs);   // FEAT ENGINE: extra feat trackers
+  // Death Points (Death Knight Initiate): Proficiency Bonus per Long Rest.
+  if (typeof characterHasFeatNamed === 'function' && characterHasFeatNamed('Death Knight Initiate') && !allDefs.find(d => d.id === 'death_points')) {
+    allDefs.push({
+      id: 'death_points', name: 'Death Points', recovery: 'long', _max: prof,
+      desc: _bt('e47619e6'),
+    });
+  }
 
   // Auto-generate a toggle resource for invocation-granted at-will spells
   // that are also ongoing Active Effects (currently just Mage Armor via
@@ -36413,12 +38414,16 @@ function renderResourceTracker() {
     if (usagesVal > 0) allDefs.push({ id, name: featName, _max: usagesVal, recovery: recoveryVal, desc: featData?.desc || '' });
   }
 
+  // Dragonmark feats' individual spell grants (Alarm, Mage Armor, etc.)
   // do NOT need their own resource-generation block here - the existing
   // further below (feat_spell_<key>, reading getFeatGrantedSpells())
+  // already picks these up automatically, since dragonmark_spells grants
   // populate spells.featSpells the same way Magic Initiate etc. do. A
   // dedicated dmfeat_ block used to live here too, generating a second,
+  // differently-named ("Alarm (Mark of Warding)") resource for the exact
   // same spell - a real, visible duplicate in the tracker (confirmed
   // directly from a screenshot: two "Alarm" rows, one opening the spell,
+  // one opening the feature). Removed rather than kept as a second path,
   // since the generic mechanism already does this correctly.
 
   // ── Invocation resources ────────────────────────────────
@@ -36485,12 +38490,15 @@ function renderResourceTracker() {
   // resource entry on the main sheet, not just a button buried inside the
   // item's own detail/edit modal. All three +1/+2/+3 variants share the
   // same key and the same ability, so this only needs to check for one.
+  if ((currentChar.magicItems || []).some(i => i.key === 'rod_of_the_pact_keeper___1___2__or__3')) {
+    allDefs.push({ id: 'rod_of_pact_keeper_resource', name: 'Rod of the Pact Keeper', type: 'modal-button', recovery: 'long' });
+  }
 
   (currentChar.customResources || []).forEach(cr => {
     allDefs.push({
       id: cr.id, name: cr.name, desc: cr.desc || '',
       recovery: cr.recovery, _max: cr.max, minLevel: cr.minLevel,
-      isCustom: true, recoveryNote: cr.recoveryNote || '', _builtin: (cr._builtin),
+      isCustom: true, recoveryNote: cr.recoveryNote || '', _builtin: cr._builtin || false,
       // Auto-managed by syncMagicItemGrantedResources() / syncFeatCatalogGrantedResources()
       // - these track whatever the item/feat's catalog data says and add
       // or remove themselves automatically. A player editing or deleting
@@ -36630,6 +38638,9 @@ function hasStarsDruid() {
   );
 }
 
+function hasDivinersDice() {
+  return (currentChar?.magicItems || []).some(i => i.key === 'diviners_dice' && i.attuned);
+}
 
 // Shared markup for a row of manual-entry-first dice slots (Portent uses
 // d20/replace-the-roll semantics, Diviner's Dice uses d6/add-or-subtract
@@ -36660,7 +38671,7 @@ function renderStoredRolls() {
 
   const portentCount = getPortentDieCount();
   const showOmen = hasStarsDruid();
-  const showDivinersDice = false;
+  const showDivinersDice = hasDivinersDice();
 
   if (!portentCount && !showOmen && !showDivinersDice) {
     panel.style.display = 'none';
@@ -36680,6 +38691,14 @@ function renderStoredRolls() {
     html += `</div>`;
   }
 
+  if (showDivinersDice) {
+    const d = currentChar._storedRolls.divinersDice;
+    while (d.length < 3) d.push({ value: null, used: false });
+    html += `<div style="font-family:var(--font-ui);font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:6px">Diviner's Dice <span style="text-transform:none;color:var(--text3)">(±roll, resets at dawn)</span></div>`;
+    html += `<div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">`;
+    html += _renderDiceSlotRow(d.slice(0, 3), 6, 'setDivinersDiceValue', 'rollDivinersDie', 'toggleDivinersDiceUsed');
+    html += `</div>`;
+  }
 
   if (showOmen) {
     const omen = currentChar._storedRolls.omen; // null | 'weal' | 'woe'
@@ -36721,8 +38740,30 @@ function togglePortentUsed(i) {
   debouncedSave();
 }
 
+function setDivinersDiceValue(i, val) {
+  ensureStoredRolls();
+  const v = parseInt(val);
+  currentChar._storedRolls.divinersDice[i] = { value: (v >= 1 && v <= 6) ? v : null, used: false };
+  renderStoredRolls();
+  debouncedSave();
+}
 
+function rollDivinersDie(i) {
+  ensureStoredRolls();
+  const roll = Math.ceil(Math.random() * 6);
+  currentChar._storedRolls.divinersDice[i] = { value: roll, used: false };
+  renderStoredRolls();
+  debouncedSave();
+}
 
+function toggleDivinersDiceUsed(i) {
+  ensureStoredRolls();
+  const die = currentChar._storedRolls.divinersDice[i];
+  if (!die || die.value === null) return;
+  die.used = !die.used;
+  renderStoredRolls();
+  debouncedSave();
+}
 
 function setOmenManual(val) {
   ensureStoredRolls();
@@ -36741,6 +38782,9 @@ function rollCosmicOmen() {
 window.setPortentValue        = setPortentValue;
 window.rollPortentDie         = rollPortentDie;
 window.togglePortentUsed      = togglePortentUsed;
+window.setDivinersDiceValue   = setDivinersDiceValue;
+window.rollDivinersDie        = rollDivinersDie;
+window.toggleDivinersDiceUsed = toggleDivinersDiceUsed;
 window.setOmenManual          = setOmenManual;
 window.rollCosmicOmen         = rollCosmicOmen;
 
@@ -36872,12 +38916,15 @@ function renderResourceEntry(def, level, prof) {
     ? (recovery ? `Recovers on ${_recLabel} - ${def.recoveryNote}` : `Manual only - ${def.recoveryNote}`)
     : (recovery ? `Recovers on ${_recLabel}` : '');
   // A resource's own display name doesn't always match the class/subclass
+  // feature that actually grants it (e.g. Psion's "Psionic Energy Dice"
+  // resource comes from a feature named "Psionic Power") - featureName,
   // when the catalog entry has one, points the jump button at the real
   // Features-tab card instead of silently failing to find one named after
   // the resource itself.
   const _ttJumpName = (def.featureName||def.name||def.label||'').replace(/'/g,"\\'").replace(/"/g,'&quot;');
   const recLabel = recovery === 'short' ? 'SR' : recovery === 'long' ? 'LR' : recovery === 'dusk' ? 'DUSK' : recovery === 'dawn' ? 'DAWN' : 'MANUAL';
 
+  // Evaluate dieFormula if present (e.g. psionic energy dice size)
   let _dieBadge = '';
   if (def.dieFormula) {
     try {
@@ -36915,7 +38962,38 @@ function renderResourceEntry(def, level, prof) {
   }
 
   if (isModalBtn) {
-    {
+    if (def.id === 'rod_of_pact_keeper_resource') {
+      const rod = (currentChar.magicItems || []).find(i => i.key === 'rod_of_the_pact_keeper___1___2__or__3');
+      const notAttuned = rod?.attunement && !rod?.attuned;
+      const used = !!rod?._rodPactSlotUsedThisRest;
+      const disabled = notAttuned || used;
+      const label = notAttuned ? 'Not attuned' : used ? 'Already used this rest' : '✦ Regain a Pact Magic Slot';
+      html += `<div style="display:flex;flex-direction:column;gap:6px">
+        <div style="display:flex;align-items:center;gap:8px">
+          <button class="tbtn" style="font-size:10px;padding:5px 12px" ${disabled ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''} onclick="useRodOfPactKeeperFromResource()">
+            ${label}
+          </button>
+        </div>
+        <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3)">As an action, once per long rest while attuned to and holding the rod.</div>
+      </div>`;
+    } else if (def.id === 'mutable_form_config') {
+      // Mutable Form specific summary
+      const _mfState = currentChar._mutableForm || {};
+      const _isMFActive = !!_mfState.active;
+      const _imfLabel = {stony_epidermis:'Stony Epidermis',superior_stride:'Superior Stride',unnatural_flexibility:'Unnatural Flexibility'};
+      const _subLv = getClassLevelCount('psion') || level;
+      const _parts = [];
+      if (_subLv >= 6 && _mfState.fleshWeaverActive) _parts.push('Flesh Weaver');
+      if (_subLv >= 10 && _mfState.imfChoice)        _parts.push(_imfLabel[_mfState.imfChoice]||'');
+      html += `<div style="display:flex;flex-direction:column;gap:6px">
+        <div style="display:flex;align-items:center;gap:8px">
+          ${_isMFActive ? '<span style="font-family:var(--font-ui);font-size:9px;color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:1px 6px">◉ ACTIVE</span>' : ''}
+          <button class="tbtn" style="font-size:10px;padding:5px 12px" onclick="${def.buttonFn}">${def.buttonLabel||'⚙ Configure'}</button>
+        </div>
+        ${_isMFActive ? `<div style="font-family:var(--font-body);font-size:10px;color:var(--accent)">${_mfState.tempHP||0} temp HP · +5ft reach/speed${_parts.length?' · '+_parts.join(' · '):''}</div>`
+          : _parts.length ? `<div style="font-family:var(--font-body);font-size:10px;color:var(--text2)">${_parts.join(' · ')}</div>` : `<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3)">Tap to activate</div>`}
+      </div>`;
+    } else {
       // Generic modal-button resource (e.g. Font of Magic)
       html += `<div style="display:flex;flex-direction:column;gap:6px">
         <button class="tbtn" style="font-size:10px;padding:5px 12px;align-self:flex-start" onclick="${def.buttonFn}">${def.buttonLabel||'⚙ Configure'}</button>
@@ -37006,6 +39084,7 @@ function renderResourceEntry(def, level, prof) {
 
 // ═══════════════════════════════════════════════════════════
 // RECOVERY FEATURE ACTIVATION
+// (Sorcerous Restoration, Arcane Recovery, Magical Cunning, Psionic Restoration)
 // ═══════════════════════════════════════════════════════════
 function activateRecoveryFeature(resourceId, actionName, max) {
   if (!currentChar) return;
@@ -37042,6 +39121,13 @@ function restoreSorceryPoints() {
 }
 window.restoreSorceryPoints = restoreSorceryPoints;
 
+// ── Psionic Restoration: restore ALL expended Psionic Energy Dice ──
+function restorePsionicDice() {
+  const used = parseInt(currentChar.resources['psionic_energy_dice']) || 0;
+  currentChar.resources['psionic_energy_dice'] = 0;
+  toast(`Psionic Restoration: all ${used} Psionic Energy Dice restored (after 1 min meditation)`, 'ok');
+}
+window.restorePsionicDice = restorePsionicDice;
 
 // ── Magical Cunning: restore half (round up) of expended Pact Magic slots ──
 function restorePactSlots() {
@@ -37194,6 +39280,7 @@ window.confirmArcaneRecovery = confirmArcaneRecovery;
 // Each click is an instant, complete conversion - no pending pool.
 // ═══════════════════════════════════════════════════════════
 
+// PHB 2024 conversion costs
 const FONT_OF_MAGIC_SLOT_TO_SP = {1:1, 2:2, 3:3, 4:4, 5:5}; // slot level → SP gained when converted
 const FONT_OF_MAGIC_SP_TO_SLOT = {1:2, 2:3, 3:5, 4:6, 5:7}; // SP cost → slot level created
 
@@ -37562,6 +39649,7 @@ function adjustResource(id, delta, max) {
 
   // Linked-field resources (currently just Wild Shape -> _wsUsesUsed) read
   // and write that field directly instead of resources[id], so this stays
+  // the same single counter the Wild Shape tab and Starry Form use - see
   // the comment on the wild_shape entry in SRD_CLASS_RESOURCES.
   const linkedDef = Object.values(SRD_CLASS_RESOURCES).flat().find(r => r.id === id && r.linkedField);
   if (linkedDef) {
@@ -37578,6 +39666,7 @@ function adjustResource(id, delta, max) {
   // delta -1 = use one (increase used), +1 = restore one (decrease used)
   currentChar.resources[id] = Math.max(0, Math.min(max, used - delta));
 
+  // ── Sorcerous Restoration side-effect (legacy path, unreachable since this resource now uses activate-recovery type) ──
   if (id === 'sorcerous_restoration' && delta === -1) {
     const sorcLevel = getClassLevelCount('sorcerer') || getLevel();
     const restore = Math.floor(sorcLevel / 2);
@@ -37591,6 +39680,15 @@ function adjustResource(id, delta, max) {
     }
   }
 
+  // ── Psionic Restoration side-effect ───────────────────────
+  // When used (delta === -1), restore ALL expended Psionic Energy Dice
+  if (id === 'psionic_restoration' && delta === -1) {
+    const psEnergyUsed = parseInt(currentChar.resources['psionic_energy_dice']) || 0;
+    if (psEnergyUsed > 0) {
+      currentChar.resources['psionic_energy_dice'] = 0;
+      toast(`Psionic Restoration: all ${psEnergyUsed} Psionic Energy Dice restored (after 1 min meditation)`, 'ok');
+    }
+  }
 
   renderResourceTracker();
 }
@@ -37638,6 +39736,7 @@ function _shortRestData() {
       }
     } else if (def.srFrom && ['long','lr','long rest'].includes(recNorm)) {
       // Short Rest recovery that starts at a class level: e.g. Flash of Genius
+      // (Refreshed Genius: one use from Artificer 14; Magical Guidance: all uses
       // from 20 if attuned to at least one magic item).
       const _cl = getClassLevelCount(def.srFrom.cls) || 0;
       const used = parseInt(currentChar.resources[def.id]) || 0;
@@ -37702,7 +39801,7 @@ function buildAllResourceDefs() {
   if (!currentChar) return [];
   const cls   = getPrimaryClass().toLowerCase().trim();
   let race  = (currentChar.race||'').toLowerCase().trim();
-  // Normalize race key (strip display suffix like "(2024)") - only when
+  // Normalize race key (strip display suffix like "(PHB24)") - only when
   // it's not already a valid SRD_RACES key on its own.
   if (race && !SRD_RACES[race] && !RACIAL_RESOURCES[race]) {
     const matchKey = Object.keys(RACIAL_RESOURCES).find(k =>
@@ -37765,10 +39864,12 @@ function buildAllResourceDefs() {
         // generated a second, duplicate resource card under a different id
         // - add()'s dedup only catches matching ids, and the auto-generated
         // id scheme (scfeat_...) never collides with a curated one's own id.
+        // Hexblade's Curse, Psychic Veil, and Know Your Enemy were all
         // showing up twice in the tracker for exactly this reason - same
         // feature, two cards, both with correct text once resolved (per
         // resolveResourceFeatureDesc), but still a visual duplicate.
         if (defs.some(d => (d.featureName || d.name) === f.name)) return;
+        // Optional gating: only generate this resource if a specific class_choice matches (e.g. Armorer's chosen armor model)
         if (f.requiresChoice) {
           const chosenVal = (currentChar.class_choices?.[f.requiresChoice.id] || '').toLowerCase();
           if (!f.requiresChoice.anyOf.includes(chosenVal)) return;
@@ -37781,6 +39882,7 @@ function buildAllResourceDefs() {
         const usagesIsNumber = typeof f.usages === 'number';
         const usagesIsArray  = Array.isArray(f.usages);
         // _resClass here too - an auto-generated subclass-feature resource
+        // (e.g. a homebrew subclass's custom limited-use feature) has the
         // exact same "which class's level counts" problem as the dedicated
         // subclass resources just above, for the same reason.
         // featureName: f.name - resourceLabel (label, above) is only ever a
@@ -37869,12 +39971,15 @@ function buildAllResourceDefs() {
   }
 
   // Feat-granted leveled spells (Magic Initiate's 1st-level spell,
+  // dragonmark feats' Alarm/Mage Armor/etc., and anything else that
   // works the same way) - cast once free, regained on a Long Rest.
   // Uses the exact same id scheme (feat_spell_<key>) as the matching
   // generator in renderResourceTracker, which is required for a Long
   // Rest to actually reset the right key. This block was previously
   // missing here entirely - every feat-granted spell resource (not just
+  // dragonmark ones) was visible in the tracker but never actually being
   // reset on Long Rest, since this reset function had no matching entry
+  // for any of them. A dragonmark-specific dmfeat_ block used to live
   // here instead, which duplicated (under a different id, so never
   // deduped) the entries renderResourceTracker's generic mechanism
   // already generates - confirmed directly from a screenshot showing
@@ -37883,19 +39988,32 @@ function buildAllResourceDefs() {
     getFeatGrantedSpells().filter(s => s.level > 0).forEach(s => {
       const id = `feat_spell_${s.key}`.replace(/[^a-z0-9_]/g,'_');
       const grantingFeat = currentChar.spells?.featSpellNames?.[s.featKey] || '';
+      // Greater Mark of Shadow's "Improved Shadow" benefit upcasts the free
       // Invisibility cast to 3rd level (now applied on the spell card - see
       // getFeatSpellFreeCastLevel), and its "Improved Intuition" benefit
       // upgrades the unrelated Cunning Intuition check bonus from 1d4 to
       // 1d6 (not automated - no dice are rolled digitally), so this is a reminder note
+      // on the one resource card Mark of Shadow actually produces - it has
       // nowhere else to live since Cunning Intuition itself has no charge
       // to track.
       let recoveryNote = null;
+      if (grantingFeat.toLowerCase() === 'mark of shadow' && s.key === 'invisibility'
+          && typeof characterHasFeatNamed === 'function' && characterHasFeatNamed('Greater Mark of Shadow')) {
+        recoveryNote = 'Greater Mark of Shadow: cast as a 3rd-level spell. Cunning Intuition also rolls 1d6 instead of 1d4.';
+      } else if (grantingFeat.toLowerCase() === 'mark of making' && s.key === 'magic_weapon'
+          && typeof characterHasFeatNamed === 'function' && characterHasFeatNamed('Greater Mark of Making')) {
+        recoveryNote = 'Greater Mark of Making: cast as a 3rd-level spell. Artisan\'s Intuition also rolls 1d6 instead of 1d4.';
+      }
       const _fsMaxReset = getFeatSpellFreeCastMax(s);
       if (_fsMaxReset <= 0) return;
       add({ id, name: s.name, recovery: 'long', _max: _fsMaxReset, ...(recoveryNote ? { recoveryNote } : {}) });
     });
   }
 
+  // Death Points (Death Knight Initiate) - must mirror renderResourceTracker
+  if (typeof characterHasFeatNamed === 'function' && characterHasFeatNamed('Death Knight Initiate')) {
+    add({ id: 'death_points', name: 'Death Points', recovery: 'long', _max: prof });
+  }
 
   if (typeof _feAdjustDefs === 'function') _feAdjustDefs(defs, add);   // FEAT ENGINE (mirrors the tracker)
   // Custom (player-added) resources
@@ -38196,7 +40314,7 @@ function buildRaceDropdown() {
     list.appendChild(hint);
     const _curRace = inp.getAttribute('data-raceval') || '';
     Object.entries(SRD_RACES).sort((a, b) => a[1].name.localeCompare(b[1].name)).forEach(([key, r]) => {
-      if (r.hidden && key !== _curRace) return;
+      if (r.hidden && key !== _curRace) return;     // not on the DM's list
       if (query && !r.name.toLowerCase().includes(query.toLowerCase())) return;
       const opt = document.createElement('div');
       const nameEl = document.createElement('span');
@@ -38395,20 +40513,25 @@ function applyRaceDefaults(race, subrace) {
 
   // Darkvision: take highest between base and subrace. This is the race's
   // OWN contribution only - class/subclass features that grant additional
+  // darkvision (e.g. Gloom Stalker's Umbral Sight, which explicitly stacks)
   // are combined in separately by syncFeatureDarkvision(), called from
   // recalcAll() below, since those can change independently of race.
   const dv = Math.max(rd.darkvision || 0, srd?.darkvision || 0);
   currentChar._raceDarkvision = dv;
 
   // Damage resistances - a subrace's own resistance OVERRIDES the base
+  // race's rather than merging with it. The base race's dmgres is really
   // just a fallback default for players who haven't picked a specific
+  // subrace/legacy; once a specific one is chosen, its own resistance is
   // authoritative. This was exactly why Chthonic and Infernal Tiefling
   // legacies were incorrectly also showing Abyssal's Poison resistance -
+  // (Necrotic, Fire) instead of letting the legacy's own value replace it.
   const baseRes  = rd.dmgres || [];
   const subRes   = srd?.dmgres || [];
   currentChar._dmgres = subRes.length ? [...new Set(subRes)] : [...new Set(baseRes)];
 
   // Species that grant Resistance to ONE damage type of the player's
+  // choice (rd.dmgresChoice = { label, options }, e.g. Reborn's Strange
   // Endurance). The pick is stored on currentChar.racialResistChoice and
   // added to the race's resistances; nothing is granted until one is picked.
   const rrRow = document.getElementById('ci-racial-resist-row');
@@ -38484,6 +40607,7 @@ function renderRacialTraits() {
 }
 
 // ── Override calcSpeed to show racial note ────────────────────
+// calcSpeed wrapper removed - racial speed now handled inside calcSpeed();
 
 // ── Jack of All Trades (Bard Lv 2) ────────────────────────────
 // Applied in renderSkillsBlock - bards add half prof to non-proficient skills
@@ -38491,6 +40615,7 @@ function hasJackOfAllTrades() {
   return getClassLevelCount('bard') >= 2;
 }
 
+// (Jack of All Trades and the Infiltrator Armorer's Dampening Field badge
 // are applied directly inside renderSkillsBlock - previously this was a
 // separate override assigned after the fact, which meant the two copies
 // could silently drift apart, and did.)
@@ -38737,6 +40862,7 @@ function buildBackgroundDropdown() {
 // from a dozen+ sourcebooks, finding one meant already knowing its exact
 // name. This adds real filtering (source, ability scores) and shows the
 // origin feat and required tools per row, so the search itself can
+// available from FRHoF" instead of only "what's this one called."
 // ═══════════════════════════════════════════════════════════
 const _BGSM_ABILITIES = ['Strength', 'Dexterity', 'Constitution', 'Intelligence', 'Wisdom', 'Charisma'];
 let _bgsmSelectedAbilities = new Set();
@@ -38744,6 +40870,7 @@ let _bgsmSelectedAbilities = new Set();
 function openBackgroundSearchModal() {
   if (typeof vaultPickBackground === 'function' && !window._bgOldList) { vaultPickBackground(); return; }
   // Populate the source dropdown fresh each open - SRD_BACKGROUNDS can
+  // grow (DM-added homebrew, future imports) and this way never goes
   // stale against a list built once at page load.
   const sourceSel = document.getElementById('bgsm-source');
   const sources = [...new Set(Object.values(SRD_BACKGROUNDS)
@@ -38904,6 +41031,7 @@ function onBackgroundChange() {
   populateFeaturesTab();
   updateCharSummary();
   // Persist the background change immediately
+  if (typeof ghWrite === 'function') ghWrite();
   // Always re-render background info panel last so it reflects the current background
   // Normalise stored background key
   const _bgEl2 = document.getElementById('bg-background');
@@ -39073,6 +41201,7 @@ window.renderBackgroundEquipmentChoice = renderBackgroundEquipmentChoice;
 // the same weight/value/description as anything picked from those
 // browsers, instead of landing as a bare custom row with nothing filled
 // in. Background item names sometimes carry a parenthetical detail the
+// catalogs don't ("Book (prayers)", "Parchment (10 sheets)") - matching is
 // done on the part before the parenthesis, but the original full name
 // (with the detail) is what actually gets shown on the character sheet.
 function lookupBackgroundEquipmentItem(name) {
@@ -39174,6 +41303,7 @@ function _removeResolvedStartingEquipment(cleanName, resolvedQty, flagKey) {
 // text: a stated count ("Parchment (12 sheets)", "Oil (3 flasks)",
 // "Rations (3 days' worth)" - always starts with a digit) and a
 // descriptive qualifier that names which variant, not how many
+// ("Book (history)", "Arcane Focus (Crystal or Wand)", "Gaming Set (same
 // become a quantity; the second kind has to stay in the displayed name or
 // the item loses the detail that actually distinguishes it.
 function splitBackgroundItemQty(name, baseQty) {
@@ -39545,9 +41675,21 @@ const ABILITY_NAME_MAP = {
   strength:'str', dexterity:'dex', constitution:'con',
   intelligence:'int', wisdom:'wis', charisma:'cha'
 };
+// 2024 PHB classes that grant the Weapon Mastery feature at level 1.
 const WEAPON_MASTERY_CLASSES = ['barbarian','fighter','paladin','ranger','rogue'];
+// The three multi-feat "Path of X" chains don't consistently tag their
+// name with a bracket suffix (Ceremorphosis feats do; Lich and Death
+// Knight feats don't), so path membership is tracked explicitly here
+// rather than inferred from naming convention.
+const PATH_FEAT_GROUPS = {
+  'death knight': ['death_knight_initiate','dread_authority','harbinger_of_doom','deathly_presence','unholy_steed','death_knight_ascension'],
+  'lich': ['lich_initiate','arcane_restoration','transfer_life','undead_grasp','lich_ascension'],
+  'ceremorphosis': ['tadpole_host','illithid_thrallmaker','tadpoles_safeguard','ulitharids_might','full_ceremorphosis'],
+};
 
 // Does the character currently have a feat with this exact name (bracket
+// tags like "[Path of Ceremorphosis]" stripped from both sides before
+// comparing), via either the ASI/feat-slot system or the legacy free-text
 // feats list? Mirrors the same dual-source lookup getKnownFightingStyles()
 // uses, generalized to any feat name rather than just style feats.
 function characterHasFeatNamed(name) {
@@ -39559,6 +41701,8 @@ function characterHasFeatNamed(name) {
   (currentChar.feats || []).forEach(f => { if (f?.name) names.add(f.name); });
   // Same background-origin-feat gap as hasFeat() (see its comment) -
   // non-dual background origin feats never land in featSlots or feats[],
+  // so prereq checks against them (e.g. Greater Aberrant Mark requiring
+  // Aberrant Dragonmark) would otherwise always fail for a character who
   // got the feat via their background rather than manually.
   const bgKey = (currentChar.background || '').toLowerCase().trim().replace(/\s+/g, '_');
   const bgFeatRaw = SRD_BACKGROUNDS[bgKey]?.originFeat || SRD_BACKGROUNDS[bgKey]?.feat;
@@ -39574,6 +41718,52 @@ function characterHasFeatNamed(name) {
   return false;
 }
 
+// How many feats the character currently has from a given PATH_FEAT_GROUPS
+// key. excludeKey lets a feat's own prereq check ("two other Path of X
+function characterPathFeatCount(groupKey, excludeKey) {
+  const group = PATH_FEAT_GROUPS[groupKey];
+  if (!group || !currentChar) return 0;
+  const takenNames = new Set();
+  Object.values(currentChar.featSlots || {}).forEach(s => { if (s?.feat) takenNames.add(s.feat); });
+  (currentChar.feats || []).forEach(f => { if (f?.name) takenNames.add(f.name); });
+  // Same background-origin-feat fallback as hasFeat()/characterHasFeatNamed().
+  {
+    const bgKey = (currentChar.background || '').toLowerCase().trim().replace(/\s+/g, '_');
+    const bgFeatRaw = SRD_BACKGROUNDS[bgKey]?.originFeat || SRD_BACKGROUNDS[bgKey]?.feat;
+    if (bgFeatRaw && !_bgFeatIsChoice(bgFeatRaw)) takenNames.add(bgFeatRaw);
+  }
+  let count = 0;
+  group.forEach(key => {
+    if (key === excludeKey) return;
+    const entry = SRD_FEATS[key];
+    if (entry && takenNames.has(entry.name)) count++;
+  });
+  return count;
+}
+
+// Does the character have any taken feat of type:'dragonmark' (used for
+// "Any Dragonmark Feat" and the "No other Dragonmark" exclusivity check)?
+function characterDragonmarkFeatCount(excludeKey) {
+  if (!currentChar) return 0;
+  const takenNames = new Set();
+  Object.values(currentChar.featSlots || {}).forEach(s => { if (s?.feat) takenNames.add(s.feat); });
+  (currentChar.feats || []).forEach(f => { if (f?.name) takenNames.add(f.name); });
+  // Same background-origin-feat fallback as hasFeat()/characterHasFeatNamed()
+  // - without this, a character with (e.g.) Aberrant Dragonmark granted by
+  // the Aberrant Heir background would show 0 dragonmark feats here, so the
+  // second one.
+  {
+    const bgKey = (currentChar.background || '').toLowerCase().trim().replace(/\s+/g, '_');
+    const bgFeatRaw = SRD_BACKGROUNDS[bgKey]?.originFeat || SRD_BACKGROUNDS[bgKey]?.feat;
+    if (bgFeatRaw && !_bgFeatIsChoice(bgFeatRaw)) takenNames.add(bgFeatRaw);
+  }
+  let count = 0;
+  Object.entries(SRD_FEATS).forEach(([key, entry]) => {
+    if (key === excludeKey) return;
+    if (entry.type === 'dragonmark' && takenNames.has(entry.name)) count++;
+  });
+  return count;
+}
 
 function characterHasClassOneOf(classList) {
   if (!currentChar) return false;
@@ -39635,6 +41825,7 @@ function characterMatchesRacePhrase(phrase) {
 // by itself causes 'unmet' - it just can't confirm 'met' either, so the
 // result becomes 'unknown' unless something else is definitively unmet.
 // `selfKey` (the feat's own SRD_FEATS key, if known) lets "two other Path
+// of X feats" / "No other Dragonmark" checks exclude the feat itself.
 function evaluateFeatPrereq(prereqText, selfKey) {
   const text = (prereqText || '').trim();
   if (!text) return { status: 'none', notes: [] };
@@ -39731,8 +41922,27 @@ function evaluateFeatPrereq(prereqText, selfKey) {
     mark(conflicts === 0, "No other " + category + " feat taken");
   }
   if (/no other dragonmark/i.test(text)) {
+    mark(characterDragonmarkFeatCount(selfKey) === 0, 'No other Dragonmark feat taken');
   }
 
+  // "at least two Path of X feats" / "two Path of X feats"
+  const pathMatch = text.match(/(?:at least\s+)?(\d+|two|three)\s+(?:other\s+)?Path of (?:the\s+)?([\w']+(?:\s+[\w']+)?)\s+feats?/i);
+  if (pathMatch) {
+    const wordNum = { two: 2, three: 3 };
+    const needed = wordNum[pathMatch[1].toLowerCase()] || parseInt(pathMatch[1]) || 2;
+    const groupKey = pathMatch[2].toLowerCase().replace(/\s+feats?$/, '').trim();
+    const matchedGroup = Object.keys(PATH_FEAT_GROUPS).find(g => groupKey.includes(g) || g.includes(groupKey));
+    if (matchedGroup) {
+      mark(characterPathFeatCount(matchedGroup, selfKey) >= needed, needed + '+ Path of ' + pathMatch[2] + ' feats');
+    } else {
+      markUnknown(text.slice(pathMatch.index, pathMatch.index + pathMatch[0].length));
+    }
+  }
+
+  // Dragonmark feat prereqs
+  if (/any dragonmark feat/i.test(text)) {
+    mark(characterDragonmarkFeatCount(selfKey) > 0, 'Any Dragonmark feat');
+  }
 
   // Species/race
   const raceMatches = text.match(/Being (?:an?|a)\s+([^,]+?)(?:,\s*(?:being\s+)?(?:an?|a)\s+([^,]+?))*(?:\s+or\s+(?:an?|a)?\s*([^,.]+))?\.?$/i);
@@ -39835,6 +42045,7 @@ function renderFeatsList() {
     const div = document.createElement('div');
     div.className = 'feat-row';
 
+    // Look up PHB data for this feat
     const phbKey  = Object.keys(SRD_FEATS).find(k =>
       SRD_FEATS[k].name === feat.name || k === feat.name?.toLowerCase()
     );
@@ -39853,6 +42064,7 @@ function renderFeatsList() {
     // Same type-pill + source-filter mechanism renderFeatPicker (the main
     // Feat/ASI slot) already has - Additional Feats previously offered a
     // flat, unfiltered list of every feat with no way to narrow by type
+    // (Origin/General/Fighting Style/etc.) or by source book.
     const activeFlFilter = window._flPickerFilters?.[realIdx] || 'all';
     const activeFlSource = window._flPickerSourceFilters?.[realIdx] || '';
     const allFeatOptsUnfiltered = Object.values(SRD_FEATS)
@@ -39982,7 +42194,16 @@ let _featNameDebounce = null;
 
 function applyFeatEffects() {
   if (!currentChar?.feats) return;
-  currentChar._toughBonus = 0;
+  // Apply Tough feat: +2 HP per level
+  const hasTough = currentChar.feats.some(f => ['tough','tough [origin]'].includes(f.name?.toLowerCase()));
+  currentChar._toughBonus = hasTough ? getLevel() * 2 : 0;
+
+  // Apply Durable: min roll of CON score on hit dice
+  currentChar._hasDurable = currentChar.feats.some(f => f.name?.toLowerCase() === 'durable');
+
+  // Apply Skill Expert: one skill expertise
+  const skillExpert = currentChar.feats.find(f => f.name?.toLowerCase() === 'skill expert');
+  // (expertise selection handled via choices panel)
 }
 
 
@@ -40052,6 +42273,11 @@ function getBgAsiRuleViolation() {
   // (+2 and +1, or +1 to all three). Returns a warning, or null.
   const bgAbilities = getBGSuggestedAbilities();
   if (!bgAbilities.length) return null;
+  if ((window.TABLE_RULES || {}).background === 'loose') {
+    const two = _bgASISlots.find(s => s.bonus === 2), all = _bgASISlots.filter(s => s.ability);
+    if (two && two.ability && !bgAbilities.includes(two.ability)) return 'The +2 must be one of your background\'s ability scores - only the +1 can be a secondary one.';
+    return !two && all.length === _bgASISlots.length && all.filter(s => bgAbilities.includes(s.ability)).length < 2 ? 'At least 2 of the 3 increases must be from your background\'s ability scores.' : null;
+  }
   const off = _bgASISlots.find(s => s.ability && !bgAbilities.includes(s.ability));
   return off ? 'Background increases must go to the background\'s own ability scores.' : null;
 }
@@ -40094,7 +42320,7 @@ function renderBGASIAssigns() {
     sel.innerHTML = '<option value="">- Choose ability -</option>';
 
     ABILITIES.forEach(ab => {
-      if (usedElsewhere.includes(ab) || !bgAbilities.includes(ab)) return; // taken by another slot, or not the background's
+      if (usedElsewhere.includes(ab) || (!bgAbilities.includes(ab) && (window.TABLE_RULES || {}).background !== 'loose')) return; // taken by another slot, or not the background's
       const opt = document.createElement('option');
       opt.value = ab;
       opt.textContent = AB_FULL[ab];
@@ -40457,6 +42683,7 @@ function getASIFeatSlotChoiceText(cls, clsLevel) {
 window.getASIFeatSlotChoiceText = getASIFeatSlotChoiceText;
 
 function renderFeatSlotsPanel() {
+  // Keep the wizard's own feat step in sync too, since every mutation
   // function here (chooseFeatSlot, onFeatSlotFeatChange, etc.) already
   // calls this function, but the wizard uses its own container elements
   // that this function's own early-return below won't reach. Return
@@ -40584,7 +42811,7 @@ function renderFeatSlotsPanel() {
 // only swaps the label text shown in the <option>, not the value used
 // for filtering/comparison.
 function featSourceAbbrev(src) {
-  return src;
+  return src === 'Arcana Unleashed' ? 'AU' : src;
 }
 
 function renderOriginFeatPicker(slot, dec, pfx = '') {
@@ -40601,6 +42828,8 @@ function renderOriginFeatPicker(slot, dec, pfx = '') {
 
   // Source search, same as the general feat picker below - everything in
   // this list already IS an origin feat by definition, so there's no
+  // type filter to offer, but narrowing by book (PHB'24 only vs.
+  // homebrew/3rd-party) is just as useful here as it is for general feats.
   const activeSource = window._featPickerSourceFilters?.[slot.id] || '';
   const ORIGIN_OPTS_ALL = [...new Set([...Object.values(SRD_FEATS_FULL), ...Object.values(SRD_FEATS)]
     .filter(f => typeof vaultOkFeat !== 'function' || vaultOkFeat(f)).filter(f => ORIGIN_FEATS.includes(f.name) || f.name.includes('[Origin]') || f.type === 'origin')
@@ -40699,6 +42928,9 @@ function renderFeatPicker(slot, dec, pfx = '') {
   const searchQuery = (document.getElementById('fp-search-' + domId)?.value || '').toLowerCase();
   // Every distinct source among the feats actually offered in this slot -
   // untagged entries (no "source" field in SRD_FEATS) bucket under
+  // a core 2024 Player's Handbook feat (verified against the full feat
+  // list - Alert, Tough, Lucky, Actor, the Epic Boons, etc. all lack a
+  // source tag while every added feat has one), not
   // an actually-unknown source.
   const sourceOptions = [...new Set(opts.map(n => {
     const key = Object.keys(SRD_FEATS).find(k => SRD_FEATS[k].name === n);
@@ -40990,6 +43222,7 @@ function openFeatSpellPicker(slotId, featName, spellFeat) {
   _featSpellPickerDef  = spellFeat;
 
   // Remember which feat this slot's spells came from, so the spell list
+  // can later show "Granted by feat (Mark of Warding)" instead of just
   // otherwise persisted alongside the spell keys themselves.
   if (!currentChar.spells.featSpellNames) currentChar.spells.featSpellNames = {};
   currentChar.spells.featSpellNames[featKey] = (featName || '').replace(/\s*\[.*?\]\s*/, '').trim() || featName;
@@ -41088,8 +43321,8 @@ function openFeatSpellPicker(slotId, featName, spellFeat) {
       sourceLists.length ? sourceLists : null,
       maxCount - (spellFeat.fixed?.length || 0),
       desc,
-      (spellFeat.cantripOnly),
-      (spellFeat.ritual),
+      spellFeat.cantripOnly || false,
+      spellFeat.ritual || false,
       levelFilter
     );
   }
@@ -41169,18 +43402,30 @@ function applyFeatSlotEffects() {
   const has = name => allFeats.includes(name.toLowerCase());
 
   // ── HP modifiers ──────────────────────────────────────────
-  currentChar._toughBonus   = (0);
+  currentChar._toughBonus   = (has('Tough') || has('Tough [Origin]')) ? getLevel() * 2 : 0;
+  currentChar._hasDurable   = has('Durable');
 
   // ── Speed modifiers ───────────────────────────────────────
+  // Mobile: +10 ft; Speedy: +10 ft (these stack in 2024)
   let speedBonus = 0;
+  if (has('Speedy'))  speedBonus += 10;
   currentChar._featSpeedBonus = speedBonus;
 
   // ── Skill / tool proficiencies ────────────────────────────
   // (Applied via existing _autoSkillProfs system; feat browser handles this)
 
   // ── Darkvision / senses granted by feats ─────────────────
+  // Observant: +5 to passive Perception/Investigation
+  currentChar._hasObservant = has('Observant') || has('Observant [Origin]');
 
-  const hasDKPath = false;
+  // ── Death Points (Death Knight feats) ────────────────────
+  const hasDKPath = has('Death Knight Initiate');
+  if (hasDKPath && !currentChar.resources?.death_points) {
+    if (!currentChar.resources) currentChar.resources = {};
+    // Only initialise if not already present
+    if (currentChar.resources.death_points === undefined)
+      currentChar.resources.death_points = 0;
+  }
 
   // ── Initiative bonus (Alert) ──────────────────────────────
   currentChar._alertBonus = (has('Alert') || has('Alert [Origin]'))
@@ -41194,6 +43439,7 @@ function applyFeatSlotEffects() {
 
 
 // ═══════════════════════════════════════════════════════════
+// FEAT ASI CHOICE POOLS (corrected from PHB file errors)
 // ═══════════════════════════════════════════════════════════
 const FEAT_ASI_CHOICES = {
   'grappler':                      ['str','dex'],
@@ -41247,12 +43493,15 @@ window.featPrereqWarningMarker = featPrereqWarningMarker;
 // button for every background-granted origin feat. Falls through three
 // passes: exact match (covers non-origin feats, and any origin feat name
 // that already happens to include the suffix), then with " [Origin]"
+// appended, then a last-resort bracket-stripped case-insensitive compare
 // for anything else that still doesn't match.
 // Renders a feat/reference desc string (our " | "-separated paragraph
 // convention) as proper HTML blocks instead of one run-on line joined by
 // sub-heading (e.g. "Breathless.", "Ability Score Increase.") is bolded,
+// matching how the PHB itself typesets these benefit lists. Distinct from
 // formatFeatureDescHtml (used for class features), which renders as a
 // bullet list instead - feats read better as bolded-lead-in paragraphs,
+// not bullets, since several PHB feat entries have paragraphs with no
 // label at all (plain intro/outro sentences) interleaved with labeled
 // ones, and forcing everything into <li> bullets reads oddly for those.
 function formatFeatDescHtml(desc) {
@@ -41301,6 +43550,7 @@ function formatFeatDescHtml(desc) {
     // this deliberately excludes plain intro/outro sentences like "You
     // gain the following benefits." (lowercase words after the first) or
     // "When you reach level 3, ..." (breaks the Title-Case run before any
+    // period), so only genuine PHB-style sub-headings get bolded. A small
     // whitelist of lowercase connector words (and, of, the, ...) is
     // allowed mid-run so multi-word headers like "Replacing and Gaining
     // would be captured and the run would break at "and", missing the
@@ -41336,11 +43586,14 @@ function findFeatCatalogEntry(name) {
 
 function getFeatAsiPool(featName) {
   if (!featName) return [];
+  // FEAT_ASI_CHOICES takes priority - it corrects errors in the PHB file
   const key1 = featName.toLowerCase().replace(/\s*\[.*?\]/g,'').trim();
   if (FEAT_ASI_CHOICES[key1]) return FEAT_ASI_CHOICES[key1];
   const key2 = featName.toLowerCase().trim();
   if (FEAT_ASI_CHOICES[key2]) return FEAT_ASI_CHOICES[key2];
+  // Only fall back to PHB data if NOT in our corrections table
   const phb = Object.values(SRD_FEATS_FULL).find(f => f.name === featName);
+  // If PHB has exactly 1 score, check it isn't one we know is wrong
   // (any feat with scoresTxt mentioning multiple abilities needs a choice)
   if (phb?.asiScores?.length === 1 && phb?.scoresTxt) {
     // scoresTxt mentions multiple abilities - treat as free choice
@@ -41624,15 +43877,17 @@ window.openClassFeatureInfoModal = openClassFeatureInfoModal;
 // Opens whichever configuration modal a feat actually needs after being
 // selected - the ASI/extra-choices modal (feat-detail-modal) for most
 // feats, or the Skill Setup modal for feats whose "extra choice" is
+// picking skills/tools (Skilled, Skill Expert, skill_prof_or_expert
 // feats like Prodigy). feat-detail-modal has no UI at all for a skill
 // choice, so every caller that used to open it unconditionally for ANY
 // feat needing configuration - the picker's own Config button, the
 // feat-search modal, and the auto-popup that fires right after picking
+// a feat - silently showed nothing useful for Skilled/Skill Expert.
 // Routing through here once, rather than duplicating this same type
 // check at each call site, keeps them all correct together.
 function openFeatConfigModal(slotId, featName) {
   const extra = getFeatExtra(featName);
-  if ((extra?.type === 'skilled') || extra?.type === 'skill_prof_or_expert') {
+  if (extra?.type === 'skilled' || extra?.type === 'skill_expert' || extra?.type === 'skill_prof_or_expert') {
     openSkillSetupForFeat(slotId);
   } else {
     openFeatDetailModal(slotId, featName);
@@ -41760,6 +44015,18 @@ function renderFeatDetailBody() {
           </button>
         </div>
       `;
+    } else if (extra.type === 'skill_expert') {
+      html += `
+        <div style="margin-bottom:14px">
+          <div style="font-family:var(--font-body);font-size:13px;color:var(--text2);margin-bottom:10px;line-height:1.5">${extra.desc}</div>
+          <div style="font-family:var(--font-body);font-size:12px;color:var(--text3);margin-bottom:10px">
+            Use the Skill Proficiency Setup to choose your proficiency and expertise - it shows your full existing skills to avoid duplicates.
+          </div>
+          <button class="btn-primary" onclick="closeModal('feat-detail-modal');openSkillSetupForFeat('${_featDetailSlotId}')">
+            Open Skill Proficiency Setup
+          </button>
+        </div>
+      `;
     } else if (extra.type === 'skill_prof_or_expert') {
       html += `
         <div style="margin-bottom:14px">
@@ -41831,6 +44098,7 @@ function renderFeatDetailBody() {
       // the feat, or picked from a small named pool) plus, usually, a
       // choice of spellcasting ability for it. Warlike Familiar has
       // inheritAbilityFrom instead of its own ability picker - it reads
+      // Familiar Friend's saved choice at render/apply time.
       if (extra.type === 'fixed_spell_choice') {
         const poolNames = (extra.pool || []).map(k => SRD_SPELL_LIST.find(s => s.key === k)).filter(Boolean);
         const chosenKey = _featDetailState.spellChoice || '';
@@ -41845,6 +44113,7 @@ function renderFeatDetailBody() {
           </div>
         `;
       } else if (extra.type === 'dragonmark_spells') {
+        // Dragonmark feats grant several spells at once, some gated behind
         // character level 3 - list all of them with their unlock level,
         // plus any bonus cantrip, rather than the single-spell box below.
         const _charLvForDisplay = typeof getLevel === 'function' ? getLevel() : 1;
@@ -42032,6 +44301,13 @@ function applyFeatDetail() {
   }
 
   // Validate extra selections
+  if (extra?.type === 'skilled') {
+    // Skilled is handled via the skill setup modal - no validation needed here
+  }
+  if (extra?.type === 'skill_expert') {
+    if (!_featDetailState.skillProf) { errEl.textContent = 'Please choose a skill proficiency.'; return; }
+    if (!_featDetailState.skillExpert) { errEl.textContent = 'Please choose a skill for expertise.'; return; }
+  }
   if (extra?.type === 'skill_prof_or_expert' && !_featDetailState.skillChoice) {
     errEl.textContent = 'Please choose a skill.'; return;
   }
@@ -42102,7 +44378,9 @@ function applyFeatDetail() {
     currentChar.spells.featSpellNames = currentChar.spells.featSpellNames || {};
     currentChar.spells.featSpellNames[slotId] = _cleanFeatNameForSave;
   } else if (_extraForSave?.type === 'dragonmark_spells') {
+    // Dragonmark feats grant 1-3 spells, some of which don't unlock until
     // character level 3 - computed fresh here off the level at save time,
+    // and kept in sync afterward by syncDragonmarkFeatSpells() (called
     // from recalcAll) so a character who takes the feat at level 1 and
     // later reaches level 3 actually gets the second spell added, rather
     // than being stuck with whatever was true at selection time.
@@ -42142,7 +44420,7 @@ function removeFeatDetailEffects(slotId) {
     ensureLayers();
     const detailLayer = AB_ZERO();
     Object.entries(currentChar.featSlots || {}).forEach(([sid, dec]) => {
-      if (sid === _featDetailSlotId) return;
+      if (sid === _featDetailSlotId) return; // skip the one being removed
       if (dec.choice !== 'feat' || !dec.featDetail?.asiAb) return;
       detailLayer[dec.featDetail.asiAb] = (detailLayer[dec.featDetail.asiAb]||0) + 1;
     });
@@ -42190,6 +44468,7 @@ function applyFeatDetailEffects(slotId, featName, state) {
   // that, under the (now stale) assumption that the state hadn't been
   // saved yet. That double-counted every feat-granted ASI by +1 (e.g.
   // War Caster showing as Feat +2 instead of +1 in the ability
+  // breakdown), so it's been removed rather than guarded, since the
   // loop alone is already complete and correct.
   if (state.asiAb) {
     ensureLayers();
@@ -42207,6 +44486,7 @@ function applyFeatDetailEffects(slotId, featName, state) {
       if (key) currentChar.skill_profs[key] = true;
     });
   }
+  // Skill Expert
   if (state.skillProf) {
     const key = SKILLS.find(s=>s.name===state.skillProf)?.key;
     if (key) currentChar.skill_profs[key] = true;
@@ -42258,6 +44538,7 @@ onFeatSlotFeatChange = function(id, value) {
 
 let _skillSetupState = {};  // { classSkills: [], raceSkill: '', raceSkills: [] }
 
+// A species can grant more than one skill of choice (Changeling: two of five). All of them in _raceSkills;
 // _raceSkill keeps the first, for everything that only knew of one.
 function _raceSkillsOf(c) {
   if (Array.isArray(c?._raceSkills) && c._raceSkills.length) return [...c._raceSkills];
@@ -42409,6 +44690,7 @@ function renderSkillSetupBody() {
     html += `<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-bottom:14px">No class skill pool defined for ${cls}.</div>`;
   }
 
+  // ── Starting tool proficiencies (2024 PHB) ────────────────────────────
   const startingTools = CLASS_STARTING_TOOLS[cls];
   if (startingTools) {
     if (startingTools.fixed?.length) {
@@ -42426,8 +44708,10 @@ function renderSkillSetupBody() {
     }
   }
 
+  // ── Multiclass skills (2024 PHB Multiclassing Proficiencies) ──────────
   // Only the character's FIRST class draws from the full CLASS_SKILL_POOLS
   // above; every class after that grants at most 1 skill from its own,
+  // smaller multiclass list, and several classes (Monk, Psion, Sorcerer,
   // Wizard) grant no skill at all on multiclassing.
   const allClassesForSkills = (typeof getAllClasses === 'function' ? getAllClasses() : []).slice(1);
   allClassesForSkills.forEach(entry => {
@@ -42503,13 +44787,36 @@ function renderSkillSetupBody() {
     }
   }
 
+  // ── Skill Expert feat choices ─────────────────────────
   const skillExpertFeatSlotId = _skillSetupState._featSlotId;
   const skillExpertFeat = skillExpertFeatSlotId
     ? currentChar.featSlots?.[skillExpertFeatSlotId]?.feat || ''
     : '';
   const skillExpertExtra = skillExpertFeat ? getFeatExtra(skillExpertFeat) : null;
 
-  if (skillExpertExtra?.type === 'skill_prof_or_expert') {
+  if (skillExpertExtra?.type === 'skill_expert') {
+    const allCurrentProfs2 = new Set([
+      ...bg_skills,
+      ...(_skillSetupState.classSkills||[]),
+      ...(_skillSetupState.raceSkills || (_skillSetupState.raceSkill ? [_skillSetupState.raceSkill] : [])),
+      ...(racePools?.fixed||[]),
+    ]);
+    const se = _skillSetupState.skillExpertData || { prof:'', expert:'' };
+    html += `
+      <div style="margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border)">
+        <div class="choice-label">Skill Expert - New Proficiency</div>
+        <select class="choice-select" style="margin-bottom:8px" onchange="_skillSetupState.skillExpertData=Object.assign({},_skillSetupState.skillExpertData||{},{prof:this.value});renderSkillSetupBody()">
+          <option value="">- Choose any skill -</option>
+          ${SKILLS.map(sk => `<option value="${sk.name}" ${se.prof===sk.name?'selected':''}>${sk.name}${allCurrentProfs2.has(sk.name)?' (already have)':''}</option>`).join('')}
+        </select>
+        <div class="choice-label">Skill Expert - Expertise (must be proficient)</div>
+        <select class="choice-select" onchange="_skillSetupState.skillExpertData=Object.assign({},_skillSetupState.skillExpertData||{},{expert:this.value});renderSkillSetupBody()">
+          <option value="">- Choose a proficient skill -</option>
+          ${SKILLS.filter(sk => allCurrentProfs2.has(sk.name) || se.prof===sk.name).map(sk => `<option value="${sk.name}" ${se.expert===sk.name?'selected':''}>${sk.name}</option>`).join('')}
+        </select>
+      </div>
+    `;
+  } else if (skillExpertExtra?.type === 'skill_prof_or_expert') {
     const allCurrentProfs3 = new Set([
       ...bg_skills,
       ...(_skillSetupState.classSkills||[]),
@@ -42643,6 +44950,7 @@ function toggleClassSkill(sk, max) {
   renderSkillSetupBody();
 }
 
+// Multiclass skill grant (2024 PHB Multiclassing Proficiencies) - always
 // exactly 1 skill per class that grants one at all, so this is a plain
 // toggle/replace rather than the push/splice list toggleClassSkill uses.
 function toggleMulticlassSkill(cls, sk) {
@@ -42652,6 +44960,7 @@ function toggleMulticlassSkill(cls, sk) {
 }
 
 // Generic tool-choice picker, shared by starting-class tool choices
+// (Artificer's Artisan's Tools, Bard's 3 Instruments, Monk's Artisan/
 // Instrument) and multiclass tool choices (Bard's 1 Instrument) - each
 // gets its own sourceKey so multiple pickers can coexist without
 // clobbering each other's selections.
@@ -42730,6 +45039,7 @@ function applySkillSetup() {
   // Match the same class resolution renderSkillSetupBody() uses - this
   // used to read currentChar.class directly, which can disagree with
   // levelPlan[1]/getPrimaryClass() for a multiclassed character (that
+  // legacy field only gets synced by some code paths), silently
   // bypassing the class-skill validation below for anyone it happened to.
   const cls      = (currentChar.levelPlan?.[1] || getPrimaryClass()).toLowerCase().trim();
   const clsCount = CLASS_SKILL_COUNTS[cls] || 2;
@@ -42740,6 +45050,7 @@ function applySkillSetup() {
     return;
   }
 
+  // Multiclass skill grants (2024 PHB Multiclassing Proficiencies) - every
   // class after the first that grants a skill at all must have it picked.
   const allClassesForApply = (typeof getAllClasses === 'function' ? getAllClasses() : []).slice(1);
   for (const entry of allClassesForApply) {
@@ -42758,6 +45069,7 @@ function applySkillSetup() {
     }
   }
 
+  // Starting tool proficiency choices (2024 PHB) - same "must finish
   // picking before Apply" rule as everything else in this modal.
   const startingTools = CLASS_STARTING_TOOLS[cls];
   if (startingTools?.choice) {
@@ -42825,6 +45137,7 @@ function applySkillSetup() {
   });
 
   // Remove previously-granted multiclass skills before reapplying - a
+  // class can be removed, reordered, or its choice changed between opens
   // of this modal, so the stale skill needs clearing the same way class
   // skills are above, not just left stacked on top of the new pick.
   if (currentChar._multiclassSkills) {
@@ -42893,6 +45206,7 @@ function applySkillSetup() {
     currentChar._raceSkill = _skillSetupState.raceSkills[0];
   }
 
+  // Save Skill Expert / skill_prof_or_expert choices
   if (_skillSetupState.skillExpertData || _skillSetupState.skillProfOrExpert) {
     const se = _skillSetupState.skillExpertData;
     if (se?.prof) {
@@ -42923,6 +45237,7 @@ function applySkillSetup() {
       if (key) delete currentChar.skill_profs[key];
     });
   }
+  // If every Skilled feat instance was removed since this data was last
   // saved (skilledCount now 0), the section above isn't shown at all -
   // there's no UI left for the player to manually deselect the stale
   // picks from when they had more Skilled instances, so clear them here
@@ -42997,6 +45312,7 @@ function chooseDualOriginFeat(slotId, choice, fullOption) {
         }
       }
     }
+    // Remove any _auto feats (legacy cleanup)
     if (currentChar.feats) {
       currentChar.feats = currentChar.feats.filter(f => !f._auto);
     }
@@ -43007,6 +45323,7 @@ function chooseDualOriginFeat(slotId, choice, fullOption) {
     currentChar.featSlots[slotId].feat   = choice;
     currentChar.featSlots[slotId].locked = true;
 
+    // Remove any _auto feats (legacy cleanup)
     if (currentChar.feats) {
       currentChar.feats = currentChar.feats.filter(f => !f._auto);
     }
@@ -43031,48 +45348,451 @@ function openFeatDetailForBackground(slotId, featName) {
 
 // ═══════════════════════════════════════════════════════════
 // ═══════════════════════════════════════════════════════════
+// MUTABLE FORM MODAL (Metamorph Psion)
 // ═══════════════════════════════════════════════════════════
+function openMutableFormModal() {
+  renderMutableFormModal();
+  openModal('mutable-form-modal');
+}
+window.openMutableFormModal = openMutableFormModal;
 
+function renderMutableFormModal() {
+  const body   = document.getElementById('mutable-form-body');
+  const metaEl = document.getElementById('mutable-form-meta');
+  if (!body || !currentChar) return;
 
+  const subLv  = getClassLevelCount('psion') || getLevel();
+  const hasFW  = subLv >= 6;
+  const hasIMF = subLv >= 10;
+  const dur    = hasIMF ? '10 minutes' : '1 minute';
 
+  const state    = currentChar._mutableForm || {};
+  const isActive = !!state.active;
+  const intMod   = abilityMod(getAbilities().int);
+
+  if (metaEl) {
+    metaEl.textContent = isActive
+      ? `ACTIVE · Duration: ${dur} · ${state.diceSpent||1} die${(state.diceSpent||1)>1?'s':''} spent`
+      : `Psion level ${subLv} · Duration: ${dur} · Uses 1 Psionic Energy Die (Bonus Action)`;
+    metaEl.style.color = isActive ? 'var(--accent)' : '';
+    metaEl.style.fontSize = '12px';
+  }
+
+  const imfLabels = { stony_epidermis:'Stony Epidermis', superior_stride:'Superior Stride', unnatural_flexibility:'Unnatural Flexibility' };
+
+  let html = '';
+
+  if (!isActive) {
+    html += '<div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:16px">'
+          + '<div style="font-family:var(--font-ui);font-size:11px;font-weight:700;color:var(--accent);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px">Base Benefits (Costs 1 Psionic Energy Die)</div>'
+          + '<div style="font-family:var(--font-body);font-size:14px;color:var(--text);line-height:2">'
+          + '• <strong>Temp HP</strong> = die roll + INT mod (min 1)<br>'
+          + '• <strong>+5 ft</strong> reach &nbsp;·&nbsp; <strong>+5 ft</strong> speed<br>'
+          + '• Touch spells with 1-action cast have <strong>10 ft range</strong><br>'
+          + '• Duration: <strong>' + dur + '</strong>'
+          + '</div></div>';
+
+    if (hasFW) {
+      const enabled = !!state.fleshWeaverActive;
+      html += '<div style="margin-bottom:16px">'
+            + '<div style="font-family:var(--font-ui);font-size:11px;font-weight:700;color:var(--text);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Flesh Weaver (lv6) - Optional Extra Die</div>'
+            + '<div style="font-family:var(--font-body);font-size:13px;color:var(--text2);margin-bottom:10px">Expend 1 additional Psionic Energy Die to gain both benefits below for the duration:</div>'
+            + '<div onclick="toggleFleshWeaver()"'
+            + ' style="border:2px solid ' + (enabled?'var(--accent)':'var(--border)') + ';background:' + (enabled?'rgba(45,168,109,.1)':'var(--bg3)') + ';border-radius:var(--radius);padding:12px 14px;cursor:pointer;display:flex;align-items:flex-start;gap:12px">'
+            + '<div style="width:18px;height:18px;border-radius:4px;border:2px solid ' + (enabled?'var(--accent)':'var(--border2)') + ';background:' + (enabled?'var(--accent)':'transparent') + ';flex-shrink:0;margin-top:2px;display:flex;align-items:center;justify-content:center">' + (enabled?'<span style="color:#000;font-size:13px;font-weight:700">✓</span>':'') + '</div>'
+            + '<div>'
+            + '<div style="font-family:var(--font-ui);font-size:13px;font-weight:700;color:' + (enabled?'var(--accent)':'var(--text)') + '">Spend extra die <span style="font-size:11px;color:var(--text3);font-weight:500">(+1 die)</span></div>'
+            + '<div style="font-family:var(--font-body);font-size:13px;color:var(--text2);margin-top:6px;line-height:1.8">'
+            + '• <strong style="color:var(--text)">Organic Defense:</strong> +2 AC for the duration<br>'
+            + '• <strong style="color:var(--text)">Empowered Healing:</strong> when a spell restores HP, expend 1 die and add the roll to HP restored'
+            + '</div></div></div></div>';
+    }
+
+    if (hasIMF) {
+      const chosen = state.imfChoice || '';
+      const imfOpts = [
+        { id:'stony_epidermis', label:'Stony Epidermis', desc:'Advantage on CON saves for Concentration; resistance to 1 damage type (your choice)' },
+        { id:'superior_stride', label:'Superior Stride', desc:'Dash as Bonus Action (unarmored); climb & swim speed = Speed' },
+        { id:'unnatural_flexibility', label:'Unnatural Flexibility', desc:'+1 AC; move through 1-inch spaces; spend 5 ft movement to escape Restrained or Grappled' },
+      ];
+      html += '<div style="margin-bottom:16px">'
+            + '<div style="font-family:var(--font-ui);font-size:11px;font-weight:700;color:var(--text);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Improved Mutable Form (lv10) - Choose One Additional Benefit</div>'
+            + '<div style="display:flex;flex-direction:column;gap:8px">'
+            + imfOpts.map(o => {
+                const sel = chosen === o.id;
+                return '<div onclick="setMutableFormChoice(\'imfChoice\',\'' + o.id + '\')"'
+                  + ' style="border:2px solid ' + (sel?'var(--accent)':'var(--border)') + ';background:' + (sel?'rgba(45,168,109,.1)':'var(--bg3)') + ';border-radius:var(--radius);padding:10px 14px;cursor:pointer;display:flex;align-items:flex-start;gap:12px">'
+                  + '<div style="width:16px;height:16px;border-radius:50%;border:2px solid ' + (sel?'var(--accent)':'var(--border2)') + ';background:' + (sel?'var(--accent)':'transparent') + ';flex-shrink:0;margin-top:2px"></div>'
+                  + '<div><div style="font-family:var(--font-ui);font-size:13px;font-weight:700;color:' + (sel?'var(--accent)':'var(--text)') + '">' + o.label + '</div>'
+                  + '<div style="font-family:var(--font-body);font-size:12px;color:var(--text2);margin-top:3px;line-height:1.5">' + o.desc + '</div></div></div>';
+              }).join('')
+            + '</div></div>';
+
+      // Damage type picker for Stony Epidermis resistance
+      if (chosen === 'stony_epidermis') {
+        const dmgTypes = ['Acid','Bludgeoning','Cold','Fire','Force','Lightning','Necrotic','Piercing','Poison','Psychic','Radiant','Slashing','Thunder'];
+        const curType = state.stonyEpidermisType || '';
+        html += '<div style="margin-top:-6px;margin-bottom:16px;padding-left:4px">'
+              + '<label style="font-family:var(--font-ui);font-size:11px;color:var(--text2);display:block;margin-bottom:6px">Resistance damage type:</label>'
+              + '<select class="choice-select" onchange="setMutableFormChoice(\'stonyEpidermisType\', this.value)">'
+              + '<option value="">- Choose -</option>'
+              + dmgTypes.map(t => `<option value="${t}" ${curType===t?'selected':''}>${t}</option>`).join('')
+              + '</select></div>';
+      }
+    }
+
+    const totalDice = 1 + (hasFW && state.fleshWeaverActive ? 1 : 0);
+    html += '<button onclick="activateMutableForm()" class="btn-primary" style="margin-top:6px">'
+          + '▶ ACTIVATE - Spend ' + totalDice + ' Psionic Energy Die' + (totalDice>1?'s':'') + '</button>';
+
+  } else {
+    const tempHP  = state.tempHP  || 0;
+    const dieRoll = state.dieRoll || 0;
+
+    let activeHtml = '<div style="background:rgba(45,168,109,.1);border:2px solid var(--accent);border-radius:var(--radius);padding:16px;margin-bottom:16px">'
+      + '<div style="font-family:var(--font-title);font-size:16px;font-weight:700;color:var(--accent);margin-bottom:12px;letter-spacing:1px">◉ MUTABLE FORM ACTIVE</div>'
+      + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">'
+      + '<div style="background:var(--bg3);border-radius:var(--radius);padding:10px;text-align:center">'
+      + '<div style="font-family:var(--font-title);font-size:26px;font-weight:700;color:var(--text)">' + tempHP + '</div>'
+      + '<div style="font-family:var(--font-ui);font-size:11px;font-weight:600;color:var(--text2);letter-spacing:.5px">TEMP HP</div>'
+      + '<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-top:2px">(rolled ' + dieRoll + ' + ' + intMod + ' INT)</div></div>'
+      + '<div style="background:var(--bg3);border-radius:var(--radius);padding:10px;text-align:center;display:flex;flex-direction:column;justify-content:center">'
+      + '<div style="font-family:var(--font-title);font-size:18px;font-weight:700;color:var(--text)">+5 ft / +5 ft</div>'
+      + '<div style="font-family:var(--font-ui);font-size:11px;font-weight:600;color:var(--text2);letter-spacing:.5px">REACH / SPEED</div></div>'
+      + '</div>'
+      + '<div style="font-family:var(--font-body);font-size:14px;color:var(--text);line-height:1.9">'
+      + '• Touch spells have 10 ft range<br>• Duration: <strong>' + dur + '</strong>';
+
+    if (state.fleshWeaverActive) {
+      activeHtml += '<br>• <strong>Organic Defense:</strong> +2 AC'
+                  + '<br>• <strong>Empowered Healing:</strong> when a spell restores HP, expend 1 die and add roll to HP restored';
+    }
+    if (state.imfChoice && imfLabels[state.imfChoice]) {
+      const imfDescs = {
+        stony_epidermis: 'Adv on CON saves (concentration); resistance to ' + (state.stonyEpidermisType || '1 damage type'),
+        superior_stride: 'Dash as Bonus Action (unarmored); climb & swim = Speed',
+        unnatural_flexibility: '+1 AC; move through 1-inch spaces; escape Restrained/Grappled (5 ft)',
+      };
+      activeHtml += '<br>• <strong>' + imfLabels[state.imfChoice] + ':</strong> ' + imfDescs[state.imfChoice];
+    }
+    activeHtml += '</div></div>';
+    html += activeHtml;
+
+    html += '<div style="margin-bottom:16px">'
+          + '<div style="font-family:var(--font-ui);font-size:11px;font-weight:700;color:var(--text2);margin-bottom:8px;letter-spacing:.5px;text-transform:uppercase">Adjust Temp HP</div>'
+          + '<div style="display:flex;align-items:center;gap:10px">'
+          + '<button class="tbtn" style="font-size:14px;padding:6px 14px" onclick="adjustMutableFormTempHP(-1)">−</button>'
+          + '<span style="font-family:var(--font-title);font-size:22px;font-weight:700;min-width:36px;text-align:center;color:var(--text)">' + tempHP + '</span>'
+          + '<button class="tbtn" style="font-size:14px;padding:6px 14px" onclick="adjustMutableFormTempHP(1)">+</button>'
+          + '<button class="tbtn" style="margin-left:auto;color:var(--red);border-color:var(--red);font-size:11px" onclick="endMutableForm()">✕ End Form</button>'
+          + '</div></div>';
+  }
+
+  body.innerHTML = html;
+}
+window.renderMutableFormModal = renderMutableFormModal;
+
+function activateMutableForm() {
+  if (!currentChar) return;
+  if (!currentChar._mutableForm) currentChar._mutableForm = {};
+
+  const subLv = getClassLevelCount('psion') || getLevel();
+  const dieSize = subLv < 5 ? 6 : subLv < 11 ? 8 : subLv < 17 ? 10 : 12;
+  const _ans = prompt(`Roll your Psionic Energy Die (d${dieSize}) and enter the result:`);
+  if (_ans === null) return;                                     // cancelled - nothing spent
+  const dieRoll = parseInt(_ans, 10);
+  if (!(dieRoll >= 1 && dieRoll <= dieSize)) { toast(`Enter a number from 1 to ${dieSize}`, 'warn'); return; }
+  const intMod  = abilityMod(getAbilities().int);
+  const rolledTempHP = Math.max(1, dieRoll + intMod);
+
+  const hasFW = subLv >= 6;
+  const diceSpent = 1 + (hasFW && currentChar._mutableForm.fleshWeaverActive ? 1 : 0);
+  if (!currentChar.resources) currentChar.resources = {};
+  const curUsed = parseInt(currentChar.resources['psionic_energy_dice']) || 0;
+  currentChar.resources['psionic_energy_dice'] = curUsed + diceSpent;
+
+  // Per 5e 2024 temp HP rules: take the HIGHER of current temp HP and the new roll - never add them.
+  const hpTempEl  = document.getElementById('hp-temp');
+  const curTempHP = parseInt(hpTempEl?.value ?? currentChar.hp_temp) || 0;
+  const finalTempHP = Math.max(rolledTempHP, curTempHP);
+
+  currentChar._mutableForm.active     = true;
+  currentChar._mutableForm.dieRoll    = dieRoll;
+  currentChar._mutableForm.tempHP     = finalTempHP;   // single source of truth, matches the real field
+  currentChar._mutableForm.diceSpent  = diceSpent;
+
+  if (hpTempEl) hpTempEl.value = finalTempHP;
+  currentChar.hp_temp = finalTempHP;
+
+  refreshMutableFormMechanics();
+  renderMutableFormModal();
+  if (typeof renderResourceTracker === 'function') renderResourceTracker();
+  debouncedSave();
+}
+window.activateMutableForm = activateMutableForm;
+
+// Auto-deactivate Mutable Form if the character is no longer a Metamorph Psion
 // (e.g. class/subclass changed away from it). Real HP/temp HP stays untouched -
 // only the form's mechanical bonuses (AC, speed, etc.) stop applying.
+function deactivateMutableFormIfIneligible() {
+  if (!currentChar?._mutableForm?.active) return;
+  const stillEligible = getAllClasses().some(e =>
+    e.class?.toLowerCase() === 'psion' && (e.subclass || '').toLowerCase().includes('metamorph')
+  );
+  if (stillEligible) return;
 
+  currentChar._mutableForm.active     = false;
+  currentChar._mutableForm.dieRoll    = 0;
+  currentChar._mutableForm.diceSpent  = 0;
+  // Temp HP already granted is NOT removed - it persists per 5e rules until used or a Long Rest.
+  if (typeof refreshMutableFormMechanics === 'function') refreshMutableFormMechanics();
+  if (typeof toast === 'function') toast('Mutable Form deactivated - no longer a Metamorph Psion', 'info');
+}
+window.deactivateMutableFormIfIneligible = deactivateMutableFormIfIneligible;
 
+function endMutableForm() {
+  if (!currentChar?._mutableForm) return;
+  currentChar._mutableForm.active    = false;
+  currentChar._mutableForm.tempHP    = 0;
+  currentChar._mutableForm.dieRoll   = 0;
+  currentChar._mutableForm.diceSpent = 0;
+  refreshMutableFormMechanics();
+  renderMutableFormModal();
+  debouncedSave();
+}
+window.endMutableForm = endMutableForm;
 
+function adjustMutableFormTempHP(delta) {
+  if (!currentChar?._mutableForm) return;
+  currentChar._mutableForm.tempHP = Math.max(0, (currentChar._mutableForm.tempHP || 0) + delta);
+  // Keep real Temp HP field in sync
+  const hpTempEl = document.getElementById('hp-temp');
+  if (hpTempEl) { hpTempEl.value = currentChar._mutableForm.tempHP; currentChar.hp_temp = currentChar._mutableForm.tempHP; }
+  renderMutableFormModal();
+  debouncedSave();
+}
+window.adjustMutableFormTempHP = adjustMutableFormTempHP;
 
+function toggleFleshWeaver() {
+  if (!currentChar._mutableForm) currentChar._mutableForm = {};
+  currentChar._mutableForm.fleshWeaverActive = !currentChar._mutableForm.fleshWeaverActive;
+  refreshMutableFormMechanics();
+  renderMutableFormModal();
+  debouncedSave();
+}
+window.toggleFleshWeaver = toggleFleshWeaver;
 
+function setMutableFormChoice(field, value) {
+  if (!currentChar._mutableForm) currentChar._mutableForm = {};
+  currentChar._mutableForm[field] = value;
+  refreshMutableFormMechanics();
+  renderMutableFormModal();
+  debouncedSave();
+}
+window.setMutableFormChoice = setMutableFormChoice;
+
+// Recalculate every stat panel affected by Mutable Form
+function refreshMutableFormMechanics() {
+  if (typeof onACChange === 'function') onACChange();
+  if (typeof calcSpeed === 'function') calcSpeed();
+  if (typeof renderSavesBlock === 'function') renderSavesBlock();
+  if (typeof recalcQuickStats === 'function') recalcQuickStats();
+  if (typeof renderAttacksPanel === 'function') renderAttacksPanel();
+  if (typeof renderActiveEffects === 'function') renderActiveEffects();
+}
+window.refreshMutableFormMechanics = refreshMutableFormMechanics;
 
 // ═══════════════════════════════════════════════════════════
+// STARRY FORM MODAL (Circle of Stars Druid)
 // ═══════════════════════════════════════════════════════════
 const STARRY_CONSTELLATIONS = {
   archer: {
     label: 'Archer',
-    descBase: '',
-    descUp:   '',
+    get descBase() { return _bt('e8dae370'); }, set descBase(v) { Object.defineProperty(this, 'descBase', { value: v, writable: true, enumerable: true, configurable: true }); },
+    get descUp() { return _bt('8bfa5121'); }, set descUp(v) { Object.defineProperty(this, 'descUp', { value: v, writable: true, enumerable: true, configurable: true }); },
   },
   chalice: {
     label: 'Chalice',
-    descBase: '',
-    descUp:   '',
+    get descBase() { return _bt('5c38e1fe'); }, set descBase(v) { Object.defineProperty(this, 'descBase', { value: v, writable: true, enumerable: true, configurable: true }); },
+    get descUp() { return _bt('14d66193'); }, set descUp(v) { Object.defineProperty(this, 'descUp', { value: v, writable: true, enumerable: true, configurable: true }); },
   },
   dragon: {
     label: 'Dragon',
-    descBase: '',
-    descUp:   '',
+    get descBase() { return _bt('23cd91d5'); }, set descBase(v) { Object.defineProperty(this, 'descBase', { value: v, writable: true, enumerable: true, configurable: true }); },
+    get descUp() { return _bt('b54a3824'); }, set descUp(v) { Object.defineProperty(this, 'descUp', { value: v, writable: true, enumerable: true, configurable: true }); },
   },
 };
 
+function openStarryFormModal() {
+  renderStarryFormModal();
+  openModal('starry-form-modal');
+}
+window.openStarryFormModal = openStarryFormModal;
 
+function renderStarryFormModal() {
+  const body   = document.getElementById('starry-form-body');
+  const metaEl = document.getElementById('starry-form-meta');
+  if (!body || !currentChar) return;
 
+  const subLv    = getCircleOfStarsLevel();
+  const hasUp    = subLv >= 10;   // Twinkling Constellations - upgraded benefits, switch freely
+  const hasResist = subLv >= 14;  // Full of Stars
 
+  const state    = currentChar._starryForm || {};
+  const isActive = !!state.active;
+  const wisMod   = abilityMod(getAbilities().wis);
 
+  const usesMax  = getWildShapeUsesMax();
+  const usesUsed = parseInt(currentChar._wsUsesUsed) || 0;
+  const usesLeft = Math.max(0, usesMax - usesUsed);
+
+  if (metaEl) {
+    metaEl.textContent = isActive
+      ? `ACTIVE · Duration: 10 minutes${hasUp ? ' · switch constellation freely each turn' : ''}`
+      : `Circle of Stars level ${subLv} · Costs 1 Wild Shape use (${usesLeft}/${usesMax} left) · Bonus Action`;
+    metaEl.style.color = isActive ? 'var(--accent)' : '';
+    metaEl.style.fontSize = '12px';
+  }
+
+  const constOpts = (chosen, onSelect, locked) => Object.entries(STARRY_CONSTELLATIONS).map(([id, c]) => {
+    const sel = chosen === id;
+    const desc = hasUp ? c.descUp : c.descBase;
+    return `<div ${locked ? '' : `onclick="${onSelect}('${id}')"`}
+      style="border:2px solid ${sel?'var(--accent)':'var(--border)'};background:${sel?'rgba(45,168,109,.1)':'var(--bg3)'};border-radius:var(--radius);padding:10px 14px;${locked?'':'cursor:pointer'};display:flex;align-items:flex-start;gap:12px;margin-bottom:8px">
+      <div style="width:16px;height:16px;border-radius:50%;border:2px solid ${sel?'var(--accent)':'var(--border2)'};background:${sel?'var(--accent)':'transparent'};flex-shrink:0;margin-top:2px"></div>
+      <div><div style="font-family:var(--font-ui);font-size:13px;font-weight:700;color:${sel?'var(--accent)':'var(--text)'}">${c.label}</div>
+      <div style="font-family:var(--font-body);font-size:12px;color:var(--text2);margin-top:3px;line-height:1.5">${desc}</div></div>
+      </div>`;
+  }).join('');
+
+  let html = '';
+
+  if (!isActive) {
+    html += `<div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:16px">
+      <div style="font-family:var(--font-ui);font-size:11px;font-weight:700;color:var(--accent);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Base Benefits</div>
+      <div style="font-family:var(--font-body);font-size:14px;color:var(--text);line-height:2">
+        • Luminous - shed bright light 10 ft, dim light +10 ft<br>
+        • Duration: <strong>10 minutes</strong><br>
+        ${hasResist ? '• <strong>Full of Stars:</strong> Resistance to Bludgeoning, Piercing, Slashing<br>' : ''}
+      </div></div>
+      <div style="margin-bottom:6px">
+        <div style="font-family:var(--font-ui);font-size:11px;font-weight:700;color:var(--text);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Choose a Constellation</div>
+        ${constOpts(state.constellation || '', 'setStarryFormConstellation', false)}
+      </div>
+      <button onclick="activateStarryForm()" class="btn-primary" style="margin-top:6px" ${!state.constellation || usesLeft<=0 ? 'disabled' : ''}>
+        ${usesLeft<=0 ? 'No Wild Shape uses left' : '▶ ACTIVATE - Spend 1 Wild Shape Use'}
+      </button>`;
+  } else {
+    const c = STARRY_CONSTELLATIONS[state.constellation];
+    html += `<div style="background:rgba(45,168,109,.1);border:2px solid var(--accent);border-radius:var(--radius);padding:16px;margin-bottom:16px">
+      <div style="font-family:var(--font-title);font-size:16px;font-weight:700;color:var(--accent);margin-bottom:12px;letter-spacing:1px">◉ STARRY FORM ACTIVE</div>
+      <div style="font-family:var(--font-body);font-size:14px;color:var(--text);line-height:1.9">
+        • Luminous - bright light 10 ft, dim +10 ft<br>
+        • <strong>${c?.label||'-'}:</strong> ${c ? (hasResist ? c.descUp : c.descBase) : '-'}<br>
+        ${hasResist ? '• <strong>Full of Stars:</strong> Resistance to Bludgeoning, Piercing, Slashing<br>' : ''}
+        • WIS modifier: <strong>${wisMod>=0?'+':''}${wisMod}</strong>
+      </div></div>`;
+
+    if (hasUp) {
+      html += `<div style="margin-bottom:16px">
+        <div style="font-family:var(--font-ui);font-size:11px;font-weight:700;color:var(--text);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Twinkling Constellations - Switch Freely</div>
+        ${constOpts(state.constellation || '', 'setStarryFormConstellation', false)}
+      </div>`;
+    }
+
+    html += `<button class="tbtn" style="color:var(--red);border-color:var(--red);font-size:11px" onclick="endStarryForm()">✕ End Form</button>`;
+  }
+
+  body.innerHTML = html;
+}
+window.renderStarryFormModal = renderStarryFormModal;
+
+function activateStarryForm() {
+  if (!currentChar) return;
+  if (!currentChar._starryForm) currentChar._starryForm = {};
+  if (!currentChar._starryForm.constellation) { toast('Choose a constellation first.', 'info'); return; }
+
+  const usesMax  = getWildShapeUsesMax();
+  const usesUsed = parseInt(currentChar._wsUsesUsed) || 0;
+  if (usesUsed >= usesMax) { toast('No Wild Shape uses left.', 'info'); return; }
+
+  currentChar._wsUsesUsed = usesUsed + 1;
+  currentChar._starryForm.active = true;
+
+  syncStarryFormMechanics();
+  renderStarryFormModal();
+  if (typeof renderWildShapeList === 'function') renderWildShapeList();
+  if (typeof renderClassChoices === 'function') renderClassChoices();
+  if (typeof renderAttacksPanel === 'function') renderAttacksPanel();
+  if (typeof renderResourceTracker === 'function') renderResourceTracker();
+  debouncedSave();
+}
+window.activateStarryForm = activateStarryForm;
+
+function setStarryFormConstellation(id) {
+  if (!currentChar) return;
+  if (!currentChar._starryForm) currentChar._starryForm = {};
+  currentChar._starryForm.constellation = id;
+  syncStarryFormMechanics();
+  renderStarryFormModal();
+  if (typeof renderClassChoices === 'function') renderClassChoices();
+  if (typeof renderAttacksPanel === 'function') renderAttacksPanel();
+  debouncedSave();
+}
+window.setStarryFormConstellation = setStarryFormConstellation;
+
+function endStarryForm() {
+  if (!currentChar?._starryForm) return;
+  currentChar._starryForm.active = false;
+  syncStarryFormMechanics();
+  renderStarryFormModal();
+  if (typeof renderClassChoices === 'function') renderClassChoices();
+  if (typeof renderAttacksPanel === 'function') renderAttacksPanel();
+  debouncedSave();
+}
+window.endStarryForm = endStarryForm;
 
 // Auto-deactivate if the character is no longer eligible (e.g. subclass
+// changed away from Circle of Stars) - the Wild Shape use already spent
+// is not refunded, matching how Mutable Form handles the same situation.
+function deactivateStarryFormIfIneligible() {
+  if (!currentChar?._starryForm?.active) return;
+  if (getCircleOfStarsLevel() >= 3) return;
+  currentChar._starryForm.active = false;
+  syncStarryFormMechanics();
+  if (typeof toast === 'function') toast('Starry Form deactivated - no longer Circle of Stars', 'info');
+}
+window.deactivateStarryFormIfIneligible = deactivateStarryFormIfIneligible;
 
 // Full of Stars (level 14): Bludgeoning/Piercing/Slashing resistance
+// while Starry Form is active. Conditional on active state, so this is
 // synced separately from syncSubclassResistances() rather than folded
 // into it - that function only handles always-on, level-gated grants.
+function syncStarryFormMechanics() {
+  if (!currentChar) return;
+  if (!currentChar.damageStates) currentChar.damageStates = {};
+  const RESIST_TYPES = ['bludgeoning', 'piercing', 'slashing'];
+  const shouldGrant = isEffectActive('starry_form') && getCircleOfStarsLevel() >= 14;
+  const prevAuto = currentChar._starryFormAutoResistances || [];
+
+  prevAuto.forEach(t => {
+    if (currentChar.damageStates[t] === 'resistant' && !shouldGrant) delete currentChar.damageStates[t];
+  });
+
+  if (shouldGrant) {
+    RESIST_TYPES.forEach(t => { if (!currentChar.damageStates[t]) currentChar.damageStates[t] = 'resistant'; });
+    currentChar._starryFormAutoResistances = RESIST_TYPES;
+  } else {
+    currentChar._starryFormAutoResistances = [];
+  }
+
+  if (typeof calcSpeed === 'function') calcSpeed();
+  if (typeof renderSavesBlock === 'function') renderSavesBlock();
+  if (typeof recalcQuickStats === 'function') recalcQuickStats();
+  if (typeof renderActiveEffects === 'function') renderActiveEffects();
+  if (typeof renderResistances === 'function') renderResistances();
+}
+window.syncStarryFormMechanics = syncStarryFormMechanics;
 
 // ═══════════════════════════════════════════════════════════
 // SUMMON TAB
@@ -43083,11 +45803,18 @@ window.modSign = modSign;
 
 // Spells that trigger the Summon tab
 const SUMMON_SPELL_KEYS = new Set([
-  'summon_dragon','conjure_animals','conjure_elemental','conjure_fey',
+  'summon_aberration','summon_beast','summon_celestial','summon_construct',
+  'summon_dragon','summon_elemental','summon_fey',
+  'summon_fiend','summon_lesser_demons','summon_shadowspawn','summon_undead',
+  'summon_astral_entity','conjure_animals','conjure_elemental','conjure_fey',
   'conjure_minor_elementals','conjure_woodland_beings','animate_dead',
-  'find_steed','create_undead',
+  'find_steed','danse_macabre','infernal_calling','create_undead',
   // existing Find Familiar familiar (or conjures its own) rather than being
-  'giant_insect','animate_objects',
+  // a wholly separate creature; Summon Dinosaur/Summon Plant follow the
+  // exact same Summon-X pattern (choose a form, Dinosaur/Plant Spirit stat
+  // block) as the built-in Summon Beast/Fey/etc. spells above.
+  'battle_familiar','summon_dinosaur','summon_plant',
+  'homunculus_servant','giant_insect','animate_objects',
 ]);
 
 // Scaling definitions: each spell with formulas for AC, HP per slot level, and form options
@@ -43230,6 +45957,18 @@ const SUMMON_SPELL_DEFS = {
   },
 };
 
+// Semblance of Life (Vestige Patron 14): which spirit, and its spell level (half your Warlock level, round down; max 9)
+function semblanceOfLifeSpell() {
+  if (!currentChar) return null;
+  const e = getAllClasses().find(x => (x.class || '').toLowerCase() === 'warlock' && /vestige/i.test(x.subclass || ''));
+  const lv = e ? (e.levels || []).length : 0;
+  if (lv < 14) return null;
+  const f = String(currentChar._companionChoice?.vestige_form || 'vestige_celestial');
+  const key = { vestige_celestial: 'summon_celestial', vestige_fiend: 'summon_fiend', vestige_undead: 'summon_undead' }[f];
+  if (!key || !SUMMON_SPELL_DEFS[key]) return null;
+  return { key, name: 'Semblance of Life (' + SUMMON_SPELL_DEFS[key].creatureName + ')', slot: Math.min(9, Math.floor(lv / 2)) };
+}
+window.semblanceOfLifeSpell = semblanceOfLifeSpell;
 
 function getSummonSpells() {
   if (!currentChar) return [];
@@ -43261,16 +46000,26 @@ function getSummonSpells() {
     seen.add(s.key);
     return true;
   });
+  // Vestige Patron's Semblance of Life (level 14): the vestige can take the Celestial / Fiendish / Undead Spirit
+  // form - the Summon Celestial / Fiend / Undead stat block, at a spell level of half your Warlock level
+  const _sem = typeof semblanceOfLifeSpell === 'function' ? semblanceOfLifeSpell() : null;
+  if (_sem && !seen.has(_sem.key)) { seen.add(_sem.key); result.push(_sem); }
+  // Urnblade's Shadow Ally isn't a spell, but it shows in the Summon tab
+  // via the same mechanism (see SUMMON_SPELL_DEFS.urnblade_shadow and the
   // shadow_ally Active Effects toggle) - listed here whenever the item
   // could grant it, the same way a real summon spell is listed whether or
   // not it's the character's currently active one.
+  if (typeof hasShadowAllyAccess === 'function' && hasShadowAllyAccess()) {
+    result.push({ key: 'urnblade_shadow', name: 'Shadow Ally (Urnblade)' });
+  }
   return result;
 }
 
 function updateSummonTabVisibility() {
   const tab = document.getElementById('tab-summon');
   if (!tab) return;
-  const hasSummon = (getSummonSpells().length > 0);
+  // Magen created with Create Magen live on this tab too (see CREATE MAGEN)
+  const hasSummon = getSummonSpells().length > 0 || (typeof magenWantsSummonTab === 'function' && magenWantsSummonTab());
   tab.style.display = hasSummon ? '' : 'none';
   if (!hasSummon && document.getElementById('page-summon')?.classList.contains('active')) {
     switchPage('main');
@@ -43281,6 +46030,8 @@ window.updateSummonTabVisibility = updateSummonTabVisibility;
 // ── Add-a-summon control ──────────────────────────────────
 // Lists every summon source the character could add (real prepared/known
 // summon spells, from getSummonSpells()) that isn't already active and
+// isn't toggle-managed (see urnblade_shadow's def) - those are added and
+// removed exclusively through their own Active Effects toggle instead.
 function renderSummonAddControl() {
   const sel = document.getElementById('summon-add-select');
   if (!sel || !currentChar) return;
@@ -43708,6 +46459,7 @@ function initTheme() {
   applyThemeFull('default-dark');
 }
 
+// Sets the full theme (e.g. "psionic-dark") and saves it onto the
 // currently loaded character, if any - deliberately NOT persisted to
 // localStorage, so the color scheme only ever reflects the specific
 // character you've loaded, not something carried over between different
@@ -43731,6 +46483,7 @@ function applyThemeFull(themeKey) {
 }
 window.applyThemeFull = applyThemeFull;
 
+// Legacy name kept as a thin wrapper - old call sites (and the
 
 // Flips dark/light for whichever family is currently active.
 function tbMoreToggle(e) {
@@ -43999,9 +46752,11 @@ window.updateCustomThemeSeed = updateCustomThemeSeed;
 // FEATURES TAB
 // ═══════════════════════════════════════════════════════════
 
+// Some subclasses (Great Old One, and likely others) have BOTH a raw
 // bonusSpells array (the machine-readable list actually used to grant the
 // spells - see getSubclassBonusSpells()) AND a hand-authored features[]
 // entry whose prose already spells out that exact same list level-by-
+// level (e.g. "Great Old One Spells"). populateFeaturesTab() used to
 // always build its own auto-generated "Bonus Spells (Always Prepared)"
 // card from bonusSpells on top of that, so a subclass with both ended up
 // showing the same list twice - once auto-generated, once hand-written.
@@ -44069,6 +46824,7 @@ function populateFeaturesTab() {
     });
   })();
 
+  // ── Book of Shadows (Pact of the Tome cantrips + rituals) ────────────
   // Two small tables instead of one card per spell.
   (() => {
     const rituals  = getPactTomeRituals();
@@ -44240,9 +46996,11 @@ function populateFeaturesTab() {
       // choice in the game rather than what this character actually has -
       // redundant and overwhelming next to the dedicated summary card each
       // of these already gets elsewhere in this function (Invocations
+      // Known, Metamagic, Psionic Discipline, etc.), so they're excluded
       // from the personal Features tab entirely rather than dumping the
+      // full rulebook reference list onto every character's card list.
       const _REFERENCE_TABLE_FEATURES = new Set([
-        'eldritch invocation options', 'metamagic options',
+        'eldritch invocation options', 'metamagic options', 'psionic discipline options',
       ]);
       (eClsData.features || []).filter(f => {
         if (f.level > eLv) return false;
@@ -44280,6 +47038,7 @@ function populateFeaturesTab() {
 
     if (eSubData && eLv >= 3) {
       if (eSubData.bonusSpellsByChoice) {
+        // Choice-dependent bonus spells (e.g. Genie Kind, Circle of the Land) -
         // resolve the same way getSubclassBonusSpells() does, so the card here
         // always matches what's actually granted in the Known Spells list.
         const choiceKey = eSubData.bonusSpellChoiceId || 'genie_kind';
@@ -44326,6 +47085,8 @@ function populateFeaturesTab() {
         const spells = eSubData.bonusSpells;
         // Group each spell by the class level at which it actually unlocks - derived
         // from the spell's own level via subclassSpellMinClassLevel(), the same
+        // function getSubclassBonusSpells() uses. Some subclasses (e.g. Psion's
+        // Metamorph) unlock four spells at once at level 3 because two spell levels'
         // worth of slots open simultaneously for full casters - a fixed "2 spells
         // per unlock, every 3/5/9/13/17" assumption doesn't hold for those.
         const castType = eClsData?.spellcasting?.type || 'full';
@@ -44354,12 +47115,14 @@ function populateFeaturesTab() {
         }
       }
       (eSubData.features || []).filter(f => Math.max(3, f.level) <= eLv && f.name?.trim()).forEach((f, i) => {
+        // Strip level suffix like " (Drakewarden 7)" for clean display
         const _cleanSubName = (f.name||'').replace(/\s*\([A-Za-z\s]+\d+\)\s*$/, '').trim();
         f = { ...f, name: _cleanSubName };
         // Subclass feature levels are relative to class level; convert to
         // char level. Clamped to a minimum of class-level 3 first - under
         // 2024 rules every class picks its subclass (and gains its first
         // subclass features) at level 3, with no exceptions, but a lot of
+        // the underlying subclass data here (mostly the older Domain/
         // Circle-style subclasses) still has its initial features tagged
         // at level 1 or 2 from before that rule existed. This corrects the
         // displayed level without needing to hand-edit each one.
@@ -44369,7 +47132,7 @@ function populateFeaturesTab() {
           level: fCharLv, id: `sub_${ci}_${f.level}_${i}`, name: f.name,
           source: entry.subclass, sourceType: 'Subclass',
           desc: f.desc, usages: f.usages, recovery: f.recovery,
-          isTable: (f.isTable),
+          isTable: f.isTable || false,
         });
       });
     }
@@ -44381,6 +47144,8 @@ function populateFeaturesTab() {
   if (bg?.originFeat || bg?.feat) {
     const originFeatName = _bgFeatResolved(bg.originFeat || bg.feat) || (bg.originFeat || bg.feat);
     const phb = findFeatCatalogEntry(originFeatName);
+    // Background-granted origin feats that themselves grant spells (Aberrant
+    // Dragonmark's Aberrant Magic, any "Magic Initiate (X)" variant used as
     // an origin feat, etc.) never had a Choose Spells picker wired here -
     // the currentChar.feats loop below (manually-added Additional Feats)
     // has one, but a background's origin feat renders through this
@@ -44484,6 +47249,7 @@ function populateFeaturesTab() {
     ];
 
     // Choice IDs that already get their own dedicated, properly-combined
+    // card elsewhere in this function (Eldritch Invocations, Book of
     // Shadows cantrips/rituals, Mystic Arcanum) - without this exclusion
     // they'd ALSO get caught by the generic "wires:['display']" loop
     // below and produce a second, worse-formatted duplicate card (a
@@ -44503,6 +47269,7 @@ function populateFeaturesTab() {
       // happens to be stored on the choice definition itself. Same
       // defensive floor as the subclass features list, applied here too
       // since this is a separate lookup path that had its own instance of
+      // the same stale-data problem (Genie Kind was minLevel:1).
       const effMinLevel = def.showIfSubclass ? Math.max(3, def.minLevel || 1) : (def.minLevel || 1);
       if (eLv < effMinLevel) continue;
       const saved = currentChar.class_choices?.[def.id];
@@ -44568,6 +47335,7 @@ function populateFeaturesTab() {
   // Same pattern as the class-choice display loop just above, but sourced
   // from getFeatResistanceChoiceDefs() - surfaces the player's saved pick
   // (e.g. which damage type Dragonscarred grants) as its own card here,
+  // matching how a subclass choice like Genie Kind shows up.
   (typeof getFeatResistanceChoiceDefs === 'function' ? getFeatResistanceChoiceDefs() : []).forEach(def => {
     if (!def.wires?.includes('display')) return;
     const saved = currentChar.class_choices?.[def.id];
@@ -44608,6 +47376,7 @@ function populateFeaturesTab() {
     return (a.name || '').localeCompare(b.name || '');
   });
 
+  // ── Tables (Wild Magic Surge, etc.) ─────────────────────────
   // Pulled out of the normal level-grouped flow: the full interactive
   // table renders only in the dedicated Tables tab; the Features tab gets
   // a compact link card at the very top instead. Both are built from this
@@ -44733,11 +47502,14 @@ function populateFeaturesTab() {
         onclick="event.stopPropagation();openSpellDetailModal('${k}','${sp.name.replace(/'/g,"\\'")}')">📖 ${sp.name}</span>`;
     }).join('');
 
+    // The Genie's spell reference table lists all four kinds side by side;
+    // column matches the character's Genie Kind choice, so the table reads
     // as "here's what you actually have" rather than a flat wall of options.
     // Route displayed text through any DM override, keyed by the entry's
     // actual identity (class/subclass/race/feat + feature name) rather than
     // the synthetic per-render e.id, so an override survives across
     // sessions and re-renders. Excludes isHtml entries (e.g. the combined
+    // Invocations/Book of Shadows/Arcanum cards) - those are synthesized
     // from several spells with their own nested clickable links baked in,
     // not a single RAW passage, and embedding that much pre-existing
     // markup (each with its own onclick="..." attributes) into the edit
@@ -44752,8 +47524,10 @@ function populateFeaturesTab() {
     }
 
     let _descForRender = getEffectiveText(overrideKey, e.desc);
+    // Note: this used to special-case "Expanded Spell List"/"The Genie"
     // here, manually building and appending a plain-text spell summary.
     // That's now handled generically by formatFeatureDescHtml's [+] tag
+    // parser (see buildGenieExpandedSpellTable) via the "Genie Expanded
     // - keeping both was producing the table twice (once as a real table
     // from the [+] parser, once as the old appended plain-text lines).
 
@@ -44799,6 +47573,28 @@ function populateFeaturesTab() {
   `;
   });
 
+  // ── Psionic Disciplines (Psion only) ─────────────────────
+  if (hasClass('psion')) {
+    const selectedDiscs = (currentChar.class_choices?.psionic_disciplines || []);
+    if (selectedDiscs.length) {
+      html2 += `<div style="font-family:var(--font-ui);font-size:9px;text-transform:uppercase;letter-spacing:1.5px;color:var(--text3);margin:12px 0 6px;padding-top:8px;border-top:1px solid var(--border)">Psionic Disciplines</div>`;
+      selectedDiscs.forEach(disc => {
+        // Strip the description suffix after the em-dash if present
+        // Split on em-dash (-), en-dash, or the literal string \u2014
+        const _sep = disc.indexOf('-') > -1 ? '-' : '\u2014';
+        const discName = disc.split(_sep)[0].trim();
+        const discDesc = DISCIPLINE_DESCS[discName] || (disc.indexOf(_sep) > -1 ? disc.slice(disc.indexOf(_sep) + _sep.length).trim() : disc);
+        const safeDesc = (DISCIPLINE_DESCS[discName] || '').replace(/[<>&"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+        html2 += `<div class="feat-card" style="margin-bottom:6px">
+          <div class="feat-card-header">
+            <span class="feat-card-name">${discName.replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}</span>
+            <span style="font-family:var(--font-ui);font-size:9px;color:var(--accent2);letter-spacing:.5px">DISCIPLINE</span>
+          </div>
+          <div class="feat-card-desc">${safeDesc || '-'}</div>
+        </div>`;
+      });
+    }
+  }
 
   el.innerHTML = typeof linkifyGlossaryTerms === 'function' ? linkifyGlossaryTerms(html2) : html2;
 
@@ -44981,6 +47777,7 @@ function renderClassRows() {
         realEntry.subclass = '';
         realEntry.levels   = Array.from({length: lv}, (_, i) => i + 1);
       }
+      // Sync legacy flat fields immediately
       if (idx === 0) {
         currentChar.class    = newClass;
         currentChar.subclass = '';
@@ -45088,6 +47885,7 @@ function renderClassRows() {
   const totalEl = document.getElementById('mc-total-level');
   if (totalEl) totalEl.textContent = getLevel();
 
+  // Sync legacy fields from primary
   syncLegacyClassFields();
 }
 
@@ -45163,6 +47961,8 @@ function onMulticlassChange(skipRows) {
   _omcRunning = true;
   try {
   syncLegacyClassFields();
+  deactivateMutableFormIfIneligible();
+  deactivateStarryFormIfIneligible();
   deactivateIneligibleActiveEffects();
   // Recalculate HP if using an auto method
   if (currentChar.hp_method && currentChar.hp_method !== 'manual') {
@@ -45413,6 +48213,8 @@ const _mcOrigOpenModal = openModal;
 
 function jumpToFeatureByName(name) {
   const nameLower = name.toLowerCase().trim();
+  // Many feature/resource names use "X: Y" formatting (e.g. "Genie's
+  // Vessel: Bottled Respite", "Channel Divinity: Peerless Athlete") - the
   // resource definition and the feature card don't always agree on which
   // side of the colon is the "real" name, so build a few candidate strings
   // to match against instead of just the raw full name.
@@ -45466,6 +48268,7 @@ window.createCharacter        = createCharacter;
 // ═══════════════════════════════════════════════════════════
 // QUICK START WIZARD
 // ═══════════════════════════════════════════════════════════
+// Batch 1 of the step-by-step character creation wizard. Steps so far:
 // identity confirm, starting level, ability scores, race/subrace.
 // Later batches add classes, subclasses, background+ASI, feats,
 // starting equipment/gold, and spell setup.
@@ -45637,6 +48440,7 @@ function renderQuickStartSpellsStep(body) {
   // its own counts and its own button that opens the Manage Spells modal
   // pre-scoped to that class. Previously this only ever showed the
   // PRIMARY class (whichever was added first), with a single hardcoded
+  // carve-out for Wizard specifically (since its spellbook is a genuinely
   // different, separate-pool mechanic) - any OTHER second spellcasting
   // class was simply never shown here at all.
   const sections = scClasses.map(sc => {
@@ -45644,9 +48448,11 @@ function renderQuickStartSpellsStep(body) {
     if (sc.cls === 'wizard') {
       // Wizards don't fit the generic known-list modal - same reason it's
       // hidden for them on the main sheet (see the comment by
+      // sp-levelup-btn): their spellbook is a separate, larger pool from
       // what's prepared day to day, which that modal's fixed-cap logic
       // doesn't represent. Cantrips are still a flat known-list for
       // wizards same as any class, so those stay on the generic modal;
+      // the spellbook gets its own dedicated button.
       const book = (currentChar.spells?.spellbook || []).filter(s => s.level > 0).length;
       const cantripsKnown = _getKnownSpellsForClass('wizard', true).length;
       return `
@@ -45687,12 +48493,15 @@ function quickStartOpenSpellModal(cls) {
   // character, so setting it here first correctly sticks.
   if (cls) _luSelectedClass = cls;
   if (typeof openLevelUpSpellModal === 'function') openLevelUpSpellModal();
+  // The modal defaults to spell mode - for a guided creation flow, cantrips
   // should come first, so explicitly switch after opening.
   if (typeof setLuMode === 'function') setLuMode('cantrip');
   // (the library, open already in Spells: shown again as Cantrips)
   if (typeof vaultLuRefresh === 'function' && typeof _V !== 'undefined' && _V.pick) { try { vaultLuRefresh(); } catch (e) { /* not open */ } }
+  // Wizards: this modal's "Spells" tab doesn't understand the spellbook -
   // it's a fixed-cap known-list picker, same reason it's hidden entirely
   // for wizards on the main sheet. Their leveled spells go through the
+  // dedicated Spellbook Setup button instead, so hide the tab here rather
   // than exposing a flow that doesn't match how their spells actually work.
   const spellTab = document.getElementById('lu-tab-spell');
   if (spellTab) spellTab.style.display = (_wowIs((cls || _getLuSpellClass()), 'wizard')) ? 'none' : '';
@@ -46023,6 +48832,7 @@ function renderQuickStartClassStep(body) {
 // wizard changes the class, level, race or background, slots can stop
 // existing - but a choice left behind in one still counted: its +2 stayed
 // on the ability score and its feat still read as taken, on top of the
+// new class's own slot. Inside the wizard those leftovers are removed.
 function qsPruneOrphanFeatSlots() {
   const c = currentChar; if (!c?.featSlots) return 0;
   const valid = new Set((typeof getFeatSlots === 'function' ? getFeatSlots() : []).map(s => s.id));
@@ -46193,7 +49003,7 @@ function renderQuickStartRaceGrid() {
   const matchQ = buildSearchMatcher(q);
   const raceEntries = Object.entries(SRD_RACES)
     .filter(([k, r]) => !r.hidden || k === currentRace)
-    .filter(([k, r]) => k === currentRace || typeof vaultOk !== 'function' || vaultOk('species', k, r.source))
+    .filter(([k, r]) => k === currentRace || typeof vaultOk !== 'function' || vaultOk('species', k, r.source))   // VAULT     // not on the DM's list
     .filter(([, r]) => !q || matchQ(r.name))
     .sort((a,b) => a[1].name.localeCompare(b[1].name));
 
@@ -46399,6 +49209,7 @@ function openDMPanelDirect() {
     // _dm.json with) previously only ran as part of loading an actual
     // character - a DM landing here directly, without opening a
     // character first, never triggered it. The panel would then show an
+    // empty homebrew-languages list even though the data was correctly
     // saved on the server the whole time, since nothing had fetched it
     // into this session yet. Also re-renders in case this fires after
     // the panel's own DOM already exists (the function's own render call
@@ -47019,11 +49830,16 @@ function _ownCompanionDef() {
   // Eye of the Watcher - item-granted familiar, independent of class/subclass.
   // Requires attunement, matching the item's own text ("While you are
   // attuned to this item...").
-  const eyeItem = false;
+  const eyeItem = (currentChar.magicItems || []).find(i => i.key === 'eye_of_the_watcher' && i.attuned);
+  if (eyeItem) {
+    return { subKey: 'item/eye_of_the_watcher', def: EYE_OF_WATCHER_COMPANION, classEntry: { class: '', levels: [] } };
+  }
 
   // Check Pact of the Chain invocation first (invocation-based, not subclass)
   const warlockEntry = classes.find(e => e.class?.toLowerCase() === 'warlock');
   if (warlockEntry) {
+    if (typeof legionFamiliarDef === 'function' && typeof parseInvocations === 'function' && parseInvocations().some(e => e.name === 'Pact of the Legion'))
+      return { subKey: 'warlock/pact_of_the_legion', def: legionFamiliarDef(), classEntry: warlockEntry };   // PACT OF THE LEGION (step 71)
     const parsed = typeof parseInvocations === 'function' ? parseInvocations() : [];
     if (parsed.some(e => e.name === 'Pact of the Chain')) {
       // Pact of the Chain ADDS its 8 special forms on top of the normal
@@ -47091,6 +49907,7 @@ function _ownCompanionDef() {
   // Generic fallback: any caster who simply knows the Find Familiar spell
   // (a plain Wizard/Druid/Warlock with no subclass or invocation that
   // otherwise grants a familiar) still has a real familiar once they cast
+  // it - this is the standalone Player's Handbook beast list, not tied to
   // any subclass benefit. Only reached if none of the more specific
   // sources above already matched, so a Necromancer/Pact of the Chain
   // character keeps using their own richer entry instead.
@@ -47118,12 +49935,14 @@ function updateCompanionTabVisibility() {
   }
 }
 
+// ── Battle Familiar (spell) - Companion tab integration ───────────
 // cast this spell, you empower your existing familiar rather than
-// conjuring a new one. For the duration, your familiar can attack in
-// addition to taking other actions as normal, and your familiar's game
+
 // retains its creature type, alignment, Hit Points, Hit Point Dice, and
 // any features granted by the Find Familiar spell. Your familiar gains
 // a number of Temporary Hit Points equal to the Hit Points of the
+
+// Battle Familiar ends." (1 hour duration, no Concentration.)
 //
 // SUMMON_SPELL_DEFS.battle_familiar already models this spell for the
 // separate Summon-spell conjure-a-fresh-creature case, but that object's
@@ -47131,17 +49950,47 @@ function updateCompanionTabVisibility() {
 // convention, not the Companion tab's `atkFormula(oMod, strMod, prof)`
 // convention - so this is a second, Companion-tab-shaped object rather
 // than a reused reference. The NUMBERS are kept identical on purpose
+// (13+lv Brute AC / 11+lv other forms, HP (30 or 20)+(lv-2)*5, Rend
 // 1d8+3+lv Force, multiattack floor(lv/2)) so the two never drift apart
 // even though they're separate objects - if the stat block ever changes,
 // both need updating together.
+const BATTLE_FAMILIAR_STATBLOCK = {
+  forms: ['Brute', 'Flyer', 'Stalker'],
+  size: 'Medium',
+  scores: { str: 16, dex: 16, con: 12, int: 8, wis: 13, cha: 10 },
+  conditionImmunities: 'Charmed, Frightened',
+  senses: 'Darkvision 60 ft, passive Perception 11',
+  languages: 'Understands the languages you know',
+  ac: (lv, form) => (form === 'Brute' ? 13 : 11) + lv,
+  hp: (lv, form) => (form === 'Brute' ? 30 : 20) + (lv - 2) * 5,
+  speed: form => `40 ft, Swim 30 ft${form === 'Flyer' ? ', Fly 30 ft (hover)' : ''}`,
+  traits: (lv, form) => {
+    const t = [`Talented: Add half the spell's level (round down, ${Math.floor(lv/2)}${_bt('3c94095b')}`];
+    if (form === 'Flyer') t.unshift(`Flyby: Doesn't provoke an Opportunity Attack when it flies out of an enemy's reach.`);
+    if (form === 'Stalker') t.push(`${_bt('10d65243')}`);
+    return t;
+  },
+  attacks: lv => {
+    const n = Math.max(1, Math.floor(lv / 2));
+    return [{
+      name: n > 1 ? `Rend (×${n}, Multiattack)` : 'Rend',
+      atkFormula: (oMod, strMod, prof) => oMod + prof,
+      dmg: '1d8', dmgBonus: (oMod, strMod, prof) => 3 + lv, dmgType: 'Force',
+      range: 'Melee (5 ft)', notes: 'Attack bonus equals your spell attack modifier',
+    }];
+  },
+};
 
+// Only genuine Find Familiar sources qualify - Steel Defender, Reanimated
+// Companion, Beast Master's beast, etc. are not familiars from Find
 // Familiar and the spell's text doesn't apply to them.
-const BATTLE_FAMILIAR_ELIGIBLE_SUBKEYS = [ 'warlock/pact_of_the_chain', 'generic/find_familiar'];
+const BATTLE_FAMILIAR_ELIGIBLE_SUBKEYS = ['wizard/necromancy', 'warlock/pact_of_the_chain', 'generic/find_familiar'];
 
 // Returns the saved featDetail object ({spellAbility, familiarDamageType,
 // asi, ...}) for a taken feat matched by name (case-insensitive, ignoring
 // a trailing "[Origin]"/"[General]" tag), or null if the character
 // doesn't have that feat. Used to check for and apply Find Familiar's
+// related feats (Familiar Friend, Elemental/Otherworldly/Soothing
 // Familiar) to whichever familiar the Companion tab is showing.
 function getTakenFeatDetail(featName) {
   if (!currentChar) return null;
@@ -47165,15 +50014,47 @@ function getTakenFeatDetail(featName) {
   return null;
 }
 
+function getBattleFamiliarMaxSlotLevel() {
+  if (!currentChar) return 0;
+  const slots = typeof computeSpellSlotsForChar === 'function' ? computeSpellSlotsForChar(currentChar) : { levels: [], warlock: null };
+  let max = 0;
+  (slots.levels || []).forEach(l => { if (l.max > 0 && l.level >= 2) max = Math.max(max, l.level); });
+  if (slots.warlock && slots.warlock.max > 0 && slots.warlock.slotLevel >= 2) max = Math.max(max, slots.warlock.slotLevel);
+  return max;
+}
 
 // Finds and marks used the first free slot pip at exactly `level` -
 // checks the Warlock Pact Magic pool first (since a Warlock's slots are
 // all fixed at one level, not a per-level choice), then the combined
 // non-Warlock pool. Returns true if a slot was actually spent.
+function spendSpellSlotForBattleFamiliar(level) {
+  if (!currentChar) return false;
+  const slots = computeSpellSlotsForChar(currentChar);
+  if (!currentChar.spell_slots_used) currentChar.spell_slots_used = {};
+  if (slots.warlock && slots.warlock.slotLevel === level && slots.warlock.used < slots.warlock.max) {
+    for (let i = 0; i < slots.warlock.max; i++) {
+      if (!currentChar.spell_slots_used[`slot_${level}_${i}`]) {
+        currentChar.spell_slots_used[`slot_${level}_${i}`] = true;
+        return true;
+      }
+    }
+  }
+  const lvl = (slots.levels || []).find(l => l.level === level);
+  if (lvl && lvl.used < lvl.max) {
+    for (let i = 0; i < lvl.max; i++) {
+      if (!currentChar.spell_slots_used[`slot_${level}_${i}`]) {
+        currentChar.spell_slots_used[`slot_${level}_${i}`] = true;
+        return true;
+      }
+    }
+  }
+  return false;
+}
 
 // Resolves which specific companion entry is currently displayed for a
 // choosable-group def (e.g. which necromancer familiar form is picked) -
 // mirrors the same choiceGroup/_companionChoice resolution renderCompanionTab
+// uses for its own display, so Battle Familiar always targets the same
 // familiar the player is actually looking at.
 function getCurrentlyChosenCompanion(def) {
   if (!def?.companions?.length) return null;
@@ -47185,14 +50066,97 @@ function getCurrentlyChosenCompanion(def) {
   return eligible.find(c => c.id === savedId) || eligible[0] || null;
 }
 
+function activateBattleFamiliar() {
+  if (!currentChar) return;
+  const active = typeof getActiveCompanionDef === 'function' ? getActiveCompanionDef() : null;
+  const comp = active ? getCurrentlyChosenCompanion(active.def) : null;
+  const levelSel = document.getElementById('bf-level-select');
+  const formSel  = document.getElementById('bf-form-select');
+  const level = parseInt(levelSel?.value) || 2;
+  const form  = formSel?.value || 'Brute';
+  if (level < 2) { toast('Battle Familiar needs a 2nd-level slot or higher.', 'warn'); return; }
+  if (!spendSpellSlotForBattleFamiliar(level)) { toast(`No unexpended level ${level} slot available.`, 'warn'); return; }
+  currentChar._battleFamiliar = { active: true, form, level, compId: comp?.id || null };
+  // Grant Temporary Hit Points equal to the battle familiar's Hit Points (RAW) -
+  // uses the existing per-companion Temp HP field already in the Companion tab.
+  if (comp) {
+    if (!currentChar._companionTempHP) currentChar._companionTempHP = {};
+    currentChar._companionTempHP[comp.id] = BATTLE_FAMILIAR_STATBLOCK.hp(level, form);
+  }
+  renderSpellSlots();
+  renderCompanionTab();
+  debouncedSave();
+  toast(`Battle Familiar active (${form}, level ${level})`, 'ok');
+}
+window.activateBattleFamiliar = activateBattleFamiliar;
 
 // Ending early does not refund the spent spell slot - casting the spell
 // already happened; choosing to end its effect early doesn't undo that.
+function endBattleFamiliar() {
+  if (!currentChar?._battleFamiliar) return;
+  currentChar._battleFamiliar.active = false;
+  renderCompanionTab();
+  debouncedSave();
+}
+window.endBattleFamiliar = endBattleFamiliar;
 
+function renderBattleFamiliarPanel(subKey) {
+  const panel = document.getElementById('battle-familiar-panel');
+  if (!panel) return;
+  const bf = currentChar._battleFamiliar;
+  const eligible = BATTLE_FAMILIAR_ELIGIBLE_SUBKEYS.includes(subKey);
+  const knowsSpell = canCastSpellFromAnywhere('battle_familiar');
+  // somehow isn't in the known list right now (e.g. mid-edit) - knowing
+  // the spell only gates whether you can CAST it, not whether an
+  // already-cast effect keeps displaying.
+  if (!eligible || (!knowsSpell && !bf?.active)) { panel.style.display = 'none'; return; }
+  panel.style.display = '';
+
+  const maxLv = getBattleFamiliarMaxSlotLevel();
+
+  if (bf?.active) {
+    panel.innerHTML = `
+      <div style="font-family:var(--font-body);font-size:11px;color:var(--text2);background:rgba(255,180,50,.08);border:1px solid var(--gold);border-radius:var(--radius);padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <span>⚔ <strong style="color:var(--gold)">Battle Familiar active</strong> - ${bf.form}, level ${bf.level} (lasts 1 hour or until it loses all its Temporary Hit Points)</span>
+        <button class="tbtn" style="font-size:10px;padding:4px 10px" onclick="endBattleFamiliar()">End Early</button>
+      </div>`;
+    return;
+  }
+
+  if (maxLv < 2) {
+    panel.innerHTML = `<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);padding:6px 2px">Battle Familiar needs an unexpended 2nd-level+ spell slot.</div>`;
+    return;
+  }
+
+  const levelOptions = Array.from({length: maxLv - 1}, (_, i) => i + 2)
+    .map(lv => `<option value="${lv}">${lv}${lv===2?'nd':lv===3?'rd':'th'} level</option>`).join('');
+  const formOptions = BATTLE_FAMILIAR_STATBLOCK.forms.map(f => `<option value="${f}">${f}</option>`).join('');
+
+  panel.innerHTML = `
+    <div style="font-family:var(--font-body);font-size:11px;color:var(--text2);background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span style="font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:.5px;text-transform:uppercase">Cast Battle Familiar</span>
+      <select id="bf-form-select" class="choice-select" style="font-size:10px" onchange="updateBattleFamiliarPreview()">${formOptions}</select>
+      <select id="bf-level-select" class="choice-select" style="font-size:10px" onchange="updateBattleFamiliarPreview()">${levelOptions}</select>
+      <button class="tbtn" style="font-size:10px;padding:4px 10px;color:var(--accent);border-color:var(--accent)" onclick="activateBattleFamiliar()">Cast</button>
+    </div>
+    <div id="bf-preview" style="font-family:var(--font-ui);font-size:10px;color:var(--text3);padding:6px 2px"></div>`;
+  updateBattleFamiliarPreview();
+}
 
 // Live preview of the resulting AC/HP/Rend/Talented bonus as the player
 // changes the level/form dropdowns, before they actually commit a spell
 // slot by clicking Cast.
+function updateBattleFamiliarPreview() {
+  const preview = document.getElementById('bf-preview');
+  if (!preview) return;
+  const level = parseInt(document.getElementById('bf-level-select')?.value) || 2;
+  const form  = document.getElementById('bf-form-select')?.value || 'Brute';
+  const ac = BATTLE_FAMILIAR_STATBLOCK.ac(level, form);
+  const hp = BATTLE_FAMILIAR_STATBLOCK.hp(level, form);
+  const n  = Math.max(1, Math.floor(level / 2));
+  preview.textContent = `Preview - AC ${ac} · +${hp} Temp HP · Rend 1d8+${3 + level} Force${n > 1 ? ` ×${n}` : ''} · Talented +${Math.floor(level/2)}`;
+}
+window.updateBattleFamiliarPreview = updateBattleFamiliarPreview;
 
 
 function renderCompanionTab() {
@@ -47211,6 +50175,7 @@ function renderCompanionTab() {
   const abs = getAbilities();
   const prof = getProf();
 
+  renderBattleFamiliarPanel(subKey);
 
 
 
@@ -47285,6 +50250,8 @@ function renderCompanionTab() {
       try { hpLabel = comp.hpLabel(clsLevel, oMod); } catch(e) { hpLabel = ''; }
     } else { hp = comp.hp ?? '?'; hpLabel = ''; }
 
+    // Battle Familiar overlay. RAW: "your familiar's game statistics are
+    
     // creature type, alignment, Hit Points, Hit Point Dice, and any
     // features granted by the Find Familiar spell." "Game statistics"
     // means the WHOLE stat block - AC, Speed, ability scores, senses,
@@ -47293,9 +50260,16 @@ function renderCompanionTab() {
     // the familiar's own (the HP boost instead arrives as Temporary Hit
     // Points, via the existing per-companion Temp HP field). Skills,
     // Saves, Resistances, Vulnerabilities, and Immunities are cleared
+    // while active since the Battle Familiar stat block has none of its
     // own - those numbers belonged to the replaced stat block too.
     // Auto-reverts once those Temporary Hit Points are gone, matching
     // Hit Points left."
+    const bf = currentChar._battleFamiliar;
+    let bfActive = !!(bf?.active && bf.compId === comp.id);
+    if (bfActive && !(parseInt(currentChar._companionTempHP?.[comp.id]) > 0)) {
+      currentChar._battleFamiliar.active = false;
+      bfActive = false;
+    }
     let speedForRender = comp.speed;
     let attacksForRender = comp.attacks;
     let traitsForRender = comp.traits;
@@ -47309,18 +50283,76 @@ function renderCompanionTab() {
     let skillsForRender = comp.skills;
     let savesForRender = comp.saves;
     let addProfForRender = comp.addProfToAbilityChecks;
+    if (bfActive) {
+      ac = BATTLE_FAMILIAR_STATBLOCK.ac(bf.level, bf.form);
+      speedForRender = BATTLE_FAMILIAR_STATBLOCK.speed(bf.form);
+      attacksForRender = BATTLE_FAMILIAR_STATBLOCK.attacks(bf.level);
+      traitsForRender = BATTLE_FAMILIAR_STATBLOCK.traits(bf.level, bf.form);
+      scores = BATTLE_FAMILIAR_STATBLOCK.scores;
+      sizeForRender = BATTLE_FAMILIAR_STATBLOCK.size;
+      sensesForRender = BATTLE_FAMILIAR_STATBLOCK.senses;
+      languagesForRender = BATTLE_FAMILIAR_STATBLOCK.languages;
+      condImmuneForRender = BATTLE_FAMILIAR_STATBLOCK.conditionImmunities;
+      // Battle Familiar's own bonus (Talented: half spell level, not a
+      // full Proficiency Bonus) is communicated via the Traits text
+      // instead of this flat +prof ability-score display mechanism, so
+      // the original familiar's own addProfToAbilityChecks (if any)
+      // doesn't apply to a stat block that no longer has that trait.
+      addProfForRender = false;
+      resistForRender = '';
+      vulnForRender = '';
+      immuneForRender = '';
+      skillsForRender = null;
+      savesForRender = null;
+    }
 
     // its follow-up feats buff whichever familiar is shown, but only for
+    // a genuine Find Familiar source - not Steel Defender, Beast
     // Master's beast, etc, which the feats' text doesn't apply to.
+    // persist even while Battle Familiar's stat block is overlaid, per
     // that spell's own text retaining such features.
     if (BATTLE_FAMILIAR_ELIGIBLE_SUBKEYS.includes(subKey)) {
-      const ffDetail = false;
+      const ffDetail = getTakenFeatDetail('familiar friend');
+      if (ffDetail && typeof hp === 'number') {
+        // Fortified Familiar: HP maximum and current increase by twice
+        // your character level.
+        const fortifiedBonus = 2 * getLevel();
+        hp += fortifiedBonus;
+        hpLabel = hpLabel ? `${hpLabel} +${fortifiedBonus} (Fortified Familiar)` : `+${fortifiedBonus} (Fortified Familiar)`;
+      }
 
-      const elemDetail  = false;
-      const otherDetail = false;
-      const soothDetail = false;
-      const warlikeDetail = false;
+      const elemDetail  = getTakenFeatDetail('elemental familiar');
+      const otherDetail = getTakenFeatDetail('otherworldly familiar');
+      const soothDetail = getTakenFeatDetail('soothing familiar');
+      const warlikeDetail = getTakenFeatDetail('warlike familiar');
 
+      if (elemDetail || otherDetail || soothDetail || warlikeDetail) {
+        const ffAbility = ffDetail?.spellAbility || 'int';
+        const imbueDC = 8 + prof + abilityMod(abs[ffAbility] || 10);
+        const extraResistances = [];
+        const extraTraits = [];
+
+        if (elemDetail?.familiarDamageType) {
+          extraResistances.push(elemDetail.familiarDamageType);
+          extraTraits.push(`Energy Pulse (Bonus Action + familiar's Reaction, Elemental Familiar): Each creature in a 5-foot Emanation from the familiar makes a DC ${imbueDC} Dexterity saving throw, taking 2d4 ${elemDetail.familiarDamageType} damage and gaining the Prone condition if Medium or smaller, on a failure.`);
+        }
+        if (otherDetail?.familiarDamageType) {
+          extraResistances.push(otherDetail.familiarDamageType);
+          extraTraits.push(`${_bt('c5e01e9e')}`);
+        }
+        if (soothDetail) {
+          extraTraits.push(`${_bt('a103992d')}`);
+        }
+        if (warlikeDetail) {
+          extraTraits.push(`${_bt('e544d1f5')}${prof >= 0 ? '+' : ''}${prof}${_bt('2bfb06c4')}`);
+        }
+        if (extraResistances.length) {
+          resistForRender = [resistForRender, extraResistances.join(', ')].filter(Boolean).join(', ');
+        }
+        if (extraTraits.length) {
+          traitsForRender = [...(traitsForRender || []), ...extraTraits];
+        }
+      }
     }
 
     const savedHP = currentChar._companionHP?.[comp.id];
@@ -47347,22 +50379,25 @@ function renderCompanionTab() {
     const _compImgKey = `familiar::${_dmSummonSlugify(comp.name)}`;
     const _compNotesKey = getSummonNotesKey(_compImgKey);
     const _compNotes = getEffectiveText(_compNotesKey, '');
+    // While Battle Familiar is active, the DM bestiary already offers a
+    // separate image slot per form (battle_familiar::Brute/Flyer/Stalker -
     // see SUMMON_SPELL_DEFS.battle_familiar's own `forms` list, which only
     // makes sense as settable portraits), but nothing here ever looked it
     // up - the portrait stayed the familiar's own regardless of form. Try
     // the form-specific image first, fall back to the familiar's own if the
     // DM hasn't set one for this form, then to the placeholder as before.
-    const _portraitImgKey = _compImgKey;
-    const _portraitFallbackKey = null;
-    const _portraitEditKey = _compImgKey;
-    const _portraitEditLabel = comp.name;
+    const _bfFormImgKey = bfActive ? `battle_familiar::${bf.form}` : null;
+    const _portraitImgKey = _bfFormImgKey || _compImgKey;
+    const _portraitFallbackKey = _bfFormImgKey ? _compImgKey : null;
+    const _portraitEditKey = _bfFormImgKey || _compImgKey;
+    const _portraitEditLabel = _bfFormImgKey ? `Battle Familiar (${bf.form})` : comp.name;
 
     return `<div class="panel crc">${crArtHTML(_portraitImgKey, _portraitEditLabel, { fallbackKey: _portraitFallbackKey, editKey: _portraitEditKey })}
     <div class="crc-body">
       <!-- Header -->
       <div class="crc-head" style="align-items:baseline">
         <span style="display:flex;align-items:center;gap:8px">
-          <span class="crc-name">${comp.name}${('')}</span>
+          <span class="crc-name">${comp.name}${bfActive ? ` <span style="font-family:var(--font-ui);font-size:9px;color:var(--gold);letter-spacing:.5px;border:1px solid var(--gold);border-radius:3px;padding:1px 5px;vertical-align:middle">⚔ BATTLE FAMILIAR</span>` : ''}</span>
           ${isDM ? `<span style="cursor:pointer;color:var(--text3);font-size:11px" title="${_compNotes ? 'Edit' : 'Add'} DM notes" onclick="openTextOverrideModal(${JSON.stringify(_compNotesKey).replace(/"/g,'&quot;')},${JSON.stringify(comp.name + ' - DM Notes').replace(/"/g,'&quot;')},${JSON.stringify(_compNotes).replace(/"/g,'&quot;')})">📝</span>` : ''}
         </span>
         <span class="crc-sub">${sizeForRender} ${comp.type} · ${comp.alignment}</span>
@@ -47422,7 +50457,7 @@ function renderCompanionTab() {
 
       <!-- Actions: its attacks, then its other actions (as in a printed stat block) -->
       <div class="crc-h">Actions</div>
-      ${attacksForRender.filter(a => !a.minLevel || clsLevel >= a.minLevel).map(a => renderAttack(a, scores, (comp.primaryAbility))).join('')}
+      ${attacksForRender.filter(a => !a.minLevel || clsLevel >= a.minLevel).map(a => renderAttack(a, scores, bfActive ? (CLASS_SPELL_ABILITY[cls] || 'int') : comp.primaryAbility)).join('')}
       ${(comp.actions || []).map(a => {
           const colonIdx = a.indexOf(':');
           const aname = colonIdx > -1 ? a.slice(0, colonIdx) : '';
@@ -47461,6 +50496,7 @@ function renderCompanionTab() {
     noteBanner.remove();
   }
 
+  // Choosable companions (Beast Master pick 1)
   const choiceRow = document.getElementById('companion-choice-row');
   const choiceBtns = document.getElementById('companion-choice-btns');
   const blocks = document.getElementById('companion-blocks');
@@ -47553,6 +50589,7 @@ function getWildShapeUsesMax() {
   const druidEntry = getClassEntry('druid');
   if (!druidEntry) return 0;
   const lv = druidEntry.levels?.length || 0;
+  // PHB 2024: 2 uses lv2–5, 3 uses lv6–16, 4 uses lv17+
   if (lv >= 17) return 4;
   if (lv >= 6)  return 3;
   if (lv >= 2)  return 2;
@@ -47568,8 +50605,106 @@ function isMoonDruid() {
   );
 }
 
+// Returns the Druid class level if the character has Circle of Stars,
+// else 0 - used to gate Starry Form's level-3/10/14 feature scaling.
+function getCircleOfStarsLevel() {
+  if (!currentChar) return 0;
+  const entry = getAllClasses().find(e =>
+    (e.class||'').toLowerCase() === 'druid' &&
+    (e.subclass||'').toLowerCase().includes('star')
+  );
+  return entry ? (entry.levels?.length || 0) : 0;
+}
+window.getCircleOfStarsLevel = getCircleOfStarsLevel;
 
+function isTitanDruid() {
+  if (!currentChar) return false;
+  const classes = getAllClasses();
+  return classes.some(e =>
+    (e.class||'').toLowerCase() === 'druid' &&
+    (e.subclass||'').toLowerCase().includes('titan')
+  );
+}
 
+function getTitanFormCards() {
+  if (!isTitanDruid()) return [];
+  const druidLv = getClassLevelCount('druid') || getLevel();
+  if (druidLv < 3) return [];
+
+  const abs = getAbilities();
+  const wisScore = abs.wis;
+  const wisMod = abilityMod(wisScore);
+  const prof = getProf();
+  
+  const dc = 8 + prof + wisMod + (typeof getSpellDCBonus === 'function' ? getSpellDCBonus() : 0);
+  const spellAtk = prof + wisMod + (typeof getSpellAtkBonus === 'function' ? getSpellAtkBonus() : 0);
+
+  // Rend: 1d8, 2d8 at Druid level 6, 3d8 at 12
+  const rendDmg = (druidLv >= 12 ? 3 : druidLv >= 6 ? 2 : 1) + 'd8';
+  // Str., Dex.: your Strength and Dexterity scores are equal to your Wisdom score. Con., Int., Wis., Cha. don't change.
+  const scores = [wisScore, wisScore, abs.con, abs.int, wisScore, abs.cha];
+  const sizeLabel = druidLv >= 14 ? 'Large, Huge, or Gargantuan' : druidLv >= 10 ? 'Large or Huge' : 'Large';
+  const hpLabel = (4 * druidLv) + ' Temp HP';
+
+  // The subclass features that change the Titan Form, word for word from the features
+  const part = (feat, label) => {
+    const f = (SRD_SUBCLASSES['druid/circle of the titan']?.features || []).find(x => x.name === feat);
+    const p = String(f?.desc || '').split(/\s+\|\s+/).find(x => x.startsWith(label + '.'));
+    return p ? { name: label, desc: p.slice(label.length + 1).trim() } : null;
+  };
+  const at = (lv, items) => druidLv >= lv ? items.filter(Boolean) : [];
+  const featTraits = [...at(6, [part('Dire Impact', 'Elemental Rend'), part('Dire Impact', 'Shock Wave')]),
+    ...at(10, [part('Primal Havoc', 'Huge Size'), part('Primal Havoc', 'Toughened Hide'), part('Primal Havoc', 'Above It All')]),
+    ...at(14, [part('Monstrous Appetite', 'Gargantuan Size'), part('Monstrous Appetite', 'Grappling Rend')])];
+  const featBonus = at(14, [part('Monstrous Appetite', 'Swallow')]);
+  const dcNote = s => s.replace('DC equals your spell save DC', 'DC equals your spell save DC (' + dc + ')');
+  const multi = druidLv >= 5 ? [{ name: 'Multiattack', desc: 'You make two Rend attacks.' }] : [];
+  const siege = { name: 'Siege Monster', desc: _bt('c244fa37') };
+
+  const common = {
+    crNum: 0, cr: '—', proficiencyBonus: prof, scores, spellAtk, spellDC: dc, wisMod, druidLv,
+    senses: 'Darkvision 60 ft.', languages: "Your languages don't change.", skills: {},
+    type: "Special (Your Creature Type and Alignment Don't Change)"
+  };
+  const rendAtk = t => ({ name: 'Rend', ability: 1, range: 'Melee (reach 10 ft.)', dmg: rendDmg + ' ' + t, dmgType: t });
+
+  const behemoth = {
+    ...common, key: '__titan_behemoth', name: 'Titan Form: Behemoth', size: sizeLabel,
+    ac: 13 + wisMod, hp: hpLabel, speed: '40 ft., Climb 40 ft.',
+    attacks: [rendAtk('Slashing')],
+    traits: [siege, ...featTraits],
+    actions: [...multi, { name: 'Incandescent Breath', desc: dcNote(_bt('2ea5cb6a')) }],
+    bonusActions: [...(druidLv >= 10 ? [{ name: 'Rampager', desc: dcNote(_bt('78ee022c')) }] : []), ...featBonus]
+  };
+  const leviathan = {
+    ...common, key: '__titan_leviathan', name: 'Titan Form: Leviathan', size: sizeLabel,
+    ac: 13 + wisMod, hp: hpLabel, speed: '40 ft., Swim 40 ft.',
+    attacks: [rendAtk('Bludgeoning')],
+    traits: [{ name: 'Amphibious', desc: 'You can breathe air and water.' }, siege, ...featTraits],
+    actions: [...multi],
+    bonusActions: [...(druidLv >= 10 ? [{ name: 'Toxic Deluge', desc: dcNote(_bt('8b7efa59')) }] : []), ...featBonus]
+  };
+  const insectoid = {
+    ...common, key: '__titan_insectoid', name: 'Titan Form: Insectoid', size: sizeLabel,
+    ac: 13 + wisMod, hp: hpLabel, speed: druidLv >= 10 ? '40 ft., Fly 40 ft.' : '40 ft.',
+    attacks: [rendAtk('Piercing')],
+    traits: [...(druidLv >= 10 ? [{ name: 'Flyby', desc: "You don't provoke an Opportunity Attack when you fly out of an enemy's reach." }] : []), siege, ...featTraits],
+    actions: [...multi, { name: 'Energizing Pollen', desc: _bt('e2da2acf') }],
+    bonusActions: [...featBonus]
+  };
+
+  // the numbers the text refers to, worked out for you
+  const _wm = Math.max(1, wisMod);
+  [behemoth, leviathan, insectoid].forEach(c => ['traits', 'actions', 'bonusActions'].forEach(k => { c[k] = (c[k] || []).map(t0 => {
+    const t = { ...t0 };   // the feature entries are shared by the three cards
+    t.desc = String(t.desc || '')
+      .replace(/your spell save DC(?! \()/g, 'your spell save DC (' + dc + ')')
+      .replace('roll a number of d12s equal to your Wisdom modifier', 'roll a number of d12s equal to your Wisdom modifier (' + Math.max(0, wisMod) + 'd12)')
+      .replace(_bt('b5395941'), _bt('28c4f823') + _wm + ')');
+    return t;
+  }); }));
+  return [behemoth, leviathan, insectoid];
+}
 
 
 function canWildShapeFly() { return getLevel() >= 8; }
@@ -47577,6 +50712,7 @@ function canWildShapeFly() { return getLevel() >= 8; }
 function getWildShapeMaxCRNum() {
   const lv = getClassEntry('druid')?.levels?.length || 0;
   if (lv < 2) return 0;
+  // Circle of the Moon: CR = floor(level / 3), min 1 at level 3
   if (isMoonDruid() && lv >= 3) return Math.max(1, Math.floor(lv / 3));
   // Base druid
   if (lv >= 8) return 1;
@@ -47733,6 +50869,27 @@ function renderWildShapeList() {
   const knownForms = currentChar._wsKnownForms || [];
   const knownMax   = getWildShapeKnownFormsMax();
   const flyAllowed = canWildShapeFly();
+  if (usesEl) {
+    usesEl.innerHTML = `
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span style="font-family:var(--font-ui);font-size:10px">
+          <span style="color:var(--text3)">Uses: </span>
+          <span style="color:var(--accent);font-size:13px;font-weight:700">${usesLeft}</span>
+          <span style="color:var(--text3)"> / ${usesMax}</span>
+        </span>
+        <button onclick="useWildShape()" style="font-family:var(--font-ui);font-size:9px;padding:3px 8px;background:var(--accent);border:none;border-radius:var(--radius);color:#000;cursor:pointer;font-weight:600">Use</button>
+        <button onclick="resetWildShapeUses()" style="font-family:var(--font-ui);font-size:9px;padding:3px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);color:var(--text2);cursor:pointer">⟳ SR</button>
+        ${(getClassLevelCount('druid') || 0) >= 5 ? '<button onclick="openWildTrade()" style="font-family:var(--font-ui);font-size:9px;padding:3px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);color:var(--text2);cursor:pointer">⇄ Trade with spell slots</button>' : ''}
+        <span style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-left:6px">
+          Known: <span style="color:${knownForms.length >= knownMax ? 'var(--accent)' : 'var(--text)'};font-weight:600">${knownForms.length}</span> / ${knownMax}
+        </span>
+        ${!flyAllowed ? '<span style="font-family:var(--font-ui);font-size:9px;color:var(--text3);background:var(--bg3);border-radius:3px;padding:2px 5px">No fly (lv 8+)</span>' : ''}
+        ${isMoonDruid() ? '<span style="font-family:var(--font-ui);font-size:9px;color:var(--amber);background:var(--bg3);border-radius:3px;padding:2px 5px">Circle of the Moon · CR ' + maxCR + '</span>' : ''}
+        ${isTitanDruid() ? '<span style="font-family:var(--font-ui);font-size:9px;color:var(--accent);background:var(--bg3);border-radius:3px;padding:2px 5px">Circle of the Titan</span>' : ''}
+        ${getCircleOfStarsLevel() >= 3 ? `<button onclick="openStarryFormModal()" style="font-family:var(--font-ui);font-size:9px;padding:3px 8px;background:${currentChar._starryForm?.active ? 'var(--accent)' : 'var(--bg3)'};border:1px solid var(--accent);border-radius:var(--radius);color:${currentChar._starryForm?.active ? '#000' : 'var(--accent)'};cursor:pointer;font-weight:600">✦ ${currentChar._starryForm?.active ? 'Starry Form Active' : 'Starry Form'}</button>` : ''}
+      </div>
+    `;
+  }
 
   const search   = (document.getElementById('ws-search')?.value||'').toLowerCase();
   const crFilter = document.getElementById('ws-cr-filter')?.value || '';
@@ -47761,13 +50918,19 @@ function renderWildShapeList() {
   const _wsNum = v => parseInt(String(v ?? '').replace(/,/g, ''), 10) || 0, _wsBy = document.getElementById('ws-sort')?.value || '';
   beasts.sort((a,b) => (_wsBy === 'name' ? 0 : _wsBy === 'hp' ? _wsNum(b.hp) - _wsNum(a.hp) : _wsBy === 'ac' ? _wsNum(b.ac) - _wsNum(a.ac) : _wsBy === 'crlow' ? a.crNum - b.crNum : b.crNum - a.crNum) || a.name.localeCompare(b.name));
 
+  const titanForms = getTitanFormCards();
+  const titanHtml = titanForms.length ? `
+    <div style="margin-bottom:8px">
+      <div style="font-family:var(--font-ui);font-size:9px;color:var(--accent);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Titan Forms \u00b7 Circle of the Titan (uses the same Wild Shape uses above)</div>
+      <div style="display:grid;gap:6px">${titanForms.map(renderTitanFormCard).join('')}</div>
+    </div>` : '';
 
   if (!beasts.length) {
-    container.innerHTML = '<div style="color:var(--text3);font-family:var(--font-ui);font-size:11px;padding:20px;text-align:center">No beasts match filters.</div>';
+    container.innerHTML = titanHtml || '<div style="color:var(--text3);font-family:var(--font-ui);font-size:11px;padding:20px;text-align:center">No beasts match filters.</div>';
     return;
   }
 
-  container.innerHTML = beasts.map(b => renderWildShapeCard(b, maxCR)).join('');
+  container.innerHTML = titanHtml + beasts.map(b => renderWildShapeCard(b, maxCR)).join('');
 }
 
 function modStr(score) {
@@ -47871,6 +51034,62 @@ function renderWildShapeCard(b, maxCR, showKnownCheckbox = true) {
   </div>`;
 }
 
+function renderTitanFormCard(b) {
+  const scores = b.scores || [10,10,10,10,10,10];
+  const statNames = ['STR','DEX','CON','INT','WIS','CHA'];
+  const prof = b.proficiencyBonus || 2;
+
+  const statsHtml = statNames.map((s,i) => `
+    <div style="text-align:center">
+      <div style="font-family:var(--font-ui);font-size:7px;color:var(--text3)">${s}</div>
+      <div style="font-family:var(--font-body);font-size:11px;font-weight:600;color:var(--text)">${scores[i]}</div>
+      <div style="font-family:var(--font-ui);font-size:9px;color:var(--accent)">${modStr(scores[i])}</div>
+    </div>`).join('');
+
+  const attacksHtml = (b.attacks||[]).map(a => {
+    const abilMod = Math.floor((scores[0]-10)/2); // Str = Wis score, so this equals spell attack mod
+    const atkBonus = abilMod + prof;
+    const atkStr = (atkBonus >= 0 ? '+' : '') + atkBonus;
+    return `<div style="display:grid;grid-template-columns:1fr auto auto;gap:4px;align-items:start;padding:2px 0;border-bottom:1px solid var(--border)">
+      <div>
+        <span style="font-family:var(--font-ui);font-size:9px;font-weight:600;color:var(--text)">${a.name}</span>
+        <span style="font-family:var(--font-ui);font-size:8px;color:var(--text3);margin-left:3px">${a.range||''}</span>
+      </div>
+      <div style="text-align:center;min-width:34px">
+        <div style="font-family:var(--font-ui);font-size:7px;color:var(--text3)">ATK</div>
+        <div style="font-family:var(--font-ui);font-size:10px;color:var(--accent)">${atkStr}</div>
+      </div>
+      <div style="text-align:right;min-width:80px">
+        <div style="font-family:var(--font-ui);font-size:7px;color:var(--text3)">DMG</div>
+        <div style="font-family:var(--font-body);font-size:9px;color:var(--text2)">${a.dmg} ${abilMod>=0?'+':''}${abilMod!==0?abilMod:''}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const sectionHtml = (label, items) => (items||[]).length ? `<div style="margin-top:4px">
+      <div style="font-family:var(--font-ui);font-size:7px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:1px">${label}</div>
+      ${items.map(t => `<div style="font-family:var(--font-body);font-size:9px;color:var(--text2);margin-bottom:2px;line-height:1.35">
+        <strong style="font-family:var(--font-ui);font-size:8px;color:var(--text)">${t.name}.</strong> ${t.desc}
+      </div>`).join('')}
+    </div>` : '';
+
+  return `<div style="background:var(--bg2);border:1px solid var(--accent);border-radius:var(--radius);padding:8px;position:relative">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px">
+      <span style="font-family:var(--font-heading);font-size:13px;color:var(--accent);letter-spacing:.3px">${b.name}</span>
+      <span style="font-family:var(--font-ui);font-size:8px;color:var(--text3);white-space:nowrap;margin-left:4px">${b.size}</span>
+    </div>
+    <div style="font-family:var(--font-ui);font-size:8px;color:var(--text3);margin-bottom:6px;line-height:1.4">
+      AC ${b.ac} \u00b7 ${b.hp} \u00b7 ${b.speed}${b.senses ? '<br>'+b.senses : ''}
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:2px;background:var(--bg3);border-radius:var(--radius);padding:4px;margin-bottom:6px">
+      ${statsHtml}
+    </div>
+    ${attacksHtml ? `<div style="margin-bottom:4px">${attacksHtml}</div>` : ''}
+    ${sectionHtml('Traits', b.traits)}
+    ${sectionHtml('Actions', b.actions)}
+    ${sectionHtml('Bonus Actions', b.bonusActions)}
+  </div>`;
+}
 
 function useWildShape() {
   if (!currentChar) return;

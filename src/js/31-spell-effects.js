@@ -1,4 +1,5 @@
 // ═══════════════════════════════════════════════════════════
+// SPELL EFFECTS (step 36): spells that change your character get an
 // Activate button (Active Effects panel on the main sheet, and in the spell
 // window). While active they change AC, Speed, flying/climbing/swimming,
 // resistances and immunities, advantage on saves/checks, weapon attacks,
@@ -8,6 +9,7 @@
 // ═══════════════════════════════════════════════════════════
 // Field guide: ac (+AC), acMin (AC can't be lower than), speed (+ft), speedMult, fly/climb/swim ('walk' = equal to
 // Speed, or feet), hover, resist/immune/condImm (lists), resistAll, resistAllExcept, immuneAll, advSaves/advChecks
+// (ability keys or 'all'), saveBonus (+ to all saves), wAtk/wDmg (+ to weapon attack/damage), wDice [n,die,type]
 // (extra damage on weapon hits), melee:true (wDice only on melee), tempHP (number or 'NdM+K'), hpMax, senses,
 // lines (what it does, in words), choose {label, options, sets} - the pick fills the field named by sets,
 // forms {Option: {...fields}} - pick one form, weapon:true - pick which weapon it affects,

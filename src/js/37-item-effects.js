@@ -1,8 +1,11 @@
 // ═══════════════════════════════════════════════════════════
+// ITEM EFFECTS (step 43): what an item does to the sheet, read from its
+// Items.csv text (catalogue field `fx`, per version `versions[].fx`).
 //  - fx.p: while the item is active - owned (and attuned, if it needs
 //    attunement); weapons, armour and shields while equipped; potions and
 //    scrolls never just by being carried.
 //  - fx.u: when it is used - a Use button in the item window (potions are
+//    drunk: one fewer); lasting parts show under Active Effects until ended
 //    or a Long Rest.
 // Effects go through the same hooks as spell effects (module 29): AC, Speed,
 // flying/climbing/swimming, resistances and immunities, senses, advantage,
@@ -92,10 +95,10 @@ const _IFX_MASK = {
 };
 function _ifxMaskColour(item) {
   if (!item) return null;
-  const m = /^\s*(black|blue|green|red|white) dragon mask\s*$/i.exec((String(item.name || '')));
+  const m = /^\s*(black|blue|green|red|white) dragon mask\s*$/i.exec(item.key === 'dragon_mask' ? String(item.itemVersion || '') : String(item.name || ''));
   if (m) return m[1].toLowerCase();
   if (/^\s*mask of the dragon queen\s*$/i.test(String(item.name || ''))) return 'queen';
-  return (null);   // '' = a Dragon Mask with no colour picked yet
+  return item.key === 'dragon_mask' ? '' : null;   // '' = a Dragon Mask with no colour picked yet
 }
 window._ifxMaskColour = _ifxMaskColour;
 function _ifxMaskFx(c) {
@@ -243,6 +246,7 @@ if (typeof _sfxSpeedParts === 'function') {
   };
   window._sfxSpeedParts = _sfxSpeedParts;
 }
+// vulnerability (curses, some armour): set only where you have no state of your own, removed when the item stops applying
 if (typeof _sfxDefenses === 'function') {
   const _o = _sfxDefenses;
   _sfxDefenses = function () {
@@ -322,6 +326,7 @@ if (typeof getMagicItemACBonus === 'function') {
   };
   window.getMagicItemACBonus = getMagicItemACBonus;
 }
+// ── DM-edited items: wiring their own text calls for (tooling/items_audit/tools/dmfix.py, reviewed 27 Oct) ──
 // Each fix carries a hash of the DM text it was made from and applies only while that text is unchanged, so a later
 // DM edit always wins. The catalogue gets fixed copies; the DM's own data is never changed.
 let DM_ITEM_FIXES = {};
@@ -415,6 +420,7 @@ function _ifxPassive(field) {
   return out;
 }
 
+// ── ability scores: "your Strength score is 19"; potions only when drunk ──
 {
   const _o = getMagicItemAbilityOverrides;
   getMagicItemAbilityOverrides = function () {
@@ -571,6 +577,7 @@ if (typeof calcWeaponAttack === 'function') {
 // ── charges and spells reach characters' copies ──
 function _ifxSyncOwned() {
   if (!currentChar) return false;
+  // wait for the DM's item edits: an item the DM has edited follows the DM's version, not the book's
   if (typeof _dmItemsLoadedOnce !== 'undefined' && !_dmItemsLoadedOnce) return false;
   let changed = false;
   // copies made before a DM-item fix get the effects it adds (Amulet of the Watcher's Perception)
@@ -626,6 +633,7 @@ if (typeof syncMagicItemGrantedResources === 'function') {
   window.syncMagicItemGrantedResources = syncMagicItemGrantedResources;
 }
 // The spell list reads the owned copies, so bring them up to date first (the read-only preview and
+// Atlas copy draw the Spells page without going through the inventory sync)
 if (typeof getMagicItemGrantedSpells === 'function') {
   const _o = getMagicItemGrantedSpells;
   getMagicItemGrantedSpells = function () { try { _ifxSyncOwned(); } catch (e) {} return _o.apply(this, arguments); };
@@ -683,6 +691,7 @@ window.itemAttuneReqMet = itemAttuneReqMet;
   window.toggleAttunement = toggleAttunement;
 }
 
+// ── using an item: potions are drunk, "for 1 hour" effects switched on ──
 function _ifxLasting(u) { const o = { ...u }; delete o.heal; delete o.tempHP; return o; }
 function useMagicItem(idx) {
   const item = currentChar?.magicItems?.[idx]; if (!item) return;
@@ -900,7 +909,7 @@ if (typeof renderAttacksPanel === 'function') {
       const notes = [];
       (currentChar?.magicItems || []).forEach(it => { if (itemFxOn(it)) { const n = itemFx(it).p.organicNote; if (n) notes.push([_ifxName(it), n]); } });
       if (!notes.length) return r;
-      const organic = new Set((currentChar.weapons || []).filter(w => (w.organicWeapon || [].includes(w.weaponKey)) && w.equipped !== false).map(w => w.name));
+      const organic = new Set((currentChar.weapons || []).filter(w => (w.organicWeapon || ['bone_blade', 'flesh_maul', 'viscera_launcher'].includes(w.weaponKey)) && w.equipped !== false).map(w => w.name));
       document.querySelectorAll('#attacks-panel-body .attack-row').forEach(row => {
         const nm = row.querySelector('.attack-name')?.textContent || '';
         if (!organic.has(nm) || row.parentElement?.querySelector('.ifx-organic')) return;

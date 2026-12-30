@@ -1,4 +1,5 @@
 // ═══════════════════════════════════════════════════════════
+// ITEMS (step 42): the item catalogue follows Items.csv.
 //  - One entry per item. Items that come in several strengths or versions
 //    ("+1/+2/+3 Weapon", "Potions of Healing") have rarity 'var' (Varies) and
 //    a list of `versions`; items made from many weapons/armours list their
@@ -9,6 +10,7 @@
 //    attunement, +N bonus and the weapon/armour/ammunition it uses.
 //  - Old catalogue keys (the per-weapon "+1 Longsword" entries etc.) are kept
 //    in ITEM_KEY_ALIASES; characters are moved over when opened.
+//  - Items not in Items.csv are kept, marked Homebrew and flagged.
 // ═══════════════════════════════════════════════════════════
 const ITEM_KEY_ALIASES = (() => { try { return JSON.parse(document.getElementById('data-item-key-aliases').textContent); } catch (e) { return {}; } })();
 const ITEM_BASES = (() => { try { return JSON.parse(document.getElementById('data-item-bases').textContent); } catch (e) { return {}; } })();
@@ -29,6 +31,7 @@ window.rarityLabel = rarityLabel;
   };
   window.getMagicItemDef = getMagicItemDef;
 }
+// A DM edit of an entry that now has versions / bases / a Homebrew flag keeps the DM's own
 // name, text and effects, and gains the new version and base lists (used by the catalogue merge).
 function _itOverlay(base, o) {
   if (!o || !base || o === base) return o;
@@ -323,6 +326,25 @@ window.itemChoiceCancel = itemChoiceCancel;
   };
   window.confirmGrantItem = confirmGrantItem;
 }
+// Artificer: Replicate Magic Item ("Weapon, +2" plans already fix the strength)
+{
+  const _o = replicateArtificerPlan;
+  replicateArtificerPlan = function (pid) {
+    const [key, b] = String(pid).split('@');
+    const def = getMagicItemDef(key);
+    if (def && !_itcPending && ((def.bases?.length || 0) > 1 || ((def.versions?.length || 0) > 1 && !b))) {
+      const bonus = parseInt(b) || 0;
+      const owned = (currentChar?.magicItems || []).some(i => i.key === def.key && (!bonus || (parseInt(i.magicBonus) || 0) === bonus));
+      if (!owned) {
+        openItemChoicePicker(def, { version: b || null, lockVersion: !!b, okLabel: 'Create', keep: true,
+          onDone: ch => { _itcPending = ch; try { _o(pid); } finally { _itcPending = null; } } });
+        return;
+      }
+    }
+    return _o.apply(this, arguments);
+  };
+  window.replicateArtificerPlan = replicateArtificerPlan;
+}
 function _itemAddLike(char, item) {
   _itcPending = (item && (item.itemVersion != null || item.itemBase)) ? { version: item.itemVersion, base: item.itemBase } : null;
   try { return addMagicItemToCharacter(char, item.key); } finally { _itcPending = null; }
@@ -386,6 +408,7 @@ function changeOwnedItemChoice(idx) {
 }
 window.changeOwnedItemChoice = changeOwnedItemChoice;
 
+// ── item window: version list, bases, Homebrew flag, source ───
 function _itSourceLabel(def) {
   if (!def) return '';
   if (def.homebrew) return 'Homebrew';
@@ -549,6 +572,7 @@ function _itMigrateChar(c) {
     if (def.versions?.length) { delete mi.tiers; if (tier) mi.magicBonus = 0; }
     if (JSON.stringify([mi.key, mi.name, mi.rarity, mi.itemVersion, mi.itemBase]) !== before) n++;
   });
+  // Artificer plans the character knows ("key@bonus")
   const inf = c.class_choices?.infusions_known;
   if (Array.isArray(inf) && dmReady) {
     c.class_choices.infusions_known = inf.map(pid => {
@@ -562,6 +586,7 @@ function _itMigrateChar(c) {
   return n;
 }
 window._itMigrateChar = _itMigrateChar;
+// DM edits retired at the item audit: these items follow Items.csv now
 const ITEM_RETIRED_DM_EDITS = (() => { try { return JSON.parse(document.getElementById('data-item-retired-dm-edits').textContent); } catch (e) { return []; } })();
 {
   const _o = loadDMItemOverrides;

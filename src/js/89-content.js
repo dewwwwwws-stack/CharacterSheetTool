@@ -20,7 +20,6 @@ const Content = (() => {
     const run = async (mode, fn, plan) => { const d = await get(); if (!d) return plan(); return new Promise((res, rej) => { const t = d.transaction('books', mode), q = fn(t.objectStore('books')); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error || new Error('This browser has no room left for more content')); }); };
     return { all: () => run('readonly', s => s.getAll(), () => [...mem.values()]), put: b => run('readwrite', s => s.put(b), () => { mem.set(b.id, b); }), del: id => run('readwrite', s => s.delete(id), () => { mem.delete(id); }) };
   })();
-  const strip = b => Object.assign({}, b);
 
   // ── into the sheet's lists, and out again ──
   const idOf = (k, e) => k + '|' + lc(k === 'subclass' || k === 'creature' ? e.key || e.k : e.name);
@@ -36,17 +35,70 @@ const Content = (() => {
       if (e.asiPool && !FEAT_ASI_CHOICES[nm]) { const p = e.asiPool.slice(); p._add = true; FEAT_ASI_CHOICES[nm] = p; }
       return true;
     }
-    if (T[e.key] || (kind !== 'subclass' && Object.values(T).some(x => lc(x.name) === lc(e.name)))) return false;
+    if (T[e.key] || (kind !== 'subclass' && !e._own && Object.values(T).some(x => lc(x.name) === lc(e.name)))) return false;
     if (kind === 'class') { T[e.key] = Object.assign(o, { subclasses: [] }); if (!SRD_CLASS_RESOURCES[e.key]) SRD_CLASS_RESOURCES[e.key] = []; if (!SRD_CLASS_CHOICES[e.key]) SRD_CLASS_CHOICES[e.key] = []; return true; }
     if (kind === 'subclass') { const c = SRD_CLASSES[e.cls]; if (!c) return false; o.features = (e.features || []).map(f => Object.assign({}, f)); o.bonusSpells = (e.bonusSpells || []).slice(); if (!(c.subclasses || (c.subclasses = [])).includes(e.name)) c.subclasses.push(e.name); }
     T[e.key] = o; return true;
   }
+  // ── modules made for this sheet: entries in its own shapes, with their wiring (what each one does) ──
+  // { format: 'charsheet-module', id, name, rows, tables: { TABLE: { key: value } }, lists: { TABLE: [...] }, opts: [...] }
+  // Such a file may hold small functions (a summon's numbers, say). They are only ever run when the whole file is one the owner
+  // of this sheet has approved: its SHA-256 is listed in data/approved-modules.json. From any other file they are dropped and
+  // the rest is cleaned like everything else.
+  const APPROVED = new Set((() => { try { return JSON.parse(document.getElementById('data-approved-modules').textContent); } catch (e) { return []; } })());
+  const WIRE = new Set(('ACTIVE_EFFECT_DEFS ADEPT_FEAT_CATALOG_KEYS ARTIFICER_PLANS CANTRIPS_KNOWN CANTRIP_DAMAGE CHOICE_OPTION_SPELLS CLASS_ARMOR_TRAINING '
+    + 'CLASS_ASI_LEVELS CLASS_BONUS_SPELLS CLASS_CASTER_TYPE CLASS_HIT_DIE CLASS_LANGUAGE_GRANTS CLASS_PREP_FORMULA CLASS_SCALING_TABLES '
+    + 'CLASS_SENSE_TABLE CLASS_SKILL_COUNTS CLASS_SKILL_POOLS CLASS_SPELL_ABILITY CLASS_SPELL_TABLE_TYPE CLASS_STARTING_EQUIPMENT CLASS_STARTING_TOOLS '
+    + 'CLASS_TOOL_GRANTS CLASS_WEAPON_ARMOR_GRANTS CLASS_WEAPON_ARMOR_GRANTS_SUBCLASS CLASS_WEAPON_PROFS CLASS_WEAPON_PROFS_SUBCLASS COMPANION_DEFS CONDITION_FX '
+    + 'CONDITION_INFO DISCIPLINE_DESCS DM_ITEM_FIXES FEATURE_GRANTED_SPELLS FEAT_ASI_CHOICES FEAT_ENGINE FEAT_EXTRA_CHOICES '
+    + 'FEAT_RESISTANCE_CHOICES FEAT_RESISTANCE_TABLE FIGHTING_STYLE_DESCS GEAR_FX HZ_FALLBACK HZ_SPELLS ITEM_BASES '
+    + 'ITEM_KEY_ALIASES MULTICLASS_PROFICIENCIES ORIGIN_FEATS RACE_SKILL_POOLS RACIAL_BONUS_SPELLS RACIAL_RESOURCES RULES_GLOSSARY '
+    + 'SPECIES_MECH SPECIES_MECH2 SPECIES_TEXT SPELL_FEATS SPELL_FX SPELL_SLOT_TABLES SPELL_UPCAST '
+    + 'SRD_CLASS_CHOICES SRD_CLASS_RESOURCES SRD_FEATS_FULL SRD_LANGUAGE_CATEGORIES SRD_SUBCLASS_RESOURCES SUBCLASS_CONDITION_IMMUNITY_TABLE SUBCLASS_DAMAGE_IMMUNITY_TABLE '
+    + 'SUBCLASS_FIXED_GRANTS SUBCLASS_INLINE_TABLES SUBCLASS_RESISTANCE_TABLE SUBCLASS_SENSE_TABLE SUBCLASS_SPELLCASTING SUBCLASS_UNARMORED_DEFENSE SUMMON_CREATURES '
+    + 'SUMMON_SPELL_DEFS SUPPLEMENTAL_SUBCLASS_RESOURCES VALUABLES_CATALOG MOUNTS_VEHICLES_CATALOG VERMIN_SWARMS WEAPON_PROPERTIES _FE_BY_NAME').split(' '));
+  const tableOf = n => { if (!WIRE.has(n)) return null; try { return (0, eval)(n); } catch (e) { return null; } };
+  const sha = async t => { try { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, '0')).join(''); } catch (e) { return ''; } };
+  const fnOf = src => { for (const t of [`(${src})`, `(function ${src})`]) try { const f = (0, eval)(t); if (typeof f === 'function') return f; } catch (e) {} console.warn('[content] a function in a module could not be read', src.slice(0, 80)); return undefined; };
+  function revive(x, ok) {
+    if (Array.isArray(x)) return x.map(y => revive(y, ok)); if (!x || typeof x !== 'object') return x;
+    if (typeof x.__fn === 'string') return ok ? fnOf(x.__fn) : undefined;
+    if (Array.isArray(x.__set)) return new Set(x.__set);
+    const o = {}; for (const [k, v] of Object.entries(x)) {
+      if (v && typeof v === 'object' && typeof v.__get === 'string') { if (ok) try { Object.defineProperty(o, k, Object.getOwnPropertyDescriptor((0, eval)(`({${v.__get}})`), k)); } catch (e) { console.warn('[content]', k, e.message); } continue; }
+      const y = revive(v, ok); if (y !== undefined || v === undefined) o[k] = y; }
+    return o;
+  }
+  // a stored module: its text is kept as it came, so its fingerprint can be checked every time
+  async function openModule(rec) {
+    const d = JSON.parse(rec.text), ok = APPROVED.has(await sha(rec.text)), m = revive(ok ? d : ContentRead.clean(d), ok);
+    return Object.assign({}, rec, { id: String(m.id || m.name), name: String(m.name || m.id), startsOff: m.startsOff === true, by: m.by || '', native: true, trusted: ok, rows: (m.rows || []).filter(r => r && NAME[r.kind] && r.e && r.e.name).map(r => { r.e._b = String(m.id || m.name); r.e._own = !!r.e.key; return r; }), tables: m.tables || {}, lists: m.lists || {}, opts: m.opts || [], texts: m.texts || {}, patch: m.patch || {}, code: ok && Array.isArray(m.code) ? m.code : [], deep: m.deep || {}, overrides: m.overrides || {}, dm: m.dm || {} });
+  }
+  const OWN_NAMES = new Set(Object.keys(_FE_BY_NAME));
+  let undo = []; const ran = new Set();
+  // texts the owner reworded (house rules): read through the sheet's own text-override lookup
+  function reword(b) { for (const [k, v] of Object.entries(b.overrides || {})) if (typeof v === 'string' && _dmTextOverrides[k] === undefined) { _dmTextOverrides[k] = v; undo.push(() => { if (_dmTextOverrides[k] === v) delete _dmTextOverrides[k]; }); } }
+  if (typeof loadDMTextOverrides === 'function') { const _l = loadDMTextOverrides; loadDMTextOverrides = async function () { const r = await _l.apply(this, arguments); books.filter(b => b.on && b.native).forEach(reword); return r; }; window.loadDMTextOverrides = loadDMTextOverrides; }
+  // the owner's own items, custom feats and extra grants: read where the sheet looks for a group's shared files
+  if (Store.mode === 'local') for (const fn of ['getFile', 'read']) { const _g = Store[fn]; Store[fn] = async function (name) { try { return await _g.apply(this, arguments); } catch (e) { const L = e && e.status === 404 ? books.filter(b => b.on && b.native && b.dm && b.dm[name]) : []; if (!L.length) throw e; const out = {}; for (const b of L) for (const [k, v] of Object.entries(b.dm[name])) out[k] = v && typeof v === 'object' && !Array.isArray(v) ? Object.assign({}, out[k], v) : v; return { content: JSON.parse(JSON.stringify(out)), sha: null }; } }; }
+  if (typeof window._spPut !== 'function') window._spPut = () => false;   // module code may wrap this; entries go in through put() here
+  function wireIn(b) {
+    for (const [n, rows] of Object.entries(b.tables || {})) { const T = tableOf(n); if (!T || Array.isArray(T)) continue; for (const [k, v] of Object.entries(rows)) if (!Object.prototype.hasOwnProperty.call(T, k)) { T[k] = v; undo.push(() => { if (T[k] === v) delete T[k]; }); } }
+    const into = (T, more) => { for (const [k, v] of Object.entries(more)) { if (!Object.prototype.hasOwnProperty.call(T, k)) { T[k] = v; undo.push(() => { if (T[k] === v) delete T[k]; }); } else if (Array.isArray(T[k]) && v && Array.isArray(v.__add)) for (const x of v.__add) { const L = T[k]; if (L.some(y => y && y.id === x.id)) continue; L.push(x); undo.push(() => { const i = L.indexOf(x); if (i >= 0) L.splice(i, 1); }); } else if (T[k] && typeof T[k] === 'object' && v && typeof v === 'object') into(T[k], v); } };
+    for (const [n, more] of Object.entries(b.deep || {})) { const T = tableOf(n); if (T && !Array.isArray(T)) into(T, more); }
+    reword(b);
+    for (const [k, v] of Object.entries(b.texts || {})) if (typeof v === 'string' && !_BT[k]) { _BT[k] = v; undo.push(() => { delete _BT[k]; }); }
+    for (const [n, L] of Object.entries(b.lists || {})) { const T = tableOf(n); if (Array.isArray(T)) for (const x of L) { if (typeof x === 'string' && T.includes(x)) continue; T.push(x); undo.push(() => { const i = T.indexOf(x); if (i >= 0) T.splice(i, 1); }); } else if (T instanceof Set) for (const x of L) if (!T.has(x)) { T.add(x); undo.push(() => T.delete(x)); } }
+    for (const [n, P] of Object.entries(b.patch || {})) { const L = n === 'SRD_SPELL_LIST' ? SRD_SPELL_LIST : null; if (L) for (const [k, v] of Object.entries(P)) { const i = L.findIndex(x => x.key === k); if (i < 0) continue; const was = L[i], now = Object.assign({}, was, v); for (const q of Object.keys(v)) if (q.endsWith('+')) { delete now[q]; now[q.slice(0, -1)] = [...new Set([...(was[q.slice(0, -1)] || []), ...v[q]])]; } L[i] = now; undo.push(() => { const j = L.indexOf(now); if (j >= 0) L[j] = was; }); } }
+    for (const o of b.opts || []) { const C = SRD_CLASS_CHOICES[o.cls]; if (!C) continue; if (o.def) { if (!C.some(x => x.id === o.def.id)) { C.push(o.def); undo.push(() => { const i = C.indexOf(o.def); if (i >= 0) C.splice(i, 1); }); } } else { const d = C.find(x => x.id === o.id); if (d && Array.isArray(d.options)) { d.options.push(o.option); undo.push(() => { const i = d.options.indexOf(o.option); if (i >= 0) d.options.splice(i, 1); }); } } }
+  }
   function takeAllOut() {
+    undo.reverse().forEach(f => { try { f(); } catch (e) {} }); undo = [];
     for (const L of Object.values(LIST)) { const a = L(); for (let i = a.length - 1; i >= 0; i--) if (a[i]._add) a.splice(i, 1); }
     for (const [k, s] of Object.entries(SRD_SUBCLASSES)) if (s._add) { const c = SRD_CLASSES[k.split('/')[0]]; if (c && c.subclasses) c.subclasses = c.subclasses.filter(n => n !== s.name); }
     for (const T of Object.values(TABLE)) { const t = T(); for (const k of Object.keys(t)) if (t[k]._add) delete t[k]; }
     for (const T of [FEAT_ENGINE, FEAT_EXTRA_CHOICES, FEAT_ASI_CHOICES]) for (const k of Object.keys(T)) if (T[k] && T[k]._add) delete T[k];
-    for (const [n, k] of Object.entries(_FE_BY_NAME)) if (!FEAT_ENGINE[k]) delete _FE_BY_NAME[n];
+    for (const n of Object.keys(_FE_BY_NAME)) if (!OWN_NAMES.has(n)) delete _FE_BY_NAME[n];
   }
   // creatures are only unpacked when something looks at them, so the added ones wait for that
   let beastsIn = new Set();
@@ -72,8 +124,11 @@ const Content = (() => {
   function apply(redraw) {
     takeAllOut(); kept = new Set(); const c = typeof currentChar !== 'undefined' ? currentChar : null, mine = new Set(Object.keys((c && c.addedFrom) || {})), later = [];
     const lay = (L, only) => { for (const kind of PUT) for (const b of L) { if (kind === 'creature') continue; for (const r of b.rows) if (r.kind === kind && (!only || mine.has(idOf(kind, r.e)))) { if (kind === 'item' && !_dmgItemsLoaded) { later.push(r.e); continue; } if (put(kind, r.e) && only) kept.add(b.name); } } };
+    books.filter(b => b.native && (b.on || mine.size)).forEach(wireIn);
     lay(books.filter(b => b.on)); if (mine.size) lay(books.filter(b => !b.on), true);
     if (later.length) _dmgAfterFill.push(() => later.forEach(e => { if (books.some(b => b.id === e._b)) put('item', e); }));
+    // an approved module's own code runs once, after its entries are in; switching that module off means opening the page again
+    for (const b of books) if (b.on && b.trusted && b.code && b.code.length && !ran.has(b.id)) { ran.add(b.id); for (const js of b.code) { const t = document.createElement('script'); t.textContent = js; document.head.appendChild(t); t.remove(); } }
     // an older background brings no feat of its own: any Origin feat, chosen on the sheet
     const origin = Object.values(SRD_FEATS).filter(f => f.type === 'origin').map(f => f.name).sort(); for (const b of Object.values(SRD_BACKGROUNDS)) if (b._add && b._anyOrigin) b.originFeat = origin.join(' or ');
     for (const k of Object.keys(VAULT_SRC_META)) if (VAULT_SRC_META[k]._add) delete VAULT_SRC_META[k];
@@ -108,10 +163,12 @@ const Content = (() => {
   }
   async function addTexts(L) {   // [{ name, text, from }]
     const files = [], bad = [];
-    for (const f of L) try { if (f.text.length > MAX) throw new Error('too big'); files.push({ name: f.name, data: JSON.parse(f.text.replace(/^\uFEFF/, '')), from: f.from }); } catch (e) { bad.push(`${f.name}: ${e.message === 'too big' ? 'too big for the sheet to read' : 'not a .json file the sheet can read'}`); }
+    const mods = [];
+    for (const f of L) try { if (f.text.length > MAX) throw new Error('too big'); const d = JSON.parse(f.text.replace(/^\uFEFF/, '')); if (d && d.format === 'charsheet-modules' && Array.isArray(d.modules)) mods.push(...d.modules.map(text => ({ text }))); else if (d && d.format === 'charsheet-module') mods.push({ text: f.text }); else files.push({ name: f.name, data: d, from: f.from }); } catch (e) { bad.push(`${f.name}: ${e.message === 'too big' ? 'too big for the sheet to read' : 'not a .json file the sheet can read'}`); }
     let got = { books: [], problems: [], look: null }; 
     if (files.length) { takeAllOut(); try { const ids = new Set(files.flatMap(f => ((f.data && f.data.spell) || []).map(x => x && x.source))); got = ContentRead.read(files, books.filter(b => !ids.has(b.id)).flatMap(b => b.rows.filter(r => r.kind === 'spell').map(r => r.e))); } finally { apply(); } }
-    const added = [], left = [];
+    const added = [], left = []; let again = false;
+    for (const m of mods) try { const b = await openModule({ text: m.text, on: true, at: Date.now() }), was = books.find(x => x.id === b.id); if (was) { b.at = was.at; b.on = was.on; if (ran.has(b.id)) again = true; } else if (b.startsOff) b.on = false; await db.put({ id: b.id, on: b.on, at: b.at, text: b.text }); if (was) books[books.indexOf(was)] = b; else books.push(b); beastsIn.delete('add:' + b.id); added.push({ b, n: b.rows.length, was: !!was }); } catch (e) { bad.push(e.message); }
     for (const b of got.books) {
       left.push(...b.left); if (!b.rows.length) continue; const was = books.find(x => x.id === b.id);
       // another file of a book that is already here adds to it; the same entries are replaced
@@ -119,10 +176,12 @@ const Content = (() => {
       const rec = { id: b.id, name: b.name !== b.id ? b.name : was ? was.name : b.name, by: b.by || (was && was.by) || '', on: true, at: was ? was.at : Date.now(), from: files.length === 1 ? files[0].from || files[0].name : '', rows };
       await db.put(rec); if (was) books[books.indexOf(was)] = rec; else books.push(rec); beastsIn.delete('add:' + b.id); added.push({ b: rec, n: b.rows.length, was: !!was });
     }
-    if (got.look) { let n = 0; for (const b of books) { let hit = false; for (const r of b.rows) if (r.kind === 'spell') { const k = ContentRead.classesFor(got.look, r.e); if (k.length && k.some(x => !(r.e.classes || []).includes(x))) { r.e.classes = [...new Set([...(r.e.classes || []), ...k])]; n++; hit = true; } } if (hit) await db.put(b); } if (n) got.problems.push(`Class lists filled in for ${plural(n, 'spell')}`); }
+    if (got.look) { let n = 0; for (const b of books) { if (b.native) continue; let hit = false; for (const r of b.rows) if (r.kind === 'spell') { const k = ContentRead.classesFor(got.look, r.e); if (k.length && k.some(x => !(r.e.classes || []).includes(x))) { r.e.classes = [...new Set([...(r.e.classes || []), ...k])]; n++; hit = true; } } if (hit) await db.put(b); } if (n) got.problems.push(`Class lists filled in for ${plural(n, 'spell')}`); }
     apply(true);
     const lone = added.flatMap(a => a.b.rows).filter(r => r.kind === 'spell' && !(r.e.classes || []).length).length;
     const msg = []; if (lone) msg.push(`${plural(lone, 'spell')} ${lone > 1 ? 'don’t' : 'doesn’t'} say which classes can learn ${lone > 1 ? 'them' : 'it'}, so ${lone > 1 ? 'they show' : 'it shows'} in the Library but not on a class’s list`);
+    if (again) msg.push('Open the page again to finish updating');
+    const offs = added.filter(a => !a.b.on).map(a => a.b.name); if (offs.length) msg.push(`Added but switched off: ${offs.join(', ')}`);
     if (left.length) msg.push(`${left.length} already on the sheet, so left as ${left.length > 1 ? 'they were' : 'it was'}: ${left.slice(0, 5).join(', ')}${left.length > 5 ? '…' : ''}`);
     note = { ok: added.map(a => `${a.b.name}: ${counts(a.b)}`), msg: [...bad, ...got.problems, ...msg], none: !added.length };
     return added;
@@ -134,8 +193,9 @@ const Content = (() => {
     const L = String(u).split(/\s+/).filter(Boolean).map(linkOf); if (!L.length) throw new Error('Paste a link first'); const T = [];
     for (const x of L) { let r; try { r = await fetch(x, { credentials: 'omit', referrerPolicy: 'no-referrer' }); } catch (e) { throw new Error(`${new URL(x).hostname} doesn’t let other sites read its files. Download the file, then use “Choose files”.`); } if (!r.ok) throw new Error(`Nothing found at that link (${r.status})`); T.push({ name: decodeURIComponent(x.split('/').pop().split('?')[0]) || 'link', text: await r.text(), from: x }); }
     await addTexts(T); });
-  async function toggle(id) { const b = books.find(x => x.id === id); if (!b) return; b.on = !b.on; await db.put(b); apply(true); draw(); }
-  async function remove(id) { await db.del(id); books = books.filter(b => b.id !== id); sure = open = null; note = null; apply(true); draw(); }
+  const kept1 = b => b.native ? { id: b.id, on: b.on, at: b.at, text: b.text } : b;
+  async function toggle(id) { const b = books.find(x => x.id === id); if (!b) return; b.on = !b.on; await db.put(kept1(b)); if (!b.on && ran.has(b.id)) { try { if (typeof currentChar !== 'undefined' && currentChar) await saveChar(); } catch (e) {} location.reload(); return; } apply(true); draw(); }
+  async function remove(id) { await db.del(id); if (ran.has(id)) { try { if (typeof currentChar !== 'undefined' && currentChar) await saveChar(); } catch (e) {} location.reload(); return; } books = books.filter(b => b.id !== id); sure = open = null; note = null; apply(true); draw(); }
 
   // ── the window ──
   const E = document.createElement('div'); E.id = 'content-modal'; E.className = 'modal-overlay hidden';
@@ -171,10 +231,10 @@ ${R} .ct-row{display:flex;align-items:center;gap:8px;padding-right:12px}${R} .ct
 ${R} .ct-sw{flex:none;width:50px;height:44px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}${R} .ct-sw i{position:relative;width:44px;height:26px;border-radius:13px;background:var(--border2,var(--border));transition:background .15s}${R} .ct-sw i::after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}${R} .ct-sw[aria-checked=true] i{background:var(--accent)}${R} .ct-sw[aria-checked=true] i::after{transform:translateX(18px)}
 ${R} :is(button):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}${R} .ct-more{padding:4px 14px 14px;font-size:13.5px;overflow-wrap:anywhere}${R} .ct-more b{color:var(--text)}${R} .ct-more small{font-size:12.5px;color:var(--text3)}${R} .ct-more .tbtn{min-height:38px;font-size:13px}${R} .ct-bad{color:var(--red)!important;border-color:var(--red)!important}`; document.head.appendChild(st);
 
-  const load = async () => { try { books = (await db.all() || []).filter(b => b && b.id && Array.isArray(b.rows)).sort((a, b) => (a.at || 0) - (b.at || 0)); } catch (e) { books = []; console.warn('[content]', e); } if (books.length) apply(); };
+  const load = async () => { try { const L = []; for (const b of await db.all() || []) { if (b && typeof b.text === 'string') try { L.push(await openModule(b)); } catch (e) { console.warn('[content]', b.id, e.message); } else L.push(b); } books = L.filter(b => b && b.id && Array.isArray(b.rows)).sort((a, b) => (a.at || 0) - (b.at || 0)); } catch (e) { books = []; console.warn('[content]', e); } if (books.length) apply(); };
   const ready = load();
   return { ready, show, addTexts, toggle, remove, linkOf, apply, books: () => books,
-    dump: async () => books.map(strip),
-    restore: async L => { let n = 0; for (const x of L || []) { const b = ContentRead.clean(x); if (!b || !b.id || !Array.isArray(b.rows)) continue; b.rows = b.rows.filter(r => r && NAME[r.kind] && r.e && r.e.name); await db.put(b); n++; } beastsIn = new Set(); if (_VB.list) _VB.list = _VB.list.filter(e => !String(e.f).startsWith('add:')); await load(); apply(true); return n; } };
+    dump: async () => books.map(kept1),
+    restore: async L => { let n = 0; for (const x of L || []) { if (x && typeof x.text === 'string') { try { const m = await openModule({ text: x.text, on: x.on !== false, at: +x.at || Date.now() }); await db.put(kept1(m)); n++; } catch (e) {} continue; } const b = ContentRead.clean(x); if (!b || !b.id || !Array.isArray(b.rows)) continue; b.rows = b.rows.filter(r => r && NAME[r.kind] && r.e && r.e.name); await db.put(b); n++; } beastsIn = new Set(); if (_VB.list) _VB.list = _VB.list.filter(e => !String(e.f).startsWith('add:')); await load(); apply(true); return n; } };
 })();
 window.Content = Content;

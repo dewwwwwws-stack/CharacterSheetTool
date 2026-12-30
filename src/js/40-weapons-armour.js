@@ -1,8 +1,10 @@
 // ═══════════════════════════════════════════════════════════
+// WEAPONS & ARMOUR (step 47) - characters' saved data after the Items.csv audit
 //  - a gear row that is really a base weapon or armour ("Quarterstaff", "Chain Shirt", "Shield" typed into the gear
 //    list) moves to Weapons / Armour, not equipped or worn, keeping its name, quantity and text. A row whose weapon or
 //    armour the character already has in its own section stays (it may be the same item listed twice). Once per
 //    character (`_waGearMoved`).
+//  - Musket and Pistol now use Firearm Bullets: Sling Bullets counted for them move over, if the character has no
 //    sling or hoopak to use them with. Once per character (`_waAmmoMoved`).
 // ═══════════════════════════════════════════════════════════
 const _waNorm = s => String(s || '').toLowerCase().replace(/armour/g, 'armor').replace(/\s*\([^)]*\)\s*/g, ' ').replace(/[^a-z0-9]/g, '');
@@ -42,7 +44,7 @@ function waMoveAmmo(c) {
   if (!c || c._waAmmoMoved) return 0;
   c._waAmmoMoved = 1;
   const has = k => (c.weapons || []).some(w => w && w.weaponKey === k) || (c.magicItems || []).some(i => i && i.weaponKey === k);
-  if ((!(has('musket') || has('pistol')) || has('sling'))) return 0;
+  if (!(has('musket') || has('pistol')) || has('sling') || has('hoopak')) return 0;
   const a = c.ammo || {}, b = parseInt(a.bullets) || 0;
   if (!b) return 0;
   a.firearm_rounds = (parseInt(a.firearm_rounds) || 0) + b; a.bullets = 0; c.ammo = a;

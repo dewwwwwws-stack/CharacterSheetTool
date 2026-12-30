@@ -302,7 +302,7 @@ function hzExtinguish(i) {
   const H = hzData(), d = H.dead[i], nec = hzNecro(); if (!d) return;
   const n = Math.max(1, Math.ceil((d.hd || 1) / 2)); let t = 0; for (let j = 0; j < n; j++) t += _hzR(6);
   try { window.diceShareResult && diceShareResult({ kind: 'damage', label: `Extinguish Undead: ${d.name} explodes`, expr: `${n}d6 necrotic`, total: t,
-    detail: `10-ft Emanation · Dexterity save DC ${nec ? nec.dc : '?'} for half · on a fail, no Reactions until the start of its next turn` }); } catch (e) {}
+    detail: `10-ft Emanation · Dexterity save DC ${nec ? nec.dc : '?'}${_bt('002511f4')}` }); } catch (e) {}
   d.n--; if (d.n <= 0) H.dead.splice(i, 1);
   HZ.ui.msg = `${d.name} explodes: ${t} Necrotic damage (${n}d6) to each creature within 10 ft · Dexterity save DC ${nec ? nec.dc : '?'} for half.`;
   _hzSave(); renderHordeTab();
