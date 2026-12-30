@@ -46,6 +46,7 @@ tests/                    browser tests (need Playwright)
 python3 tools/build.py && python3 tools/check.py
 node tests/srd-probe.js dist/CharacterSheet.html   # numbers against the SRD rules
 node tests/play.js                                 # a new player's first session
+node tests/quickstart.js                           # Quick Start with taps, at phone size
 node tests/crawl.js                                # every class, level and tab
 ```
 

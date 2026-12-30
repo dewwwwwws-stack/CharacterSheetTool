@@ -1006,6 +1006,8 @@ document.addEventListener('input', e => {
 });
 
 function openModal(id, keepOthersOpen = false) {
+  // opened straight from a Setup button, this window came up with nothing in it
+  if (id === 'asi-modal' && !openASIModal.busy && currentChar) { openASIModal(); return; }
   const el = document.getElementById(id);
   if (!el) return;
   // Guarantee only one modal is ever visible at a time - if something else
@@ -9555,6 +9557,7 @@ function renderASIOverrides() {
 
   const cap     = currentChar.abilityLayers.cap     || {};
   const hardSet = currentChar.abilityLayers.hardSet || {};
+  const fold = document.getElementById('asi-overrides'); if (fold) fold.open = ABILITIES.some(a => cap[a] || hardSet[a]);
 
   for (const ab of ABILITIES) {
     const capVal     = cap[ab]     ?? '';
@@ -13533,6 +13536,7 @@ let _asiArray   = [];   // for standard mode
 let _asiAssign  = {};   // { str: value | '', ... }
 
 function openASIModal() {
+  const bgPart = document.getElementById('asi-background-section'); if (bgPart) bgPart.style.display = 'none';
   _asiMode   = 'manual';
   _asiAssign = {};
   // Pre-populate with current scores
@@ -13540,7 +13544,9 @@ function openASIModal() {
     _asiAssign[ab] = null;
   }
   renderASIModal();
-  openModal('asi-modal');
+  renderASIOverrides();
+  openASIModal.busy = true;
+  try { openModal('asi-modal'); } finally { openASIModal.busy = false; }
 }
 
 function switchASIMode(mode) {
@@ -13574,7 +13580,7 @@ function rollASI4d6() {
 
 function renderASIModal() {
   // Update tab active states
-  document.querySelectorAll('.asi-tab').forEach(t => {
+  document.querySelectorAll('.asi-tab[data-mode]').forEach(t => {
     t.classList.toggle('active', t.dataset.mode === _asiMode);
   });
 
@@ -13622,9 +13628,10 @@ function renderASIManual() {
   }
   grid.innerHTML = '';
   for (const ab of ABILITIES) {
-    const val = (_asiAssign[ab] !== '' && _asiAssign[ab] !== undefined)
+    // starts from the scores the character has now, before bonuses (those are added on top again)
+    const val = (_asiAssign[ab] !== '' && _asiAssign[ab] != null)
       ? _asiAssign[ab]
-      : (currentChar?.abilities?.[ab] ?? 10);
+      : (currentChar?.abilityLayers?.base?.[ab] ?? currentChar?.abilities?.[ab] ?? 10);
     const mod    = abilityMod(parseInt(val) || 10);
     const modStr = (mod >= 0 ? '+' : '') + mod;
     const row = document.createElement('div');
@@ -40003,7 +40010,9 @@ function selectBGASIMethod(method) {
   _bgASIMethod = method;
   // Initialise slots array with correct bonuses, no ability assigned yet
   const bonuses = method === 'split' ? [2, 1] : [1, 1, 1];
-  _bgASISlots   = bonuses.map(b => ({ bonus: b, ability: '' }));
+  // +1 to each of the background's three abilities can only go one way, so it starts filled in
+  const three = method === 'spread' ? getBGSuggestedAbilities() : [];
+  _bgASISlots   = bonuses.map((b, k) => ({ bonus: b, ability: three.length === 3 ? three[k] : '' }));
 
   document.getElementById('asi-bg-method-split')?.classList.toggle('active', method === 'split');
   document.getElementById('asi-bg-method-spread')?.classList.toggle('active', method === 'spread');
@@ -40139,10 +40148,10 @@ switchASIMode = function(mode) {
   if (mode === 'background') {
     _asiMode = 'background';
     // Restore from saved layer if available, otherwise start fresh
-    if (!_bgASISlots.length) restoreBGASISlots();
+    if (!_bgASISlots.length || (currentChar && _bgASISlots.of !== currentChar.charName + "|" + currentChar.background)) { restoreBGASISlots(); _bgASISlots.of = currentChar?.charName + "|" + currentChar?.background; }
 
     // Update tabs
-    document.querySelectorAll('.asi-tab').forEach(t => {
+    document.querySelectorAll('.asi-tab[data-mode]').forEach(t => {
       t.classList.toggle('active', t.dataset.mode === 'background');
     });
 
@@ -40288,8 +40297,9 @@ function restoreBGASISlots() {
     _bgASIMethod = currentChar._bgASIMethod;
   } else {
     const bonusValues = Object.values(layer).filter(v => v > 0);
-    _bgASIMethod = bonusValues.includes(2) ? 'split' : 'spread';
+    _bgASIMethod = !bonusValues.length || bonusValues.includes(2) ? 'split' : 'spread';
   }
+  ['split', 'spread'].forEach(m => document.getElementById('asi-bg-method-' + m)?.classList.toggle('active', m === _bgASIMethod));
 
   // Restore saved assignments
   const bonuses = _bgASIMethod === 'split' ? [2, 1] : [1, 1, 1];
@@ -46301,7 +46311,10 @@ function quickStartNext() {
     // use, including the draggable-chip modes manual entry doesn't have.
     window._qsAsiApplied = false;
     closeModal('quick-start-modal');
-    openModal('asi-modal');
+    openASIModal();
+    // nothing entered yet: the standard array is the quickest start (any other way is one tap away)
+    if (ABILITIES.every(a => (parseInt(currentChar.abilityLayers?.base?.[a] ?? currentChar.abilities?.[a]) || 10) === 10)) switchASIMode('standard');
+    else if (_asiMode === 'background') switchASIMode('manual');
     renderASIOverrides();
     return;
   } else if (stepId === 'race') {

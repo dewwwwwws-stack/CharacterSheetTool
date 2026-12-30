@@ -153,7 +153,76 @@ html.m-ui .m-sheet-box .m-grab > span { width: 40px; height: 5px; border-radius:
 html.m-ui .m-sheet-box .m-sticky-head { position: sticky; top: 21px; z-index: 5; background: inherit; margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; padding-bottom: 8px; touch-action: none; }
 html.m-ui .m-sheet-box .modal-close { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; }
 html.m-ui .m-sheet-box select, html.m-ui .m-sheet-box textarea, html.m-ui .m-sheet-box input:not([type=checkbox]):not([type=radio]) { max-width: 100% !important; min-width: 0 !important; box-sizing: border-box; }
-html.m-ui .m-sheet-box .m-unscroll { max-height: none !important; overflow-y: visible !important; }
+html.m-ui .m-sheet-box .m-unscroll { max-height: none !important; min-height: 0 !important; height: auto !important; flex: none !important; overflow-y: visible !important; }
+/* a window with one long list: heading, search and buttons stay where they are and only the list scrolls */
+html.m-ui .m-sheet-box { position: relative; }
+html.m-ui .m-sheet-box.m-pick { display: flex !important; flex-direction: column !important; overflow: hidden !important; padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important; }
+html.m-ui .m-sheet-box.m-pick.m-tall { height: calc(100dvh / var(--zoom, 1) - 20px - env(safe-area-inset-top)) !important; }
+html.m-ui .m-sheet-box.m-pick > * { flex-shrink: 0; }
+html.m-ui .m-sheet-box.m-pick > .m-pickscroll { flex: 1 1 auto !important; min-height: 0 !important; max-height: none !important; overflow-y: auto !important; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+/* a long window: its Save row stays at the bottom edge */
+html.m-ui .m-sheet-box .m-sticky-foot { position: sticky; bottom: calc(-20px - env(safe-area-inset-bottom)); z-index: 5; background: var(--m-foot, var(--bg2)); padding-top: 10px !important; padding-bottom: calc(12px + env(safe-area-inset-bottom)) !important; margin-bottom: calc(-20px - env(safe-area-inset-bottom)) !important; box-shadow: 0 -8px 10px -6px var(--m-foot, var(--bg2)); }
+html.m-ui .m-sheet-box button.m-sticky-foot { bottom: -8px; padding: 12px !important; margin-bottom: 0 !important; background: var(--accent); box-shadow: 0 0 0 10px var(--m-foot, var(--bg2)), 0 26px 0 10px var(--m-foot, var(--bg2)); }
+/* window headings: one tidy row */
+html.m-ui .m-sheet-box > .modal-title, html.m-ui .m-sheet-box > .modal-header { min-height: 44px; margin-bottom: 14px !important; padding-top: 0 !important; padding-bottom: 6px !important; }
+html.m-ui .m-sheet-box > .modal-header { border-bottom: 1px solid var(--border); }
+html.m-ui .m-sheet-box .modal-header .modal-title { border: 0 !important; margin: 0 !important; padding: 0 !important; }
+html.m-ui .m-sheet-box .m-sticky-head button, html.m-ui .m-sheet-box > div:nth-child(2) > button.tbtn { white-space: nowrap; flex: none; }
+html.m-ui .m-sheet-box .modal-header button, html.m-ui .m-sheet-box .m-sticky-foot button { white-space: nowrap; }
+/* fields and buttons big enough for a thumb; 16px text stops iPhones zooming in on a field */
+html.m-ui:not(#_):not(#_) input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), html.m-ui:not(#_):not(#_) select, html.m-ui:not(#_):not(#_) textarea { font-size: 16px !important; }
+html.m-ui input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]), html.m-ui select { min-height: 38px; }
+html.m-ui input[type=checkbox], html.m-ui input[type=radio] { min-width: 20px; min-height: 20px; }
+html.m-ui :is(#content, .m-sheet-box) .spell-search-input { flex: 1 1 150px !important; min-width: 130px !important; }
+html.m-ui :is(#content, .m-sheet-box) .spell-filter-sel { width: auto !important; flex: 0 1 auto; }
+html.m-ui :is(#content, .m-sheet-box) :is(.tbtn, .btn-sm, .sp-add-btn, .attune-btn, .active-effect-btn, .feat-choice-btn, .add-row-btn, .ui-legb) { min-height: 36px; font-size: max(12px, 1em) !important; }
+html.m-ui :is(#content, .m-sheet-box) :is(.tbtn, .sp-del-btn, .sp-spellbook-row > button) { min-width: 36px; }
+html.m-ui .sp-spellbook-row > button, html.m-ui .sp-del-btn { min-height: 36px; }
+html.m-ui body .choice-pill { min-height: 38px; padding: 6px 13px !important; border-radius: 19px !important; font-size: 13px !important; display: inline-flex; align-items: center; }
+html.m-ui .sg-arrow { height: 40px !important; min-width: 40px; }
+html.m-ui summary { min-height: 40px; padding-top: 8px; padding-bottom: 8px; box-sizing: border-box; }
+html.m-ui #sp-text-mode .opt { padding: 7px 12px !important; }
+html.m-ui .sp-level-group-hdr { min-height: 36px; }
+html.m-ui .m-sheet-box #sbs-levels-container details { padding-top: 2px !important; padding-bottom: 2px !important; }
+html.m-ui .m-sheet-box label:has(> input[type=checkbox]) { min-height: 32px; font-size: 13px !important; }
+html.m-ui #resist-edit-modal [style*="grid-template-columns"] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+html.m-ui #resist-edit-modal .m-sheet-box div[onclick], html.m-ui #resist-edit-modal .m-sheet-box button:not(.modal-close) { min-height: 36px; }
+html.m-ui #vault-root .vt-chip a { display: inline-block; padding: 6px 4px; }
+html.m-ui .sp-pip, html.m-ui .qp-pip, html.m-ui .slot-pip { position: relative; }
+html.m-ui .sp-pip::after, html.m-ui .qp-pip::after { content: ''; position: absolute; inset: -9px -5px; }
+html.m-ui .slot-pip { width: 28px !important; height: 28px !important; }
+html.m-ui .inv-row select { max-width: 92px !important; width: 92px; } html.m-ui .inv-row .sp-del-btn { font-size: 17px !important; } html.m-ui .inv-row > div > span { font-size: 14px !important; }
+html.m-ui .inv-row { gap: 6px !important; }
+html.m-ui .inv-row .tbtn { padding: 0 !important; width: 36px; }
+html.m-ui #page-feats .feat-slot-row .tbtn, html.m-ui #page-feats .feat-row .tbtn, html.m-ui .attune-btn { white-space: nowrap; }
+html.m-ui #ae-traits-panel > div:has(> button) { flex-wrap: wrap; }
+html.m-ui .attack-row .attack-type-badge.cantrip { display: none; }
+html.m-ui #page-features > div { padding: 0 !important; }
+html.m-ui #page-background .two-col-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px 8px !important; }
+html.m-ui #page-background .two-col-grid > :nth-child(-n+3), html.m-ui #page-background .two-col-grid > :has(textarea) { grid-column: 1 / -1; }
+html.m-ui .inv-row-name > div, html.m-ui .sg-pick-label { font-size: max(11px, 1em) !important; }
+/* Quick Start: more of the screen for the choices */
+html.m-ui #quick-start-modal .m-sheet-box { height: calc(100dvh / var(--zoom, 1) - 20px - env(safe-area-inset-top)) !important; }
+html.m-ui #quick-start-modal .modal-title { font-size: 15px !important; margin-bottom: 8px !important; padding-top: 0 !important; padding-bottom: 0 !important; border-bottom: 0 !important; color: var(--text2) !important; }
+html.m-ui #quick-start-modal #qs-progress-dots { margin-bottom: 12px !important; gap: 4px !important; }
+html.m-ui #quick-start-modal #qs-step-label { position: absolute; top: 34px; right: 66px; margin: 0 !important; font-size: 12px !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--text2) !important; z-index: 6; }
+html.m-ui #quick-start-modal #qs-step-title { font-size: 21px !important; margin-bottom: 10px !important; }
+html.m-ui #quick-start-modal #qs-step-body + div { margin-top: 0 !important; padding: 10px 0 0 !important; }
+html.m-ui #quick-start-modal #qs-step-body + div > button { min-height: 48px; white-space: nowrap; }
+html.m-ui #quick-start-modal #qs-step-body + div > div { display: none; }
+html.m-ui #quick-start-modal #qs-step-body + div > .btn-primary { flex: 1 1 auto; width: auto; }
+/* feat rows: the name on its own line, its buttons under it */
+html.m-ui #quick-start-modal .feat-slot-row > div > div:has(> button) { flex-wrap: wrap; justify-content: flex-start !important; gap: 8px; }
+html.m-ui #quick-start-modal .feat-slot-row > div > div:has(> button) > span:first-child { flex: 1 0 100%; font-size: 15px !important; }
+html.m-ui #quick-start-modal .feat-slot-row > div > div:has(> button) > button { margin-left: 0 !important; font-size: 13px !important; min-height: 36px; padding: 6px 12px !important; white-space: nowrap; }
+html.m-ui #quick-start-modal .feat-slot-row > div > div:has(> button) > span:not(:first-child) { flex: 1; margin-left: 0 !important; font-size: 12px !important; }
+/* the feat list opens in the page under its box, not floating over it */
+html.m-ui [id^=fp-list-] { position: static !important; width: 100% !important; max-height: 42dvh !important; overflow-y: auto; margin-top: 6px; }
+/* ability scores */
+html.m-ui #asi-modal .asi-tabs { gap: 6px; } html.m-ui #asi-modal .asi-tab { min-height: 40px; font-size: 12px !important; letter-spacing: .02em !important; text-transform: none !important; padding: 6px 12px !important; }
+html.m-ui #asi-modal .asi-assign-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+html.m-ui #asi-modal .asi-assign-row { min-width: 0; padding: 8px; gap: 6px; } html.m-ui #asi-modal .asi-assign-select { flex: 1 1 0; width: 0; min-width: 0 !important; padding: 0 17px 0 6px !important; background-position: right 5px center !important; }
+html.m-ui .m-sheet-box > div > .btn-primary ~ .tbtn { flex: none !important; }
 html.m-ui .item-detail-overlay:not(.hidden) { display: flex !important; }
 html.m-ui .item-detail-overlay > .item-detail-img-outside { order: 0 !important; }
 html.m-ui .item-detail-overlay > .modal, html.m-ui .item-detail-overlay > .modal-box { order: 1 !important; }
@@ -557,14 +626,48 @@ html.m-ui #m-backdrop.on { display: block; position: fixed; inset: 0; z-index: 1
     if (ov.classList.contains('modal-overlay') && ov.id) { closeModal(ov.id); return; }
     ov.dispatchEvent(new MouseEvent('click', { bubbles: true }));     // script-built pop-ups close on a backdrop click
   }
-  function unscroll(box) {
-    // one scroller per sheet: inner boxes that scroll on their own just grow instead
-    box.querySelectorAll('*').forEach(el => {
-      if (el.classList.contains('m-unscroll') || el.closest('table')) return;
-      const cs = getComputedStyle(el);
-      if ((cs.overflowY === 'auto' || cs.overflowY === 'scroll') && cs.maxHeight !== 'none' && el.scrollHeight > el.clientHeight + 2) el.classList.add('m-unscroll');
-    });
+  // a window built as a column with one scrolling part keeps that part as its only scroller,
+  // as long as what stays put leaves it a decent share of the screen
+  function pickLayout(box) {
+    const cs = getComputedStyle(box), kids = [...box.children].filter(k => k.offsetHeight && !/absolute|fixed/.test(getComputedStyle(k).position));
+    const c = box.querySelector(':scope > .m-pickscroll') || (cs.display === 'flex' && cs.flexDirection === 'column' && kids.find(k => /auto|scroll/.test(k.style.overflowY || k.style.overflow || '')));
+    if (!c) return;
+    const rest = kids.reduce((n, k) => { if (k === c) return n; const m = getComputedStyle(k); return n + k.offsetHeight + (parseFloat(m.marginTop) || 0) + (parseFloat(m.marginBottom) || 0); }, 0);
+    const room = window.innerHeight / (window.sheetZoom ? sheetZoom() : 1) - 20, on = rest < room * .6;
+    c.classList.toggle('m-pickscroll', on); box.classList.toggle('m-pick', on);
+    if (on) { c.classList.remove('m-unscroll'); if (rest + c.scrollHeight > room) box.classList.add('m-tall'); }
+    else box.classList.remove('m-tall');
   }
+  // the Save / Cancel row of a window that scrolls
+  function stickyFoot(box) {
+    if (box.classList.contains('m-pick')) { box.querySelectorAll('.m-sticky-foot').forEach(e => e.classList.remove('m-sticky-foot')); return; }
+    if (box.querySelector('.m-sticky-foot')) return;
+    let host = box, big;
+    for (let i = 0; i < 2; i++) { big = [...host.children].filter(k => k.offsetHeight > 4 && !k.matches('.m-grab,.m-sticky-head')); if (big.length === 1 && big[0].children.length > 1) host = big[0]; else break; }
+    const L = big.slice(-3).reverse(), prim = 'button.btn-primary, button.primary, button[style*="background:var(--accent)"]';
+    const f = L.find(k => k.offsetHeight <= 84 && (k.matches(prim) || (k.querySelector(prim) && !k.querySelector('input, select, textarea, h2, h3') && [...k.querySelectorAll('button')].length <= 4)));
+    if (!f || L.slice(0, L.indexOf(f)).some(k => k.offsetHeight > 40)) return;
+    const bg = getComputedStyle(box).backgroundColor; if (bg && !/, 0\)$|transparent/.test(bg)) box.style.setProperty('--m-foot', bg);
+    f.classList.add('m-sticky-foot');
+  }
+  function unscroll(box, quick) {
+    pickLayout(box);
+    // one scroller per sheet: inner boxes that scroll on their own just grow instead
+    box.querySelectorAll(quick ? '[style*="overflow"]' : '*').forEach(el => {
+      if (el.classList.contains('m-unscroll') || el.classList.contains('m-pickscroll') || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.closest('table') || (el.id || '').startsWith('fp-list-')) return;
+      const cs = getComputedStyle(el);
+      if ((cs.overflowY === 'auto' || cs.overflowY === 'scroll') && el.scrollHeight > el.clientHeight + 2) el.classList.add('m-unscroll');
+    });
+    stickyFoot(box);
+  }
+  // a feat list opens under its search box: bring the box up so the list has room
+  document.addEventListener('focusin', e => { const t = e.target; if (isOn() && t && /^fp-search-/.test(t.id || '')) setTimeout(() => { if (t.isConnected) t.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60); });
+  // windows redraw their insides as you use them
+  let again = 0;
+  document.addEventListener('click', e => {
+    if (!isOn()) return; const box = e.target.closest && e.target.closest('.m-sheet-box'); if (!box) return;
+    clearTimeout(again); again = setTimeout(() => { if (box.isConnected && box.offsetHeight) unscroll(box, true); }, 80);
+  }, true);
   function sheetify(ov) {
     if (!isOn() || !ov) return;
     const kids = [...ov.children].filter(k => k.tagName !== 'SCRIPT' && k.tagName !== 'STYLE');
@@ -587,6 +690,10 @@ html.m-ui #m-backdrop.on { display: block; position: fixed; inset: 0; z-index: 1
     setTimeout(() => { if (box.isConnected) unscroll(box); }, 120);
     setTimeout(() => { if (box.isConnected) unscroll(box); }, 600);
   }
+  // some windows are shown without going through openModal
+  const shown = new MutationObserver(ms => ms.forEach(m => { const o = m.target; if (isOn() && !o.classList.contains('hidden') && !o.querySelector('.m-sheet-box')) { sheetify(o); syncLock(); } }));
+  const watchOv = o => shown.observe(o, { attributes: true, attributeFilter: ['class'] });
+  document.querySelectorAll('.modal-overlay').forEach(watchOv);
   function dragToClose(handle, box, ov) {
     let y0 = null, dy = 0;
     handle.addEventListener('pointerdown', e => {
@@ -614,7 +721,7 @@ html.m-ui #m-backdrop.on { display: block; position: fixed; inset: 0; z-index: 1
   new MutationObserver(muts => {
     let touched = false;
     muts.forEach(m => {
-      m.addedNodes.forEach(n => { if (isJsOverlay(n)) { n.classList.add('m-js-ov'); sheetify(n); } });
+      m.addedNodes.forEach(n => { if (n.classList && n.classList.contains('modal-overlay')) watchOv(n); if (isJsOverlay(n)) { n.classList.add('m-js-ov'); sheetify(n); } });
       if (m.addedNodes.length || m.removedNodes.length) touched = true;
     });
     if (touched) syncLock();
