@@ -228,7 +228,7 @@ function cxSummaryHtml(big) {
   const L = cxSummary(); if (!L.length) return '';
   const fs = big ? 14 : 11, hs = big ? 12 : 9;
   return `<div id="cx-summary" style="margin-top:8px;border:1px solid var(--amber);border-radius:var(--radius);padding:6px 10px;background:color-mix(in srgb, var(--amber) 6%, transparent)">
-    <div style="font-family:var(--font-ui);font-size:${hs}px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--amber);margin-bottom:4px">What your conditions do</div>
+    <div style="font-family:var(--font-ui);font-size:${hs}px;font-weight:600;letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase);color:var(--amber);margin-bottom:4px">What your conditions do</div>
     ${L.map(([a, b]) => `<div style="font-family:var(--font-ui);font-size:${fs}px;color:var(--text2);line-height:1.5"><b style="color:var(--text)">${_cxE(a)}:</b> ${_cxE(b)}</div>`).join('')}</div>`;
 }
 window.cxSummaryHtml = cxSummaryHtml;

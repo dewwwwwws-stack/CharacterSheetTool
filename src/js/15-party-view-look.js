@@ -15,7 +15,7 @@
 .po-money{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 12px}
 .po-coins{display:flex;gap:6px;flex-wrap:wrap}
 .po-coin{min-width:64px;padding:6px 10px}
-.po-coin-l{font-family:var(--font-label);font-size:max(10px,var(--fmin,0px));letter-spacing:.1em;text-transform:uppercase}
+.po-coin-l{font-family:var(--font-label);font-size:max(10px,var(--fmin,0px));letter-spacing:calc(.1em*var(--track,1));text-transform:var(--caps,uppercase)}
 .po-coin-v{font-family:var(--font-title);font-size:16px;font-weight:700;color:var(--text);margin-top:1px}
 .po-totals{display:flex;gap:16px;font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px));color:var(--text3)}
 .po-totals strong{color:var(--text2)}
@@ -27,7 +27,7 @@
 .po-card.po-dead{opacity:.5;filter:grayscale(60%)}
 .po-ch{margin-bottom:10px}
 .po-name{font-family:var(--font-title);font-size:17px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--text);min-width:0;overflow:hidden;text-overflow:ellipsis}
-.po-flag{font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.po-flag{font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3);font-weight:600;text-transform:var(--caps,uppercase);letter-spacing:calc(.05em*var(--track,1))}
 .po-flag-down{color:var(--red)}
 .po-hp{font-family:var(--font-title);font-size:17px;font-weight:700;white-space:nowrap;letter-spacing:0;display:flex;align-items:baseline;gap:2px}
 .po-hp > span:first-child{color:var(--text3);font-weight:400;font-size:max(13px,var(--fmin,0px))}
@@ -41,7 +41,7 @@
 .po-conds{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
 .po-inv{margin-top:10px;border-top:1px solid var(--border);padding-top:4px}
 .po-details{margin-top:4px}
-.po-sum{cursor:pointer;font-family:var(--font-label);font-size:max(11px,var(--fmin,0px));letter-spacing:.08em;text-transform:uppercase;color:var(--text2);display:flex;align-items:center;gap:6px;user-select:none;padding:6px 0;list-style:none}
+.po-sum{cursor:pointer;font-family:var(--font-label);font-size:max(11px,var(--fmin,0px));letter-spacing:calc(.08em*var(--track,1));text-transform:var(--caps,uppercase);color:var(--text2);display:flex;align-items:center;gap:6px;user-select:none;padding:6px 0;list-style:none}
 .po-sum::-webkit-details-marker{display:none}
 .po-sum .po-arrow{font-size:max(9px,var(--fmin,0px));color:var(--accent)}
 .po-details > div{padding-left:15px!important}

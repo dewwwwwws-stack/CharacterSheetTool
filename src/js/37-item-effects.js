@@ -767,7 +767,7 @@ if (typeof renderActiveEffects === 'function') {
       }
       if (panel && strip && U.length) {
         const html = `<div id="ifx-box" style="margin-top:8px;border-top:1px solid var(--border);padding-top:8px">
-          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:.5px;color:var(--text3);text-transform:uppercase;margin-bottom:6px">Item effects</div>` +
+          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:calc(.5px*var(--track,1));color:var(--text3);text-transform:var(--caps,uppercase);margin-bottom:6px">Item effects</div>` +
           U.map(([id, s]) => `<div style="border:1px solid var(--gold);border-radius:var(--radius);padding:6px 8px;margin-bottom:6px;background:var(--bg3)">
             <div style="display:flex;align-items:center;gap:6px"><span style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--gold);font-weight:600">${_ifxE(s.name)}</span>
             <button class="tbtn" style="margin-left:auto;font-size:max(9px,var(--fmin,0px));padding:1px 8px;color:var(--red);border-color:var(--red)" onclick="endItemUse('${_ifxE(id).replace(/'/g, "\\'")}')">End</button></div>

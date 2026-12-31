@@ -12,7 +12,7 @@
 // ═══════════════════════════════════════════════════════════════════════
 const SR_WAYS = {
   '4d6':   { label: '4d6, drop lowest', roll: n => _srPick([n(), n(), n(), n()], true), min: 3, dice: 4 },
-  '4d6r1': { label: '4d6, reroll 1s', roll: n => _srPick([n(2), n(2), n(2), n(2)], true), min: 6, dice: 4, low: 2 },
+  '4d6r1': { label: '4d6, reroll 1s', roll: n => { const ones = [0, 0, 0, 0], one = k => { for (;;) { const v = n(); if (v > 1 || !n.fair) return Math.max(2, v); ones[k]++; } }; return Object.assign(_srPick([0, 1, 2, 3].map(one), true), { ones }); }, min: 6, dice: 4, low: 2 },
   '3d6':   { label: '3d6', roll: n => _srPick([n(), n(), n()], false), min: 3, dice: 3 },
   '2d6+6': { label: '2d6 + 6', roll: n => _srPick([n(), n()], false, 6), min: 8, dice: 2 }
 };
@@ -25,6 +25,7 @@ let _srAt = {}, _srHeld = null, _srHide = new Set(), _srTyping = false, _srRolli
 
 // a fair die: numbers past the last full set of six are thrown away, so no face comes up more often
 function _srD(low) { const from = low || 1, n = 7 - from, top = 4294967296 - (4294967296 % n), a = new Uint32Array(1); do crypto.getRandomValues(a); while (a[0] >= top); return from + (a[0] % n); }
+_srD.fair = true;      // real dice, so a 1 can come up and be thrown again
 function _srPick(dice, drop, plus) { const lo = drop ? dice.indexOf(Math.min(...dice)) : null; return { dice, dropped: lo, total: dice.reduce((t, d, i) => i === lo ? t : t + d, plus || 0), rolled: true }; }
 const _srWay = () => SR_WAYS[currentChar && currentChar.statRollWay] ? currentChar.statRollWay : '4d6';
 // the six slots as saved on the character (null where nothing is in a slot yet)
@@ -34,7 +35,7 @@ function _srKeep(slots, log) {
   const c = currentChar, was = _srSaved(); if (!c || window._previewMode) return;
   if (log && _srFull(was)) { c.statRollLog = [{ t: was.map(r => r.total), d: was.map(r => r.dice || []), x: was.map(r => r.dropped ?? null), way: _srWay() }, ...(Array.isArray(c.statRollLog) ? c.statRollLog : [])].slice(0, 12); }
   _asiRolls = slots.map(r => r || { dice: [], dropped: null, total: null });
-  c.statRolls = slots.map(r => r ? { dice: r.dice || [], dropped: r.dropped ?? null, total: r.total, rolled: !!r.rolled } : null);
+  c.statRolls = slots.map(r => r ? { dice: r.dice || [], dropped: r.dropped ?? null, total: r.total, rolled: !!r.rolled, ...(r.ones && r.ones.some(Boolean) ? { ones: r.ones } : {}) } : null);
   try { if (typeof debouncedSave === 'function') debouncedSave(); } catch (e) {}
 }
 function _srPool() { return _asiMode === '4d6' ? [...Array(6)].map((_, i) => _asiRolls[i] && _asiRolls[i].total != null ? _asiRolls[i] : null) : (_asiArray || []).map(t => ({ total: t, dice: [], dropped: null })); }
@@ -51,7 +52,7 @@ function asiRollAll() { _srThrow([0, 1, 2, 3, 4, 5]); }
 function asiRollSlot(i) { _srThrow([i]); }
 function _srThrow(idx) {
   if (_srRolling || !currentChar || window._previewMode) return; const way = SR_WAYS[_srWay()], s = _srSaved(); _srTyping = false;
-  idx.forEach(i => { s[i] = way.roll(_srD); }); _srKeep(s, true);   // saved before the dice are shown
+  const ones = {}; idx.forEach(i => { s[i] = way.roll(_srD); ones[i] = s[i].ones || []; }); _srKeep(s, true);   // saved before the dice are shown
   for (const ab of ABILITIES) if (idx.includes(_srAt[ab])) delete _srAt[ab]; _srHeld = null; _srSync();
   const look = typeof window.diceLook === 'function' ? window.diceLook() : null, still = matchMedia('(prefers-reduced-motion: reduce)').matches, turn = ++_srTurn;
   if (!look || !look.is3d || !window.Dice3D || still) { _srReveal(idx, still ? 0 : 70, turn); return; }
@@ -59,8 +60,12 @@ function _srThrow(idx) {
   const tray = document.getElementById('sr-tray'), dice = []; idx.forEach(i => s[i].dice.forEach((v, k) => dice.push({ die: 6, v, kept: k !== s[i].dropped, key: `sr${i}.${k}` })));
   if (!tray) { _srReveal(idx, 70, turn); return; }
   tray.hidden = false; tray.scrollIntoView({ block: 'nearest' });
-  const safe = setTimeout(() => { if (_srRolling === turn) _srReveal(idx, 0, turn); }, 11000);
-  try { Dice3D.throw(dice, { tray, colour: look.colour, sound: look.sound, size: 1, onCount: () => {}, onLanded: () => { if (_srRolling !== turn) return; const show = () => { clearTimeout(safe); if (_srRolling === turn) _srReveal(idx, idx.length > 1 ? 130 : 0, turn); }; try { if (!Dice3D.arrange || !Dice3D.arrange(_srSpot(tray, s), show)) show(); } catch (e) { console.warn('[stat roller]', e); show(); } } }); }
+  const safe = setTimeout(() => { if (_srRolling === turn) _srReveal(idx, 0, turn); }, 11000 + 3500 * Math.max(0, ...idx.flatMap(i => ones[i])));
+  // rerolled 1s are thrown for real: they land as 1s, are picked up, and thrown again beside the dice that stayed, until none are left
+  const left = d => { const [i, k] = d.key.slice(2).split('.').map(Number); return (ones[i] || [])[k] || 0; }, face = (d, n) => left(d) > n ? Object.assign({}, d, { v: 1, kept: true }) : Object.assign({}, d, { kept: true });
+  const settle = () => { const show = () => { clearTimeout(safe); if (_srRolling === turn) _srReveal(idx, idx.length > 1 ? 130 : 0, turn); }; try { if (!Dice3D.arrange || !Dice3D.arrange(_srSpot(tray, s), show)) show(); } catch (e) { console.warn('[stat roller]', e); show(); } };
+  const any = dice.some(left), go = n => { const now = n ? dice.filter(d => left(d) >= n) : dice; Dice3D.throw(any ? now.map(d => face(d, n)) : now, Object.assign({ tray, colour: look.colour, sound: look.sound, size: 1, onCount: () => {}, onLanded: () => { if (_srRolling !== turn) return; if (dice.some(d => left(d) > n)) { setTimeout(() => { if (_srRolling === turn) try { go(n + 1); } catch (e) { settle(); } }, 420); return; } settle(); } }, n ? { keep: true, drop: now.map(d => d.key) } : {})); };
+  try { go(0); }
   catch (e) { console.warn('[stat roller]', e); clearTimeout(safe); _srReveal(idx, 0, turn); }
 }
 let _srTurn = 0;

@@ -181,7 +181,7 @@ function _gearRowHtml(r, containerPicker) {
       onclick="openGearWindow(${i})" onmouseover="this.style.background='rgba(255,255,255,.06)'" onmouseout="this.style.background='rgba(255,255,255,.02)'">
       <span onpointerdown="startInventoryDrag(event,'gear',${i})" onclick="event.stopPropagation()" style="cursor:grab;color:var(--text3);font-size:max(14px,var(--fmin,0px));flex-shrink:0;padding:0 2px;touch-action:none" title="Drag to reorder">⠿</span>
       ${typeof itemThumbImg === 'function' ? itemThumbImg(row.key, 30) : ''}
-      <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));font-weight:700;color:var(--text3);border:1px solid var(--text3);border-radius:3px;padding:1px 4px;flex-shrink:0;letter-spacing:.3px">GEAR</span>
+      <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));font-weight:700;color:var(--text3);border:1px solid var(--text3);border-radius:3px;padding:1px 4px;flex-shrink:0;letter-spacing:calc(.3px*var(--track,1))">GEAR</span>
       <input type="number" min="1" value="${row.qty || 1}" onclick="event.stopPropagation()" style="width:34px;text-align:center;background:var(--bg2);border:1px solid var(--border);border-radius:3px;padding:2px;color:var(--text);font-size:max(11px,var(--fmin,0px));flex-shrink:0"
         oninput="currentChar.equipment[${i}].qty=parseInt(this.value)||1;debouncedSave()" onchange="renderUnifiedInventory()"/>
       <div class="inv-row-name" style="flex:1;min-width:0;overflow:hidden">
@@ -354,7 +354,7 @@ if (typeof renderAttacksPanel === 'function') {
       });
       if (!rows.length) return r;
       const sep = document.createElement('div');
-      sep.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:2px';
+      sep.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:2px';
       sep.textContent = 'Gear';
       body.appendChild(sep);
       rows.forEach(({ row, idx, a }) => {

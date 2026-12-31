@@ -56,7 +56,7 @@ body { container: sheet / inline-size; }
   const panel = document.getElementById('theme-picker-panel');
   if (panel && !document.getElementById('sheet-zoom-row')) {
     const row = document.createElement('div'); row.id = 'sheet-zoom-row';
-    row.innerHTML = `<span style="flex:1;text-transform:uppercase;letter-spacing:.5px;font-size:max(10px,var(--fmin,0px))">Size</span>
+    row.innerHTML = `<span style="flex:1;text-transform:var(--caps,uppercase);letter-spacing:calc(.5px*var(--track,1));font-size:max(10px,var(--fmin,0px))">Size</span>
       <button class="tbtn" onclick="stepSheetZoom(-1)" title="Smaller" aria-label="Smaller">&minus;</button>
       <span id="sheet-zoom-val">100%</span>
       <button class="tbtn" onclick="stepSheetZoom(1)" title="Larger" aria-label="Larger">+</button>

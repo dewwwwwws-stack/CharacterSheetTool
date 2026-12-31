@@ -437,8 +437,8 @@ function _cmRefresh(now) {
 .cm-qp .crc-art{display:none!important}.cm-qp .crc-addimg{display:none}
 .cm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px}
 .cm-wrap .crc{margin-top:2px}
-.cm-tag{font-family:var(--font-label);font-size:max(10px,var(--fmin,0px));font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--text3)}
-.cm-sub{font-family:var(--font-label);font-size:max(10px,var(--fmin,0px));font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--text3);margin:12px 0 4px}
+.cm-tag{font-family:var(--font-label);font-size:max(10px,var(--fmin,0px));font-weight:600;letter-spacing:calc(.8px*var(--track,1));text-transform:var(--caps,uppercase);color:var(--text3)}
+.cm-sub{font-family:var(--font-label);font-size:max(10px,var(--fmin,0px));font-weight:600;letter-spacing:calc(.8px*var(--track,1));text-transform:var(--caps,uppercase);color:var(--text3);margin:12px 0 4px}
 .cm-form{border:1px solid var(--border);border-radius:var(--radius);margin:4px 0;background:var(--bg2)}
 .cm-form>summary{cursor:pointer;padding:7px 10px;font-size:max(12.5px,var(--fmin,0px));list-style:none}
 .cm-form>summary::-webkit-details-marker{display:none}

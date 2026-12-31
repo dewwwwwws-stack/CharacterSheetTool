@@ -30,7 +30,13 @@
       return real[n].apply(this, arguments);
     };
   });
-  window._lateFlush = flush;
+  // A list on a tab that isn't showing waits until that tab is opened: a change made on the Main sheet used to redraw the whole
+  // spell list behind it every time. (Only lists that change nothing on the character or on other tabs.) The spell browser is only drawn while it is unfolded.
+  const HOME = { renderKnownSpells: 'sp-known-body', renderFeatsList: 'feats-list', renderSpellBrowser: 'sp-browser-body' }, parked = new Set(); let waking = false;
+  const away = n => { const e = document.getElementById(HOME[n]); if (!e) return false; if (n === 'renderSpellBrowser' && e.style.display === 'none') return true; const p = e.closest('.page'); return !!p && !p.classList.contains('active'); };
+  function wake(all) { if (!parked.size || waking) return; waking = true; try { for (const n of [...parked]) if (all || !away(n)) { parked.delete(n); try { window[n](); } catch (e) { console.error('late draw failed:', n, e); } } } finally { waking = false; } }
+  window._parkable = function () { for (const n of Object.keys(HOME)) { const f = window[n]; if (typeof f !== 'function' || f._parks) continue; const w = function () { if (!waking && !holding && away(n)) { parked.add(n); return undefined; } parked.delete(n); return f.apply(this, arguments); }; w._parks = true; window[n] = w; } };
+  window._lateFlush = () => { flush(); wake(true); }; window._wakeTab = () => wake(false);
 
   const _enter = window.enterApp;
   window.enterApp = enterApp = function () {

@@ -49,13 +49,13 @@ function mdTableHtml(lines, inl) {
   const short = i => (!head || plain(head[i]).length <= 14) && body.every(r => plain(r[i]).length <= 10);
   const st = i => `text-align:${align[i] || 'left'};${short(i) ? 'white-space:nowrap;width:1%;' : ''}`;
   return `<div class="md-table-wrap" style="overflow-x:auto;margin:8px 0"><table style="width:100%;border-collapse:collapse;font-size:max(12px,var(--fmin,0px))">`
-    + (head ? `<thead><tr>${pad(head).map((h, i) => `<th style="${st(i)}padding:4px 8px;border-bottom:1px solid var(--border);color:var(--text3);font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));text-transform:uppercase;letter-spacing:.4px;vertical-align:bottom">${inl(h)}</th>`).join('')}</tr></thead>` : '')
+    + (head ? `<thead><tr>${pad(head).map((h, i) => `<th style="${st(i)}padding:4px 8px;border-bottom:1px solid var(--border);color:var(--text3);font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));text-transform:var(--caps,uppercase);letter-spacing:calc(.4px*var(--track,1));vertical-align:bottom">${inl(h)}</th>`).join('')}</tr></thead>` : '')
     + `<tbody>${body.map(r => `<tr>${pad(r).map((c, i) => `<td style="${st(i)}padding:4px 8px;border-bottom:1px solid var(--border2);vertical-align:top">${inl(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 function mdHeadingHtml(n, text, inl) {
   inl = inl || (s => mdInline(s));
   const size = [0, 17, 15, 14, 13, 12, 11][n] || 12;
-  const caps = n >= 4 ? 'text-transform:uppercase;letter-spacing:.6px;' : '';
+  const caps = n >= 4 ? 'text-transform:var(--caps,uppercase);letter-spacing:calc(.6px*var(--track,1));' : '';
   const font = n <= 3 ? 'var(--font-head, var(--font-ui))' : 'var(--font-ui)';
   return `<div class="md-h md-h${n}" role="heading" aria-level="${Math.min(6, n + 1)}" style="font-family:${font};font-size:${size}px;font-weight:700;color:${n <= 4 ? 'var(--text)' : 'var(--text2)'};${caps}margin:12px 0 4px;line-height:1.3">${inl(text)}</div>`;
 }

@@ -228,7 +228,7 @@ async function openCreateSimulacrum() {
   ov.id = 'sim-create-overlay';
   ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px';
   ov.innerHTML = `<div style="background:var(--bg2,#1d1a26);border:1px solid var(--border,#444);border-radius:10px;max-width:440px;width:100%;padding:18px;color:var(--text,#ddd);font-family:var(--font-ui,sans-serif);font-size:max(12px,var(--fmin,0px))">
-    <div style="font-family:var(--font-label);letter-spacing:1px;font-size:max(13px,var(--fmin,0px));margin-bottom:10px">CREATE SIMULACRUM</div>
+    <div style="font-family:var(--font-label);letter-spacing:calc(1px*var(--track,1));font-size:max(13px,var(--fmin,0px));margin-bottom:10px">CREATE SIMULACRUM</div>
     <div style="color:var(--text3);margin-bottom:10px;line-height:1.5">A copy with half the HP maximum. It has no equipment, not even a spellbook. It can't rest or level up.</div>
     <label style="display:block;margin-bottom:4px">Who is being copied?</label>
     <select id="sim-target" class="info-input" style="width:100%;margin-bottom:10px">
@@ -273,7 +273,7 @@ async function openDMSimulacrum() {
   ov.id = 'sim-create-overlay';
   ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px';
   ov.innerHTML = `<div style="background:var(--bg2,#1d1a26);border:1px solid var(--border,#444);border-radius:10px;max-width:520px;width:100%;max-height:calc(90vh / var(--zoom, 1));overflow-y:auto;padding:18px;color:var(--text,#ddd);font-family:var(--font-ui,sans-serif);font-size:max(12px,var(--fmin,0px))">
-    <div style="font-family:var(--font-label);letter-spacing:1px;font-size:max(13px,var(--fmin,0px));margin-bottom:4px">ADD SIMULACRUM (DM)</div>
+    <div style="font-family:var(--font-label);letter-spacing:calc(1px*var(--track,1));font-size:max(13px,var(--fmin,0px));margin-bottom:4px">ADD SIMULACRUM (DM)</div>
     <div style="color:var(--text3);margin-bottom:10px">Controlled by ${c.charName}. Half HP maximum, no equipment.</div>
     <label style="display:block;margin-bottom:4px">A copy of...</label>
     <select id="dsim-kind" class="info-input" style="width:100%;margin-bottom:10px">
@@ -428,7 +428,7 @@ function renderSimulacrumPanel() {
     const melted = (cr.hpCur ?? 0) <= 0, sc = cr.scores || {}, m = x => { const v = Math.floor(((x ?? 10) - 10) / 2); return (v >= 0 ? '+' : '') + v; };
     el.style.display = 'block';
     el.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <span style="font-family:var(--font-label);letter-spacing:1px">SIMULACRUM</span>
+        <span style="font-family:var(--font-label);letter-spacing:calc(1px*var(--track,1))">SIMULACRUM</span>
         <span style="flex:1"><b>${cr.name}</b> &middot; ${cr.size || ''} ${cr.type || ''}${cr.cr ? ' &middot; CR ' + cr.cr : ''}${melted ? ' &middot; <span style="color:var(--red)">melted (0 HP)</span>' : ''}</span>
         ${cr.hpCur < cr.hpMax && !melted ? `<button class="tbtn" onclick="repairSimulacrum()">Repair (${SIM_REPAIR_GP_PER_HP} GP/HP)</button>` : ''}${melted ? clearBtn : ''}${addBtn}${melted ? '' : removeBtn}</div>
       <div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:8px;align-items:center">
@@ -444,20 +444,20 @@ function renderSimulacrumPanel() {
     return;
   }
   el.style.display = 'flex';
-  el.innerHTML = `<span style="font-family:var(--font-label);letter-spacing:1px">SIMULACRUM</span><span style="color:var(--text3);flex:1">Loading...</span>`;
+  el.innerHTML = `<span style="font-family:var(--font-label);letter-spacing:calc(1px*var(--track,1))">SIMULACRUM</span><span style="color:var(--text3);flex:1">Loading...</span>`;
   _simFetch(id).then(({ content: s }) => {
     if (currentChar?._simulacrumId !== id) return;
     const gone = s._simulacrum?.destroyedAt;
     const melted = !gone && (s.hp_current ?? 0) <= 0;
     if (gone) { el.remove(); return; }
     const missing = Math.max(0, (s.hp_max || 0) - (s.hp_current || 0));
-    el.innerHTML = `<span style="font-family:var(--font-label);letter-spacing:1px">SIMULACRUM</span>
+    el.innerHTML = `<span style="font-family:var(--font-label);letter-spacing:calc(1px*var(--track,1))">SIMULACRUM</span>
       <span style="flex:1">${s._simulacrum?.sourceId === currentChar.id ? 'Copy of you' : 'Copy of ' + (s._simulacrum?.sourceName || s.charName)} &middot;
         <b style="color:${melted ? 'var(--red)' : 'var(--text)'}">HP ${s.hp_current ?? 0} / ${s.hp_max}</b>${melted ? ' &middot; <span style="color:var(--red)">melted (0 HP)</span>' : ''}</span>
       ${!melted ? `<button class="tbtn" onclick="openSimulacrumSheet()">Open sheet</button>` : ''}
       ${missing > 0 && !melted ? `<button class="tbtn" onclick="repairSimulacrum()">Repair (${SIM_REPAIR_GP_PER_HP} GP/HP)</button>` : ''}
       ${melted ? clearBtn : ''}${addBtn}${melted ? '' : removeBtn}`;
-  }).catch(e => { el.innerHTML = `<span style="font-family:var(--font-label);letter-spacing:1px">SIMULACRUM</span><span style="color:var(--red);flex:1">Couldn't load it (${e.message}).</span>${addBtn}${removeBtn}`; });
+  }).catch(e => { el.innerHTML = `<span style="font-family:var(--font-label);letter-spacing:calc(1px*var(--track,1))">SIMULACRUM</span><span style="color:var(--red);flex:1">Couldn't load it (${e.message}).</span>${addBtn}${removeBtn}`; });
 }
 window.renderSimulacrumPanel = renderSimulacrumPanel;
 
@@ -517,7 +517,7 @@ function applySimulacrumMode() {
       const b = document.createElement('div'); b.id = 'sim-banner';
       const melted = (currentChar.hp_current ?? 0) <= 0;
       b.style.cssText = `margin:0 0 10px;padding:8px 12px;border:1px solid ${melted ? 'var(--red)' : 'var(--accent)'};border-radius:8px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text2,#bbb);line-height:1.5`;
-      b.innerHTML = `<b style="color:var(--accent);letter-spacing:1px">SIMULACRUM</b> of ${s.sourceName || '?'}, controlled by ${s.casterName || '?'}. Construct &middot; half HP maximum (original ${s.originalHpMax}) &middot; no equipment but a spellbook &middot; can't rest or gain levels &middot; can't cast Simulacrum &middot; HP only restored by ${s.casterName || 'its caster'}'s repairs (${SIM_REPAIR_GP_PER_HP} GP per HP).` +
+      b.innerHTML = `<b style="color:var(--accent);letter-spacing:calc(1px*var(--track,1))">SIMULACRUM</b> of ${s.sourceName || '?'}, controlled by ${s.casterName || '?'}. Construct &middot; half HP maximum (original ${s.originalHpMax}) &middot; no equipment but a spellbook &middot; can't rest or gain levels &middot; can't cast Simulacrum &middot; HP only restored by ${s.casterName || 'its caster'}'s repairs (${SIM_REPAIR_GP_PER_HP} GP per HP).` +
         (melted ? `<br><b style="color:var(--red)">At 0 HP the simulacrum melts away.</b>` : '');
       page.insertBefore(b, page.firstChild);
     }

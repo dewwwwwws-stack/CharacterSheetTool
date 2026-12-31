@@ -33,7 +33,7 @@ function renderWishPanel(body) {
   const st = currentChar?._wishStress;
   const banned = st?.lostWish;
   el.innerHTML = `
-    <div style="font-family:var(--font-label);letter-spacing:1px;margin-bottom:8px;color:var(--accent)">USE WISH</div>
+    <div style="font-family:var(--font-label);letter-spacing:calc(1px*var(--track,1));margin-bottom:8px;color:var(--accent)">USE WISH</div>
     ${banned ? `<div style="color:var(--red);margin-bottom:8px">Your Wish stress roll (${st.lostWishRoll}) means you can never cast Wish again. Your DM can clear this.</div>` : ''}
     <div style="display:flex;gap:6px;margin-bottom:10px">
       <button class="tbtn" id="wish-tab-dup" style="color:var(--accent);border-color:var(--accent)">Duplicate a spell</button>
@@ -117,7 +117,7 @@ function _wishMarkDuplicate(body, key) {
   const old = document.getElementById('wish-dup-note'); if (old) old.remove();
   const n = document.createElement('div'); n.id = 'wish-dup-note';
   n.style.cssText = 'margin-bottom:12px;padding:8px 10px;border:1px solid var(--accent);border-radius:8px;font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px));line-height:1.5';
-  n.innerHTML = `<b style="color:var(--accent);letter-spacing:1px">VIA WISH</b> - duplicating ${_wishHtmlEsc(sp?.name)} with your 9th-level Wish. You don't need to meet any of its requirements, including costly components: the spell simply takes effect. No Wish stress.
+  n.innerHTML = `<b style="color:var(--accent);letter-spacing:calc(1px*var(--track,1))">VIA WISH</b> - duplicating ${_wishHtmlEsc(sp?.name)} with your 9th-level Wish. You don't need to meet any of its requirements, including costly components: the spell simply takes effect. No Wish stress.
     <div style="margin-top:6px"><a href="#" id="wish-back" style="color:var(--accent)">\u2190 Back to Wish</a></div>`;
   body.insertBefore(n, body.firstChild);
   n.querySelector('#wish-back').onclick = e => { e.preventDefault(); window._wishDuplicating = null; openSpellDetailModal('wish', 'Wish'); };
@@ -166,7 +166,7 @@ function renderWishStressBanner() {
     if (!lines.length) return;
     const b = document.createElement('div'); b.className = 'wish-stress-banner';
     b.style.cssText = 'margin:0 0 10px;padding:8px 12px;border:1px solid var(--red);border-radius:8px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));line-height:1.6';
-    b.innerHTML = `<b style="color:var(--red);letter-spacing:1px">WISH STRESS</b> (${_wishHtmlEsc(s.effect)})<br>` + lines.join('<br>');
+    b.innerHTML = `<b style="color:var(--red);letter-spacing:calc(1px*var(--track,1))">WISH STRESS</b> (${_wishHtmlEsc(s.effect)})<br>` + lines.join('<br>');
     page.insertBefore(b, page.firstChild);
   });
 }

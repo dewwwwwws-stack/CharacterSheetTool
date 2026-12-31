@@ -169,7 +169,7 @@ function renderQuickStartSkillsStep(body) {
   const pool = CLASS_SKILL_POOLS[cls] || [], need = CLASS_SKILL_COUNTS[cls] || 2, picked = (c._classSkills || []).length;
   const race = (c.race || '').toLowerCase().trim(), rp = typeof _spSkillPool === 'function' ? _spSkillPool(race) : (typeof RACE_SKILL_POOLS !== 'undefined' ? RACE_SKILL_POOLS[race] : null);
   const pill = (t, lock) => `<span class="choice-pill selected" style="cursor:default;opacity:${lock ? '.75' : '1'}">${_bgEsc(t)}${lock ? ' 🔒' : ''}</span>`;
-  const row = (label, inner, warn) => `<div style="margin-bottom:12px"><div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;text-transform:uppercase;margin-bottom:5px">${label}</div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${inner}${warn ? `<span style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--amber)">${warn}</span>` : ''}</div></div>`;
+  const row = (label, inner, warn) => `<div style="margin-bottom:12px"><div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:5px">${label}</div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${inner}${warn ? `<span style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--amber)">${warn}</span>` : ''}</div></div>`;
   let h = `<div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);margin-bottom:14px;line-height:1.5">Your background's skills and tools are already on the sheet (🔒). Choose your class skills, and anything your background or species leaves to you, in Skill Setup.</div>`;
   if (bg) {
     const chosen = (c._bgChosen && c._bgChosen.bg === c.background && c._bgChosen.skills) || [];
@@ -259,7 +259,7 @@ function _vSpellTotalsHtml() {
   return `<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:max(12px,var(--fmin,0px))">${L.map(sc => {
     const nm = (SRD_CLASSES[sc.cls] || {}).name || (sc.cls.charAt(0).toUpperCase() + sc.cls.slice(1)), lv = sc.level || 1;
     const cMax = typeof getClassCantripsMax === 'function' ? getClassCantripsMax(sc.cls, lv, sc.sub) : 0, cN = _getKnownSpellsForClass(sc.cls, true).length;
-    const pMax = getClassPreparedMax(sc.cls, lv), pN = _getKnownSpellsForClass(sc.cls, false).length;
+    const pMax = getClassPreparedMax(sc.cls, lv), pN = _getKnownSpellsForClass(sc.cls, false).filter(r => !_clsIs(sc.cls, 'wizard') || ((c.spells && c.spells.prepared) || []).includes(r.key)).length;      // a wizard's rows are the whole book: count only what is prepared from it
     const wiz = _clsIs(sc.cls, 'wizard'), book = wiz ? ((c.spells && c.spells.spellbook) || []).filter(s => s.level > 0).length : 0;
     return `<span style="display:inline-flex;gap:6px;align-items:center"><b style="color:var(--text)">${_bgEsc(nm)}${sc.type === 'third' && sc.sub ? ' (' + _bgEsc(sc.sub) + ')' : ''}</b>${cMax ? chip('Cantrips', cN, cMax) : ''}${wiz ? chip('Spellbook', book, null) : ''}${pMax ? chip(isSwapOnLR(sc.cls) ? 'Prepared' : 'Spells known', pN, pMax) : ''}</span>`;
   }).join('')}</div>`;

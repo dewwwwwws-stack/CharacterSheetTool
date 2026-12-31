@@ -518,7 +518,7 @@ function _feDetailHtml(featName) {
   const key = _feKeyOf(featName); const d = key && FEAT_ENGINE[key];
   if (!d) return '';
   const st = _featDetailState;
-  const lab = t => `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">${t}</div>`;
+  const lab = t => `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:8px">${t}</div>`;
   let h = '';
   if ((d.spells || []).length) {
     const lv = getLevel();

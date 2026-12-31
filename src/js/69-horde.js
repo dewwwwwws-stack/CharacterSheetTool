@@ -588,7 +588,7 @@ function renderHordeTab() {
   const css = document.createElement('style');
   css.textContent = `#horde-root{font-family:var(--font-ui);font-size:max(12.5px,var(--fmin,0px));color:var(--text)}
 .hz-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px}
-.hz-title{font-family:var(--font-heading);font-size:18px;letter-spacing:1px}
+.hz-title{font-family:var(--font-heading);font-size:18px;letter-spacing:calc(1px*var(--track,1))}
 .hz-sub,.hz-note,.hz-small{color:var(--text3);font-size:max(11.5px,var(--fmin,0px))}.hz-small{color:var(--text2)}
 .hz-clock{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .hz-necro,.hz-msg{border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:var(--radius);padding:8px 10px;margin:0 0 10px;background:var(--bg2);line-height:1.6}
@@ -599,7 +599,7 @@ function renderHordeTab() {
 .hz-row input,.hz-row select{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 6px;font:inherit}
 .hz-cnt{display:inline-flex;gap:5px;align-items:center}
 .hz-ch{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.hz-acts{display:flex;gap:8px;align-items:center}
-.hz-tag{font-size:max(9.5px,var(--fmin,0px));letter-spacing:.5px;text-transform:uppercase;padding:2px 7px;border-radius:10px;border:1px solid var(--border);color:var(--text2);margin-left:4px}
+.hz-tag{font-size:max(9.5px,var(--fmin,0px));letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase);padding:2px 7px;border-radius:10px;border:1px solid var(--border);color:var(--text2);margin-left:4px}
 .hz-chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}.hz-chip{font-size:max(10.5px,var(--fmin,0px));padding:2px 8px;border-radius:10px;background:var(--bg3);color:var(--text2)}
 .hz-warn{color:var(--gold,#c9a227)!important}.hz-bad{color:var(--red,#d9534f)!important}
 .hz-det{display:inline-block}.hz-det summary{cursor:pointer;color:var(--accent);font-size:max(11.5px,var(--fmin,0px))}

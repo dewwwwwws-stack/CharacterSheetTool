@@ -64,7 +64,7 @@ function _ssListHtml(item, opts = {}) {
   const uid = _ssE(item._uid);
   const ro = !!window._previewMode;            // Party Overview preview: list only, no actions
   const pips = st.rule.maxLevels
-    ? `<span style="letter-spacing:2px;color:var(--gold)">${'\u25a0'.repeat(Math.min(st.usedLevels, st.rule.maxLevels))}<span style="color:var(--text3)">${'\u25a1'.repeat(Math.max(0, st.rule.maxLevels - st.usedLevels))}</span></span>` : '';
+    ? `<span style="letter-spacing:calc(2px*var(--track,1));color:var(--gold)">${'\u25a0'.repeat(Math.min(st.usedLevels, st.rule.maxLevels))}<span style="color:var(--text3)">${'\u25a1'.repeat(Math.max(0, st.rule.maxLevels - st.usedLevels))}</span></span>` : '';
   const rows = st.stored.map(s => `
     <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--border)">
       <div style="flex:1;min-width:0">
@@ -80,7 +80,7 @@ function _ssListHtml(item, opts = {}) {
     : 'full';
   return `
     <div class="ss-panel" data-ss-uid="${uid}" style="${opts.bare ? '' : 'margin-top:12px;padding-top:10px;border-top:1px solid var(--border)'}">
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:.5px;color:var(--text3);text-transform:uppercase;margin-bottom:4px">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:calc(.5px*var(--track,1));color:var(--text3);text-transform:var(--caps,uppercase);margin-bottom:4px">
         <span>${opts.title ? _ssE(opts.title) + ' \u00b7 ' : ''}Stored spells \u00b7 ${st.capText}</span>${pips}
       </div>
       ${rows || '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3);padding:4px 0">Nothing stored.</div>'}
@@ -152,7 +152,7 @@ function openStoreSpellModal(uid) {
   const ov = document.createElement('div'); ov.id = 'ss-store-overlay';
   ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px';
   ov.innerHTML = `<div style="background:var(--bg2,#1d1a26);border:1px solid var(--border,#444);border-radius:10px;max-width:460px;width:100%;max-height:calc(92vh / var(--zoom, 1));max-height:calc(92dvh / var(--zoom, 1));overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--border2,#666) transparent;padding:16px;color:var(--text,#ddd);font-family:var(--font-ui,sans-serif);font-size:max(12px,var(--fmin,0px))">
-    <div style="font-family:var(--font-label);letter-spacing:1px;font-size:max(13px,var(--fmin,0px));margin-bottom:4px">STORE A SPELL</div>
+    <div style="font-family:var(--font-label);letter-spacing:calc(1px*var(--track,1));font-size:max(13px,var(--fmin,0px));margin-bottom:4px">STORE A SPELL</div>
     <div id="ss-sub" style="color:var(--text3);margin-bottom:12px;line-height:1.5"></div>
     <label style="display:block;margin-bottom:4px">Who cast it into the ${_ssE(st.rule.word || 'item')}?</label>
     <div id="ss-who" style="display:flex;gap:6px;margin-bottom:12px"></div>
@@ -320,7 +320,7 @@ window.spellStoringPdfText = spellStoringPdfText;
     const body = document.getElementById('spell-detail-body'); if (!body) return;
     const el = document.createElement('div'); el.id = 'ss-cast-note';
     el.style.cssText = 'margin-bottom:12px;padding:8px 10px;border:1px solid var(--accent);border-radius:8px;font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px));line-height:1.5';
-    el.innerHTML = `<b style="color:var(--accent);letter-spacing:1px">VIA ${_ssE(n.itemName.toUpperCase())}</b> - ${_ssOrd(n.s.level)}-level slot${_ssStatLine(n.s) ? ' \u00b7 ' + _ssE(_ssStatLine(n.s)) : ''}. It has now left the item.`;
+    el.innerHTML = `<b style="color:var(--accent);letter-spacing:calc(1px*var(--track,1))">VIA ${_ssE(n.itemName.toUpperCase())}</b> - ${_ssOrd(n.s.level)}-level slot${_ssStatLine(n.s) ? ' \u00b7 ' + _ssE(_ssStatLine(n.s)) : ''}. It has now left the item.`;
     body.insertBefore(el, body.firstChild);
   });
 })();

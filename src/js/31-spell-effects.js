@@ -393,7 +393,7 @@ function _sfxPanelHtml() {
   const castable = _sfxCastable().filter(sp => !(_sfxState()[sp.key]?.on) && !(sp.key === 'mage_armor'));
   if (!A.length && !castable.length) return '';
   let h = `<div id="sfx-box" style="margin-top:8px;border-top:1px solid var(--border);padding-top:8px">
-    <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:.5px;color:var(--text3);text-transform:uppercase;margin-bottom:6px">Spell effects</div>`;
+    <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:calc(.5px*var(--track,1));color:var(--text3);text-transform:var(--caps,uppercase);margin-bottom:6px">Spell effects</div>`;
   A.forEach(([k, st]) => {
     const sp = _sfxSpell(k); const f = _sfxFields(k, st); if (!sp || !f) return;
     const tags = [st.level > sp.level ? `level ${st.level}` : '', st.form || '', st.choice ? (_SFX_AB.includes(st.choice) ? st.choice.toUpperCase() : st.choice) : '', st.weapon || '', st.conc ? 'Concentration' : ''].filter(Boolean).join(' · ');

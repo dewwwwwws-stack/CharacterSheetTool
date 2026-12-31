@@ -1671,7 +1671,7 @@ function buildDMInventoryHTML(c, charId) {
     : '';
 
   const bodyHTML = totalCount ? groups.map(group => `
-    <div style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--text3);margin-top:4px">${group.label}</div>
+    <div style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));font-weight:600;letter-spacing:calc(.6px*var(--track,1));text-transform:var(--caps,uppercase);color:var(--text3);margin-top:4px">${group.label}</div>
     ${group.rows.map(r => `
       <div style="display:flex;align-items:center;gap:6px;padding:2px 0">
         ${itemThumbImg(r.imgKey, 24)}
@@ -2038,26 +2038,26 @@ function renderDMKeyStats(groups) {
         <div style="display:flex;gap:4px;margin-bottom:6px">
           ${ABIL_ORDER.map(a => `
             <div style="flex:1;text-align:center;background:var(--bg2);border-radius:3px;padding:3px 2px">
-              <div style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px">${abbrev(a)}</div>
+              <div style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1))">${abbrev(a)}</div>
               <div style="font-family:var(--font-label);font-size:max(12px,var(--fmin,0px));font-weight:700;color:var(--text)">${fmtMod(s.mods[a])}</div>
             </div>
           `).join('')}
         </div>
         ${s.savesProf.length ? `
           <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);line-height:1.6">
-            <span style="letter-spacing:.5px">SAVES</span>
+            <span style="letter-spacing:calc(.5px*var(--track,1))">SAVES</span>
             ${s.savesProf.map(sv => `<span style="color:var(--text2)">${sv.name} ${fmtMod(sv.mod)}</span>`).join(', ')}
           </div>
         ` : ''}
         ${(s.skillsProf.length || s.skillsExpertise.length) ? `
           <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);line-height:1.6">
-            <span style="letter-spacing:.5px">SKILLS</span>
+            <span style="letter-spacing:calc(.5px*var(--track,1))">SKILLS</span>
             ${s.skillsExpertise.map(sk => `<span style="color:var(--gold);font-weight:600" title="Expertise">${sk.name} ${fmtMod(sk.mod)}★</span>`).join(', ')}${(s.skillsExpertise.length && s.skillsProf.length) ? ', ' : ''}${s.skillsProf.map(sk => `<span style="color:var(--text2)">${sk.name} ${fmtMod(sk.mod)}</span>`).join(', ')}
           </div>
         ` : ''}
         ${s.languages.length ? `
           <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);line-height:1.6;margin-top:2px">
-            <span style="letter-spacing:.5px">LANGUAGES</span> <span style="color:var(--text2)">${s.languages.join(', ')}</span>
+            <span style="letter-spacing:calc(.5px*var(--track,1))">LANGUAGES</span> <span style="color:var(--text2)">${s.languages.join(', ')}</span>
           </div>
         ` : ''}
         <div class="dr-ks-last" data-char-id="${id}"></div>
@@ -2133,7 +2133,7 @@ async function loadDMCharList() {
       const headerHTML = `
         <div style="display:flex;align-items:center;gap:6px;padding:4px 8px;margin-top:${groups.indexOf(group)>0?'8px':'0'}">
           ${group.color ? `<div style="width:7px;height:7px;border-radius:50%;background:${group.color};flex-shrink:0"></div>` : ''}
-          <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:${group.color||'var(--text3)'}">${group.name}</span>${('')}
+          <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:calc(.8px*var(--track,1));text-transform:var(--caps,uppercase);color:${group.color||'var(--text3)'}">${group.name}</span>${('')}
           <span id="dm-camp-hp-${groupKey}" style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-left:auto">HP ${groupHPCur}/${groupHPMax}</span>
         </div>
       `;
@@ -2215,7 +2215,7 @@ async function loadDMCharList() {
               <input type="file" id="dm-token-file-${id}" accept="image/*" style="display:none" onchange="dmHandleTokenFileUpload('${id}',this.files[0])"/>
               <div>
                 <div style="display:flex;align-items:center;gap:5px">
-                  <div style="font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px));color:var(--text);font-weight:600;letter-spacing:.3px">${c.charName||id}</div>
+                  <div style="font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px));color:var(--text);font-weight:600;letter-spacing:calc(.3px*var(--track,1))">${c.charName||id}</div>
                   ${campColor ? `<span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:${campColor};background:${campColor}22;border:1px solid ${campColor}55;border-radius:3px;padding:1px 5px">${campName}</span>` : ''}
                 </div>
                 <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3)">${c.playerName||''} · Lv ${level} ${cls}${sub}</div>
@@ -2240,7 +2240,7 @@ async function loadDMCharList() {
           </div>
           ${showDeathSaves ? `
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;padding:5px 8px;background:color-mix(in srgb, var(--red) 6%, transparent);border:1px solid color-mix(in srgb, var(--red) 20%, transparent);border-radius:4px">
-            <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);text-transform:uppercase;letter-spacing:.5px">Death Saves</span>
+            <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);text-transform:var(--caps,uppercase);letter-spacing:calc(.5px*var(--track,1))">Death Saves</span>
             <div style="display:flex;gap:2px" title="Successes - click to set">${Array.from({length:dsRules.max},(_,i)=>`<span onclick="dmSetDeathSave('${id}','success',${i})" style="cursor:pointer;width:9px;height:9px;border-radius:50%;display:inline-block;background:${i<ds.successes?'var(--accent)':'transparent'};border:1.5px solid ${i<ds.successes?'var(--accent)':'var(--border)'}"></span>`).join('')}</div>
             <div style="display:flex;gap:2px" title="Failures - click to set">${Array.from({length:dsRules.max},(_,i)=>`<span onclick="dmSetDeathSave('${id}','failure',${i})" style="cursor:pointer;width:9px;height:9px;border-radius:50%;display:inline-block;background:${i<ds.failures?'var(--red)':'transparent'};border:1.5px solid ${i<ds.failures?'var(--red)':'var(--border)'}"></span>`).join('')}</div>
             ${dsRules.note ? `<span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--amber);margin-left:auto">⚠ ${dsRules.note.split(':')[0]}</span>` : ''}
@@ -2252,13 +2252,13 @@ async function loadDMCharList() {
           </div>
           ${isCaster ? `
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;padding:5px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:4px">
-            <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);text-transform:uppercase;letter-spacing:.5px;flex-shrink:0">Slots</span>
+            <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);text-transform:var(--caps,uppercase);letter-spacing:calc(.5px*var(--track,1));flex-shrink:0">Slots</span>
             ${slotInfo.levels.map(l => `<span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:${l.max-l.used===0?'var(--red)':'var(--text2)'}" title="${ORDINALS[l.level]}-level slots">${ORDINALS[l.level]} <b style="color:${l.max-l.used===0?'var(--red)':'var(--text)'}">${l.max-l.used}</b>/${l.max}</span>`).join('')}
             ${slotInfo.warlock ? `<span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--accent3)" title="Pact Magic (${ORDINALS[slotInfo.warlock.slotLevel]}-level, short rest)">Pact <b style="color:${slotInfo.warlock.max-slotInfo.warlock.used===0?'var(--red)':'var(--accent3)'}">${slotInfo.warlock.max-slotInfo.warlock.used}</b>/${slotInfo.warlock.max}</span>` : ''}
           </div>
           ` : ''}
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;padding:5px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:4px">
-            <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);text-transform:uppercase;letter-spacing:.5px;flex-shrink:0">Coin</span>
+            <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);text-transform:var(--caps,uppercase);letter-spacing:calc(.5px*var(--track,1));flex-shrink:0">Coin</span>
             <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text2)">${pp}<span style="color:var(--text3)">pp</span> ${gpAmt}<span style="color:var(--text3)">gp</span> ${sp}<span style="color:var(--text3)">sp</span> ${cp}<span style="color:var(--text3)">cp</span></span>
             <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);margin-left:auto">(${gpTotal.toFixed(2).replace(/\\.?0+$/,'')} gp total)</span>
           </div>
@@ -2487,7 +2487,7 @@ async function refreshSingleCharacterCard(charId, knownFreshData) {
           <input type="file" id="dm-token-file-${id}" accept="image/*" style="display:none" onchange="dmHandleTokenFileUpload('${id}',this.files[0])"/>
           <div>
             <div style="display:flex;align-items:center;gap:5px">
-              <div style="font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px));color:var(--text);font-weight:600;letter-spacing:.3px">${c.charName||id}</div>
+              <div style="font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px));color:var(--text);font-weight:600;letter-spacing:calc(.3px*var(--track,1))">${c.charName||id}</div>
               ${campColor ? `<span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:${campColor};background:${campColor}22;border:1px solid ${campColor}55;border-radius:3px;padding:1px 5px">${campName}</span>` : ''}
             </div>
             <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3)">${c.playerName||''} · Lv ${level} ${cls}${sub}</div>
@@ -2512,7 +2512,7 @@ async function refreshSingleCharacterCard(charId, knownFreshData) {
       </div>
       ${showDeathSaves ? `
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;padding:5px 8px;background:color-mix(in srgb, var(--red) 6%, transparent);border:1px solid color-mix(in srgb, var(--red) 20%, transparent);border-radius:4px">
-        <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);text-transform:uppercase;letter-spacing:.5px">Death Saves</span>
+        <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);text-transform:var(--caps,uppercase);letter-spacing:calc(.5px*var(--track,1))">Death Saves</span>
         <div style="display:flex;gap:2px" title="Successes - click to set">${Array.from({length:dsRules.max},(_,i)=>`<span onclick="dmSetDeathSave('${id}','success',${i})" style="cursor:pointer;width:9px;height:9px;border-radius:50%;display:inline-block;background:${i<ds.successes?'var(--accent)':'transparent'};border:1.5px solid ${i<ds.successes?'var(--accent)':'var(--border)'}"></span>`).join('')}</div>
         <div style="display:flex;gap:2px" title="Failures - click to set">${Array.from({length:dsRules.max},(_,i)=>`<span onclick="dmSetDeathSave('${id}','failure',${i})" style="cursor:pointer;width:9px;height:9px;border-radius:50%;display:inline-block;background:${i<ds.failures?'var(--red)':'transparent'};border:1.5px solid ${i<ds.failures?'var(--red)':'var(--border)'}"></span>`).join('')}</div>
         ${dsRules.note ? `<span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--amber);margin-left:auto">⚠ ${dsRules.note.split(':')[0]}</span>` : ''}
@@ -2524,13 +2524,13 @@ async function refreshSingleCharacterCard(charId, knownFreshData) {
       </div>
       ${isCaster ? `
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;padding:5px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:4px">
-        <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);text-transform:uppercase;letter-spacing:.5px;flex-shrink:0">Slots</span>
+        <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);text-transform:var(--caps,uppercase);letter-spacing:calc(.5px*var(--track,1));flex-shrink:0">Slots</span>
         ${slotInfo.levels.map(l => `<span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:${l.max-l.used===0?'var(--red)':'var(--text2)'}" title="${ORDINALS[l.level]}-level slots">${ORDINALS[l.level]} <b style="color:${l.max-l.used===0?'var(--red)':'var(--text)'}">${l.max-l.used}</b>/${l.max}</span>`).join('')}
         ${slotInfo.warlock ? `<span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--accent3)" title="Pact Magic (${ORDINALS[slotInfo.warlock.slotLevel]}-level, short rest)">Pact <b style="color:${slotInfo.warlock.max-slotInfo.warlock.used===0?'var(--red)':'var(--accent3)'}">${slotInfo.warlock.max-slotInfo.warlock.used}</b>/${slotInfo.warlock.max}</span>` : ''}
       </div>
       ` : ''}
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;padding:5px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:4px">
-        <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);text-transform:uppercase;letter-spacing:.5px;flex-shrink:0">Coin</span>
+        <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);text-transform:var(--caps,uppercase);letter-spacing:calc(.5px*var(--track,1));flex-shrink:0">Coin</span>
         <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text2)">${pp}<span style="color:var(--text3)">pp</span> ${gpAmt}<span style="color:var(--text3)">gp</span> ${sp}<span style="color:var(--text3)">sp</span> ${cp}<span style="color:var(--text3)">cp</span></span>
         <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);margin-left:auto">(${gpTotal.toFixed(2).replace(/\.?0+$/,'')} gp total)</span>
       </div>
@@ -2897,7 +2897,7 @@ async function dmLoadAdminCharList() {
       header.style.cssText = `display:flex;align-items:center;gap:6px;padding:4px 8px;margin-top:${gi>0?'8px':'0'}`;
       header.innerHTML = `
         ${group.color ? `<div style="width:7px;height:7px;border-radius:50%;background:${group.color};flex-shrink:0"></div>` : ''}
-        <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:${group.color||'var(--text3)'}">${group.name}</span>${('')}
+        <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:calc(.8px*var(--track,1));text-transform:var(--caps,uppercase);color:${group.color||'var(--text3)'}">${group.name}</span>${('')}
       `;
       listEl.appendChild(header);
 
@@ -3275,7 +3275,7 @@ function dmRenderCampaigns() {
     header.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 12px;background:rgba(0,0,0,.2);border-bottom:1px solid var(--border)';
     header.innerHTML = `
       <div style="width:10px;height:10px;border-radius:50%;background:var(--text3);flex-shrink:0"></div>
-      <span style="flex:1;font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px));font-weight:600;color:var(--text3);letter-spacing:.3px">Unassigned</span>
+      <span style="flex:1;font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px));font-weight:600;color:var(--text3);letter-spacing:calc(.3px*var(--track,1))">Unassigned</span>
     `;
     section.appendChild(header);
     const charList = document.createElement('div');
@@ -4058,13 +4058,13 @@ function renderSpellDetailBody(sp, castLevel) {
     }).join('');
     html += `
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
-        <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">Battle Familiar Stat Block at Level ${castLevel}</div>
+        <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:6px">Battle Familiar Stat Block at Level ${castLevel}</div>
         <table style="border-collapse:collapse;font-size:max(11px,var(--fmin,0px));width:100%">
           <tr>
-            <th style="padding:3px 8px;text-align:left;border-bottom:1px solid var(--border2);color:var(--text3);font-size:max(9px,var(--fmin,0px));text-transform:uppercase;letter-spacing:.5px">Form</th>
-            <th style="padding:3px 8px;text-align:center;border-bottom:1px solid var(--border2);color:var(--text3);font-size:max(9px,var(--fmin,0px));text-transform:uppercase;letter-spacing:.5px">AC</th>
-            <th style="padding:3px 8px;text-align:center;border-bottom:1px solid var(--border2);color:var(--text3);font-size:max(9px,var(--fmin,0px));text-transform:uppercase;letter-spacing:.5px">HP</th>
-            <th style="padding:3px 8px;text-align:left;border-bottom:1px solid var(--border2);color:var(--text3);font-size:max(9px,var(--fmin,0px));text-transform:uppercase;letter-spacing:.5px">Speed</th>
+            <th style="padding:3px 8px;text-align:left;border-bottom:1px solid var(--border2);color:var(--text3);font-size:max(9px,var(--fmin,0px));text-transform:var(--caps,uppercase);letter-spacing:calc(.5px*var(--track,1))">Form</th>
+            <th style="padding:3px 8px;text-align:center;border-bottom:1px solid var(--border2);color:var(--text3);font-size:max(9px,var(--fmin,0px));text-transform:var(--caps,uppercase);letter-spacing:calc(.5px*var(--track,1))">AC</th>
+            <th style="padding:3px 8px;text-align:center;border-bottom:1px solid var(--border2);color:var(--text3);font-size:max(9px,var(--fmin,0px));text-transform:var(--caps,uppercase);letter-spacing:calc(.5px*var(--track,1))">HP</th>
+            <th style="padding:3px 8px;text-align:left;border-bottom:1px solid var(--border2);color:var(--text3);font-size:max(9px,var(--fmin,0px));text-transform:var(--caps,uppercase);letter-spacing:calc(.5px*var(--track,1))">Speed</th>
           </tr>
           ${rows}
         </table>
@@ -6689,7 +6689,7 @@ function openMagicItemDetailModal(keyOrItem) {
       const capStr = containerDef.capacityLb != null ? `${totalWt % 1 === 0 ? totalWt : totalWt.toFixed(1)} / ${containerDef.capacityLb} lb` : `${totalWt % 1 === 0 ? totalWt : totalWt.toFixed(1)} lb (no weight limit)`;
       contentsEl.innerHTML = `
         <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
-          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:.5px;color:var(--text3);text-transform:uppercase;margin-bottom:6px">Contents · ${capStr}</div>
+          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:calc(.5px*var(--track,1));color:var(--text3);text-transform:var(--caps,uppercase);margin-bottom:6px">Contents · ${capStr}</div>
           ${contents.length ? contents.map(c => `
             <div style="display:flex;justify-content:space-between;gap:8px;font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);padding:2px 0">
               <span>${c.name}${c.qty > 1 ? ` ×${c.qty}` : ''}</span>
@@ -6740,7 +6740,7 @@ function renderMiDetailSpellbookGrants(item) {
   el.style.display = '';
   el.innerHTML = `
     <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
-      <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:.5px;color:var(--text3);text-transform:uppercase;margin-bottom:6px">Functions As Your Spellbook</div>
+      <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:calc(.5px*var(--track,1));color:var(--text3);text-transform:var(--caps,uppercase);margin-bottom:6px">Functions As Your Spellbook</div>
       ${grants.map(gs => {
         const phb = SRD_SPELL_LIST.find(s => s.key === gs.spellKey) || SRD_SPELL_LIST.find(s => s.name.toLowerCase() === (gs.spellName||'').toLowerCase());
         const key = phb?.key || gs.spellKey;
@@ -7841,7 +7841,7 @@ function updateCharSummary() {
       const subDisp  = c.subrace ? (' (' + (getRaceData(c.race)?.subraces?.[c.subrace]?.name || c.subrace) + ')') : '';
       return `<span class="sum-sep"> · </span>${raceDisp}${subDisp}`;
     })(),
-    isDM   ? `<span style="color:#b89ce8;font-size:max(9px,var(--fmin,0px));letter-spacing:1.5px;margin-left:4px">[DM]</span>` : ''
+    isDM   ? `<span style="color:#b89ce8;font-size:max(9px,var(--fmin,0px));letter-spacing:calc(1.5px*var(--track,1));margin-left:4px">[DM]</span>` : ''
   ].filter(Boolean);
   document.getElementById('char-summary').innerHTML = parts.join('');
   if (typeof calRefreshDates === 'function') calRefreshDates();
@@ -9706,7 +9706,7 @@ function renderASIOverrides() {
     const hardSetVal = hardSet[ab] ?? '';
 
     const label = document.createElement('div');
-    label.style.cssText = 'font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text2);font-weight:600;letter-spacing:.5px;text-transform:uppercase';
+    label.style.cssText = 'font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text2);font-weight:600;letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase)';
     label.textContent = ABILITY_LABELS[ab];
 
     const capInput = document.createElement('input');
@@ -12029,7 +12029,7 @@ function renderDMSummonBestiary() {
     const notesKey = getSummonNotesKey(c.imgKey);
     const hasNotes = !!(_dmTextOverrides[notesKey] || '').trim();
     const groupHeader = c.group !== curGroup ? (curGroup = c.group,
-      `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));letter-spacing:1px;text-transform:uppercase;color:var(--text3);margin-top:10px;margin-bottom:2px">${c.group}</div>`) : '';
+      `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);color:var(--text3);margin-top:10px;margin-bottom:2px">${c.group}</div>`) : '';
     return `${groupHeader}
       <div style="background:var(--bg3);border-radius:var(--radius);padding:6px 10px;display:flex;align-items:center;gap:10px">
         <div style="position:relative;width:36px;height:36px;border-radius:4px;border:1px dashed var(--border);background:var(--bg2);flex-shrink:0;display:flex;align-items:center;justify-content:center;overflow:hidden">
@@ -13311,7 +13311,7 @@ function renderActiveEffects() {
       }
       if (lines.length) {
         const badge = document.createElement('span');
-        badge.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--effect-color);letter-spacing:.3px;margin-left:4px';
+        badge.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--effect-color);letter-spacing:calc(.3px*var(--track,1));margin-left:4px';
         badge.style.setProperty('--effect-color', def.color);
         badge.textContent = lines.join(' · ');
         container.appendChild(badge);
@@ -13339,7 +13339,7 @@ renderSavesBlock = function() {
         const badge = document.createElement('span');
         badge.className = 'rage-adv-badge';
         badge.textContent = 'ADV (Rage)';
-        badge.style.cssText = 'font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--red);letter-spacing:.5px;margin-left:4px';
+        badge.style.cssText = 'font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--red);letter-spacing:calc(.5px*var(--track,1));margin-left:4px';
         row.appendChild(badge);
       }
     }
@@ -13927,7 +13927,7 @@ function renderASIManual() {
   let grid = document.getElementById(gridId);
   if (!grid) {
     assignDiv.innerHTML = `
-      <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px">Enter Scores</div>
+      <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:10px">Enter Scores</div>
       <div class="asi-manual-grid" id="${gridId}"></div>
     `;
     grid = document.getElementById(gridId);
@@ -14256,7 +14256,7 @@ function renderAbilityBlock() {
     const bonusTotal = finalScore - baseScore;
     // Small indicator if bonuses are active
     const bonusTag   = bonusTotal !== 0
-      ? `<div style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--gold);text-align:center;letter-spacing:.3px;margin-top:1px" title="${breakdown}">${bonusTotal > 0 ? '+' : ''}${bonusTotal} bonus</div>`
+      ? `<div class="ability-bonus" style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--gold);letter-spacing:calc(.3px*var(--track,1))" title="${breakdown}">${bonusTotal > 0 ? '+' : ''}${bonusTotal} bonus</div>`
       : '';
 
     row.innerHTML = `
@@ -14270,10 +14270,9 @@ function renderAbilityBlock() {
           <input class="ability-input" id="ab-${ab}" type="number" min="1" max="30" value="${finalScore}"
             title="${breakdown}" style="cursor:help"
             oninput="onAbilityChange('${ab}')"/>
-          ${bonusTag}
         </div>
       </div>
-      <div class="ability-mod" id="mod-${ab}" title="${breakdown}" style="cursor:help">${finalModStr}</div>
+      <div class="ability-mod" id="mod-${ab}" title="${breakdown}" style="cursor:help">${finalModStr}</div>${bonusTag}
     `;
     block.appendChild(row);
   }
@@ -14789,7 +14788,7 @@ function renderSkillsBlock() {
     // JoAT badge - separate from the ADV badge, shown only when relevant
     // (not proficient/expert, since JoAT only fills that gap)
     const joatTag = (joat && !isProf && !isExpert)
-      ? `<span title="${_ra ? 'Remarkable Athlete' : 'Jack of All Trades'}: +${halfProf}" style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--accent2);letter-spacing:.5px;margin-left:2px">${_ra ? 'RA' : 'JoAT'}</span>`
+      ? `<span title="${_ra ? 'Remarkable Athlete' : 'Jack of All Trades'}: +${halfProf}" style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--accent2);letter-spacing:calc(.5px*var(--track,1));margin-left:2px">${_ra ? 'RA' : 'JoAT'}</span>`
       : '';
 
     // Formula
@@ -15083,7 +15082,7 @@ function renderWeaponArmorProfsBlock() {
   if (block) {
     block.innerHTML = Object.entries(cats).map(([cat, names]) => `
       <div style="margin-bottom:4px">
-        <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;text-transform:uppercase;margin-top:6px">${cat}</div>
+        <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase);margin-top:6px">${cat}</div>
         ${rowsFor(names)}
       </div>
     `).join('');
@@ -15344,7 +15343,7 @@ function renderToolLanguageProfsBlock() {
     if (currentChar.customTools.length) cats['Custom'] = currentChar.customTools;
     toolBlock.innerHTML = Object.entries(cats).map(([cat, names]) => `
       <div style="margin-bottom:4px">
-        <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;text-transform:uppercase;margin-top:6px">${cat}</div>
+        <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase);margin-top:6px">${cat}</div>
         ${[...names].sort().map(name => {
           const key = toolProfKey(name);
           const active = !!currentChar.toolProfs[key];
@@ -15398,12 +15397,12 @@ function renderToolLanguageProfsBlock() {
       .filter(k => currentChar.languageProfs[k] && k !== toolProfKey('Common') && !clsGrantedSet.has(k))
       .length;
     const langCountHtml = expectedLangCount > 0
-      ? `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:${selectedChoiceCount < expectedLangCount ? 'var(--amber)' : 'var(--text3)'};letter-spacing:.5px;margin-bottom:6px">${selectedChoiceCount} / ${expectedLangCount} chosen (from species/background/class)</div>`
+      ? `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:${selectedChoiceCount < expectedLangCount ? 'var(--amber)' : 'var(--text3)'};letter-spacing:calc(.5px*var(--track,1));margin-bottom:6px">${selectedChoiceCount} / ${expectedLangCount} chosen (from species/background/class)</div>`
       : '';
 
     langBlock.innerHTML = langCountHtml + Object.entries(allCategories).map(([cat, names]) => `
       <div style="margin-bottom:4px">
-        <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;text-transform:uppercase;margin-top:6px">${cat}</div>
+        <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase);margin-top:6px">${cat}</div>
         ${names.map(name => {
           const key = toolProfKey(name);
           const active = !!currentChar.languageProfs[key];
@@ -16747,7 +16746,7 @@ function renderHPMethods() {
       <input type="radio" name="hp-method" value="${m.key}" ${isSelected ? 'checked' : ''}
         style="margin-top:2px;accent-color:var(--gold)" onchange="selectHPMethod('${m.key}')"/>
       <div style="flex:1">
-        <div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:${isSelected ? 'var(--gold)' : 'var(--text)'};letter-spacing:.5px">${m.label}</div>
+        <div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:${isSelected ? 'var(--gold)' : 'var(--text)'};letter-spacing:calc(.5px*var(--track,1))">${m.label}</div>
         <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3);margin-top:2px">${m.desc}${m.key === 'maximum' ? ` <span style="color:var(--red);font-weight:700">⚠ CHECK WITH YOUR DM</span>` : ''}</div>
         <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent);margin-top:3px">${hpMethodFormula(m.key)}</div>
         ${m.key === 'roll' && isSelected ? renderHPRollInputs() : ''}
@@ -16786,7 +16785,7 @@ function renderHPRollInputs() {
     </div>`;
   }
   return `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px" onclick="event.stopPropagation()">
-    <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;margin-bottom:2px">ENTER WHAT YOU ROLLED, PER LEVEL</div>
+    <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1));margin-bottom:2px">ENTER WHAT YOU ROLLED, PER LEVEL</div>
     ${rows}
   </div>`;
 }
@@ -17557,7 +17556,7 @@ function renderGlossaryBrowser() {
   list.innerHTML = entries.map(g => `
     <div style="cursor:pointer;padding:6px 8px;border-radius:var(--radius);display:flex;justify-content:space-between;align-items:center" onmouseover="this.style.background='var(--bg2)'" onmouseout="this.style.background='transparent'" onclick="openGlossaryTermModal('${g.name.toLowerCase().replace(/'/g,"\\'")}')">
       <span style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text)">${g.name}</span>
-      <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px">${g.source}</span>
+      <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1))">${g.source}</span>
     </div>
   `).join('') || `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);text-align:center;padding:8px">No matching terms</div>`;
 }
@@ -19959,7 +19958,7 @@ function renderWeaponMasteryModal() {
   for (const w of weapons) {
     const group = `${w.type} ${w.list}`;
     if (group !== lastGroup) {
-      html += `<div style="font-family:var(--font-label);font-size:max(10px,var(--fmin,0px));font-weight:700;color:var(--text3);letter-spacing:.8px;text-transform:uppercase;margin:${html?'14px':'0'} 0 6px">${ORDINALS[group]||group}</div>`;
+      html += `<div style="font-family:var(--font-label);font-size:max(10px,var(--fmin,0px));font-weight:700;color:var(--text3);letter-spacing:calc(.8px*var(--track,1));text-transform:var(--caps,uppercase);margin:${html?'14px':'0'} 0 6px">${ORDINALS[group]||group}</div>`;
       lastGroup = group;
     }
 
@@ -20343,7 +20342,7 @@ function renderLevelUpSpellList() {
   let html = '';
 
   if (grantedEntries.length) {
-    html += `<div style="font-family:var(--font-label);font-size:max(10px,var(--fmin,0px));font-weight:700;color:var(--text3);letter-spacing:.8px;text-transform:uppercase;margin:4px 0 6px">Already Granted</div>`;
+    html += `<div style="font-family:var(--font-label);font-size:max(10px,var(--fmin,0px));font-weight:700;color:var(--text3);letter-spacing:calc(.8px*var(--track,1));text-transform:var(--caps,uppercase);margin:4px 0 6px">Already Granted</div>`;
     for (const { sp, cat } of grantedEntries) {
       const style = GRANT_STYLES[cat];
       const safeName = sp.name.replace(/'/g,"\\'");
@@ -20352,7 +20351,7 @@ function renderLevelUpSpellList() {
           <div style="font-family:var(--font-title);font-size:max(12px,var(--fmin,0px));font-weight:600;color:var(--text);text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px">${sp.name}</div>
           <div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text3);margin-top:2px;line-height:1.4">${sp.desc||''}</div>
         </div>
-        <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:${style.color};border:1px solid ${style.color};border-radius:4px;padding:3px 7px;flex-shrink:0">✓ ${style.label}</span>
+        <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:700;letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase);color:${style.color};border:1px solid ${style.color};border-radius:4px;padding:3px 7px;flex-shrink:0">✓ ${style.label}</span>
       </div>`;
     }
   }
@@ -20367,9 +20366,9 @@ function renderLevelUpSpellList() {
   const ORDINALS = ['','1st','2nd','3rd','4th','5th','6th','7th','8th','9th'];
   for (const lv of Object.keys(byLevel).sort((a,b) => a-b)) {
     if (_luMode !== 'cantrip') {
-      html += `<div style="font-family:var(--font-label);font-size:max(10px,var(--fmin,0px));font-weight:700;color:var(--text3);letter-spacing:.8px;text-transform:uppercase;margin:${html?'12px':'4px'} 0 6px">${ORDINALS[lv]} Level</div>`;
+      html += `<div style="font-family:var(--font-label);font-size:max(10px,var(--fmin,0px));font-weight:700;color:var(--text3);letter-spacing:calc(.8px*var(--track,1));text-transform:var(--caps,uppercase);margin:${html?'12px':'4px'} 0 6px">${ORDINALS[lv]} Level</div>`;
     } else if (grantedEntries.length) {
-      html += `<div style="font-family:var(--font-label);font-size:max(10px,var(--fmin,0px));font-weight:700;color:var(--text3);letter-spacing:.8px;text-transform:uppercase;margin:12px 0 6px">Selectable</div>`;
+      html += `<div style="font-family:var(--font-label);font-size:max(10px,var(--fmin,0px));font-weight:700;color:var(--text3);letter-spacing:calc(.8px*var(--track,1));text-transform:var(--caps,uppercase);margin:12px 0 6px">Selectable</div>`;
     }
     for (const sp of byLevel[lv]) {
       const safeKey = sp.key.replace(/'/g,"\\'");
@@ -20588,7 +20587,7 @@ function _renderSpellSlotsInner() {
       renderPactMagicSlots(container, warlockEntry.levels?.length || 0);
     }
     if (!hasAny && !hasWarlock) {
-      container.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);padding:10px 0;letter-spacing:.5px;text-align:center">No spell slots at this level combination</div>';
+      container.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);padding:10px 0;letter-spacing:calc(.5px*var(--track,1));text-align:center">No spell slots at this level combination</div>';
     }
     return;
   }
@@ -20631,7 +20630,7 @@ function _renderSpellSlotsInner() {
     slots = SLOTS_THIRD[level] || [];
   }
   if (!slots.length) {
-    container.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);padding:10px 0;letter-spacing:.5px;text-align:center">No spell slots - select a spellcasting class</div>';
+    container.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);padding:10px 0;letter-spacing:calc(.5px*var(--track,1));text-align:center">No spell slots - select a spellcasting class</div>';
     return;
   }
 
@@ -20651,7 +20650,7 @@ function renderPactMagicSlots(container, level) {
   const totalSlots = pactSlots[0] || 0;
 
   if (!totalSlots) {
-    container.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);padding:10px 0;letter-spacing:.5px;text-align:center">No Pact Magic slots at this level</div>';
+    container.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);padding:10px 0;letter-spacing:calc(.5px*var(--track,1));text-align:center">No Pact Magic slots at this level</div>';
     return;
   }
 
@@ -20660,10 +20659,10 @@ function renderPactMagicSlots(container, level) {
   header.innerHTML = `
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border2)">
       <div>
-        <span style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--gold);letter-spacing:1px;text-transform:uppercase">Pact Magic</span>
+        <span style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--gold);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase)">Pact Magic</span>
         <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-left:8px">${ORDINALS[slotLevel]}-level slots</span>
       </div>
-      <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--action-short-rest);letter-spacing:.5px;text-transform:uppercase;border:1px solid var(--action-short-rest);padding:1px 6px;border-radius:3px">Short Rest</span>
+      <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--action-short-rest);letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase);border:1px solid var(--action-short-rest);padding:1px 6px;border-radius:3px">Short Rest</span>
     </div>
   `;
   container.appendChild(header);
@@ -20671,7 +20670,7 @@ function renderPactMagicSlots(container, level) {
 
   // Recovery note
   const note = document.createElement('div');
-  note.style.cssText = 'font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:8px;letter-spacing:.5px;line-height:1.6';
+  note.style.cssText = 'font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:8px;letter-spacing:calc(.5px*var(--track,1));line-height:1.6';
   note.textContent = `${totalSlots} slot${totalSlots > 1 ? 's' : ''} · ${ORDINALS[slotLevel]} level · Recover on Short or Long Rest`;
   container.appendChild(note);
 }
@@ -21994,7 +21993,7 @@ function renderClassManageBar() {
       : `All ${label} spells and cantrips ${verb}`;
     return `
       <button class="tbtn" style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:6px 12px;min-width:120px;${warn ? 'border-color:var(--amber);background:rgba(240,180,60,.08)' : ''}" onclick="${action}" title="${title.replace(/"/g,'&quot;')}">
-        <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));font-weight:700;letter-spacing:.3px;display:flex;align-items:center;gap:5px;${warn ? 'color:var(--amber)' : ''}">${warn ? '⚠ ' : ''}${label}</span>
+        <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));font-weight:700;letter-spacing:calc(.3px*var(--track,1));display:flex;align-items:center;gap:5px;${warn ? 'color:var(--amber)' : ''}">${warn ? '⚠ ' : ''}${label}</span>
         <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:${short > 0 ? 'var(--amber)' : 'var(--text3)'}">${current}/${max} ${verb}</span>
         ${cantripsMax > 0 ? `<span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:${cantripShort > 0 ? 'var(--amber)' : 'var(--text3)'}">${cantripsCurrent}/${cantripsMax} cantrips</span>` : ''}
       </button>`;
@@ -22063,7 +22062,7 @@ function renderKnownSpells() {
     if (!_wizSubtitle) {
       _wizSubtitle = document.createElement('div');
       _wizSubtitle.id = 'sp-wiz-subtitle';
-      _wizSubtitle.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-bottom:4px;letter-spacing:.3px';
+      _wizSubtitle.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-bottom:4px;letter-spacing:calc(.3px*var(--track,1))';
       title?.parentNode?.insertBefore(_wizSubtitle, title.nextSibling);
     }
     const _sbCount = currentChar.spells.spellbook.filter(s => s.level > 0).length;
@@ -22081,7 +22080,7 @@ function renderKnownSpells() {
     if (!_wlockSubtitle) {
       _wlockSubtitle = document.createElement('div');
       _wlockSubtitle.id = 'sp-wlock-subtitle';
-      _wlockSubtitle.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-bottom:4px;letter-spacing:.3px';
+      _wlockSubtitle.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-bottom:4px;letter-spacing:calc(.3px*var(--track,1))';
       title?.parentNode?.insertBefore(_wlockSubtitle, title.nextSibling);
     }
     const wEntry = getAllClasses().find(e => e.class?.toLowerCase() === 'warlock');
@@ -22135,7 +22134,7 @@ function renderKnownSpells() {
   if (cantripCount) cantripCount.textContent = cantripMax ? `${cantripCur}/${cantripMax} cantrips` : '';
 
   if (!rows.length) {
-    body.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);text-align:center;padding:12px;letter-spacing:.5px">No spells yet - use Browse Spells below to add</div>';
+    body.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);text-align:center;padding:12px;letter-spacing:calc(.5px*var(--track,1))">No spells yet - use Browse Spells below to add</div>';
     return;
   }
 
@@ -22414,7 +22413,7 @@ function renderSpellbookList() {
     countEl.style.color = (max > 0 && taggedFree > max) ? 'var(--amber)' : 'var(--text3)';
   }
   if (!book.length) {
-    list.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);text-align:center;padding:6px;letter-spacing:.5px">Spellbook is empty</div>';
+    list.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);text-align:center;padding:6px;letter-spacing:calc(.5px*var(--track,1))">Spellbook is empty</div>';
     return;
   }
   const sorted = [...book].sort((a,b) => a.level-b.level || a.name.localeCompare(b.name));
@@ -22572,13 +22571,13 @@ function renderSpellBrowser() {
     if (myClassOnly && charSpellClasses.length) {
       charSpellClasses.forEach(cls => {
         const pill = document.createElement('span');
-        pill.style.cssText = 'font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));letter-spacing:.5px;padding:1px 6px;border-radius:10px;border:1px solid var(--accent);color:var(--accent);text-transform:capitalize';
+        pill.style.cssText = 'font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));letter-spacing:calc(.5px*var(--track,1));padding:1px 6px;border-radius:10px;border:1px solid var(--accent);color:var(--accent);text-transform:capitalize';
         pill.textContent = cls;
         pillsEl.appendChild(pill);
       });
     } else if (!myClassOnly) {
       const pill = document.createElement('span');
-      pill.style.cssText = 'font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);letter-spacing:.3px';
+      pill.style.cssText = 'font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.3px*var(--track,1))';
       pill.textContent = 'Showing all classes';
       pillsEl.appendChild(pill);
     }
@@ -22805,7 +22804,7 @@ function renderFullClassSpellList() {
   filtered.sort((a,b) => a.level-b.level || a.name.localeCompare(b.name));
 
   if (!filtered.length) {
-    list.innerHTML = `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);text-align:center;padding:6px;letter-spacing:.5px">No spells match</div>`;
+    list.innerHTML = `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);text-align:center;padding:6px;letter-spacing:calc(.5px*var(--track,1))">No spells match</div>`;
     return;
   }
 
@@ -26374,7 +26373,7 @@ function renderScalingTableHTML(table, featuresByLevel, clsKey, currentLv, subKe
   // it's given.
   const cols = table.columns;
   return `<div style="margin:8px 0">
-    <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--accent);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px">${table.title}</div>
+    <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--accent);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:4px">${table.title}</div>
     ${table.note ? `<div style="font-family:var(--font-body);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-bottom:4px">${table.note}</div>` : ''}
     <table style="width:100%;border-collapse:collapse;font-family:var(--font-body);font-size:max(11px,var(--fmin,0px))">
       <thead>
@@ -26777,7 +26776,7 @@ function renderAttacksPanel() {
 
     if (hasAnyAttack) {
       const sep = document.createElement('div');
-      sep.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:2px';
+      sep.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:2px';
       sep.textContent = 'Monk - Bonus Action';
       body.appendChild(sep);
     }
@@ -26844,7 +26843,7 @@ function renderAttacksPanel() {
       if (familiar?.attacks?.length) {
         if (hasAnyAttack) {
           const sep = document.createElement('div');
-          sep.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:2px';
+          sep.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:2px';
           sep.textContent = `Familiar - ${familiar.name}`;
           body.appendChild(sep);
         }
@@ -26917,7 +26916,7 @@ function renderAttacksPanel() {
   if (dmgCantrips.length) {
     if (hasAnyAttack) {
       const div = document.createElement('div');
-      div.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:2px';
+      div.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:2px';
       div.textContent = 'Cantrip Attacks';
       body.appendChild(div);
     }
@@ -27016,7 +27015,7 @@ function renderAttacksPanel() {
       const _schoolName = phb?.school || '';
       const _schoolColor = getSpellSchoolColor(_schoolName);
       const _schoolAbbr = SPELL_SCHOOL_ABBR[_schoolName] || '';
-      const schoolBadge = _schoolAbbr ? `<span style="display:flex;align-items:center;gap:3px;font-size:max(8px,var(--fmin,0px));font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:${_schoolColor}" title="${_schoolName}">${typeof schoolSigilSVG === 'function' && schoolSigilSVG(_schoolName, 11) || `<span style="width:6px;height:6px;border-radius:50%;background:${_schoolColor};display:inline-block;flex-shrink:0"></span>`}${_schoolAbbr}</span>` : '';
+      const schoolBadge = _schoolAbbr ? `<span style="display:flex;align-items:center;gap:3px;font-size:max(8px,var(--fmin,0px));font-weight:600;letter-spacing:calc(.3px*var(--track,1));text-transform:var(--caps,uppercase);color:${_schoolColor}" title="${_schoolName}">${typeof schoolSigilSVG === 'function' && schoolSigilSVG(_schoolName, 11) || `<span style="width:6px;height:6px;border-radius:50%;background:${_schoolColor};display:inline-block;flex-shrink:0"></span>`}${_schoolAbbr}</span>` : '';
 
       const row = document.createElement('div');
       row.className = 'attack-row';
@@ -27057,7 +27056,7 @@ function renderAttacksPanel() {
 
       if (hasAnyAttack) {
         const sep = document.createElement('div');
-        sep.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:2px';
+        sep.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:2px';
         sep.textContent = 'Ranger - Bonus Action';
         body.appendChild(sep);
       }
@@ -27077,7 +27076,7 @@ function renderAttacksPanel() {
         <div>
           <div class="attack-name">Hunter's Mark</div>
           <div class="attack-sub" style="display:flex;align-items:center;gap:5px">Bonus Action · 1st level · Concentration · Favored Enemy
-            ${_hmAbbr ? `<span style="display:flex;align-items:center;gap:3px;font-size:max(8px,var(--fmin,0px));font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:${_hmColor}" title="${_hmSchool}"><span style="width:6px;height:6px;border-radius:50%;background:${_hmColor};display:inline-block;flex-shrink:0"></span>${_hmAbbr}</span>` : ''}
+            ${_hmAbbr ? `<span style="display:flex;align-items:center;gap:3px;font-size:max(8px,var(--fmin,0px));font-weight:600;letter-spacing:calc(.3px*var(--track,1));text-transform:var(--caps,uppercase);color:${_hmColor}" title="${_hmSchool}"><span style="width:6px;height:6px;border-radius:50%;background:${_hmColor};display:inline-block;flex-shrink:0"></span>${_hmAbbr}</span>` : ''}
           </div>
         </div>
         <div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text2);padding:0 8px"><strong>Hunter's Mark.</strong> Mark one creature within 90 ft. Your weapon attacks against it deal extra Force damage until the mark ends.</div>
@@ -27114,7 +27113,7 @@ function renderAttacksPanel() {
     if (activeSmites.length) {
       if (hasAnyAttack) {
         const sep = document.createElement('div');
-        sep.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:2px';
+        sep.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:2px';
         sep.textContent = 'Paladin - Smite (Bonus Action)';
         body.appendChild(sep);
       }
@@ -27133,7 +27132,7 @@ function renderAttacksPanel() {
           <div>
             <div class="attack-name">${sp.name}</div>
             <div class="attack-sub" style="display:flex;align-items:center;gap:5px">Bonus Action · Lv ${sp.level}
-              ${schoolAbbr ? `<span style="display:flex;align-items:center;gap:3px;font-size:max(8px,var(--fmin,0px));font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:${schoolColor}" title="${phb?.school||''}">${typeof schoolSigilSVG === 'function' && schoolSigilSVG(phb?.school || '', 11) || `<span style="width:6px;height:6px;border-radius:50%;background:${schoolColor};display:inline-block;flex-shrink:0"></span>`}${schoolAbbr}</span>` : ''}
+              ${schoolAbbr ? `<span style="display:flex;align-items:center;gap:3px;font-size:max(8px,var(--fmin,0px));font-weight:600;letter-spacing:calc(.3px*var(--track,1));text-transform:var(--caps,uppercase);color:${schoolColor}" title="${phb?.school||''}">${typeof schoolSigilSVG === 'function' && schoolSigilSVG(phb?.school || '', 11) || `<span style="width:6px;height:6px;border-radius:50%;background:${schoolColor};display:inline-block;flex-shrink:0"></span>`}${schoolAbbr}</span>` : ''}
             </div>
           </div>
           <div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text2);padding:0 8px"><strong>${sp.name}.</strong> ${ref.effect}</div>
@@ -27152,7 +27151,7 @@ function renderAttacksPanel() {
   if (typeof isEffectActive === 'function' && isEffectActive('starry_form') && currentChar._starryForm?.constellation === 'archer') {
     if (hasAnyAttack) {
       const div = document.createElement('div');
-      div.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:2px';
+      div.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:2px';
       div.textContent = 'Starry Form';
       body.appendChild(div);
     }
@@ -27187,7 +27186,7 @@ function renderAttacksPanel() {
   }
 
   if (!hasAnyAttack) {
-    body.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);padding:8px 0;text-align:center;letter-spacing:.5px">No weapons equipped. Add weapons using the button below.</div>';
+    body.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);padding:8px 0;text-align:center;letter-spacing:calc(.5px*var(--track,1))">No weapons equipped. Add weapons using the button below.</div>';
   }
 
   // Add weapon button
@@ -27258,7 +27257,7 @@ function renderAmmoOverview(container) {
 
   const div = document.createElement('div');
   div.style.cssText = 'margin-top:8px;padding:6px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius)';
-  div.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">Ammunition</div>';
+  div.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:6px">Ammunition</div>';
 
   let anyRowShown = false;
   Object.entries(allAmmoTypes).forEach(([key, info]) => {
@@ -27568,7 +27567,7 @@ function openWeaponDetail(idx) {
   if (linkedItem?.desc) {
     const liveDesc = getEffectiveItemDesc(linkedItem);
     bodyHtml += `<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
-      <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:4px">Magic Item - ${(linkedItem.customName || linkedItem.name || '').replace(/</g,'&lt;')}</div>
+      <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));text-transform:var(--caps,uppercase);letter-spacing:calc(1px*var(--track,1));color:var(--text3);margin-bottom:4px">Magic Item - ${(linkedItem.customName || linkedItem.name || '').replace(/</g,'&lt;')}</div>
       <div style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text2);line-height:1.6">${renderItemMarkdown(liveDesc)}</div>
     </div>`;
   }
@@ -27912,7 +27911,7 @@ function openArmorDetail(idx) {
   if (linkedItem?.desc) {
     const liveDesc = getEffectiveItemDesc(linkedItem);
     bodyHtml += `<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
-      <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:4px">Magic Item - ${(linkedItem.customName || linkedItem.name || '').replace(/</g,'&lt;')}</div>
+      <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));text-transform:var(--caps,uppercase);letter-spacing:calc(1px*var(--track,1));color:var(--text3);margin-bottom:4px">Magic Item - ${(linkedItem.customName || linkedItem.name || '').replace(/</g,'&lt;')}</div>
       <div style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text2);line-height:1.6">${liveDesc.replace(/\n/g, '<br>')}</div>
     </div>`;
   }
@@ -28419,7 +28418,7 @@ function renderUnifiedInventory() {
 
   if (!totalCount) {
     list.innerHTML = `
-      <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);padding:8px 0;text-align:center;letter-spacing:.5px">No items yet - use + Add Item above</div>
+      <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);padding:8px 0;text-align:center;letter-spacing:calc(.5px*var(--track,1))">No items yet - use + Add Item above</div>
       <button class="tbtn" style="width:100%;font-size:max(10px,var(--fmin,0px));margin-top:4px" onclick="quickAddGearRow()">+ Quick-add Gear Line</button>
     `;
     return;
@@ -28431,7 +28430,7 @@ function renderUnifiedInventory() {
   // Gear rows are the one exception - real inputs instead of a click target.
   list.innerHTML = groups.map((group, gi) => `
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:${gi>0?'8px':'0'};padding:0 2px">
-      <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--text3)">${group.label}</span>
+      <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:calc(.8px*var(--track,1));text-transform:var(--caps,uppercase);color:var(--text3)">${group.label}</span>
       ${group.rows.length > 1 ? `
       <select class="choice-select" style="font-size:max(9px,var(--fmin,0px));padding:1px 4px;max-width:120px" title="Sort ${group.label}"
         onchange="if(this.value)sortInventoryGroup('${group.kind}',this.value);this.value=''">
@@ -28453,7 +28452,7 @@ function renderUnifiedInventory() {
     <div class="inv-row" data-kind="gear" data-idx="${r.idx}" style="display:flex;align-items:center;gap:6px;padding:5px 8px;background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:var(--radius);cursor:pointer"
       onclick="openGearEditModal(${r.idx})" onmouseover="this.style.background='rgba(255,255,255,.06)'" onmouseout="this.style.background='rgba(255,255,255,.02)'">
       <span onpointerdown="startInventoryDrag(event,'gear',${r.idx})" onclick="event.stopPropagation()" style="cursor:grab;color:var(--text3);font-size:max(14px,var(--fmin,0px));flex-shrink:0;padding:0 2px;touch-action:none" title="Drag to reorder">⠿</span>
-      <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));font-weight:700;color:var(--text3);border:1px solid var(--text3);border-radius:3px;padding:1px 4px;flex-shrink:0;letter-spacing:.3px">GEAR</span>
+      <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));font-weight:700;color:var(--text3);border:1px solid var(--text3);border-radius:3px;padding:1px 4px;flex-shrink:0;letter-spacing:calc(.3px*var(--track,1))">GEAR</span>
       <input type="number" min="1" value="${r.item.qty||1}" onclick="event.stopPropagation()" style="width:34px;text-align:center;background:var(--bg2);border:1px solid var(--border);border-radius:3px;padding:2px;color:var(--text);font-size:max(11px,var(--fmin,0px));flex-shrink:0"
         oninput="currentChar.equipment[${r.idx}].qty=parseInt(this.value)||1;debouncedSave()" onchange="renderUnifiedInventory()"/>
       <div class="inv-row-name" style="flex:1;min-width:0;display:flex;align-items:center;gap:4px">
@@ -28474,7 +28473,7 @@ function renderUnifiedInventory() {
       onclick="${r.onClick}" onmouseover="this.style.background='rgba(255,255,255,.06)'" onmouseout="this.style.background='rgba(255,255,255,.02)'">
       <span onpointerdown="startInventoryDrag(event,'${r.kind}',${r.rowIdx})" onclick="event.stopPropagation()" style="cursor:grab;color:var(--text3);font-size:max(14px,var(--fmin,0px));flex-shrink:0;padding:0 2px;touch-action:none" title="Drag to reorder">⠿</span>
       ${itemThumbImg(r.itemImgKey, 30)}
-      <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));font-weight:700;color:${r.badgeColor};border:1px solid ${r.badgeColor};border-radius:3px;padding:1px 4px;flex-shrink:0;letter-spacing:.3px">${r.badge}</span>
+      <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));font-weight:700;color:${r.badgeColor};border:1px solid ${r.badgeColor};border-radius:3px;padding:1px 4px;flex-shrink:0;letter-spacing:calc(.3px*var(--track,1))">${r.badge}</span>
       ${r.equipToggle ? `<input type="checkbox" ${r.equipped?'checked':''} onclick="event.stopPropagation()" onchange="${r.equipToggle}" title="${r.equipLabel}" style="accent-color:${r.badgeColor};flex-shrink:0;cursor:pointer"/>` : ''}
       <div class="inv-row-name" style="flex:1;min-width:0;overflow:hidden">
         <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.name}</div>
@@ -29209,7 +29208,7 @@ function renderEncumbranceTracker(totalWeight, carryCap) {
 
   el.innerHTML = `
     <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:3px">
-      <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:.5px;color:var(--text3);text-transform:uppercase">Carrying Capacity</span>
+      <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:calc(.5px*var(--track,1));color:var(--text3);text-transform:var(--caps,uppercase)">Carrying Capacity</span>
       <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:${overCarry ? 'var(--red)' : 'var(--text2)'}">${wtDisp} / ${carryCap} lb${overCarry ? ' ⚠' : ''}</span>
     </div>
     <div style="height:6px;border-radius:3px;background:var(--bg3);border:1px solid var(--border);overflow:hidden">
@@ -29811,7 +29810,7 @@ function renderAntimagicBanner() {
   const on = isAntimagicActive();
   host.innerHTML = on ? `
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(180,60,60,.15);border:1px solid var(--red);border-radius:var(--radius);padding:8px 12px;margin-bottom:10px">
-      <span style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--red);letter-spacing:.3px">🚫 ANTIMAGIC FIELD - magic items are suppressed</span>
+      <span style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--red);letter-spacing:calc(.3px*var(--track,1))">🚫 ANTIMAGIC FIELD - magic items are suppressed</span>
       <button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:4px 12px;border-color:var(--red);color:var(--red)" onclick="toggleAntimagicField()">Restore Magic</button>
     </div>` : `
     <div style="display:flex;justify-content:flex-end;margin-bottom:8px">
@@ -30345,13 +30344,13 @@ function renderMagicItemsPanel() {
       tracker.appendChild(pip);
     }
     const label = document.createElement('span');
-    label.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;margin-left:4px';
+    label.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1));margin-left:4px';
     label.textContent = `${attuned}/${maxSlots} attuned`;
     tracker.appendChild(label);
   }
 
   if (!items.length) {
-    body.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);padding:10px 0;text-align:center;letter-spacing:.5px">No magic items. Use Browse to add items.</div>';
+    body.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);padding:10px 0;text-align:center;letter-spacing:calc(.5px*var(--track,1))">No magic items. Use Browse to add items.</div>';
     renderAddCustomItemButton(body);
     return;
   }
@@ -30458,7 +30457,7 @@ function renderMagicItemsPanel() {
         }).join('');
         weaponLinkRow = `
           <div style="display:flex;align-items:center;gap:6px;margin-top:4px;flex-wrap:wrap">
-            <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text2);letter-spacing:.5px">
+            <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(.5px*var(--track,1))">
               <input type="checkbox" ${item.equipped?'checked':''} onchange="toggleMagicWeaponEquipped(${idx},this.checked)" style="accent-color:var(--accent)"/> EQUIP
             </label>
             ${compatKeys.length > 1
@@ -30480,7 +30479,7 @@ function renderMagicItemsPanel() {
         }).join('');
         armourLinkRow = `
           <div style="display:flex;align-items:center;gap:6px;margin-top:4px;flex-wrap:wrap">
-            <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text2);letter-spacing:.5px">
+            <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(.5px*var(--track,1))">
               <input type="checkbox" ${item.equipped?'checked':''} onchange="toggleMagicArmorEquipped(${idx},this.checked)" style="accent-color:var(--accent)"/> EQUIP
             </label>
             ${compatAKeys.length > 1
@@ -30497,7 +30496,7 @@ function renderMagicItemsPanel() {
       if (item.isArmour && isShieldItemType(item.type)) {
         shieldLinkRow = `
           <div style="display:flex;align-items:center;gap:6px;margin-top:4px;flex-wrap:wrap">
-            <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text2);letter-spacing:.5px">
+            <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(.5px*var(--track,1))">
               <input type="checkbox" ${item.equipped?'checked':''} onchange="toggleMagicShieldEquipped(${idx},this.checked)" style="accent-color:var(--accent)"/> EQUIP
             </label>
           </div>
@@ -30514,7 +30513,7 @@ function renderMagicItemsPanel() {
         ).join('');
         ammoLinkRow = `
           <div style="display:flex;align-items:center;gap:6px;margin-top:4px;flex-wrap:wrap">
-            <label style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text2);letter-spacing:.5px">AMMO TYPE</label>
+            <label style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(.5px*var(--track,1))">AMMO TYPE</label>
             <select onchange="setMagicAmmoType(${idx},this.value)" style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));background:var(--bg2);border:1px solid var(--border);border-radius:3px;color:var(--text);padding:1px 3px">
               <option value="">- choose -</option>${ammoOptions}
             </select>
@@ -30528,7 +30527,7 @@ function renderMagicItemsPanel() {
           onclick="toggleAttunement(${idx})" ${over&&!isAttuned?'disabled':''}>
           <span class="attune-dot"></span>${isAttuned?'Attuned':'Attune'}
         </button>
-      ` : (item.attunement ? `<span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px">Requires Attunement</span>` : '');
+      ` : (item.attunement ? `<span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1))">Requires Attunement</span>` : '');
 
       row.innerHTML = `
         <div style="display:flex;align-items:flex-start;gap:8px">
@@ -30536,8 +30535,8 @@ function renderMagicItemsPanel() {
           <div style="flex:1;min-width:0">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
               <span style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text);font-weight:500">${getItemDisplayName(item)}</span>
-              ${item.isCustom ? `<span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;border:1px solid var(--border2);padding:1px 4px;border-radius:3px">CUSTOM</span>` : ''}
-              ${item.rarity === 'primeval vestige' ? `<span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:#20b8c4;letter-spacing:.5px;border:1px solid #20b8c4;padding:1px 4px;border-radius:3px">VESTIGE ✎</span>` : ''}
+              ${item.isCustom ? `<span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1));border:1px solid var(--border2);padding:1px 4px;border-radius:3px">CUSTOM</span>` : ''}
+              ${item.rarity === 'primeval vestige' ? `<span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:#20b8c4;letter-spacing:calc(.5px*var(--track,1));border:1px solid #20b8c4;padding:1px 4px;border-radius:3px">VESTIGE ✎</span>` : ''}
               ${attuneControl}
               ${item._resourceId ? (() => {
                 const res = (currentChar.customResources || []).find(r => r.id === item._resourceId);
@@ -33547,7 +33546,7 @@ function _fgRenderToolLanguageCheckboxes() {
   const renderGroup = (categories, cssClass, checkedSet) =>
     Object.entries(categories).map(([cat, names]) => `
       <div style="margin-bottom:6px">
-        <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">${cat}</div>
+        <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);text-transform:var(--caps,uppercase);letter-spacing:calc(.5px*var(--track,1));margin-bottom:3px">${cat}</div>
         <div style="display:flex;flex-wrap:wrap;gap:4px 10px">
           ${names.map(n => {
             const k = toolProfKey(n);
@@ -34924,7 +34923,7 @@ function renderMiniTableHtml(headers, rows) {
     `<tr>${row.map((cell, i) => `<td style="padding:3px 8px;border-bottom:1px solid var(--border);${colStyle(i)}">${cell}</td>`).join('')}</tr>`
   ).join('');
   const headHtml = `<tr>${headers.map((h, i) =>
-    `<th style="padding:3px 8px;text-align:left;border-bottom:1px solid var(--border2);color:var(--text3);font-size:max(9px,var(--fmin,0px));text-transform:uppercase;letter-spacing:.5px;${colStyle(i)}">${h}</th>`
+    `<th style="padding:3px 8px;text-align:left;border-bottom:1px solid var(--border2);color:var(--text3);font-size:max(9px,var(--fmin,0px));text-transform:var(--caps,uppercase);letter-spacing:calc(.5px*var(--track,1));${colStyle(i)}">${h}</th>`
   ).join('')}</tr>`;
   // stat blocks have no column headings: no empty heading row; the first column (the label) in bold
   if (!headers.some(h => h)) return `<table style="border-collapse:collapse;font-size:max(11px,var(--fmin,0px));width:100%">${rowsHtml.replace(/<tr><td style="/g, '<tr><td style="font-weight:600;vertical-align:top;')}</table>`;
@@ -34957,7 +34956,7 @@ function renderInlineFeatureTables(html, subKey) {
       if (!rows.length) return '';
       const [headers, ...dataRows] = rows;
       const titleHtml = title.trim()
-        ? `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;margin-top:4px">${title.trim()}</div>`
+        ? `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1));margin-top:4px">${title.trim()}</div>`
         : '';
       return titleHtml + `<div style="margin:4px 0 6px;overflow-x:auto">${renderMiniTableHtml(headers, dataRows)}</div>`;
     });
@@ -34970,7 +34969,7 @@ function renderInlineFeatureTables(html, subKey) {
     if (!table && tagName === 'Vestige Domain Spells') table = buildVestigeDomainSpellTable();
     if (!table && /\sSpells$/.test(tagName)) table = buildSubclassSpellTable(subKey);
     if (!table) return tagName; // no data yet - just drop the marker, keep the label
-    return `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;margin-top:4px">${tagName}</div>` +
+    return `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1));margin-top:4px">${tagName}</div>` +
       `<div style="margin:4px 0 6px;overflow-x:auto">${renderMiniTableHtml(table.headers, table.rows)}</div>`;
   });
 }
@@ -35020,7 +35019,7 @@ function renderClassFeatures() {
 
   const allClasses = getAllClasses();
   if (!allClasses.length) {
-    block.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);text-align:center;padding:8px 0;letter-spacing:.5px">Select a class to see features</div>';
+    block.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);text-align:center;padding:8px 0;letter-spacing:calc(.5px*var(--track,1))">Select a class to see features</div>';
     return;
   }
 
@@ -35088,7 +35087,7 @@ function renderClassFeatures() {
   });
 
   if (!entries.length) {
-    block.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);text-align:center;padding:8px 0;letter-spacing:.5px">No features yet at this level</div>';
+    block.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);text-align:center;padding:8px 0;letter-spacing:calc(.5px*var(--track,1))">No features yet at this level</div>';
     return;
   }
 
@@ -35354,7 +35353,7 @@ function renderClassChoices() {
 
   const classes = getAllClasses();
   if (!classes.length || !classes[0].class) {
-    body.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);text-align:center;padding:8px;letter-spacing:.5px">Select a class to see choices</div>';
+    body.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);text-align:center;padding:8px;letter-spacing:calc(.5px*var(--track,1))">Select a class to see choices</div>';
     const summaryEl0 = document.getElementById('classchoices-profs-summary');
     if (summaryEl0) summaryEl0.textContent = 'No class selected';
     const badgeEl0 = document.getElementById('class-choices-unset-badge');
@@ -35405,7 +35404,7 @@ function renderClassChoices() {
     // Class header for multiclass
     if (isMulticlass()) {
       const hdr = document.createElement('div');
-      hdr.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--accent);letter-spacing:1px;text-transform:uppercase;margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:3px';
+      hdr.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--accent);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:3px';
       hdr.textContent = eSub
         ? `${eCls.charAt(0).toUpperCase()+eCls.slice(1)} - ${eSub}`
         : eCls.charAt(0).toUpperCase()+eCls.slice(1);
@@ -35459,7 +35458,7 @@ function renderClassChoices() {
   if (featDefs.length) {
     anyChoices = true;
     const hdr = document.createElement('div');
-    hdr.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--accent);letter-spacing:1px;text-transform:uppercase;margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:3px';
+    hdr.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--accent);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:3px';
     hdr.textContent = 'Feats';
     body.appendChild(hdr);
 
@@ -35498,7 +35497,7 @@ function renderClassChoices() {
   }
 
   if (!anyChoices) {
-    body.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);text-align:center;padding:8px;letter-spacing:.5px">No choices available yet</div>';
+    body.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);text-align:center;padding:8px;letter-spacing:calc(.5px*var(--track,1))">No choices available yet</div>';
   }
 
   applyChoiceEffects();
@@ -36638,7 +36637,7 @@ function renderSpellbookSetupLevels() {
       return `
         <div style="margin-top:6px">
           ${excludedExternal.length ? `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-bottom:3px" title="These aren't offered here since a spellbook slot would be redundant with the access you already have">Not shown - already known via other means: ${excludedExternal.map(sp=>`${sp.name} (${externalSources.get(sp.key)})`).join(', ')}</div>` : ''}
-          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:${colorVar};letter-spacing:.5px;text-transform:uppercase;margin-bottom:3px">
+          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:${colorVar};letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:3px">
             ${label} - level ≤${maxLevel} ${needed > 0 ? `(${needed} more needed)` : '(filled)'}
           </div>
           ${alreadyKeys.length ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-bottom:3px">Already in book: ${alreadyKeys.map(sp=>sp.name).join(', ')}</div>` : ''}
@@ -37137,7 +37136,7 @@ function renderReplicateMagicItemModal() {
   let rows = '';
   for (const { it, tier, label, pid, group, groupLabel } of eligible) {
     if (group !== lastTier) {
-      rows += `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));font-weight:700;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin:${lastTier===null?'0':'12px'} 0 6px">${tierLabel[tier]}${groupLabel ? ' \u00b7 ' + groupLabel : ''}</div>`;
+      rows += `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));font-weight:700;color:var(--text3);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin:${lastTier===null?'0':'12px'} 0 6px">${tierLabel[tier]}${groupLabel ? ' \u00b7 ' + groupLabel : ''}</div>`;
       lastTier = group;
     }
     const isSelected = chosen.has(pid) || (chosen.has(it.key) && pid.startsWith(it.key + '@1'));
@@ -37376,7 +37375,7 @@ function renderInvocationsModal() {
       // the Feats & ASI panel (one slot per instance, wired in getFeatSlots()).
       const canAdd2 = ok && !isFull;
       return `<div style="background:var(--bg3);border:1px solid ${instances.length?'var(--accent)':'var(--border)'};border-radius:var(--radius);padding:12px 14px;margin-bottom:8px;${ok?'':'opacity:.5'}">
-        <div style="font-family:var(--font-title);font-size:max(13px,var(--fmin,0px));font-weight:600;color:${instances.length?'var(--accent)':'var(--text)'};margin-bottom:3px">${inv.clean} <span style="font-size:max(9px,var(--fmin,0px));color:var(--text3);font-family:var(--font-ui);font-weight:400;letter-spacing:.5px">REPEATABLE</span></div>
+        <div style="font-family:var(--font-title);font-size:max(13px,var(--fmin,0px));font-weight:600;color:${instances.length?'var(--accent)':'var(--text)'};margin-bottom:3px">${inv.clean} <span style="font-size:max(9px,var(--fmin,0px));color:var(--text3);font-family:var(--font-ui);font-weight:400;letter-spacing:calc(.5px*var(--track,1))">REPEATABLE</span></div>
         ${prereqTxt ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent);opacity:.7;margin-bottom:5px">Prerequisite: ${prereqTxt}</div>` : ''}
         ${!ok ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--red);margin-bottom:5px">🔒 ${inv.minLevel > warlockLv ? `Requires Warlock level ${inv.minLevel}` : 'Prerequisites not met'}</div>` : ''}
         <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);line-height:1.6;margin-bottom:8px">${fullDesc}</div>
@@ -37408,7 +37407,7 @@ function renderInvocationsModal() {
       const canAdd = ok && !isFull && available.length > 0;
       const addSection = canAdd ? `
         <div style="margin-top:8px">
-          <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-bottom:4px;letter-spacing:.3px">ADD ANOTHER - Choose cantrip:</div>
+          <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-bottom:4px;letter-spacing:calc(.3px*var(--track,1))">ADD ANOTHER - Choose cantrip:</div>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
             ${available.map(sp => `<button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:4px 10px;background:var(--bg);border:1px solid var(--border)" onclick="addRepeatableInvocation('${inv.clean.replace(/'/g,"\\'")}','${sp.key}')">+ ${sp.name}</button>`).join('')}
           </div>
@@ -37418,14 +37417,14 @@ function renderInvocationsModal() {
 
       const initBtn = !instances.length && ok && !isFull && available.length ? `
         <div style="margin-top:8px">
-          <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-bottom:4px;letter-spacing:.3px">CHOOSE CANTRIP:</div>
+          <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-bottom:4px;letter-spacing:calc(.3px*var(--track,1))">CHOOSE CANTRIP:</div>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
             ${available.map(sp => `<button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:4px 10px;background:var(--bg);border:1px solid var(--border)" onclick="addRepeatableInvocation('${inv.clean.replace(/'/g,"\\'")}','${sp.key}')">+ ${sp.name}</button>`).join('')}
           </div>
         </div>` : '';
 
       return `<div style="background:var(--bg3);border:1px solid ${instances.length?'var(--accent)':'var(--border)'};border-radius:var(--radius);padding:12px 14px;margin-bottom:8px;${ok?'':'opacity:.5'}">
-        <div style="font-family:var(--font-title);font-size:max(13px,var(--fmin,0px));font-weight:600;color:${instances.length?'var(--accent)':'var(--text)'};margin-bottom:3px">${inv.clean} <span style="font-size:max(9px,var(--fmin,0px));color:var(--text3);font-family:var(--font-ui);font-weight:400;letter-spacing:.5px">REPEATABLE</span></div>
+        <div style="font-family:var(--font-title);font-size:max(13px,var(--fmin,0px));font-weight:600;color:${instances.length?'var(--accent)':'var(--text)'};margin-bottom:3px">${inv.clean} <span style="font-size:max(9px,var(--fmin,0px));color:var(--text3);font-family:var(--font-ui);font-weight:400;letter-spacing:calc(.5px*var(--track,1))">REPEATABLE</span></div>
         ${prereqTxt ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent);opacity:.7;margin-bottom:5px">Prerequisite: ${prereqTxt}</div>` : ''}
         ${!ok ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--red);margin-bottom:5px">🔒 ${inv.minLevel > warlockLv ? `Requires Warlock level ${inv.minLevel}` : 'Prerequisites not met'}</div>` : ''}
         <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);line-height:1.6;margin-bottom:${instances.length||canAdd?'6px':'0'}">${fullDesc}</div>
@@ -37465,7 +37464,7 @@ function renderInvocationsModal() {
     const entries = SRD_INVOCATIONS.filter(i => !assigned.has(i.clean) && group.filter(i));
     if (!entries.length) continue;
     entries.forEach(i => assigned.add(i.clean));
-    html += `<div style="font-family:var(--font-label);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin:${html?'18px':'0'} 0 8px">${group.label}</div>`;
+    html += `<div style="font-family:var(--font-label);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--text3);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin:${html?'18px':'0'} 0 8px">${group.label}</div>`;
     html += entries.map(makeCard).join('');
   }
   body.innerHTML = html;
@@ -38602,7 +38601,7 @@ function renderDMHiddenResourcesFooter(body) {
   if (!entries.length) return;
   const wrap = document.createElement('div');
   wrap.style.cssText = 'margin-top:10px;padding-top:10px;border-top:1px solid var(--border)';
-  wrap.innerHTML = `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:6px">Hidden by DM</div>
+  wrap.innerHTML = `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));text-transform:var(--caps,uppercase);letter-spacing:calc(1px*var(--track,1));color:var(--text3);margin-bottom:6px">Hidden by DM</div>
     <div style="display:flex;flex-wrap:wrap;gap:6px">
       ${entries.map(([id, name]) => `<span style="display:inline-flex;align-items:center;gap:5px;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);border:1px solid var(--border);border-radius:10px;padding:2px 8px">
         ${(name||id).replace(/</g,'&lt;')}
@@ -38698,7 +38697,7 @@ function renderStoredRolls() {
   if (portentCount) {
     const p = currentChar._storedRolls.portent;
     while (p.length < portentCount) p.push({ value: null, used: false });
-    html += `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:6px">Portent</div>`;
+    html += `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));text-transform:var(--caps,uppercase);letter-spacing:calc(1px*var(--track,1));color:var(--text3);margin-bottom:6px">Portent</div>`;
     html += `<div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">`;
     html += _renderDiceSlotRow(p.slice(0, portentCount), 20, 'setPortentValue', 'rollPortentDie', 'togglePortentUsed');
     html += `</div>`;
@@ -38707,7 +38706,7 @@ function renderStoredRolls() {
   if (showDivinersDice) {
     const d = currentChar._storedRolls.divinersDice;
     while (d.length < 3) d.push({ value: null, used: false });
-    html += `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:6px">Diviner's Dice <span style="text-transform:none;color:var(--text3)">(±roll, resets at dawn)</span></div>`;
+    html += `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));text-transform:var(--caps,uppercase);letter-spacing:calc(1px*var(--track,1));color:var(--text3);margin-bottom:6px">Diviner's Dice <span style="text-transform:none;color:var(--text3)">(±roll, resets at dawn)</span></div>`;
     html += `<div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">`;
     html += _renderDiceSlotRow(d.slice(0, 3), 6, 'setDivinersDiceValue', 'rollDivinersDie', 'toggleDivinersDiceUsed');
     html += `</div>`;
@@ -38715,7 +38714,7 @@ function renderStoredRolls() {
 
   if (showOmen) {
     const omen = currentChar._storedRolls.omen; // null | 'weal' | 'woe'
-    html += `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:6px">Cosmic Omen</div>`;
+    html += `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));text-transform:var(--caps,uppercase);letter-spacing:calc(1px*var(--track,1));color:var(--text3);margin-bottom:6px">Cosmic Omen</div>`;
     html += `
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
         <button class="btn-sm" style="font-size:max(10px,var(--fmin,0px));padding:4px 10px;${omen==='weal' ? 'background:var(--accent);color:#000' : ''}" onclick="setOmenManual('weal')">Weal (+1d6)</button>
@@ -38946,7 +38945,7 @@ function renderResourceEntry(def, level, prof) {
         abilityMod(getAbilities().int), abilityMod(getAbilities().wis), abilityMod(getAbilities().cha));
       if (_dieVal) {
         const _dieStr = typeof _dieVal === 'string' ? _dieVal : `d${_dieVal}`;
-        _dieBadge = ` <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.3px">(${_dieStr})</span>`;
+        _dieBadge = ` <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.3px*var(--track,1))">(${_dieStr})</span>`;
       }
     } catch(e) {}
   }
@@ -39335,13 +39334,13 @@ function renderFontOfMagicModal() {
 
   // ── Current Sorcery Points ──────────────────────────────────
   html += '<div style="margin-bottom:16px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;display:flex;align-items:center;justify-content:space-between">'
-        + '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--text);letter-spacing:1px;text-transform:uppercase">Sorcery Points</div>'
+        + '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--text);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase)">Sorcery Points</div>'
         + '<div style="font-family:var(--font-title);font-size:24px;font-weight:700;color:var(--text)">' + spCurrent + ' <span style="font-size:max(14px,var(--fmin,0px));color:var(--text3)">/ ' + spMax + '</span></div>'
         + '</div>';
 
   // ── Current Spell Slots (pip display) ──────────────────────
   html += '<div style="margin-bottom:16px">'
-        + '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--text);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Spell Slots</div>';
+        + '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--text);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:8px">Spell Slots</div>';
   if (slotInfo.length) {
     slotInfo.forEach(info => {
       html += '<div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:8px 12px;margin-bottom:6px">'
@@ -39356,7 +39355,7 @@ function renderFontOfMagicModal() {
 
   // ── Convert Slot → Sorcery Points ───────────────────────────
   html += '<div style="margin-bottom:16px">'
-        + '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--text);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">Convert a Slot → Sorcery Points</div>'
+        + '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--text);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:6px">Convert a Slot → Sorcery Points</div>'
         + '<div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text3);margin-bottom:8px">1 Sorcery Point per spell slot level. Happens immediately.</div>'
         + '<div style="display:flex;flex-wrap:wrap;gap:6px">';
   for (let lv = 1; lv <= 5; lv++) {
@@ -39370,7 +39369,7 @@ function renderFontOfMagicModal() {
 
   // ── Convert Sorcery Points → Slot ───────────────────────────
   html += '<div style="margin-bottom:6px">'
-        + '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--text);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">Convert Sorcery Points → a Slot</div>'
+        + '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--text);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:6px">Convert Sorcery Points → a Slot</div>'
         + '<div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text3);margin-bottom:8px">Spend Sorcery Points to create a slot that lasts until your next Long Rest. Happens immediately.</div>'
         + '<div style="display:flex;flex-wrap:wrap;gap:6px">';
   for (let lv = 1; lv <= 5; lv++) {
@@ -40109,14 +40108,8 @@ function _longRestData() {
   // Reset spell slots (all casters)
   currentChar.spell_slots_used = {};
   currentChar._fontOfMagicBonusSlots = {};
-  // Hit dice recovery: RAW recovers half your TOTAL dice count (rounded
-  // up, minimum one) as a single shared pool, with the player choosing
-  // which dice it applies to. Computing "half" independently per class
-  // would over-recover in edge cases (e.g. two classes each at level 1
-  // would each independently round up to 1, recovering 2 total instead of
-  // the correct 1) - so this spends one shared budget across classes,
-  // starting with the first (primary) class, capped at what's actually
-  // been used in each.
+  // Hit dice recovery: a Long Rest gives back every spent Hit Die (2024 rules).
+  // One shared budget across classes, capped at what was used in each.
   if (!currentChar.hd_used_by_class) currentChar.hd_used_by_class = {};
   const hdClasses = getAllClasses();
   const totalDice = hdClasses.reduce((s, e) => s + (e.levels?.length || 0), 0);
@@ -41233,7 +41226,7 @@ function renderBackgroundEquipmentChoice(bgKey, containerId) {
     </div>`;
 
   container.innerHTML = `
-    <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;margin-bottom:6px">BACKGROUND EQUIPMENT${_bgNoB(bg) ? '' : ' - CHOOSE A OR B'}</div>
+    <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(1px*var(--track,1));margin-bottom:6px">BACKGROUND EQUIPMENT${_bgNoB(bg) ? '' : ' - CHOOSE A OR B'}</div>
     <div style="display:flex;flex-direction:column;gap:6px">
       ${optionRow('A', `${itemsListA}${bg.goldA ? `, ${bg.goldA} GP` : ''}`)}
       ${_bgNoB(bg) ? '' : optionRow('B', `${bg.goldB || 50} GP`)}
@@ -41519,7 +41512,7 @@ function renderClassEquipmentChoice(clsKey, containerId) {
     </div>`;
 
   container.innerHTML = `
-    <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;margin-bottom:6px">CLASS EQUIPMENT - CHOOSE ${letters}</div>
+    <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(1px*var(--track,1));margin-bottom:6px">CLASS EQUIPMENT - CHOOSE ${letters}</div>
     <div style="display:flex;flex-direction:column;gap:6px">
       ${cls.choices.map(optionRow).join('')}
     </div>
@@ -41636,7 +41629,7 @@ function renderBackgroundInfo(_bgParam) {
     'sleight_of_hand':'Sleight of Hand','stealth':'Stealth','survival':'Survival'
   };
 
-  let html = `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));text-transform:uppercase;letter-spacing:1.5px;color:var(--text3);margin-bottom:8px">${bg.name}${bg.source && !/^SRD/.test(bg.source) ? ` <span style='font-size:max(9px,var(--fmin,0px));color:var(--text3);font-family:var(--font-ui)'>[${bg.source}]</span>` : ''} - Background Grants</div>`;
+  let html = `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));text-transform:var(--caps,uppercase);letter-spacing:calc(1.5px*var(--track,1));color:var(--text3);margin-bottom:8px">${bg.name}${bg.source && !/^SRD/.test(bg.source) ? ` <span style='font-size:max(9px,var(--fmin,0px));color:var(--text3);font-family:var(--font-ui)'>[${bg.source}]</span>` : ''} - Background Grants</div>`;
 
   html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">';
 
@@ -41646,7 +41639,7 @@ function renderBackgroundInfo(_bgParam) {
   // Skills
   if (bgSkills.length) {
     html += `<div>
-      <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;margin-bottom:3px">SKILLS</div>
+      <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(1px*var(--track,1));margin-bottom:3px">SKILLS</div>
       <div style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--gold)">${bgSkills.join(', ')}</div>
     </div>`;
   }
@@ -41654,7 +41647,7 @@ function renderBackgroundInfo(_bgParam) {
   // Tools
   if (bgTools.length) {
     html += `<div>
-      <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;margin-bottom:3px">TOOLS</div>
+      <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(1px*var(--track,1));margin-bottom:3px">TOOLS</div>
       <div style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text)">${_bgToolsHtml(bg)}</div>
     </div>`;
   }
@@ -41663,7 +41656,7 @@ function renderBackgroundInfo(_bgParam) {
   const bgScoresTxt = bg.scoresTxt || bg.scorestxt || '';
   if (bgScoresTxt) {
     html += `<div style="grid-column:1/-1">
-      <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;margin-bottom:3px">ABILITY SCORES</div>
+      <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(1px*var(--track,1));margin-bottom:3px">ABILITY SCORES</div>
       <div style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text2)">${bgScoresTxt}</div>
     </div>`;
   }
@@ -41672,7 +41665,7 @@ function renderBackgroundInfo(_bgParam) {
   if ((bg.originFeat || bg.feat)) {
     const _originFeatName = (SRD_BACKGROUNDS[_bgCurKey()] === bg && _bgFeatResolved(bg.originFeat || bg.feat)) || (bg.originFeat || bg.feat);
     html += `<div style="grid-column:1/-1">
-      <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;margin-bottom:3px">ORIGIN FEAT</div>
+      <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(1px*var(--track,1));margin-bottom:3px">ORIGIN FEAT</div>
       <div style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--accent3)"><span onclick="openFeatInfoModal('${_originFeatName.replace(/'/g,"\\'")}')" style="text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px;cursor:pointer" title="View ${_originFeatName.replace(/"/g,'&quot;')}">${_originFeatName}</span></div>
     </div>`;
   }
@@ -42405,7 +42398,7 @@ function renderBGASIAssigns() {
   const violation = getBgAsiRuleViolation();
   if (violation) {
     const warn = document.createElement('div');
-    warn.style.cssText = 'font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--red);margin-top:6px;letter-spacing:.3px';
+    warn.style.cssText = 'font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--red);margin-top:6px;letter-spacing:calc(.3px*var(--track,1))';
     warn.textContent = '⚠ ' + violation;
     container.appendChild(warn);
   }
@@ -42771,7 +42764,7 @@ function renderFeatSlotsPanel() {
   // ── Slot rows ──────────────────────────────────────────
   listEl.innerHTML = '';
   if (!slots.length) {
-    listEl.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);text-align:center;padding:10px;letter-spacing:.5px">Select a class to see feat/ASI slots</div>';
+    listEl.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);text-align:center;padding:10px;letter-spacing:calc(.5px*var(--track,1))">Select a class to see feat/ASI slots</div>';
     return;
   }
 
@@ -42936,7 +42929,7 @@ function renderOriginFeatPicker(slot, dec, pfx = '') {
         ${val ? `<button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:2px 8px" title="View full feat details" onclick="openFeatInfoModal('${val.replace(/'/g,"\\'")}')">&#8505; Info</button>` : ''}
       </div>
       ${prereq ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));margin-bottom:4px">${renderPrereqLine(prereq, valKey)}</div>` : ''}
-      ${needsCfg && !hasCfg ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--red);margin-bottom:4px;letter-spacing:.5px">&#9888; Click Config to set ability score &amp; options</div>` : ''}
+      ${needsCfg && !hasCfg ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--red);margin-bottom:4px;letter-spacing:calc(.5px*var(--track,1))">&#9888; Click Config to set ability score &amp; options</div>` : ''}
       ${phb?.desc ? `<div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3);margin-top:5px;line-height:1.5">${formatFeatDescHtml(phb.desc)}</div>` : ''}
     </div>
   `;
@@ -43034,10 +43027,10 @@ function renderFeatPicker(slot, dec, pfx = '') {
         <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:2px 7px;color:var(--text3)" onclick="chooseFeatSlot('${slot.id}', null)" title="Change to ASI">⇄ ASI</button>
       </div>
       ${prereq ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));margin-bottom:4px">${renderPrereqLine(prereq, valKey)}</div>` : ''}
-      ${needsCfg && !hasCfg ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--red);margin-bottom:4px;letter-spacing:.5px">&#9888; Click Config to set ability score &amp; options</div>` : ''}
+      ${needsCfg && !hasCfg ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--red);margin-bottom:4px;letter-spacing:calc(.5px*var(--track,1))">&#9888; Click Config to set ability score &amp; options</div>` : ''}
       ${phb?.desc ? `<div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3);line-height:1.5">${formatFeatDescHtml(phb.desc)}</div>` : ''}
       ${(val && phb?.type === 'style' && ['fighting_style','fighting_style_paladin','fighting_style_ranger','fighting_style_champion'].some(k => currentChar.class_choices?.[k] === val)) ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:#16a085;margin-top:4px">✓ Also your class Fighting Style feature pick</div>` : ''}
-      ${hasCfg && dec.featDetail?.asiAb ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--gold);margin-top:4px;letter-spacing:.5px">+1 ${AB_FULL[dec.featDetail.asiAb]} applied</div>` : ''}
+      ${hasCfg && dec.featDetail?.asiAb ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--gold);margin-top:4px;letter-spacing:calc(.5px*var(--track,1))">+1 ${AB_FULL[dec.featDetail.asiAb]} applied</div>` : ''}
       ${(()=>{
         if (!val) return '';
         const fk = val.toLowerCase().replace(/\s*\[.*?\]/g,'').trim();
@@ -43048,12 +43041,12 @@ function renderFeatPicker(slot, dec, pfx = '') {
         const names = existing.map(k => SRD_SPELL_LIST.find(s=>s.key===k)?.name || k);
         if (sf.noPicker) {
           return '<div style="margin-top:6px;padding:4px 6px;background:var(--bg2);border-radius:var(--radius);border:1px solid var(--border)">'
-            + '<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--amber);letter-spacing:.5px;margin-bottom:3px">✦ SPELL GRANTS</div>'
+            + '<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--amber);letter-spacing:calc(.5px*var(--track,1));margin-bottom:3px">✦ SPELL GRANTS</div>'
             + '<div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text2)">' + (sf.fixed || []).map(k => SRD_SPELL_LIST.find(s=>s.key===k)?.name || k).join(', ') + '</div>'
             + '</div>';
         }
         return '<div style="margin-top:6px;padding:4px 6px;background:var(--bg2);border-radius:var(--radius);border:1px solid var(--border)">'
-          + '<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--amber);letter-spacing:.5px;margin-bottom:3px">✦ SPELL GRANTS</div>'
+          + '<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--amber);letter-spacing:calc(.5px*var(--track,1));margin-bottom:3px">✦ SPELL GRANTS</div>'
           + '<div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text2);margin-bottom:4px">' + (names.length ? names.join(', ') : 'No spells chosen yet') + '</div>'
           + '<button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:1px 8px" '
           + 'onclick="openFeatSpellPicker(' + "'" + slot.id + "'" + ',' + "'" + val.replace(/'/g,"\\'") + "'" + ',SPELL_FEATS[' + "'" + fk + "'" + '])">'
@@ -43116,7 +43109,7 @@ function renderASIPicker(slot, dec) {
         </div>
       `}
 
-      ${preview ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--gold);margin-top:6px;letter-spacing:.5px">${preview}</div>` : ''}
+      ${preview ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--gold);margin-top:6px;letter-spacing:calc(.5px*var(--track,1))">${preview}</div>` : ''}
     </div>
   `;
 }
@@ -43845,7 +43838,7 @@ function buildRaceInfoHtml(raceKey, subKey) {
   if (subKey && race.subraces?.[subKey]) subEntries = [[subKey, race.subraces[subKey]], ...subEntries.filter(([k]) => k !== subKey)];
   const subracesHtml = subEntries.length
     ? `<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
-        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;text-transform:uppercase;margin-bottom:8px">${subEntries.length} subrace option${subEntries.length === 1 ? '' : 's'} - you choose one after picking this race</div>
+        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:8px">${subEntries.length} subrace option${subEntries.length === 1 ? '' : 's'} - you choose one after picking this race</div>
         ${subEntries.map(([k, sr]) => {
           const bits = [];
           if (sr.speed && sr.speed !== race.speed) bits.push(`Speed ${sr.speed} ft`);
@@ -43988,7 +43981,7 @@ function renderFeatDetailBody() {
     const score = parseInt(currentChar?.abilities?.[ab]) || 10;
     html += `
       <div style="margin-bottom:14px">
-        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">
+        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:8px">
           Ability Score Increase (+1)
         </div>
         <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--gold-faint);border:1px solid var(--gold);border-radius:var(--radius)">
@@ -44005,7 +43998,7 @@ function renderFeatDetailBody() {
     const score = parseInt(currentChar?.abilities?.[ab]) || 10;
     html += `
       <div style="margin-bottom:14px">
-        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">
+        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:8px">
           Ability Score Increase (+1)
         </div>
         <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--gold-faint);border:1px solid var(--gold);border-radius:var(--radius)">
@@ -44019,7 +44012,7 @@ function renderFeatDetailBody() {
     const cur = _featDetailState.asiAb || '';
     html += `
       <div style="margin-bottom:14px">
-        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">
+        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:8px">
           Ability Score Increase (+1)
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:6px">
@@ -44036,7 +44029,7 @@ function renderFeatDetailBody() {
     const cur = _featDetailState.asiAb || '';
     html += `
       <div style="margin-bottom:14px">
-        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px">Ability Score Increase (+1)</div>
+        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:4px">Ability Score Increase (+1)</div>
         <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3);margin-bottom:8px">${phb.scoresTxt}</div>
         <select class="choice-select" onchange="setFeatDetailASI(this.value)">
           <option value="">- Choose ability -</option>
@@ -44092,7 +44085,7 @@ function renderFeatDetailBody() {
       const chosen = _featDetailState.skillExpertAny || '';
       html += `
         <div style="margin-bottom:14px">
-          <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px">Skill Expertise</div>
+          <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:4px">Skill Expertise</div>
           <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3);margin-bottom:8px">${extra.desc}</div>
           <select class="choice-select" onchange="_featDetailState.skillExpertAny=this.value;renderFeatDetailBody()">
             <option value="">- Choose any skill -</option>
@@ -44104,7 +44097,7 @@ function renderFeatDetailBody() {
       const chosen = _featDetailState.saveProf || '';
       html += `
         <div style="margin-bottom:14px">
-          <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px">Saving Throw Proficiency & +1</div>
+          <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:4px">Saving Throw Proficiency & +1</div>
           <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3);margin-bottom:8px">${extra.desc} The chosen ability also gains +1.</div>
           <div class="choice-pills-grid">
             ${AB_KEYS.map(ab => {
@@ -44121,7 +44114,7 @@ function renderFeatDetailBody() {
       const saved = _featDetailState.textNote || '';
       html += `
         <div style="margin-bottom:14px">
-          <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">${extra.prompt || 'Notes'}</div>
+          <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:6px">${extra.prompt || 'Notes'}</div>
           <input type="text"
             value="${saved.replace(/"/g,'&quot;')}"
             placeholder="${extra.placeholder || ''}"
@@ -44140,7 +44133,7 @@ function renderFeatDetailBody() {
         return '<button class="tbtn" style="font-size:max(11px,var(--fmin,0px));' + active + '" onclick="_featDetailState.skillProf=\'' + sk + '\';renderFeatDetailBody()">' + sk + '</button>';
       }).join('');
       html += '<div style="margin-bottom:14px">'
-            + '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">' + (extra.prompt || 'Choose a skill') + '</div>'
+            + '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:6px">' + (extra.prompt || 'Choose a skill') + '</div>'
             + '<div style="display:flex;gap:6px;flex-wrap:wrap">' + _spBtns + '</div>'
             + '</div>';
     } else if (extra.type === 'fixed_spell' || extra.type === 'fixed_spell_choice' || extra.type === 'dragonmark_spells') {
@@ -44153,7 +44146,7 @@ function renderFeatDetailBody() {
         const chosenKey = _featDetailState.spellChoice || '';
         html += `
           <div style="margin-bottom:14px">
-            <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Choose a Cantrip</div>
+            <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:8px">Choose a Cantrip</div>
             <div style="display:flex;flex-wrap:wrap;gap:6px">
               ${poolNames.map(sp => `
                 <div class="choice-pill ${chosenKey===sp.key?'selected':''}" onclick="_featDetailState.spellChoice='${sp.key}';renderFeatDetailBody()">${sp.name}</div>
@@ -44177,7 +44170,7 @@ function renderFeatDetailBody() {
         const cantripSp = extra.cantrip ? SRD_SPELL_LIST.find(x => x.key === extra.cantrip) : null;
         html += `
           <div style="margin-bottom:14px">
-            <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Spells Granted</div>
+            <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:8px">Spells Granted</div>
             ${_dmSpellRows}
             ${cantripSp ? `<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3);margin-top:4px">Also grants the ${cantripSp.name} cantrip, always known.</div>` : ''}
             <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:6px">Each spell above can be cast once free per Long Rest, tracked on your Resource tab.</div>
@@ -44187,7 +44180,7 @@ function renderFeatDetailBody() {
         const fixedSp = SRD_SPELL_LIST.find(s => s.key === extra.spellKey);
         html += `
           <div style="margin-bottom:14px">
-            <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Spell Granted</div>
+            <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:8px">Spell Granted</div>
             <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--gold-faint);border:1px solid var(--gold);border-radius:var(--radius)">
               <span style="font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px));color:var(--gold)">${fixedSp?.name || extra.spellKey}</span>
               <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-left:auto">Fixed by feat</span>
@@ -44211,7 +44204,7 @@ function renderFeatDetailBody() {
         const curAb = _featDetailState.spellAbility || '';
         html += `
           <div style="margin-bottom:14px">
-            <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Spellcasting Ability</div>
+            <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:8px">Spellcasting Ability</div>
             <div style="display:flex;flex-wrap:wrap;gap:6px">
               ${extra.abilityPool.map(ab => `
                 <div class="choice-pill ${curAb===ab?'selected':''}" onclick="_featDetailState.spellAbility='${ab}';renderFeatDetailBody()">${AB_FULL[ab]}</div>
@@ -44228,7 +44221,7 @@ function renderFeatDetailBody() {
       const curChoice = _featDetailState[extra.field] || '';
       html += `
         <div style="margin-bottom:14px">
-          <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">${extra.label}</div>
+          <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:8px">${extra.label}</div>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
             ${extra.options.map(opt => `
               <div class="choice-pill ${curChoice===opt?'selected':''}" onclick="_featDetailState['${extra.field}']='${opt}';renderFeatDetailBody()">${opt}</div>
@@ -44263,7 +44256,7 @@ function renderFeatDetailBody() {
           { key: 'druid',  label: 'Primal (Druid)' },
         ];
         _classPickerHtml = '<div style="margin-bottom:8px">'
-          + '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">Spellcasting Class</div>'
+          + '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:6px">Spellcasting Class</div>'
           + '<div style="display:flex;gap:6px;flex-wrap:wrap">'
           + _miOptions.map(o => {
               const active = _featDetailState.miClassSource === o.key ? 'border-color:var(--accent);color:var(--accent)' : '';
@@ -44917,7 +44910,7 @@ function renderSkillSetupBody() {
     const toolsExpanded = !!_skillSetupState._toolsExpanded;
     const toolsSectionHtml = Object.keys(toolCats).length ? `
       <div style="margin-top:10px">
-        <div style="cursor:pointer;display:flex;align-items:center;gap:6px;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent);letter-spacing:.3px" onclick="toggleSkilledToolsExpanded()">
+        <div style="cursor:pointer;display:flex;align-items:center;gap:6px;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent);letter-spacing:calc(.3px*var(--track,1))" onclick="toggleSkilledToolsExpanded()">
           <span style="display:inline-block;transition:transform .15s;transform:rotate(${toolsExpanded?90:0}deg)">▸</span>
           ${skilledToolsChosen.length ? `Tool Proficiencies (${skilledToolsChosen.length} selected)` : 'Or choose tool proficiencies instead'}
         </div>
@@ -44925,7 +44918,7 @@ function renderSkillSetupBody() {
           <div style="margin-top:8px;padding:10px;background:var(--bg2);border-radius:var(--radius);border:1px solid var(--border)">
             ${Object.entries(toolCats).map(([label, tools]) => `
               <div style="margin-bottom:10px">
-                <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;margin-bottom:5px">${label.toUpperCase()}</div>
+                <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1));margin-bottom:5px">${label.toUpperCase()}</div>
                 <div class="choice-pills-grid">
                   ${tools.map(t => {
                     const key = toolProfKey(t);
@@ -45433,7 +45426,7 @@ function renderMutableFormModal() {
 
   if (!isActive) {
     html += '<div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:16px">'
-          + '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--accent);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px">Base Benefits (Costs 1 Psionic Energy Die)</div>'
+          + '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--accent);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:10px">Base Benefits (Costs 1 Psionic Energy Die)</div>'
           + '<div style="font-family:var(--font-body);font-size:max(14px,var(--fmin,0px));color:var(--text);line-height:2">'
           + '• <strong>Temp HP</strong> = die roll + INT mod (min 1)<br>'
           + '• <strong>+5 ft</strong> reach &nbsp;·&nbsp; <strong>+5 ft</strong> speed<br>'
@@ -45444,7 +45437,7 @@ function renderMutableFormModal() {
     if (hasFW) {
       const enabled = !!state.fleshWeaverActive;
       html += '<div style="margin-bottom:16px">'
-            + '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--text);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Flesh Weaver (lv6) - Optional Extra Die</div>'
+            + '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--text);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:8px">Flesh Weaver (lv6) - Optional Extra Die</div>'
             + '<div style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text2);margin-bottom:10px">Expend 1 additional Psionic Energy Die to gain both benefits below for the duration:</div>'
             + '<div onclick="toggleFleshWeaver()"'
             + ' style="border:2px solid ' + (enabled?'var(--accent)':'var(--border)') + ';background:' + (enabled?'rgba(45,168,109,.1)':'var(--bg3)') + ';border-radius:var(--radius);padding:12px 14px;cursor:pointer;display:flex;align-items:flex-start;gap:12px">'
@@ -45465,7 +45458,7 @@ function renderMutableFormModal() {
         { id:'unnatural_flexibility', label:'Unnatural Flexibility', desc:'+1 AC; move through 1-inch spaces; spend 5 ft movement to escape Restrained or Grappled' },
       ];
       html += '<div style="margin-bottom:16px">'
-            + '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--text);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Improved Mutable Form (lv10) - Choose One Additional Benefit</div>'
+            + '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--text);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:8px">Improved Mutable Form (lv10) - Choose One Additional Benefit</div>'
             + '<div style="display:flex;flex-direction:column;gap:8px">'
             + imfOpts.map(o => {
                 const sel = chosen === o.id;
@@ -45499,15 +45492,15 @@ function renderMutableFormModal() {
     const dieRoll = state.dieRoll || 0;
 
     let activeHtml = '<div style="background:rgba(45,168,109,.1);border:2px solid var(--accent);border-radius:var(--radius);padding:16px;margin-bottom:16px">'
-      + '<div style="font-family:var(--font-title);font-size:16px;font-weight:700;color:var(--accent);margin-bottom:12px;letter-spacing:1px">◉ MUTABLE FORM ACTIVE</div>'
+      + '<div style="font-family:var(--font-title);font-size:16px;font-weight:700;color:var(--accent);margin-bottom:12px;letter-spacing:calc(1px*var(--track,1))">◉ MUTABLE FORM ACTIVE</div>'
       + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">'
       + '<div style="background:var(--bg3);border-radius:var(--radius);padding:10px;text-align:center">'
       + '<div style="font-family:var(--font-title);font-size:26px;font-weight:700;color:var(--text)">' + tempHP + '</div>'
-      + '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:600;color:var(--text2);letter-spacing:.5px">TEMP HP</div>'
+      + '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:600;color:var(--text2);letter-spacing:calc(.5px*var(--track,1))">TEMP HP</div>'
       + '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:2px">(rolled ' + dieRoll + ' + ' + intMod + ' INT)</div></div>'
       + '<div style="background:var(--bg3);border-radius:var(--radius);padding:10px;text-align:center;display:flex;flex-direction:column;justify-content:center">'
       + '<div style="font-family:var(--font-title);font-size:18px;font-weight:700;color:var(--text)">+5 ft / +5 ft</div>'
-      + '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:600;color:var(--text2);letter-spacing:.5px">REACH / SPEED</div></div>'
+      + '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:600;color:var(--text2);letter-spacing:calc(.5px*var(--track,1))">REACH / SPEED</div></div>'
       + '</div>'
       + '<div style="font-family:var(--font-body);font-size:max(14px,var(--fmin,0px));color:var(--text);line-height:1.9">'
       + '• Touch spells have 10 ft range<br>• Duration: <strong>' + dur + '</strong>';
@@ -45528,7 +45521,7 @@ function renderMutableFormModal() {
     html += activeHtml;
 
     html += '<div style="margin-bottom:16px">'
-          + '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--text2);margin-bottom:8px;letter-spacing:.5px;text-transform:uppercase">Adjust Temp HP</div>'
+          + '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--text2);margin-bottom:8px;letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase)">Adjust Temp HP</div>'
           + '<div style="display:flex;align-items:center;gap:10px">'
           + '<button class="tbtn" style="font-size:max(14px,var(--fmin,0px));padding:6px 14px" onclick="adjustMutableFormTempHP(-1)">−</button>'
           + '<span style="font-family:var(--font-title);font-size:22px;font-weight:700;min-width:36px;text-align:center;color:var(--text)">' + tempHP + '</span>'
@@ -45718,14 +45711,14 @@ function renderStarryFormModal() {
 
   if (!isActive) {
     html += `<div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:16px">
-      <div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--accent);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Base Benefits</div>
+      <div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--accent);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:8px">Base Benefits</div>
       <div style="font-family:var(--font-body);font-size:max(14px,var(--fmin,0px));color:var(--text);line-height:2">
         • Luminous - shed bright light 10 ft, dim light +10 ft<br>
         • Duration: <strong>10 minutes</strong><br>
         ${hasResist ? '• <strong>Full of Stars:</strong> Resistance to Bludgeoning, Piercing, Slashing<br>' : ''}
       </div></div>
       <div style="margin-bottom:6px">
-        <div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--text);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Choose a Constellation</div>
+        <div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--text);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:8px">Choose a Constellation</div>
         ${constOpts(state.constellation || '', 'setStarryFormConstellation', false)}
       </div>
       <button onclick="activateStarryForm()" class="btn-primary" style="margin-top:6px" ${!state.constellation || usesLeft<=0 ? 'disabled' : ''}>
@@ -45734,7 +45727,7 @@ function renderStarryFormModal() {
   } else {
     const c = STARRY_CONSTELLATIONS[state.constellation];
     html += `<div style="background:rgba(45,168,109,.1);border:2px solid var(--accent);border-radius:var(--radius);padding:16px;margin-bottom:16px">
-      <div style="font-family:var(--font-title);font-size:16px;font-weight:700;color:var(--accent);margin-bottom:12px;letter-spacing:1px">◉ STARRY FORM ACTIVE</div>
+      <div style="font-family:var(--font-title);font-size:16px;font-weight:700;color:var(--accent);margin-bottom:12px;letter-spacing:calc(1px*var(--track,1))">◉ STARRY FORM ACTIVE</div>
       <div style="font-family:var(--font-body);font-size:max(14px,var(--fmin,0px));color:var(--text);line-height:1.9">
         • Luminous - bright light 10 ft, dim +10 ft<br>
         • <strong>${c?.label||'-'}:</strong> ${c ? (hasResist ? c.descUp : c.descBase) : '-'}<br>
@@ -45744,7 +45737,7 @@ function renderStarryFormModal() {
 
     if (hasUp) {
       html += `<div style="margin-bottom:16px">
-        <div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--text);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Twinkling Constellations - Switch Freely</div>
+        <div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--text);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:8px">Twinkling Constellations - Switch Freely</div>
         ${constOpts(state.constellation || '', 'setStarryFormConstellation', false)}
       </div>`;
     }
@@ -46232,7 +46225,7 @@ function renderSummonCard(key) {
 
       ${def.note ? `<div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text3);margin-bottom:10px">${def.note}</div>` : ''}
       ${_notes ? `<div class="crc-note">${typeof renderInlineFeatureTables === 'function' ? renderInlineFeatureTables(_notes.replace(/</g,'&lt;')) : _notes.replace(/</g,'&lt;')}</div>` : ''}
-      ${spellDescText ? `<details style="margin-bottom:10px"><summary style="cursor:pointer;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;text-transform:uppercase">Spell Description</summary><div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);line-height:1.6;margin-top:6px">${renderItemMarkdown(spellDescText)}</div></details>` : ''}
+      ${spellDescText ? `<details style="margin-bottom:10px"><summary style="cursor:pointer;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase)">Spell Description</summary><div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);line-height:1.6;margin-top:6px">${renderItemMarkdown(spellDescText)}</div></details>` : ''}
 
       <!-- Ability scores: score, modifier and saving throw -->
       ${(() => {
@@ -47628,7 +47621,7 @@ function populateFeaturesTab() {
   if (hasClass('psion')) {
     const selectedDiscs = (currentChar.class_choices?.psionic_disciplines || []);
     if (selectedDiscs.length) {
-      html2 += `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));text-transform:uppercase;letter-spacing:1.5px;color:var(--text3);margin:12px 0 6px;padding-top:8px;border-top:1px solid var(--border)">Psionic Disciplines</div>`;
+      html2 += `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));text-transform:var(--caps,uppercase);letter-spacing:calc(1.5px*var(--track,1));color:var(--text3);margin:12px 0 6px;padding-top:8px;border-top:1px solid var(--border)">Psionic Disciplines</div>`;
       selectedDiscs.forEach(disc => {
         // Strip the description suffix after the em-dash if present
         // Split on em-dash (-), en-dash, or the literal string \u2014
@@ -47639,7 +47632,7 @@ function populateFeaturesTab() {
         html2 += `<div class="feat-card" style="margin-bottom:6px">
           <div class="feat-card-header">
             <span class="feat-card-name">${discName.replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}</span>
-            <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--accent2);letter-spacing:.5px">DISCIPLINE</span>
+            <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--accent2);letter-spacing:calc(.5px*var(--track,1))">DISCIPLINE</span>
           </div>
           <div class="feat-card-desc">${safeDesc || '-'}</div>
         </div>`;
@@ -47680,7 +47673,7 @@ function populateFeaturesTab() {
 .sc-intro>summary::-webkit-details-marker{display:none}
 .sc-intro>summary::before{content:'\u25B8';color:var(--accent);font-size:max(10px,var(--fmin,0px))}
 .sc-intro[open]>summary::before{content:'\u25BE'}
-.sc-intro-t{font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));letter-spacing:1.5px;text-transform:uppercase;color:var(--accent)}
+.sc-intro-t{font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));letter-spacing:calc(1.5px*var(--track,1));text-transform:var(--caps,uppercase);color:var(--accent)}
 .sc-intro-n{font-family:var(--font-body);font-style:italic;font-size:max(12px,var(--fmin,0px));color:var(--text2)}
 .sc-intro-b{padding:0 12px 12px;font-size:max(12px,var(--fmin,0px));line-height:1.5;color:var(--text)}`;
       document.head.appendChild(st);
@@ -48099,7 +48092,7 @@ function renderLevelPlanGrid() {
   // Header
   ['Lv','Class','Subclass'].forEach(h => {
     const el = document.createElement('div');
-    el.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;text-transform:uppercase;padding-bottom:4px;border-bottom:1px solid var(--border)';
+    el.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase);padding-bottom:4px;border-bottom:1px solid var(--border)';
     el.textContent = h;
     grid.appendChild(el);
   });
@@ -48507,7 +48500,7 @@ function renderQuickStartSpellsStep(body) {
       const book = (currentChar.spells?.spellbook || []).filter(s => s.level > 0).length;
       const cantripsKnown = _getKnownSpellsForClass('wizard', true).length;
       return `
-        <div style="font-family:var(--font-label);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:.8px;text-transform:uppercase;margin-bottom:6px">${clsName}</div>
+        <div style="font-family:var(--font-label);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.8px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:6px">${clsName}</div>
         <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);margin-bottom:10px;line-height:1.5">
           Wizard casts from INT. Currently ${cantripsKnown} cantrip${cantripsKnown===1?'':'s'} known and ${book} spell${book===1?'':'s'} in your spellbook.
         </div>
@@ -48518,7 +48511,7 @@ function renderQuickStartSpellsStep(body) {
     const cantripsKnown = _getKnownSpellsForClass(sc.cls, true).length;
     const known = _getKnownSpellsForClass(sc.cls, false).length;
     return `
-      <div style="font-family:var(--font-label);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:.8px;text-transform:uppercase;margin-bottom:6px">${clsName}</div>
+      <div style="font-family:var(--font-label);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.8px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:6px">${clsName}</div>
       <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);margin-bottom:10px;line-height:1.5">
         ${clsName} casts from ${sc.ability.toUpperCase()}. Currently ${cantripsKnown} cantrip${cantripsKnown===1?'':'s'} and ${known} spell${known===1?'':'s'} selected.
       </div>
@@ -48844,7 +48837,7 @@ function renderQuickStartBackgroundDetail(key) {
   const itemsListA = (bg.equipmentA || []).map(it => it.qty > 1 ? `${it.qty}× ${it.name}` : it.name).join(', ');
   el.innerHTML = `
     <div style="padding:10px;background:var(--bg3);border:1px solid var(--accent3);border-radius:var(--radius)">
-      <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent3);letter-spacing:.5px;margin-bottom:8px">${bg.name.toUpperCase()} GRANTS</div>
+      <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent3);letter-spacing:calc(.5px*var(--track,1));margin-bottom:8px">${bg.name.toUpperCase()} GRANTS</div>
       <div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text2);line-height:1.7">
         ${bg.scoresTxt ? `<div><strong style="color:var(--text)">Ability scores:</strong> ${bg.scoresTxt}</div>` : ''}
         <div><strong style="color:var(--text)">Skills:</strong> ${(bg.skills||[]).join(', ') || '-'}</div>
@@ -48965,7 +48958,7 @@ function renderQuickStartSubclassStep(body) {
     const subs = classData?.subclasses || [];
     return `
       <div style="margin-bottom:16px">
-        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;margin-bottom:8px">${entry.class.toUpperCase()}</div>
+        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1));margin-bottom:8px">${entry.class.toUpperCase()}</div>
         <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px">
           ${subs.map(s => `
             <div class="tbtn" style="text-align:left;justify-content:flex-start;padding:8px 10px;${s===entry.subclass?'border-color:var(--accent);color:var(--accent)':''}"
@@ -48997,12 +48990,12 @@ function renderQuickStartRaceStep(body) {
   const prevQuery = document.getElementById('qs-race-search')?.value || '';
 
   body.innerHTML = `
-    <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;margin-bottom:4px">RACE</div>
+    <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1));margin-bottom:4px">RACE</div>
     <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);margin-bottom:8px;line-height:1.5">Tap a race to choose it, or <span style="color:var(--accent)">&#8505;</span> to see what it gives first.</div>
     <input type="text" class="info-input" id="qs-race-search" placeholder="Search races…" value="${prevQuery.replace(/"/g,'&quot;')}" style="margin-bottom:8px;font-size:16px" oninput="renderQuickStartRaceGrid()"/>
     <div id="qs-race-grid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;max-height:220px;overflow-y:auto;margin-bottom:${subEntries.length ? '14px' : '0'}"></div>
     <div id="qs-subrace-section" style="${subEntries.length ? '' : 'display:none'}">
-      <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;margin-bottom:8px">SUBRACE</div>
+      <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1));margin-bottom:8px">SUBRACE</div>
       <div id="qs-subrace-grid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px">
         ${subEntries.map(([key, s]) => `
           <div class="tbtn" style="display:flex;align-items:center;text-align:left;justify-content:space-between;padding:8px 10px;${key===(currentChar.subrace||'')?'border-color:var(--accent);color:var(--accent)':''}"
@@ -49013,7 +49006,7 @@ function renderQuickStartRaceStep(body) {
     </div>
     ${_qsRacialAbilityHtml()}
     ${currentRace && SRD_RACES[currentRace] ? `<details open style="margin-top:14px;padding:10px;background:var(--bg3);border:1px solid var(--accent3);border-radius:var(--radius)">
-      <summary style="cursor:pointer;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent3);letter-spacing:.5px;text-transform:uppercase">${String(SRD_RACES[currentRace].name).replace(/[<>&]/g,'')} gives you</summary>
+      <summary style="cursor:pointer;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent3);letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase)">${String(SRD_RACES[currentRace].name).replace(/[<>&]/g,'')} gives you</summary>
       <div style="margin-top:8px">${buildRaceInfoHtml(currentRace, currentChar.subrace || '')}</div>
     </details>` : ''}`;
   renderQuickStartRaceGrid();
@@ -49027,7 +49020,7 @@ function _qsRacialAbilityHtml() {
   const chosen = (typeof getEffectiveRacialSpellAbility === 'function' ? getEffectiveRacialSpellAbility() : '') || '';
   const opts = [['int', 'Intelligence'], ['wis', 'Wisdom'], ['cha', 'Charisma']];
   return `<div id="qs-racial-ability-section" style="margin-top:14px">
-      <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;margin-bottom:4px">SPELLCASTING ABILITY FOR SPECIES SPELLS</div>
+      <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1));margin-bottom:4px">SPELLCASTING ABILITY FOR SPECIES SPELLS</div>
       <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);margin-bottom:8px;line-height:1.5">Your species gives you spells. Choose the ability they use for their save DC and attacks.</div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">
         ${opts.map(([k, label]) => `<div class="tbtn" style="padding:8px 10px;text-align:center;${k === chosen ? 'border-color:var(--accent);color:var(--accent)' : ''}" onclick="selectQuickStartRacialAbility('${k}')">${label}</div>`).join('')}
@@ -49576,7 +49569,7 @@ async function renderPartyOverview() {
         const level = c.level || 1;
         const sub   = c.subclass ? ` · ${c.subclass}` : '';
         const conditions = (c.conditions || []).map(cond =>
-          `<span style="font-size:max(9px,var(--fmin,0px));font-family:var(--font-ui);padding:2px 7px;border-radius:8px;background:var(--bg3);color:var(--text3);text-transform:uppercase;letter-spacing:.5px">${cond}</span>`
+          `<span style="font-size:max(9px,var(--fmin,0px));font-family:var(--font-ui);padding:2px 7px;border-radius:8px;background:var(--bg3);color:var(--text3);text-transform:var(--caps,uppercase);letter-spacing:calc(.5px*var(--track,1))">${cond}</span>`
         ).join('');
 
         // Party Overview is read-only reference - no equip toggles, qty
@@ -50186,7 +50179,7 @@ function renderBattleFamiliarPanel(subKey) {
 
   panel.innerHTML = `
     <div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text2);background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-      <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;text-transform:uppercase">Cast Battle Familiar</span>
+      <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase)">Cast Battle Familiar</span>
       <select id="bf-form-select" class="choice-select" style="font-size:max(10px,var(--fmin,0px))" onchange="updateBattleFamiliarPreview()">${formOptions}</select>
       <select id="bf-level-select" class="choice-select" style="font-size:max(10px,var(--fmin,0px))" onchange="updateBattleFamiliarPreview()">${levelOptions}</select>
       <button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:4px 10px;color:var(--accent);border-color:var(--accent)" onclick="activateBattleFamiliar()">Cast</button>
@@ -50252,7 +50245,7 @@ function renderCompanionTab() {
       const mod = abilityMod(v) + (addProf ? prof : 0);
       const sign = mod >= 0 ? '+' : '';
       return `<div style="text-align:center">
-        <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px">${n}</div>
+        <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1))">${n}</div>
         <div style="font-family:var(--font-body);font-size:max(14px,var(--fmin,0px));font-weight:600;color:var(--text)">${v}</div>
         <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent)">${crChk(mod, n)}</div>
       </div>`;
@@ -50449,7 +50442,7 @@ function renderCompanionTab() {
       <!-- Header -->
       <div class="crc-head" style="align-items:baseline">
         <span style="display:flex;align-items:center;gap:8px">
-          <span class="crc-name">${comp.name}${bfActive ? ` <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--gold);letter-spacing:.5px;border:1px solid var(--gold);border-radius:3px;padding:1px 5px;vertical-align:middle">⚔ BATTLE FAMILIAR</span>` : ''}</span>
+          <span class="crc-name">${comp.name}${bfActive ? ` <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--gold);letter-spacing:calc(.5px*var(--track,1));border:1px solid var(--gold);border-radius:3px;padding:1px 5px;vertical-align:middle">⚔ BATTLE FAMILIAR</span>` : ''}</span>
           ${isDM ? `<span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px))" title="${_compNotes ? 'Edit' : 'Add'} DM notes" onclick="openTextOverrideModal(${JSON.stringify(_compNotesKey).replace(/"/g,'&quot;')},${JSON.stringify(comp.name + ' - DM Notes').replace(/"/g,'&quot;')},${JSON.stringify(_compNotes).replace(/"/g,'&quot;')})">📝</span>` : ''}
         </span>
         <span class="crc-sub">${sizeForRender} ${comp.type} · ${comp.alignment}</span>
@@ -50461,28 +50454,28 @@ function renderCompanionTab() {
       <div class="crc-vitals">
         <div class="crc-tile">
           <div style="font-family:var(--font-heading);font-size:28px;color:var(--text);line-height:1">${ac}</div>
-          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px">ARMOUR CLASS</div>
+          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1))">ARMOUR CLASS</div>
         </div>
         <div class="crc-tile" title="Initiative (Dexterity modifier)">
           <div style="font-family:var(--font-heading);font-size:28px;color:var(--text);line-height:1">${crInitRoll((scores || {}).dex)}</div>
-          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px">INITIATIVE</div>
+          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1))">INITIATIVE</div>
         </div>
         <div class="crc-tile" style="flex:1;align-items:stretch;text-align:left">
           <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:6px">
             <span style="font-family:var(--font-heading);font-size:28px;color:var(--text);line-height:1" id="chp-${comp.id}">${currentHP}</span>
             <span style="font-family:var(--font-ui);font-size:max(13px,var(--fmin,0px));color:var(--text3)">/ ${maxHP}</span>
           </div>
-          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;margin-bottom:6px">${hpLabel}</div>
+          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1));margin-bottom:6px">${hpLabel}</div>
           <div style="display:flex;gap:6px;margin-bottom:6px">
-            <button class="btn-heal" style="flex:1;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));font-weight:600;letter-spacing:.5px;padding:5px 8px;background:transparent;border:1px solid var(--border2);border-radius:var(--radius);color:var(--green);cursor:pointer"
+            <button class="btn-heal" style="flex:1;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));font-weight:600;letter-spacing:calc(.5px*var(--track,1));padding:5px 8px;background:transparent;border:1px solid var(--border2);border-radius:var(--radius);color:var(--green);cursor:pointer"
               onclick="openCompanionHPDelta('${comp.id}', ${maxHP}, 'heal')">+ Heal</button>
-            <button class="btn-damage" style="flex:1;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));font-weight:600;letter-spacing:.5px;padding:5px 8px;background:transparent;border:1px solid var(--border2);border-radius:var(--radius);color:var(--accent);cursor:pointer"
+            <button class="btn-damage" style="flex:1;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));font-weight:600;letter-spacing:calc(.5px*var(--track,1));padding:5px 8px;background:transparent;border:1px solid var(--border2);border-radius:var(--radius);color:var(--accent);cursor:pointer"
               onclick="openCompanionHPDelta('${comp.id}', ${maxHP}, 'damage')">− Dmg</button>
             <button style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));padding:5px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);color:var(--text2);cursor:pointer"
               onclick="resetCompanionHP('${comp.id}', ${maxHP})">⟳</button>
           </div>
           <div style="display:flex;align-items:center;gap:6px">
-            <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;white-space:nowrap">TEMP HP</span>
+            <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1));white-space:nowrap">TEMP HP</span>
             <input type="number" min="0" value="${currentChar._companionTempHP?.[comp.id] || 0}"
               id="ctmp-${comp.id}"
               style="width:60px;font-family:var(--font-heading);font-size:max(14px,var(--fmin,0px));text-align:center;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);color:var(--amber);padding:3px 6px"
@@ -50568,7 +50561,7 @@ function renderCompanionTab() {
         if (c._pillGroup && c._pillGroup !== curPillGroup) {
           curPillGroup = c._pillGroup;
           const header = document.createElement('div');
-          header.style.cssText = 'width:100%;font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));letter-spacing:1px;text-transform:uppercase;color:var(--text3);margin-top:6px';
+          header.style.cssText = 'width:100%;font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);color:var(--text3);margin-top:6px';
           header.textContent = curPillGroup;
           choiceBtns.appendChild(header);
         }
@@ -50867,7 +50860,7 @@ function renderFormsTab() {
     const scoreRow = (label, val, abKey) => {
       const isRetained = retainedAbilities.has(abKey);
       const retainedVal = isRetained ? retainedScoreFor(abKey) : null;
-      return `<div style="text-align:center"><div style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px">${label}</div><div style="font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px));color:${isRetained?'var(--accent)':'var(--text)'};font-weight:600">${retainedVal || val}${retainedVal ? ` <span style="font-size:max(9px,var(--fmin,0px));color:var(--text3);font-weight:400">(${val})</span>` : ''}</div></div>`;
+      return `<div style="text-align:center"><div style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1))">${label}</div><div style="font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px));color:${isRetained?'var(--accent)':'var(--text)'};font-weight:600">${retainedVal || val}${retainedVal ? ` <span style="font-size:max(9px,var(--fmin,0px));color:var(--text3);font-weight:400">(${val})</span>` : ''}</div></div>`;
     };
     return `
       <div class="panel" style="margin:0">
@@ -50975,7 +50968,7 @@ function renderWildShapeList() {
   const titanForms = getTitanFormCards();
   const titanHtml = titanForms.length ? `
     <div style="margin-bottom:8px">
-      <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--accent);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Titan Forms \u00b7 Circle of the Titan (uses the same Wild Shape uses above)</div>
+      <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--accent);text-transform:var(--caps,uppercase);letter-spacing:calc(.5px*var(--track,1));margin-bottom:4px">Titan Forms \u00b7 Circle of the Titan (uses the same Wild Shape uses above)</div>
       <div style="display:grid;gap:6px">${titanForms.map(renderTitanFormCard).join('')}</div>
     </div>` : '';
 
@@ -51064,7 +51057,7 @@ function renderWildShapeCard(b, maxCR, showKnownCheckbox = true) {
             onchange="toggleKnownWildShape('${b.key}', this.checked)"
             style="width:12px;height:12px;accent-color:var(--accent);cursor:inherit"/>
         </label>` : ''}
-        <span style="font-family:var(--font-heading);font-size:max(13px,var(--fmin,0px));color:${isKnown?'var(--accent)':'var(--text)'};letter-spacing:.3px">${b.name}</span>
+        <span style="font-family:var(--font-heading);font-size:max(13px,var(--fmin,0px));color:${isKnown?'var(--accent)':'var(--text)'};letter-spacing:calc(.3px*var(--track,1))">${b.name}</span>
         ${flyBlocked ? '<span style="font-family:var(--font-ui);font-size:max(7px,var(--fmin,0px));color:var(--accent);background:var(--bg3);border-radius:3px;padding:1px 3px">no fly</span>' : ''}
       </div>
       <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);white-space:nowrap;margin-left:4px">${b.size} · CR ${crDisplay}</span>
@@ -51121,7 +51114,7 @@ function renderTitanFormCard(b) {
   }).join('');
 
   const sectionHtml = (label, items) => (items||[]).length ? `<div style="margin-top:4px">
-      <div style="font-family:var(--font-ui);font-size:max(7px,var(--fmin,0px));color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:1px">${label}</div>
+      <div style="font-family:var(--font-ui);font-size:max(7px,var(--fmin,0px));color:var(--text3);text-transform:var(--caps,uppercase);letter-spacing:calc(.5px*var(--track,1));margin-bottom:1px">${label}</div>
       ${items.map(t => `<div style="font-family:var(--font-body);font-size:max(9px,var(--fmin,0px));color:var(--text2);margin-bottom:2px;line-height:1.35">
         <strong style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text)">${t.name}.</strong> ${t.desc}
       </div>`).join('')}
@@ -51129,7 +51122,7 @@ function renderTitanFormCard(b) {
 
   return `<div style="background:var(--bg2);border:1px solid var(--accent);border-radius:var(--radius);padding:8px;position:relative">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px">
-      <span style="font-family:var(--font-heading);font-size:max(13px,var(--fmin,0px));color:var(--accent);letter-spacing:.3px">${b.name}</span>
+      <span style="font-family:var(--font-heading);font-size:max(13px,var(--fmin,0px));color:var(--accent);letter-spacing:calc(.3px*var(--track,1))">${b.name}</span>
       <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);white-space:nowrap;margin-left:4px">${b.size}</span>
     </div>
     <div style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);margin-bottom:6px;line-height:1.4">

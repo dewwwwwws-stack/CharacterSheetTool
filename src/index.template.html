@@ -105,7 +105,7 @@
       <div style="position:relative">
         <button class="tbtn" onclick="toggleThemePicker()" title="Choose color theme">🎨</button>
         <div id="theme-picker-panel" class="hidden" style="position:absolute;top:calc(100% + 6px);right:0;z-index:600;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);padding:10px;width:240px">
-          <div id="theme-picker-active-label" style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));letter-spacing:.5px;text-transform:uppercase;color:var(--text3);margin-bottom:8px;padding:0 2px"></div>
+          <div id="theme-picker-active-label" style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase);color:var(--text3);margin-bottom:8px;padding:0 2px"></div>
           <div id="theme-picker-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"></div>
           <div style="border-top:1px solid var(--border);margin:10px 0 8px;padding-top:8px">
             <button class="theme-swatch-btn" id="custom-theme-toggle-btn" onclick="toggleCustomThemeEditor()" style="width:100%;justify-content:center">
@@ -182,7 +182,7 @@
           </div>
           <div class="panel" style="margin-top:10px">
             <div class="panel-title" data-glossary-term="difficulty class">DC Calculator</div>
-            <div id="dc-calc-spellcast" style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--amber);margin-bottom:6px;min-height:14px;letter-spacing:.5px"></div>
+            <div id="dc-calc-spellcast" style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--amber);margin-bottom:6px;min-height:14px;letter-spacing:calc(.5px*var(--track,1))"></div>
             <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
               <select id="dc-calc-ability" class="choice-select" style="flex:1;font-size:max(11px,var(--fmin,0px))" onchange="updateDCCalc()">
                 <option value="str">STR</option><option value="dex">DEX</option><option value="con">CON</option>
@@ -190,12 +190,12 @@
               </select>
               <div style="font-family:var(--font-ui);font-size:20px;color:var(--text);font-weight:700;min-width:40px;text-align:right" id="dc-calc-result">-</div>
             </div>
-            <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px" id="dc-calc-formula"></div>
+            <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1))" id="dc-calc-formula"></div>
           </div>
           <div class="panel" style="margin-top:10px" id="class-choices-panel">
             <div class="panel-title">
               <span onclick="toggleProfPanelExpanded('classchoices')" style="cursor:pointer;flex:1;min-width:0;order:1">Class Choices</span>
-              <span id="class-choices-unset-badge" style="display:none;font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--amber);border:1px solid var(--amber);border-radius:10px;padding:1px 7px;margin-right:6px;letter-spacing:.3px;cursor:pointer;order:2" onclick="toggleProfPanelExpanded('classchoices')" title="Choices still needing a pick"></span>
+              <span id="class-choices-unset-badge" style="display:none;font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--amber);border:1px solid var(--amber);border-radius:10px;padding:1px 7px;margin-right:6px;letter-spacing:calc(.3px*var(--track,1));cursor:pointer;order:2" onclick="toggleProfPanelExpanded('classchoices')" title="Choices still needing a pick"></span>
               <span id="classchoices-profs-arrow" onclick="toggleProfPanelExpanded('classchoices')" style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3);cursor:pointer;margin-left:6px;order:3">▸</span>
               <!-- flex-basis:100% + its own order - a long "Class (Subclass)"
                    subtitle wrapping onto its own line used to land it right
@@ -230,7 +230,7 @@
               <span id="exh-level-badge" style="font-size:max(10px,var(--fmin,0px));color:var(--text2)">Level 0</span>
             </div>
             <div class="exh-pips" id="exh-pips"></div>
-            <div id="exh-note" style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:6px;min-height:14px;letter-spacing:.5px;line-height:1.6"></div>
+            <div id="exh-note" style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:6px;min-height:14px;letter-spacing:calc(.5px*var(--track,1));line-height:1.6"></div>
           </div>
 
 
@@ -303,7 +303,7 @@
 <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:1px 7px" onclick="openLevelPlanModal()">&#9776; Level Plan</button>
               <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:1px 7px;color:var(--accent);border-color:var(--accent)" onclick="addClassRow()">+ Add Class</button>
             </div>
-            <div style="text-align:right;font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-top:2px;letter-spacing:.5px">Total Level: <span id="mc-total-level">1</span></div>
+            <div style="text-align:right;font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-top:2px;letter-spacing:calc(.5px*var(--track,1))">Total Level: <span id="mc-total-level">1</span></div>
           </div>
 
           <!-- Defense + HP -->
@@ -321,7 +321,7 @@
                   <div id="speed-note" style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);text-align:center;margin-top:2px;line-height:1.3;max-width:80px;word-break:break-word"></div>
                 </div>
               </div>
-              <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px" id="ac-formula-display">AC Method: Base 10 + DEX</div>
+              <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1))" id="ac-formula-display">AC Method: Base 10 + DEX</div>
               <div style="display:flex;gap:10px;margin-top:6px">
                 <label id="ci-mage-armor-label" style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent);display:none;align-items:center;gap:4px;cursor:pointer">
                   <input type="checkbox" id="ci-mage-armor" onchange="onMageArmorToggle(this.checked)"/> Mage Armor
@@ -509,22 +509,22 @@
               <div id="ms-sp-casting-note" style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:6px;line-height:1.5"></div>
 
               <div style="border-top:1px solid var(--border);margin-top:10px;padding-top:8px">
-                <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:.5px;color:var(--text3);text-transform:uppercase;margin-bottom:6px">Concentration</div>
+                <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:calc(.5px*var(--track,1));color:var(--text3);text-transform:var(--caps,uppercase);margin-bottom:6px">Concentration</div>
                 <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px">
                   <div id="conc-spell-name" style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);flex:1;font-style:italic">Clear</div>
                   <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:1px 6px;color:var(--red);border-color:var(--red)" title="Clear concentration" onclick="clearConcentration()">✕ Clear</button>
                 </div>
-                <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;margin-bottom:4px">CON SAVE DC (on damage)</div>
+                <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1));margin-bottom:4px">CON SAVE DC (on damage)</div>
                 <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px">
                   <input type="number" id="conc-damage-taken" class="info-input" style="width:60px;font-size:max(13px,var(--fmin,0px));text-align:center" placeholder="Dmg" min="0" oninput="updateConcDC()"/>
                   <span style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3)">→ DC</span>
                   <span id="conc-dc-result" style="font-family:var(--font-ui);font-size:18px;color:var(--text);font-weight:700;min-width:28px">-</span>
                 </div>
                 <div style="border-top:1px solid var(--border);padding-top:8px">
-                  <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;margin-bottom:4px">CON SAVING THROW</div>
+                  <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1));margin-bottom:4px">CON SAVING THROW</div>
                   <div style="display:flex;align-items:center;gap:8px">
                     <span id="ms-conc-save-bonus" style="font-family:var(--font-ui);font-size:18px;color:var(--text);font-weight:700">-</span>
-                    <span id="ms-conc-save-adv" style="display:none;font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:.3px;text-transform:uppercase;padding:2px 7px;border-radius:4px;border:1px solid var(--accent);color:var(--accent)">ADV</span>
+                    <span id="ms-conc-save-adv" style="display:none;font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:calc(.3px*var(--track,1));text-transform:var(--caps,uppercase);padding:2px 7px;border-radius:4px;border:1px solid var(--accent);color:var(--accent)">ADV</span>
                   </div>
                 </div>
               </div>
@@ -548,7 +548,7 @@
           <div class="panel" style="margin-top:10px">
             <div class="panel-title" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" onclick="toggleProfPanelExpanded('lang')">
               <span style="flex:1;min-width:0">Languages</span>
-              <span id="lang-unset-badge" style="display:none;font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--amber);border:1px solid var(--amber);border-radius:10px;padding:1px 7px;margin-right:6px;letter-spacing:.3px" title="Language picks still available from your species/background"></span>
+              <span id="lang-unset-badge" style="display:none;font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--amber);border:1px solid var(--amber);border-radius:10px;padding:1px 7px;margin-right:6px;letter-spacing:calc(.3px*var(--track,1))" title="Language picks still available from your species/background"></span>
               <span id="lang-profs-arrow" style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3)">▸</span>
             </div>
             <div id="lang-profs-summary" style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text2);line-height:1.6;cursor:pointer" onclick="toggleProfPanelExpanded('lang')"></div>
@@ -777,7 +777,7 @@
             <div style="margin-bottom:10px">
               <div style="cursor:pointer;display:flex;align-items:center;justify-content:space-between"
                 onclick="toggleMagicItemBrowser()">
-                <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:.5px">Browse magic items</span>
+                <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(.5px*var(--track,1))">Browse magic items</span>
                 <span id="mi-browser-toggle" style="font-size:max(10px,var(--fmin,0px));color:var(--accent)">📚 Open library</span>
               </div>
               <div id="mi-browser-body" style="display:none;margin-top:8px">
@@ -808,7 +808,7 @@
                     <option value="no">No Attunement</option>
                   </select>
                 </div>
-                <div id="mi-browser-count" style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-bottom:4px;letter-spacing:.5px"></div>
+                <div id="mi-browser-count" style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-bottom:4px;letter-spacing:calc(.5px*var(--track,1))"></div>
                 <div id="mi-browser-list" style="display:flex;flex-direction:column;gap:3px;max-height:500px;overflow-y:auto"></div>
               </div>
             </div>
@@ -860,7 +860,7 @@
             <button class="tbtn" style="width:100%;justify-content:center;font-size:max(10px,var(--fmin,0px));margin-top:6px" onclick="openGiveCurrencyModal()" title="Give coins to a party member">🎁 Give Currency</button>
 
             <div style="border-top:1px solid var(--border);margin-top:10px;padding-top:8px">
-              <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:.5px;color:var(--text3);text-transform:uppercase;margin-bottom:6px">Add a Valuable</div>
+              <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:calc(.5px*var(--track,1));color:var(--text3);text-transform:var(--caps,uppercase);margin-bottom:6px">Add a Valuable</div>
               <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-bottom:6px">Gemstones, art objects, and trade goods.</div>
               <button class="tbtn vt-libbtn" style="padding:8px" onclick="vaultPickValuables()">📚 Browse valuables</button><input type="text" id="valuables-search" style="display:none" class="spell-search-input" placeholder="Search gemstones, art objects, trade goods…" style="width:100%;box-sizing:border-box;margin-bottom:6px" oninput="renderValuablesBrowser()"/>
               <div id="valuables-browser-results" style="display:none" style="display:flex;flex-direction:column;gap:4px;max-height:240px;overflow-y:auto"></div>
@@ -896,7 +896,7 @@
   <div class="panel" style="margin:0 0 12px 0;padding:8px 12px">
     <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2)">
       <button class="tbtn" style="margin-left:auto;order:99;font-size:max(9px,var(--fmin,0px));padding:3px 8px;flex-shrink:0" onclick="openModal('circle-magic-modal')">Circle Casting</button>
-      <span style="font-weight:700;letter-spacing:.5px;color:var(--text3);text-transform:uppercase;font-size:max(9px,var(--fmin,0px))">Legend</span>
+      <span style="font-weight:700;letter-spacing:calc(.5px*var(--track,1));color:var(--text3);text-transform:var(--caps,uppercase);font-size:max(9px,var(--fmin,0px))">Legend</span>
       <span style="display:flex;align-items:center;gap:5px"><span class="sp-pip prepared" style="cursor:default;border-color:var(--accent);background:var(--accent)"></span>Prepared (filled = active; color = school, see below)</span>
       <span style="display:flex;align-items:center;gap:5px"><span class="sp-pip cantrip" style="cursor:default;border-color:var(--accent);background:var(--accent)"></span>Cantrip - always available</span>
       <span style="display:flex;align-items:center;gap:5px;padding-left:2px"><span class="sp-pip subclass" style="cursor:default;border-color:var(--accent);background:var(--accent)"></span>Always prepared (outline ring, class/subclass)</span>
@@ -911,7 +911,7 @@
       <span style="display:flex;align-items:center;gap:5px"><span class="sp-tag" style="cursor:default;color:var(--cyan,#4dd0e1);border-color:var(--cyan,#4dd0e1)">U</span>Upcastable with a higher-level slot</span>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);margin-top:6px;padding-top:6px;border-top:1px solid var(--border)">
-      <span style="font-weight:700;letter-spacing:.5px;color:var(--text3);text-transform:uppercase;font-size:max(9px,var(--fmin,0px))">Spell School</span>
+      <span style="font-weight:700;letter-spacing:calc(.5px*var(--track,1));color:var(--text3);text-transform:var(--caps,uppercase);font-size:max(9px,var(--fmin,0px))">Spell School</span>
       <span id="sp-school-legend" style="display:flex;flex-wrap:wrap;gap:12px"></span>
     </div>
   </div>
@@ -949,22 +949,22 @@
         <div id="sp-active-effects" style="margin-top:8px;display:none"></div>
 
         <div style="border-top:1px solid var(--border);margin-top:10px;padding-top:8px">
-          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:.5px;color:var(--text3);text-transform:uppercase;margin-bottom:6px">Concentration</div>
+          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:calc(.5px*var(--track,1));color:var(--text3);text-transform:var(--caps,uppercase);margin-bottom:6px">Concentration</div>
           <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px">
             <div id="sp-conc-spell-name" style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);flex:1;font-style:italic">Clear</div>
             <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:1px 6px;color:var(--red);border-color:var(--red)" title="Clear concentration" onclick="clearConcentration()">✕ Clear</button>
           </div>
-          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;margin-bottom:4px">CON SAVE DC (on damage)</div>
+          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1));margin-bottom:4px">CON SAVE DC (on damage)</div>
           <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px">
             <input type="number" id="sp-conc-damage-taken" class="info-input" style="width:60px;font-size:max(13px,var(--fmin,0px));text-align:center" placeholder="Dmg" min="0" oninput="updateConcDC()"/>
             <span style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3)">→ DC</span>
             <span id="sp-conc-dc-result" style="font-family:var(--font-ui);font-size:18px;color:var(--text);font-weight:700;min-width:28px">-</span>
           </div>
           <div style="border-top:1px solid var(--border);padding-top:8px">
-            <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;margin-bottom:4px">CON SAVING THROW</div>
+            <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1));margin-bottom:4px">CON SAVING THROW</div>
             <div style="display:flex;align-items:center;gap:8px">
               <span id="sp-conc-save-bonus" style="font-family:var(--font-ui);font-size:18px;color:var(--text);font-weight:700">-</span>
-              <span id="sp-conc-save-adv" style="display:none;font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:.3px;text-transform:uppercase;padding:2px 7px;border-radius:4px;border:1px solid var(--accent);color:var(--accent)">ADV</span>
+              <span id="sp-conc-save-adv" style="display:none;font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:calc(.3px*var(--track,1));text-transform:var(--caps,uppercase);padding:2px 7px;border-radius:4px;border:1px solid var(--accent);color:var(--accent)">ADV</span>
             </div>
           </div>
         </div>
@@ -1032,7 +1032,7 @@
               <!-- populated by renderSpellBrowser() from every distinct sp.source -->
             </select>
           </div>
-          <div id="sp-browser-count" style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-bottom:4px;letter-spacing:.5px"></div>
+          <div id="sp-browser-count" style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-bottom:4px;letter-spacing:calc(.5px*var(--track,1))"></div>
           <div id="sp-browser-list" style="display:flex;flex-direction:column;gap:2px;max-height:500px;overflow-y:auto"></div>
         </div>
       </div>
@@ -1055,7 +1055,7 @@
             <button class="tbtn" id="sp-levelup-btn" style="font-size:max(9px,var(--fmin,0px));padding:2px 8px;color:var(--accent);display:none" onclick="openLevelUpSpellModal()">✦ Manage Spells</button>
           </div>
         </div>
-        <div id="sp-wiz-subtitle" style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-bottom:4px;letter-spacing:.3px"></div>
+        <div id="sp-wiz-subtitle" style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-bottom:4px;letter-spacing:calc(.3px*var(--track,1))"></div>
         <div id="sp-known-body" style="display:flex;flex-direction:column;gap:2px"></div>
       </div>
 
@@ -1111,9 +1111,9 @@
   <!-- ── COMPANION PAGE ─────────────────────────── -->
   <div class="page" id="page-companion">
     <div style="padding:16px;max-width:900px;margin:0 auto">
-      <div id="companion-header" style="font-family:var(--font-heading);font-size:18px;color:var(--text);margin-bottom:16px;letter-spacing:1px"></div>
+      <div id="companion-header" style="font-family:var(--font-heading);font-size:18px;color:var(--text);margin-bottom:16px;letter-spacing:calc(1px*var(--track,1))"></div>
       <div id="companion-choice-row" style="display:none;margin-bottom:16px">
-        <label style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;text-transform:uppercase;display:block;margin-bottom:6px">CHOOSE COMPANION TYPE</label>
+        <label style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);display:block;margin-bottom:6px">CHOOSE COMPANION TYPE</label>
         <div id="companion-choice-btns" style="display:flex;gap:8px;flex-wrap:wrap"></div>
       </div>
       <div id="companion-blocks" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px"></div>
@@ -1123,7 +1123,7 @@
   <!-- ── SUMMON PAGE ────────────────────────────────── -->
   <div class="page" id="page-summon">
     <div style="padding:16px;max-width:900px;margin:0 auto">
-      <div style="font-family:var(--font-heading);font-size:18px;color:var(--text);margin-bottom:16px;letter-spacing:1px">Summoned Creatures</div>
+      <div style="font-family:var(--font-heading);font-size:18px;color:var(--text);margin-bottom:16px;letter-spacing:calc(1px*var(--track,1))">Summoned Creatures</div>
       <div class="panel" style="margin-bottom:12px">
         <div id="summon-add-row" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <select id="summon-add-select" class="field-select" style="flex:1;min-width:180px">
@@ -1140,7 +1140,7 @@
   <div class="page" id="page-wildshape">
     <div style="padding:16px;max-width:960px;margin:0 auto">
       <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap">
-        <span style="font-family:var(--font-heading);font-size:18px;color:var(--text);letter-spacing:1px">Wild Shape</span>
+        <span style="font-family:var(--font-heading);font-size:18px;color:var(--text);letter-spacing:calc(1px*var(--track,1))">Wild Shape</span>
         <div style="display:flex;gap:6px;align-items:center;flex:1;flex-wrap:wrap">
           <input id="ws-search" type="text" placeholder="Search beast..." 
             style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));padding:5px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);width:160px"
@@ -1187,7 +1187,7 @@
       <!-- Wild Companion section - always shown for druid lv2+ -->
       <div id="ws-wildcompanion" style="display:none;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:16px">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-          <span style="font-family:var(--font-heading);font-size:max(14px,var(--fmin,0px));color:var(--text);letter-spacing:.5px">Wild Companion</span>
+          <span style="font-family:var(--font-heading);font-size:max(14px,var(--fmin,0px));color:var(--text);letter-spacing:calc(.5px*var(--track,1))">Wild Companion</span>
           <span style="font-family:var(--font-body);font-size:max(10px,var(--fmin,0px));color:var(--text3)">Expend a Wild Shape use or spell slot to cast Find Familiar. Familiar is Fey. Disappears on Long Rest.</span>
           <select id="ws-familiar-select"
             style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));padding:4px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);color:var(--text)">
@@ -1223,7 +1223,7 @@
        this doesn't try to replicate for a one-off item ability. -->
   <div class="page" id="page-forms">
     <div style="padding:16px;max-width:960px;margin:0 auto">
-      <div style="font-family:var(--font-heading);font-size:18px;color:var(--text);letter-spacing:1px;margin-bottom:4px">Forms</div>
+      <div style="font-family:var(--font-heading);font-size:18px;color:var(--text);letter-spacing:calc(1px*var(--track,1));margin-bottom:4px">Forms</div>
       <div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3);margin-bottom:16px">Transformations granted by items you own - reference stat blocks and remaining uses. Distinct from Wild Shape, which is its own tab.</div>
       <div id="forms-list" style="display:flex;flex-direction:column;gap:12px"></div>
     </div>
@@ -1252,21 +1252,21 @@
 
       <!-- Tab strip -->
       <div style="display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:14px;overflow-x:auto;scrollbar-width:none">
-        <button class="dm-tab active" onclick="switchDMTab('party')" id="dm-tab-party" style="padding:8px 14px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:600;letter-spacing:.5px;text-transform:uppercase;border:none;border-bottom:2px solid var(--accent);background:none;color:var(--accent);cursor:pointer;white-space:nowrap">Party</button>
-        <button class="dm-tab" onclick="switchDMTab('keystats')" id="dm-tab-keystats" style="padding:8px 14px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:600;letter-spacing:.5px;text-transform:uppercase;border:none;border-bottom:2px solid transparent;background:none;color:var(--text3);cursor:pointer;white-space:nowrap">Key Stats</button>
-        <button class="dm-tab" onclick="switchDMTab('summons')" id="dm-tab-summons" style="padding:8px 14px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:600;letter-spacing:.5px;text-transform:uppercase;border:none;border-bottom:2px solid transparent;background:none;color:var(--text3);cursor:pointer;white-space:nowrap">Summons</button>
-        <button class="dm-tab" onclick="switchDMTab('campaigns')" id="dm-tab-campaigns" style="padding:8px 14px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:600;letter-spacing:.5px;text-transform:uppercase;border:none;border-bottom:2px solid transparent;background:none;color:var(--text3);cursor:pointer;white-space:nowrap">Campaigns</button>
-        <button class="dm-tab" onclick="vaultOpen()" id="dm-tab-vault" style="padding:8px 14px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:600;letter-spacing:.5px;text-transform:uppercase;border:none;border-bottom:2px solid transparent;background:none;color:var(--accent);cursor:pointer;white-space:nowrap">Vault ↗</button>
-        <button class="dm-tab" onclick="switchDMTab('items')" id="dm-tab-items" style="padding:8px 14px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:600;letter-spacing:.5px;text-transform:uppercase;border:none;border-bottom:2px solid transparent;background:none;color:var(--text3);cursor:pointer;white-space:nowrap">Items</button>
-        <button class="dm-tab" onclick="switchDMTab('feats')" id="dm-tab-feats" style="padding:8px 14px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:600;letter-spacing:.5px;text-transform:uppercase;border:none;border-bottom:2px solid transparent;background:none;color:var(--text3);cursor:pointer;white-space:nowrap">Feats &amp; Features</button>
-        <button class="dm-tab" onclick="switchDMTab('admin')" id="dm-tab-admin" style="padding:8px 14px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:600;letter-spacing:.5px;text-transform:uppercase;border:none;border-bottom:2px solid transparent;background:none;color:var(--text3);cursor:pointer;white-space:nowrap">Admin</button>
+        <button class="dm-tab active" onclick="switchDMTab('party')" id="dm-tab-party" style="padding:8px 14px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:600;letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase);border:none;border-bottom:2px solid var(--accent);background:none;color:var(--accent);cursor:pointer;white-space:nowrap">Party</button>
+        <button class="dm-tab" onclick="switchDMTab('keystats')" id="dm-tab-keystats" style="padding:8px 14px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:600;letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase);border:none;border-bottom:2px solid transparent;background:none;color:var(--text3);cursor:pointer;white-space:nowrap">Key Stats</button>
+        <button class="dm-tab" onclick="switchDMTab('summons')" id="dm-tab-summons" style="padding:8px 14px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:600;letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase);border:none;border-bottom:2px solid transparent;background:none;color:var(--text3);cursor:pointer;white-space:nowrap">Summons</button>
+        <button class="dm-tab" onclick="switchDMTab('campaigns')" id="dm-tab-campaigns" style="padding:8px 14px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:600;letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase);border:none;border-bottom:2px solid transparent;background:none;color:var(--text3);cursor:pointer;white-space:nowrap">Campaigns</button>
+        <button class="dm-tab" onclick="vaultOpen()" id="dm-tab-vault" style="padding:8px 14px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:600;letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase);border:none;border-bottom:2px solid transparent;background:none;color:var(--accent);cursor:pointer;white-space:nowrap">Vault ↗</button>
+        <button class="dm-tab" onclick="switchDMTab('items')" id="dm-tab-items" style="padding:8px 14px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:600;letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase);border:none;border-bottom:2px solid transparent;background:none;color:var(--text3);cursor:pointer;white-space:nowrap">Items</button>
+        <button class="dm-tab" onclick="switchDMTab('feats')" id="dm-tab-feats" style="padding:8px 14px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:600;letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase);border:none;border-bottom:2px solid transparent;background:none;color:var(--text3);cursor:pointer;white-space:nowrap">Feats &amp; Features</button>
+        <button class="dm-tab" onclick="switchDMTab('admin')" id="dm-tab-admin" style="padding:8px 14px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:600;letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase);border:none;border-bottom:2px solid transparent;background:none;color:var(--text3);cursor:pointer;white-space:nowrap">Admin</button>
       </div>
 
       <!-- Party Tab -->
       <div id="dm-pane-party">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px">
           <div>
-            <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));letter-spacing:1.5px;text-transform:uppercase;color:var(--text3)">Player Characters</div>
+            <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));letter-spacing:calc(1.5px*var(--track,1));text-transform:var(--caps,uppercase);color:var(--text3)">Player Characters</div>
             <div id="dm-party-summary" style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:2px"></div>
           </div>
           <div style="display:flex;gap:5px;flex-wrap:wrap">
@@ -1282,14 +1282,14 @@
 
       <!-- Key Stats Tab -->
       <div id="dm-pane-keystats" style="display:none">
-        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);margin-bottom:8px">Key Stats At A Glance</div>
+        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));letter-spacing:calc(1.5px*var(--track,1));text-transform:var(--caps,uppercase);color:var(--text3);margin-bottom:8px">Key Stats At A Glance</div>
         <div id="dm-keystats-party-switcher" style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px"></div>
         <div id="dm-key-stats" style="display:flex;flex-direction:column;gap:6px"></div>
       </div>
 
       <!-- Summons Tab -->
       <div id="dm-pane-summons" style="display:none">
-        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);margin-bottom:8px">Summons, Familiars &amp; Companions</div>
+        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));letter-spacing:calc(1.5px*var(--track,1));text-transform:var(--caps,uppercase);color:var(--text3);margin-bottom:8px">Summons, Familiars &amp; Companions</div>
         <input type="text" class="info-input" id="dm-summon-search" placeholder="Search by name…" style="margin-bottom:8px" oninput="renderDMSummonBestiary()"/>
         <select class="info-input" id="dm-summon-group-filter" style="margin-bottom:10px" onchange="renderDMSummonBestiary()">
           <option value="">All Groups</option>
@@ -1303,7 +1303,7 @@
       <!-- Campaigns Tab -->
       <div id="dm-pane-campaigns" style="display:none">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-          <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));letter-spacing:1.5px;text-transform:uppercase;color:var(--text3)">Campaigns</div>
+          <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));letter-spacing:calc(1.5px*var(--track,1));text-transform:var(--caps,uppercase);color:var(--text3)">Campaigns</div>
           <button class="tbtn" onclick="dmAddCampaign()" style="font-size:max(9px,var(--fmin,0px));padding:3px 10px">+ New Campaign</button>
         </div>
         <div id="dm-campaign-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px"></div>
@@ -1315,7 +1315,7 @@
       <div id="dm-pane-items" style="display:none">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px">
           <div>
-            <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));letter-spacing:1.5px;text-transform:uppercase;color:var(--text3)">Magic Item Catalog</div>
+            <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));letter-spacing:calc(1.5px*var(--track,1));text-transform:var(--caps,uppercase);color:var(--text3)">Magic Item Catalog</div>
             <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:2px">Add new items or override any existing one - changes are visible to every player.</div>
           </div>
           <button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:5px 12px" onclick="openDMCatalogItemModal()">+ New Item</button>
@@ -1363,7 +1363,7 @@
              DM reviews the match report and clicks "Upload Matched". -->
         <div style="border:1px solid var(--border);border-radius:var(--radius);padding:8px;margin-bottom:10px;background:rgba(255,255,255,.02)">
           <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" onclick="const b=document.getElementById('dm-item-art-body');b.style.display=b.style.display==='none'?'block':'none'">
-            <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));letter-spacing:.8px;text-transform:uppercase;color:var(--text3)">🖼 Item Art Sync</span>
+            <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));letter-spacing:calc(.8px*var(--track,1));text-transform:var(--caps,uppercase);color:var(--text3)">🖼 Item Art Sync</span>
             <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3)">▾</span>
           </div>
           <div id="dm-item-art-body" style="display:none;margin-top:8px">
@@ -1393,7 +1393,7 @@
       <div id="dm-pane-feats" style="display:none">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px">
           <div>
-            <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);display:flex;align-items:center;gap:10px;flex-wrap:wrap">Feats &amp; Features Catalog <button class="tbtn" onclick="cfOpenEditor()" style="font-size:max(10px,var(--fmin,0px));padding:4px 10px" title="Make a new feat of your own">+ New feat</button></div>
+            <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));letter-spacing:calc(1.5px*var(--track,1));text-transform:var(--caps,uppercase);color:var(--text3);display:flex;align-items:center;gap:10px;flex-wrap:wrap">Feats &amp; Features Catalog <button class="tbtn" onclick="cfOpenEditor()" style="font-size:max(10px,var(--fmin,0px));padding:4px 10px" title="Make a new feat of your own">+ New feat</button></div>
             <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:2px">Edit RAW text and configure grants for any feat, class/subclass feature, race/subrace trait, background, or spell - changes are visible to every player.</div>
             <div id="dm-feats-char-context" style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent2);margin-top:4px"></div>
           </div>
@@ -1423,7 +1423,7 @@
       </div>
 
       <div id="dm-pane-admin" style="display:none">
-        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);margin-bottom:10px">DM PIN</div>
+        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));letter-spacing:calc(1.5px*var(--track,1));text-transform:var(--caps,uppercase);color:var(--text3);margin-bottom:10px">DM PIN</div>
         <div class="info-field">
           <label class="field-label">New DM PIN</label>
           <input class="info-input" id="dm-new-pin" type="password" autocomplete="off" data-lpignore="true" data-1p-ignore placeholder="New PIN…" maxlength="12"/>
@@ -1432,12 +1432,12 @@
         <div id="dm-admin-status" style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));margin-top:4px;min-height:16px;"></div>
 
         <div style="padding-top:14px;border-top:1px solid var(--border);margin-top:14px">
-          <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);margin-bottom:10px">Character Management</div>
+          <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));letter-spacing:calc(1.5px*var(--track,1));text-transform:var(--caps,uppercase);color:var(--text3);margin-bottom:10px">Character Management</div>
           <div id="dm-admin-char-list" style="display:flex;flex-direction:column;gap:6px"></div>
         </div>
 
         <div style="padding-top:14px;border-top:1px solid var(--border);margin-top:14px">
-          <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);margin-bottom:4px">Default Spell Glyph Style Per Class</div>
+          <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));letter-spacing:calc(1.5px*var(--track,1));text-transform:var(--caps,uppercase);color:var(--text3);margin-bottom:4px">Default Spell Glyph Style Per Class</div>
           <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-bottom:10px">Sets the glyph render/line style newly-loaded characters see by default for that class, until a player picks their own on their character. Doesn't override a player's saved choice.</div>
           <div id="dm-glyph-defaults-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px"></div>
           <button class="tbtn" onclick="saveDMGlyphDefaults()">Save Class Defaults</button>
@@ -1445,7 +1445,7 @@
         </div>
 
         <div style="padding-top:14px;border-top:1px solid var(--border);margin-top:14px">
-          <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));letter-spacing:1.5px;text-transform:uppercase;color:var(--text3);margin-bottom:4px">Homebrew Languages</div>
+          <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));letter-spacing:calc(1.5px*var(--track,1));text-transform:var(--caps,uppercase);color:var(--text3);margin-bottom:4px">Homebrew Languages</div>
           <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-bottom:10px">Adds a language every player can check off on their own sheet, alongside the standard list.</div>
           <div id="dm-custom-langs-list" style="margin-bottom:10px"></div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
@@ -1704,7 +1704,7 @@
       </div>
     </div>
     <div id="give-cur-max" style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-bottom:10px"></div>
-    <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));letter-spacing:1px;color:var(--text3);margin-bottom:6px">GIVE TO</div>
+    <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));letter-spacing:calc(1px*var(--track,1));color:var(--text3);margin-bottom:6px">GIVE TO</div>
     <div id="give-currency-recipients" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto">
       <div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3)">Loading party…</div>
     </div>
@@ -1731,7 +1731,7 @@
 <div class="modal-overlay hidden" id="item-received-modal">
   <div class="modal-box" style="max-width:340px;text-align:center">
     <div style="font-size:38px;line-height:1;margin:6px 0 10px">🎁</div>
-    <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));letter-spacing:1.5px;color:var(--text3);text-transform:uppercase;margin-bottom:6px">Item Received</div>
+    <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));letter-spacing:calc(1.5px*var(--track,1));color:var(--text3);text-transform:var(--caps,uppercase);margin-bottom:6px">Item Received</div>
     <div id="item-received-name" style="font-family:var(--font-heading);font-size:20px;color:var(--accent);margin-bottom:6px"></div>
     <div id="item-received-from" style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);margin-bottom:16px"></div>
     <button class="tbtn" style="width:100%;justify-content:center;font-size:max(12px,var(--fmin,0px));padding:8px" onclick="dismissItemReceivedModal()">Nice!</button>
@@ -1755,21 +1755,21 @@
     </div>
 
     <!-- Mode description -->
-    <div id="asi-mode-desc" style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;margin-bottom:14px;line-height:1.6"></div>
+    <div id="asi-mode-desc" style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1));margin-bottom:14px;line-height:1.6"></div>
 
     <!-- Roll results (4d6 mode) -->
     <div id="asi-roll-results" style="display:none;margin-bottom:14px">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
-        <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase">Your Rolled Scores</span>
+        <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase)">Your Rolled Scores</span>
         <button class="tbtn" onclick="rollASI4d6()" style="font-size:max(10px,var(--fmin,0px));padding:3px 10px">Clear</button>
       </div>
       <div id="asi-roll-display" style="display:flex;gap:8px;flex-wrap:wrap"></div>
-      <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:6px;letter-spacing:.5px" id="asi-roll-note"></div>
+      <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:6px;letter-spacing:calc(.5px*var(--track,1))" id="asi-roll-note"></div>
     </div>
 
     <!-- Background ASI section -->
     <div id="asi-background-section" style="display:none;margin-bottom:14px">
-      <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">Background Ability Scores</div>
+      <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:6px">Background Ability Scores</div>
       <div id="asi-bg-info" style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text3);margin-bottom:10px;line-height:1.5"></div>
       <div id="asi-bg-method" style="display:flex;gap:8px;margin-bottom:12px">
         <button class="asi-tab active" id="asi-bg-method-split" onclick="selectBGASIMethod('split')">+2 / +1</button>
@@ -1780,13 +1780,13 @@
 
     <!-- Array display (standard) -->
     <div id="asi-array-display" style="display:none;margin-bottom:14px">
-      <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Available Scores</div>
+      <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:8px">Available Scores</div>
       <div id="asi-array-chips" style="display:flex;gap:8px;flex-wrap:wrap"></div>
     </div>
 
     <!-- Assignment dropdowns -->
     <div id="asi-assignment" style="margin-bottom:16px">
-      <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px">Assign to Abilities</div>
+      <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:10px">Assign to Abilities</div>
       <div id="asi-assign-grid" class="asi-assign-grid"></div>
     </div>
 
@@ -1801,9 +1801,9 @@
         <strong style="color:var(--text2)">Hard Set</strong> forces an ability to a fixed value, ignoring all other calculations (e.g. Belt of Giant Strength).
       </div>
       <div id="asi-override-grid" style="display:grid;grid-template-columns:80px 1fr 1fr;gap:6px 10px;align-items:center">
-        <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;text-transform:uppercase"></div>
-        <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;text-transform:uppercase">Magical Override Cap</div>
-        <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;text-transform:uppercase">Hard Set</div>
+        <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase)"></div>
+        <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase)">Magical Override Cap</div>
+        <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase)">Hard Set</div>
       </div>
     </details>
 
@@ -1840,7 +1840,7 @@
       HP Calculation Method
       <span class="modal-close" onclick="closeModal('hp-method-modal')">&#x2715;</span>
     </div>
-    <div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text2);margin-bottom:16px;letter-spacing:.5px;line-height:1.6">
+    <div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text2);margin-bottom:16px;letter-spacing:calc(.5px*var(--track,1));line-height:1.6">
       Choose how Max HP is calculated. HP adjusts automatically when your level or CON changes.
     </div>
     <div id="hp-method-options" style="display:flex;flex-direction:column;gap:8px"></div>
@@ -1915,7 +1915,7 @@
     </div>
     <div id="lu-spell-body" style="overflow-y:auto;flex:1;padding:8px 18px"></div>
     <div id="lu-current-section" style="border-top:1px solid var(--border);padding:12px 18px;flex-shrink:0">
-      <div style="font-family:var(--font-label);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:.8px;text-transform:uppercase;margin-bottom:6px">Your Current <span id="lu-current-label-noun">Spells</span> <span style="font-size:max(9px,var(--fmin,0px));color:var(--text3);font-weight:400">(click to replace)</span></div>
+      <div style="font-family:var(--font-label);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.8px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:6px">Your Current <span id="lu-current-label-noun">Spells</span> <span style="font-size:max(9px,var(--fmin,0px));color:var(--text3);font-weight:400">(click to replace)</span></div>
       <div id="lu-current-list" style="display:flex;flex-wrap:wrap;gap:4px"></div>
     </div>
   </div>
@@ -1984,20 +1984,20 @@
     </div>
     <div style="overflow-y:auto;padding:16px 20px;flex:1">
       <div style="margin-bottom:12px">
-        <label style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;display:block;margin-bottom:5px">Name</label>
+        <label style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);display:block;margin-bottom:5px">Name</label>
         <input type="text" id="add-res-name" class="choice-input" style="width:100%" placeholder="e.g. Lay on Hands, Channel Divinity...">
       </div>
       <div style="margin-bottom:12px">
-        <label style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;display:block;margin-bottom:5px">Description (optional)</label>
+        <label style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);display:block;margin-bottom:5px">Description (optional)</label>
         <textarea id="add-res-desc" class="sheet-textarea" style="width:100%;min-height:60px" placeholder="What does this resource do?"></textarea>
       </div>
       <div style="display:flex;gap:12px;margin-bottom:12px">
         <div style="flex:1">
-          <label style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;display:block;margin-bottom:5px">Max Uses</label>
+          <label style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);display:block;margin-bottom:5px">Max Uses</label>
           <input type="number" id="add-res-max" class="choice-input" style="width:100%" min="1" value="1">
         </div>
         <div style="flex:1">
-          <label style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;display:block;margin-bottom:5px">Recovers On</label>
+          <label style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);display:block;margin-bottom:5px">Recovers On</label>
           <select id="add-res-recovery" class="choice-select" style="width:100%" onchange="document.getElementById('add-res-days-row').style.display=this.value==='none'?'':'none'">
             <option value="short">Short Rest</option>
             <option value="long" selected>Long Rest</option>
@@ -2008,7 +2008,7 @@
         </div>
       </div>
       <div id="add-res-days-row" style="display:none;margin-bottom:12px">
-        <label style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;display:block;margin-bottom:5px">Recovery note (optional)</label>
+        <label style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);display:block;margin-bottom:5px">Recovery note (optional)</label>
         <input type="text" id="add-res-days" class="choice-input" style="width:100%" placeholder="e.g. 7 days, next full moon, once per week">
         <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-top:4px;line-height:1.4">Just a reminder for yourself - this doesn't reset automatically, you'll still clear it manually when it's actually due.</div>
       </div>
@@ -2025,12 +2025,12 @@
     </div>
     <div style="padding:16px 20px">
       <div style="margin-bottom:12px">
-        <label style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;display:block;margin-bottom:5px">Name</label>
+        <label style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);display:block;margin-bottom:5px">Name</label>
         <select id="add-ammo-name" class="choice-select" style="width:100%" onchange="onAddAmmoNameChange()"></select>
         <input type="text" id="add-ammo-custom-name" class="choice-input" style="width:100%;margin-top:8px;display:none" placeholder="Custom ammunition name…">
       </div>
       <div style="margin-bottom:14px">
-        <label style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;display:block;margin-bottom:5px">Starting Count</label>
+        <label style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);display:block;margin-bottom:5px">Starting Count</label>
         <input type="number" id="add-ammo-count" class="choice-input" style="width:100%" min="0" value="20">
       </div>
       <button class="btn-primary" onclick="confirmAddAmmo()">+ Add Ammunition</button>
@@ -2203,10 +2203,10 @@
       Reset Player PIN
       <span class="modal-close" onclick="closeModal('dm-pin-reset-modal')">&#x2715;</span>
     </div>
-    <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);margin-bottom:4px;letter-spacing:.5px">
+    <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);margin-bottom:4px;letter-spacing:calc(.5px*var(--track,1))">
       Character: <strong id="dm-reset-char-name" style="color:var(--gold)">-</strong>
     </div>
-    <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);margin-bottom:16px;letter-spacing:.5px;line-height:1.6">
+    <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);margin-bottom:16px;letter-spacing:calc(.5px*var(--track,1));line-height:1.6">
       Set a temporary PIN for this player. Share it with them and ask them to change it after logging in.
     </div>
     <div class="info-field">
@@ -2278,7 +2278,7 @@
       Change PIN
       <span class="modal-close" onclick="closeModal('pin-change-modal')">&#x2715;</span>
     </div>
-    <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);margin-bottom:16px;letter-spacing:.5px;line-height:1.6">
+    <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);margin-bottom:16px;letter-spacing:calc(.5px*var(--track,1));line-height:1.6">
       Verify your current PIN, then set a new one.
     </div>
     <div class="info-field">
@@ -2317,28 +2317,28 @@
 </div>
   <div class="modal" style="max-width:980px">
     <div class="modal-header">
-      <span id="spell-detail-title" style="font-family:var(--font-head);font-size:16px;letter-spacing:1px"></span>
+      <span id="spell-detail-title" style="font-family:var(--font-head);font-size:16px;letter-spacing:calc(1px*var(--track,1))"></span>
       <button class="modal-close" onclick="closeModal('spell-detail-modal')">✕</button>
     </div>
     <div style="display:flex;gap:20px;flex-wrap:wrap">
       <div id="spell-detail-glyph-col" style="display:none;flex:0 0 300px;flex-direction:column;align-items:center;gap:10px;max-width:100%">
         <div id="spell-detail-glyph"></div>
         <div style="width:100%">
-          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;text-transform:uppercase;margin-bottom:4px">Render Style</div>
+          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:4px">Render Style</div>
           <div id="spell-detail-fmt-btns" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px"></div>
-          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;text-transform:uppercase;margin-bottom:4px">Line Style</div>
+          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:4px">Line Style</div>
           <div id="spell-detail-style-btns" style="display:flex;flex-wrap:wrap;gap:4px"></div>
         </div>
       </div>
       <div style="flex:1 1 320px;min-width:0">
-        <div id="spell-detail-meta" style="font-family:var(--font-ui);letter-spacing:.3px;margin-bottom:12px;display:flex;gap:6px;flex-wrap:wrap"></div>
+        <div id="spell-detail-meta" style="font-family:var(--font-ui);letter-spacing:calc(.3px*var(--track,1));margin-bottom:12px;display:flex;gap:6px;flex-wrap:wrap"></div>
         <div id="spell-detail-smite-note" style="display:none;margin:-6px 0 12px;padding:6px 10px;background:var(--bg2);border-radius:var(--radius);border:1px solid var(--border);font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);line-height:1.5"></div>
         <div id="spell-detail-upcast-row" style="display:none;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px;padding:8px 10px;background:var(--bg2);border-radius:var(--radius);border:1px solid var(--border)">
-          <label id="spell-detail-source-label" style="display:none;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:.5px;text-transform:uppercase;white-space:nowrap">Cast Via</label>
+          <label id="spell-detail-source-label" style="display:none;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase);white-space:nowrap">Cast Via</label>
           <select id="spell-detail-source-select" class="info-input" style="display:none;width:auto;min-width:120px" onchange="onSpellDetailSourceChange(this.value)"></select>
-          <label id="spell-detail-level-label" style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:.5px;text-transform:uppercase;white-space:nowrap">Cast at Level</label>
+          <label id="spell-detail-level-label" style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase);white-space:nowrap">Cast at Level</label>
           <select id="spell-detail-upcast-select" class="info-input" style="width:auto;min-width:70px" onchange="onSpellDetailLevelChange(this.value)"></select>
-          <div id="spell-detail-source-note" style="display:none;flex-basis:100%;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--gold);letter-spacing:.3px"></div>
+          <div id="spell-detail-source-note" style="display:none;flex-basis:100%;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--gold);letter-spacing:calc(.3px*var(--track,1))"></div>
         </div>
         <div id="spell-detail-body" style="font-family:var(--font-body);font-size:max(14px,var(--fmin,0px));color:var(--text);line-height:1.65;max-height:calc(60vh / var(--zoom, 1));overflow-y:auto;padding-right:4px"></div>
       </div>
@@ -2354,7 +2354,7 @@
       <span id="condition-info-title"></span>
       <span class="modal-close" onclick="closeModal('condition-info-modal')">✕</span>
     </div>
-    <div id="condition-info-source" style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-bottom:12px;letter-spacing:.5px;text-transform:uppercase"></div>
+    <div id="condition-info-source" style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-bottom:12px;letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase)"></div>
     <div id="condition-info-body" style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text);line-height:1.65"></div>
   </div>
 </div>
@@ -2365,7 +2365,7 @@
       <span id="glossary-term-title"></span>
       <span class="modal-close" onclick="closeModal('glossary-term-modal')">✕</span>
     </div>
-    <div id="glossary-term-source" style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-bottom:12px;letter-spacing:.5px;text-transform:uppercase"></div>
+    <div id="glossary-term-source" style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-bottom:12px;letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase)"></div>
     <div id="glossary-term-body" style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text);line-height:1.65"></div>
   </div>
 </div>
@@ -2483,11 +2483,11 @@
   <div id="mi-detail-img" class="item-detail-img-outside"></div>
   <div class="modal" style="max-width:600px">
     <div class="modal-header">
-      <span id="mi-detail-title" style="font-family:var(--font-head);font-size:16px;letter-spacing:1px"></span>
+      <span id="mi-detail-title" style="font-family:var(--font-head);font-size:16px;letter-spacing:calc(1px*var(--track,1))"></span>
       <button class="modal-close" onclick="closeModal('magic-item-detail-modal')">✕</button>
     </div>
     <div id="mi-detail-content-wrap" class="item-detail-content-wrap">
-      <div id="mi-detail-meta" style="font-family:var(--font-ui);letter-spacing:.3px;margin-bottom:12px;display:flex;gap:6px;flex-wrap:wrap"></div>
+      <div id="mi-detail-meta" style="font-family:var(--font-ui);letter-spacing:calc(.3px*var(--track,1));margin-bottom:12px;display:flex;gap:6px;flex-wrap:wrap"></div>
       <div id="mi-detail-tags" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px"></div>
       <div id="mi-detail-body" style="font-family:var(--font-body);font-size:max(14px,var(--fmin,0px));color:var(--text);line-height:1.65;max-height:calc(50vh / var(--zoom, 1));overflow-y:auto;padding-right:4px"></div>
       <div id="mi-detail-contents" style="display:none"></div>
@@ -2504,11 +2504,11 @@
   <div id="td-detail-img" class="item-detail-img-outside"></div>
   <div class="modal" style="max-width:520px">
     <div class="modal-header">
-      <span id="td-detail-title" style="font-family:var(--font-head);font-size:16px;letter-spacing:1px"></span>
+      <span id="td-detail-title" style="font-family:var(--font-head);font-size:16px;letter-spacing:calc(1px*var(--track,1))"></span>
       <button class="modal-close" onclick="closeModal('treasure-detail-modal')">✕</button>
     </div>
     <div id="td-detail-content-wrap" class="item-detail-content-wrap">
-      <div id="td-detail-meta" style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3);letter-spacing:.3px;margin-bottom:12px"></div>
+      <div id="td-detail-meta" style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.3px*var(--track,1));margin-bottom:12px"></div>
       <div id="td-detail-body" style="font-family:var(--font-body);font-size:max(14px,var(--fmin,0px));color:var(--text);line-height:1.65;max-height:calc(50vh / var(--zoom, 1));overflow-y:auto;padding-right:4px"></div>
     </div>
   </div>
@@ -2790,7 +2790,7 @@
           <span id="ci-item-art-fallback" style="font-size:18px;color:var(--text3)">🖼</span>
         </div>
         <div style="flex:1;min-width:0">
-          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.3px;text-transform:uppercase">Item Art</div>
+          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.3px*var(--track,1));text-transform:var(--caps,uppercase)">Item Art</div>
           <div id="ci-item-art-status" style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3)">Click the thumbnail to upload an image</div>
         </div>
         <input type="file" id="ci-item-art-file" accept="image/*" style="display:none" onchange="dmUploadCatalogItemArt(this.files[0])"/>
@@ -2870,7 +2870,7 @@
       </div>
 
       <div style="border-top:1px solid var(--border);padding-top:10px">
-        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Bonuses (leave 0 for none)</div>
+        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:8px">Bonuses (leave 0 for none)</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
           <div>
             <label class="field-label">AC Bonus</label>
@@ -2899,7 +2899,7 @@
       </div>
 
       <div style="border-top:1px solid var(--border);padding-top:10px">
-        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Grants</div>
+        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:8px">Grants</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
           <div>
             <label class="field-label">Skill Proficiencies</label>
@@ -2957,7 +2957,7 @@
       </div>
 
       <div style="border-top:1px solid var(--border);padding-top:10px">
-        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Granted Spells</div>
+        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:8px">Granted Spells</div>
         <div id="ci-granted-spells-list" style="display:flex;flex-direction:column;gap:8px"></div>
         <datalist id="ci-spell-names"></datalist>
         <button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:5px 12px;margin-top:8px" onclick="addCustomItemGrantedSpell()">+ Add Granted Spell</button>
@@ -2967,7 +2967,7 @@
       </div>
 
       <div style="border-top:1px solid var(--border);padding-top:10px">
-        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px">Granted Resources</div>
+        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:4px">Granted Resources</div>
         <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-bottom:8px;line-height:1.4">
           For named abilities the item grants that aren't a spell and aren't just "the item's own charges" - e.g. Aboleth Brain's "Otherworldly Memories" (1/day). Each gets its own entry in the Resources tracker. Leave the description blank to use the item's own description automatically - only works cleanly when this is the item's only granted resource, so it stays blank (fill it in yourself) once there's more than one.
         </div>
@@ -2976,7 +2976,7 @@
       </div>
 
       <div style="border-top:1px solid var(--border);padding-top:10px">
-        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:.5px;margin-bottom:8px">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:calc(.5px*var(--track,1));margin-bottom:8px">
           <input type="checkbox" id="ci-has-charges" onchange="toggleCustomItemChargeFields(this.checked)" style="accent-color:var(--accent)"/> HAS LIMITED USES / CHARGES
         </label>
         <div id="ci-charge-fields" style="display:none;flex-direction:column;gap:12px">
@@ -3061,7 +3061,7 @@
       <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-bottom:12px">Any character with this feat/feature - at the required level, matching subclass if applicable - automatically gets everything configured here. Changes are visible to every player immediately.</div>
 
       <div id="fg-native-resource-section" style="border-top:1px solid var(--border);padding-top:10px;display:none">
-        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--gold);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px">⚙ Already Wired In - Native Resource</div>
+        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--gold);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:4px">⚙ Already Wired In - Native Resource</div>
         <div id="fg-native-resource-default" style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-bottom:8px;line-height:1.4"></div>
         <div style="display:flex;gap:8px;margin-bottom:6px">
           <div style="flex:1">
@@ -3107,7 +3107,7 @@
       </div>
 
       <div id="fg-adept-spells-section" style="border-top:1px solid var(--border);padding-top:10px;margin-top:10px;display:none">
-        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--gold);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px">⚙ Already Wired In - Adept Spell Table</div>
+        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--gold);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:4px">⚙ Already Wired In - Adept Spell Table</div>
         <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-bottom:8px;line-height:1.4">
           This feat always-prepares one spell per spell-slot level (1st through 5th) once the character has a slot of that level. Edit any row to replace it.
         </div>
@@ -3118,14 +3118,14 @@
       </div>
 
       <div style="border-top:1px solid var(--border);padding-top:10px;margin-top:10px">
-        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Granted Spells <span style="font-weight:400;text-transform:none">(additional, on top of anything above)</span></div>
+        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:8px">Granted Spells <span style="font-weight:400;text-transform:none">(additional, on top of anything above)</span></div>
         <div id="fg-granted-spells-list" style="display:flex;flex-direction:column;gap:8px"></div>
         <datalist id="fg-spell-names"></datalist>
         <button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:5px 12px;margin-top:8px" onclick="addFeatGrantedSpell()">+ Add Granted Spell</button>
       </div>
 
       <div style="border-top:1px solid var(--border);padding-top:10px;margin-top:10px">
-        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px">Granted Resources <span style="font-weight:400;text-transform:none">(additional, on top of anything above)</span></div>
+        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:4px">Granted Resources <span style="font-weight:400;text-transform:none">(additional, on top of anything above)</span></div>
         <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-bottom:8px;line-height:1.4">
           For a tracked ability that isn't a spell - e.g. Rage uses, Channel Divinity, Ki points. Each gets its own pip-tracked entry in the Resources tracker.
         </div>
@@ -3134,7 +3134,7 @@
       </div>
 
       <div style="border-top:1px solid var(--border);padding-top:10px;margin-top:10px">
-        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px">Granted Proficiencies</div>
+        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:4px">Granted Proficiencies</div>
         <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-bottom:8px;line-height:1.4">
           For a feat/feature whose baked-in skill/tool/language data is missing or wrong. Skill Proficiency checks the skill on; Expertise also doubles it.
         </div>
@@ -3187,7 +3187,7 @@
       <button class="tbtn" id="gear-browser-custom-btn" style="font-size:max(11px,var(--fmin,0px));padding:6px 10px" onclick="handleGearBrowserCustomFallback()" title="Anything not in the catalogue: your own name, text and weight">+ Custom Gear</button>
     </div>
     <div style="padding:10px 20px;overflow-y:auto;flex:1">
-      <div id="gear-browser-count" style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-bottom:4px;letter-spacing:.5px"></div>
+      <div id="gear-browser-count" style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-bottom:4px;letter-spacing:calc(.5px*var(--track,1))"></div>
       <div id="gear-browser-list" style="display:flex;flex-direction:column;gap:3px"></div>
     </div>
   </div>
@@ -3523,7 +3523,7 @@
     </div>
 
     <div style="display:flex;align-items:center;gap:6px;margin-bottom:16px" id="qs-progress-dots"></div>
-    <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px" id="qs-step-label"></div>
+    <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);margin-bottom:4px" id="qs-step-label"></div>
     <div style="font-family:var(--font-title);font-size:18px;color:var(--text-hi);margin-bottom:14px" id="qs-step-title"></div>
 
     <div id="qs-step-body" style="overflow-y:auto;min-height:200px;flex-shrink:1"></div>
@@ -3652,5 +3652,6 @@
 <script>{{INCLUDE js/90-home.js}}</script>
 <script>{{INCLUDE js/87b-token-editor.js}}</script>
 <script>{{INCLUDE js/87c-smallest-text.js}}</script>
+<script>{{INCLUDE js/87d-spellbook.js}}</script>
 </body>
 </html>

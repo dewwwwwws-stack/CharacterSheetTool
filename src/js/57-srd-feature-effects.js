@@ -111,7 +111,7 @@ if (typeof renderActiveEffects === 'function') {
       I.forEach(d => rows.push(`<div style="padding:4px 2px;font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);line-height:1.5"><b style="color:var(--text)">${E(d.name)}</b> · ${E(d.text())}</div>`));
       panel.style.display = '';
       (document.getElementById('sfx-box') || strip).insertAdjacentHTML('afterend', `<div id="sfe-box" style="margin-top:8px;border-top:1px solid var(--border);padding-top:8px">
-        <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:.5px;color:var(--text3);text-transform:uppercase;margin-bottom:6px">Class features</div>${rows.join('')}</div>`);
+        <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:calc(.5px*var(--track,1));color:var(--text3);text-transform:var(--caps,uppercase);margin-bottom:6px">Class features</div>${rows.join('')}</div>`);
     } catch (e) {}
     return r;
   };

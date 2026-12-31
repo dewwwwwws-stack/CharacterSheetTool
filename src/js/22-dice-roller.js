@@ -108,7 +108,7 @@
   // on/off, Adv/Dis, flat or 3D, where the dice roll, their colour
   function loadPrefs() {
     S.on = P('diceOn') !== 'off'; S.mode = ['normal', 'adv', 'dis'].includes(P('diceMode')) ? P('diceMode') : 'normal';
-    S.style = P('diceStyle') === 'flat' ? 'flat' : '3d'; S.where = P('diceWhere') === 'panel' ? 'panel' : 'sheet'; S.colour = P('diceColour') || 'red'; S.size = ['s', 'm', 'l'].includes(P('diceSize')) ? P('diceSize') : 'm'; S.sound = P('diceSound') === 'on' ? 'on' : 'off';
+    S.style = P('diceStyle') === 'flat' ? 'flat' : '3d'; S.where = P('diceWhere') === 'panel' ? 'panel' : 'sheet'; S.colour = P('diceColour') || 'red'; S.size = ['s', 'm', 'l'].includes(P('diceSize')) ? P('diceSize') : 'm'; S.sound = P('diceSound') === 'off' ? 'off' : 'on';
   }
   loadPrefs();
   const is3d = () => S.style === '3d' && typeof window.Dice3D !== 'undefined';
@@ -431,7 +431,7 @@
       const re = TEXT_RE(); re.lastIndex = 0;
       const block = (n.parentElement?.closest('div, p, li, td, dd') || n.parentElement)?.textContent.trim() || '';
       const skillCtx = /^Skills?\b/i.test(block), saveCtx = /^(Saving Throws|Saves)\b/i.test(block);
-      let m, last = 0, frag = null;
+      let m, last = 0, frag = null, made = false;
       while ((m = re.exec(s))) {
         frag = frag || document.createDocumentFragment();
         if (m.index > last) frag.appendChild(document.createTextNode(s.slice(last, m.index)));
@@ -451,9 +451,9 @@
           sp.className = 'dr-dice'; sp.dataset.expr = m[1] + 'd' + m[2] + (m[3] || '').replace(/\s/g, '').replace(/−/, '-');
           sp.dataset.label = label; sp.title = 'Roll ' + sp.dataset.expr;
         }
-        sp.textContent = m[0]; frag.appendChild(sp); last = re.lastIndex;
+        sp.textContent = m[0]; frag.appendChild(sp); made = true; last = re.lastIndex;
       }
-      if (!frag) return;
+      if (!made) return;      // nothing rollable in it: leave the text alone, or the page would seem to change on every look
       if (last < s.length) frag.appendChild(document.createTextNode(s.slice(last)));
       n.parentNode.replaceChild(frag, n);
     });
@@ -589,13 +589,14 @@
   let scanT = null;
   function scanSoon() {
     if (!S.on || scanT) return;
-    scanT = setTimeout(() => { scanT = null; if (!S.on) return; document.querySelectorAll(SCAN_ROOTS).forEach(r => { wrapIn(r); if (r.matches(CREATURE)) decorate(r); else r.querySelectorAll(CREATURE_IN).forEach(decorate); }); spellPill(); }, 120);
+    scanT = setTimeout(() => { scanT = null; if (!S.on) return; document.querySelectorAll(SCAN_ROOTS).forEach(r => { wrapIn(r); if (r.matches(CREATURE)) decorate(r); else r.querySelectorAll(CREATURE_IN).forEach(decorate); }); spellPill(); mo.takeRecords(); }, 120);      // what the scan itself changed is not a reason to scan again
   }
   const mo = new MutationObserver(muts => {
     if (!S.on) return;
     for (const m of muts) {
       const t = m.target;
-      if (t instanceof Element && (t.closest('#dr-panel, #dr-log, #dr-fab'))) continue;
+      if (m.type === 'attributes' ? !t.matches('.page, .modal-overlay, .modal-box, #m-detail-modal, .item-detail-overlay') : !m.addedNodes.length) continue;      // a new page or window, or new content
+      if (t instanceof Element && (t.closest('#dr-panel, #dr-log, #dr-fab, #dr-card, #toast, #sync-status'))) continue;
       scanSoon(); return;
     }
   });
@@ -615,7 +616,7 @@ html.m-ui.m-modal-open #dr-fab{display:none}
 #dr-back{position:fixed;inset:0;z-index:10049;background:rgba(0,0,0,.45)}
 html.m-ui #dr-panel{left:0;right:0;bottom:0;width:auto;max-width:none;max-height:88vh;border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
 #dr-panel .dr-hd{flex:none;display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--border)}
-#dr-panel .dr-hd b{flex:1;font-size:max(14px,var(--fmin,0px));letter-spacing:.5px}
+#dr-panel .dr-hd b{flex:1;font-size:max(14px,var(--fmin,0px));letter-spacing:calc(.5px*var(--track,1))}
 #dr-panel button{font-family:var(--font-ui);cursor:pointer}
 .dr-clr{height:30px;padding:0 10px;border-radius:15px;border:1px solid var(--border);background:none;color:var(--text2);font-size:max(11px,var(--fmin,0px));font-weight:600}
 .dr-clr:hover{color:var(--red);border-color:var(--red)}
@@ -643,7 +644,7 @@ html.m-ui #dr-panel{left:0;right:0;bottom:0;width:auto;max-width:none;max-height
 .dr-tot{display:flex;align-items:baseline;gap:10px}
 .dr-tot b{font-size:34px;line-height:1.1;font-family:var(--font-label,var(--font-ui))}
 .dr-det{font-size:max(12px,var(--fmin,0px));color:var(--text3);overflow-wrap:anywhere}
-.dr-crit{margin-top:6px;font-size:max(12px,var(--fmin,0px));font-weight:700;letter-spacing:.4px;padding:4px 8px;border-radius:7px;display:inline-block}
+.dr-crit{margin-top:6px;font-size:max(12px,var(--fmin,0px));font-weight:700;letter-spacing:calc(.4px*var(--track,1));padding:4px 8px;border-radius:7px;display:inline-block}
 .dr-crit.s{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--accent)} .dr-crit.f{background:color-mix(in srgb,var(--red) 22%,transparent);color:var(--red)}
 .dr-note{font-size:max(11px,var(--fmin,0px));color:var(--gold);margin-top:4px}
 #dr-hot{position:fixed;inset:0;z-index:10053;pointer-events:none}#dr-hot button{position:absolute;pointer-events:auto;border:2px solid var(--accent);border-radius:50%;background:none;cursor:pointer;padding:0;box-shadow:0 0 0 2px rgba(0,0,0,.45),0 0 14px var(--accent)}#dr-hot button.top{border-style:dashed;border-color:var(--text2);box-shadow:0 0 0 2px rgba(0,0,0,.45);animation:none!important}#dr-hot button:hover{background:rgba(255,255,255,.14)}#dr-hot button:focus-visible{outline:3px solid var(--text);outline-offset:2px}
@@ -672,7 +673,7 @@ table[data-drt="1"] thead th:first-child .dr-dice{cursor:pointer}
 .dr-hist .l{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .dr-hist .l small{color:var(--text3)}
 .dr-hist .t{font-weight:700;font-size:max(14px,var(--fmin,0px));min-width:28px;text-align:right}
 .dr-hist .t.s{color:var(--accent)} .dr-hist .t.f{color:var(--red)}
-.dr-h{font-size:max(10px,var(--fmin,0px));letter-spacing:1.2px;text-transform:uppercase;color:var(--text3)}
+.dr-h{font-size:max(10px,var(--fmin,0px));letter-spacing:calc(1.2px*var(--track,1));text-transform:var(--caps,uppercase);color:var(--text3)}
 .dr-tray3d{position:relative;height:190px;margin:8px 0 4px;border-radius:10px;background:radial-gradient(ellipse at 50% 38%,color-mix(in srgb,var(--bg2) 80%,#000),color-mix(in srgb,var(--bg) 65%,#000) 78%);box-shadow:inset 0 6px 16px rgba(0,0,0,.6),inset 0 0 0 1px rgba(0,0,0,.45)}
 .dr-set{border:1px solid var(--border);border-radius:10px;padding:0 10px}
 .dr-set summary{cursor:pointer;padding:8px 0;font-size:max(12px,var(--fmin,0px));color:var(--text2);font-weight:600;list-style:none}
@@ -680,7 +681,7 @@ table[data-drt="1"] thead th:first-child .dr-dice{cursor:pointer}
 .dr-set summary::after{content:' ▾';color:var(--text3)}
 .dr-set[open] summary::after{content:' ▴'}
 .dr-set .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0 0 10px}
-.dr-set .row>span{flex:1 1 100%;font-size:max(10px,var(--fmin,0px));letter-spacing:1px;text-transform:uppercase;color:var(--text3)}
+.dr-set .row>span{flex:1 1 100%;font-size:max(10px,var(--fmin,0px));letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);color:var(--text3)}
 .dr-sets{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px;margin:8px 0 10px}
 .dr-setb{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:10px;border:1px solid transparent;background:none;color:var(--text2);font-size:max(12px,var(--fmin,0px));cursor:pointer}
 .dr-setb:hover{background:var(--bg3)}.dr-setb img{width:52px;height:52px}.dr-setb i{width:34px;height:34px;margin:9px;border-radius:50%}
@@ -745,7 +746,7 @@ html.m-ui #dr-log{left:0;right:0;top:0;bottom:0;width:auto;border-radius:0;z-ind
 #dr-log .e.s .tot{color:var(--accent)} #dr-log .e.f .tot{color:var(--red)}
 #dr-log .nb{flex:none;font-size:max(9px,var(--fmin,0px));font-weight:700;padding:2px 5px;border-radius:5px}
 #dr-log .e.s .nb{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--accent)} #dr-log .e.f .nb{background:color-mix(in srgb,var(--red) 22%,transparent);color:var(--red)}
-#dr-log .day{font-size:max(10px,var(--fmin,0px));letter-spacing:1px;text-transform:uppercase;color:var(--text3);padding:6px 4px 2px}
+#dr-log .day{font-size:max(10px,var(--fmin,0px));letter-spacing:calc(1px*var(--track,1));text-transform:var(--caps,uppercase);color:var(--text3);padding:6px 4px 2px}
 #dr-log .msg{font-size:max(12px,var(--fmin,0px));color:var(--text2);padding:10px;text-align:center;line-height:1.45}
 #dr-log .warnbox{margin:8px 8px 0;padding:8px 10px;border-radius:9px;border:1px solid var(--gold);font-size:max(11px,var(--fmin,0px));color:var(--text2);line-height:1.45}
 #dr-log .lf{flex:none;display:flex;gap:6px;padding:8px;border-top:1px solid var(--border)}
@@ -839,7 +840,7 @@ html.m-ui #dr-log{left:0;right:0;top:0;bottom:0;width:auto;border-radius:0;z-ind
     const hist = history().slice(0, 10).map((h, i) => `<button type="button" data-hist="${i}" title="Roll again"><span class="l">${esc(h.label)} <small>${esc(h.expr)}</small></span><span class="t ${h.crit === 'success' ? 's' : h.crit === 'fail' ? 'f' : ''}">${h.total}</span></button>`).join('');
     const dmLog = onDmPage() ? `<button type="button" data-act="log">Party roll log</button>` : '';
     p.innerHTML = `
-      <div class="dr-hd"><b>Dice</b><span class="dr-h" style="letter-spacing:.6px">d20</span><span class="dr-seg" role="group" aria-label="Advantage on d20 rolls">${seg('normal', 'Normal')}${seg('adv', 'Adv')}${seg('dis', 'Dis')}</span>${r || hist ? `<button type="button" class="dr-clr" data-act="clear" title="Clear the result and your recent rolls on this device (the DM's log keeps them)">Clear</button>` : ''}<button type="button" class="dr-x" data-act="close" aria-label="Close">✕</button></div>
+      <div class="dr-hd"><b>Dice</b><span class="dr-h" style="letter-spacing:calc(.6px*var(--track,1))">d20</span><span class="dr-seg" role="group" aria-label="Advantage on d20 rolls">${seg('normal', 'Normal')}${seg('adv', 'Adv')}${seg('dis', 'Dis')}</span>${r || hist ? `<button type="button" class="dr-clr" data-act="clear" title="Clear the result and your recent rolls on this device">Clear</button>` : ''}<button type="button" class="dr-x" data-act="close" aria-label="Close">✕</button></div>
       <div class="dr-body">
         ${res}
         ${S.err ? `<div class="dr-err">${esc(S.err)}</div>` : ''}
@@ -849,7 +850,7 @@ html.m-ui #dr-log{left:0;right:0;top:0;bottom:0;width:auto;border-radius:0;z-ind
         ${hist ? `<div><div class="dr-h" style="margin-bottom:4px">Recent · tap to roll again</div><div class="dr-hist">${hist}</div></div>` : ''}
         ${settingsHtml()}
       </div>
-      <div class="dr-ft"><span>${shareTo ? (shareTo.dm ? 'Your rolls show in the party log as DM' : 'Shared with your DM') : (window._previewMode ? 'Preview — not shared' : 'Not shared')}</span>${dmLog}<button type="button" data-act="off" title="${(typeof currentChar !== 'undefined' && currentChar) ? 'Turn the dice roller off for this sheet' : 'Turn the dice roller off on this device'}">Turn off</button></div>`;
+      <div class="dr-ft"><span>${shareTo ? 'Rolls stay on this device' : (window._previewMode ? 'Preview — not shared' : 'Not shared')}</span>${dmLog}<button type="button" data-act="off" title="${(typeof currentChar !== 'undefined' && currentChar) ? 'Turn the dice roller off for this sheet' : 'Turn the dice roller off on this device'}">Turn off</button></div>`;
     placeTray();
     const det = p.querySelector('.dr-set'); if (det) det.addEventListener('toggle', () => { S.setOpen = det.open; const g = det.open && det.querySelector('.dr-sets'); if (g && !g.querySelector('img')) g.innerHTML = setsHtml(); });
   }
@@ -923,7 +924,7 @@ html.m-ui #dr-log{left:0;right:0;top:0;bottom:0;width:auto;border-radius:0;z-ind
     const total = r.total - (oldKept.counts ?? oldKept.v) + counts;
     const crit = minned ? null : kept >= (r.kind === 'attack' ? r.critMin : 20) ? 'success' : kept === 1 ? 'fail' : null;
     finish(Object.assign({}, r, { id: uuid(), dice, total, natural: kept, minned, crit, elven: true, elvenNote: `Elven Accuracy: rerolled the ${lo.v} and got ${v3}.`,
-      label: r.label + ' + Elven Accuracy', expr: r.expr.replace(/^2d20kh1/, '3d20 (Elven Accuracy)'), at: Date.now() }), true);
+      label: r.label + ' + Elven Accuracy', expr: r.expr.replace(/^2d20kh1/, '3d20 (Elven Accuracy)'), at: Date.now() }), true, [nd]);
   }
   function panelClick(e) {
     const dd = e.target.closest('[data-die]'); if (dd) { rrTap([+dd.dataset.die]); return; }
@@ -968,7 +969,12 @@ html.m-ui #dr-log{left:0;right:0;top:0;bottom:0;width:auto;border-radius:0;z-ind
     if (/^slot\d$/.test(k)) { const x = slotRolls(r).find(x => 'slot' + x.L === k), c = r.crit === 'success'; if (x) roll(x.expr, { kind: 'damage', label: r.opt.dmg.label + (c ? ' (crit)' : ''), crunchy: c, atk: r.flat, atkAdv: r.opt.rowAdv || null }); return; }
     if (k === 'leap') { const l = r.leap; if (!l) return; const nm = `${l.name} (leap ${l.n})`, a = S.mode !== 'normal' ? S.mode : l.adv;
       roll('1d20' + sign(l.atk).replace('\u2212', '-'), { test: true, kind: 'attack', label: nm + ' attack', critMin: 20, rowAdv: l.adv, adv: a, dmg: { expr: l.expr, label: nm + ' damage' } }); return; }
-    if (k === 'twice') { roll(r.base, Object.assign({}, r.opt, { twice: true })); return; }
+    if (k === 'twice') {      // the first roll stays; a second set is thrown beside it and the higher total counts
+      const r2 = runRoll(r.base, Object.assign({}, r.opt, { twice: true })); if (!r2) return; const up = r2.total > r.total, hi = up ? r2 : r, off = d => { d.kept = false; d.term = 100 + d.term; return d; };
+      const old = r.dice.map(d => up ? off(Object.assign({}, d)) : Object.assign({}, d)), more = r2.dice.map(d => up ? d : off(d));
+      const n = Object.assign({}, r, hi, { id: uuid(), opt: Object.assign({}, r.opt, { twice: true }), twice: true, other: (up ? r : r2).total, dice: up ? more.concat(old) : old.concat(more), label: r.label + ' (rolled twice, kept the higher)', at: Date.now() });
+      if (!n.table) spellNotes(n); finish(n, true, more); return;
+    }
     if (k === 'addAdv' || k === 'addDis') {
       // roll the second d20 now and keep the higher / lower one
       const d = r.dice.find(x => x.die === 20 && x.kept); if (!d) return;
@@ -981,14 +987,15 @@ html.m-ui #dr-log{left:0;right:0;top:0;bottom:0;width:auto;border-radius:0;z-ind
       const keptDie = dice.find(x => x.die === 20 && x.kept); if (minned) keptDie.counts = r.min; else delete keptDie.counts;
       const total = r.total - (d.counts ?? d.v) + counts;
       const crit = minned || r.kind !== 'attack' ? null : kept >= r.critMin ? 'success' : kept === 1 ? 'fail' : null;
-      finish(Object.assign({}, r, { id: uuid(), dice, total, natural, minned, crit, adv: k === 'addAdv' ? 'adv' : 'dis', twiceD20: true, at: Date.now(), expr: r.expr.replace(/^1d20/, '2d20' + (k === 'addAdv' ? 'kh1' : 'kl1')) }), true);
+      finish(Object.assign({}, r, { id: uuid(), dice, total, natural, minned, crit, adv: k === 'addAdv' ? 'adv' : 'dis', twiceD20: true, at: Date.now(), expr: r.expr.replace(/^1d20/, '2d20' + (k === 'addAdv' ? 'kh1' : 'kl1')) }), true, [nd]);
       return;
     }
     if (k === 'elven') { if (!r.elven) elvenReroll(r); return; }
     if (k === 'guide') {
       if (r.guided) return;
       const x = runRoll('1d4');
-      finish(Object.assign({}, r, { id: uuid(), guided: true, total: r.total + x.total, dice: r.dice.concat(x.dice.map(d => Object.assign({}, d, { term: 99 }))), expr: r.expr + '+1d4', label: r.label + ' + Guidance', at: Date.now() }), true);
+      const four = x.dice.map(d => Object.assign({}, d, { term: 99 }));
+      finish(Object.assign({}, r, { id: uuid(), guided: true, total: r.total + x.total, dice: r.dice.concat(four), expr: r.expr + '+1d4', label: r.label + ' + Guidance', at: Date.now() }), true, four);
     }
   }
 
@@ -1166,7 +1173,8 @@ html.m-ui #dr-log{left:0;right:0;top:0;bottom:0;width:auto;border-radius:0;z-ind
     finish(r, false);
     return r;
   }
-  function finish(r, replace) {
+  // add: dice that join a result already on the table (a second d20 for Advantage, Guidance's d4). Only these are thrown, beside the ones lying there
+  function finish(r, replace, add) {
     rrFlush(); hotClear();
     S.last = r; S.anim = S.anim === 'a' ? 'b' : 'a';
     if (!replace) pushHistory(r);
@@ -1174,6 +1182,7 @@ html.m-ui #dr-log{left:0;right:0;top:0;bottom:0;width:auto;border-radius:0;z-ind
     share(r);
     if (!is3d()) { open(); return; }
     // 3D: throw the dice, then show the result once they have stopped
+    if (add && add.length) { keyDice(r); rrThrow(r, add, { keep: true, dim: r.dice.filter(d => !d.kept).map(d => d.key) }); return; }
     r.pending = true; hideCard();
     try { throw3d(r); }
     catch (e) {
@@ -1290,7 +1299,7 @@ html.m-ui #dr-log{left:0;right:0;top:0;bottom:0;width:auto;border-radius:0;z-ind
       row.style.cssText = 'display:flex;align-items:center;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2)';
       panel.appendChild(row);
     }
-    row.innerHTML = `<span style="flex:1;letter-spacing:.5px;text-transform:uppercase">Dice roller</span>
+    row.innerHTML = `<span style="flex:1;letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase)">Dice roller</span>
       <button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:3px 9px;${S.on ? 'color:var(--accent);border-color:var(--accent)' : ''}" onclick="setDiceRoller(true)">On</button>
       <button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:3px 9px;${!S.on ? 'color:var(--accent);border-color:var(--accent)' : ''}" onclick="${S.on ? 'diceAskOff()' : ''}">Off</button>`;
     row.title = (typeof currentChar !== 'undefined' && currentChar) ? 'For this sheet only' : 'On this device';
@@ -1372,7 +1381,7 @@ html.m-ui #dr-log{left:0;right:0;top:0;bottom:0;width:auto;border-radius:0;z-ind
     const strip = $('dm-tab-party')?.parentElement; if (!strip) return;
     const b = document.createElement('button');
     b.id = 'dm-tab-rolls'; b.className = 'dm-tab'; b.type = 'button'; b.setAttribute('aria-pressed', 'false');
-    b.style.cssText = 'padding:8px 14px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:600;letter-spacing:.5px;text-transform:uppercase;border:none;border-bottom:2px solid transparent;background:none;color:var(--text3);cursor:pointer;white-space:nowrap;margin-left:auto';
+    b.style.cssText = 'padding:8px 14px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:600;letter-spacing:calc(.5px*var(--track,1));text-transform:var(--caps,uppercase);border:none;border-bottom:2px solid transparent;background:none;color:var(--text3);cursor:pointer;white-space:nowrap;margin-left:auto';
     b.textContent = '🎲 Rolls';
     b.onclick = () => dmToggle();
     strip.appendChild(b);

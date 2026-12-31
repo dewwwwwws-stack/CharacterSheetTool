@@ -105,7 +105,7 @@ ${N} .qp-hs{font-size:max(12px,var(--fmin,0px));color:var(--text3);letter-spacin
 ${N} .tbtn{text-transform:none;letter-spacing:0;border-radius:8px;font-size:max(13px,var(--fmin,0px))}
 ${D} #content .tbtn{min-height:28px;font-size:max(12px,var(--fmin,0px))!important}
 ${N} :is(.field-label,.stat-label,.qp-sl,.spell-stat-label,.attack-stat-label,.skill-ability,.ability-label,.cc-summary-label,.currency-sub,.currency-label,.resource-counter-label,.slot-level-label,.slot-level-count,.feat-source-legend-item,.qp-lvl-s,.qp-spsub,.feat-slot-badge,.feat-summary-pill,.attune-btn,.add-row-btn,.feat-choice-btn,.resource-recovery,.choice-label,.feat-slot-label,.feat-pill-source,.tt-l){text-transform:none;letter-spacing:0;font-size:max(12px,var(--fmin,0px));font-weight:500}
-${N} #content [style*="text-transform:uppercase"],${N} #content [style*="text-transform: uppercase"]{text-transform:none!important;letter-spacing:0!important}
+${N} #content [style*="text-transform:var(--caps,uppercase)"],${N} #content [style*="text-transform: var(--caps,uppercase)"]{text-transform:none!important;letter-spacing:0!important}
 ${N} :is(.sp-tag,.sp-school-abbr,.attack-type-badge,.mc-primary-label,.sp-level-badge){font-size:max(11px,var(--fmin,0px));letter-spacing:0}
 ${D} #content :is([style*="font-size:max(7px"],[style*="font-size:max(8px"],[style*="font-size:max(9px"],[style*="font-size:max(10px"],[style*="font-size: max(9px"],[style*="font-size: max(10px"]):not(.inv-row *){font-size:max(12px,var(--fmin,0px))!important}
 ${D} .inv-row :is([style*="font-size:max(7px"],[style*="font-size:max(8px"],[style*="font-size:max(9px"],[style*="font-size:max(10px"],[style*="font-size: max(9px"]){font-size:max(11px,var(--fmin,0px))!important}
@@ -113,7 +113,7 @@ ${N} :is(.info-input,.choice-select,.field-select,.sheet-textarea,.spell-search-
 ${N} :is(.feat-unified-header,.sp-level-group-hdr,.qp-lvl){margin:22px 0 4px;padding:0 0 6px;background:none;border:none;border-bottom:1px solid var(--border);border-radius:0;font:600 max(15px,var(--fmin,0px))/1.3 var(--font-ui);letter-spacing:0;text-transform:none;color:var(--text-hi,var(--text))}
 ${N} .feat-unified-level{font:600 max(15px,var(--fmin,0px))/1.3 var(--font-ui);letter-spacing:0;text-transform:none;color:var(--text-hi,var(--text))}
 ${N} details.qp-prog > summary{font:600 max(14px,var(--fmin,0px)) var(--font-ui);letter-spacing:0;text-transform:none;color:var(--text)}
-${N} #page-features div[style*="font-size:max(9px"][style*="text-transform:uppercase"]{letter-spacing:0!important}
+${N} #page-features div[style*="font-size:max(9px"][style*="text-transform:var(--caps,uppercase)"]{letter-spacing:0!important}
 ${N} :is(.save-row,.skill-row){border:none;border-radius:6px;background:none;margin:0;padding:5px 6px}
 ${N} :is(.save-row,.skill-row):hover{background:var(--bg3)}
 ${N} :is(.save-row,.skill-row):has(.prof,.expert){color:var(--text-hi,var(--text))}
@@ -205,7 +205,7 @@ ${D} #page-spells .spells-layout .panel-title .tbtn:is([onclick="doShortRest()"]
 ${D} #page-spells .sp-level-badge{white-space:nowrap}
 ${N} #page-spells .sp-known-row{grid-template-columns:16px 64px minmax(0,1fr) minmax(0,2fr) auto auto auto}
 ${N} .sp-level-badge{min-width:0;white-space:nowrap;text-align:left}
-${N} :is(#sp-prep-label,#ms-sp-prep-label){display:block;text-transform:lowercase}${N} :is(#sp-prep-label,#ms-sp-prep-label)::first-letter{text-transform:uppercase}
+${N} :is(#sp-prep-label,#ms-sp-prep-label){display:block;text-transform:lowercase}${N} :is(#sp-prep-label,#ms-sp-prep-label)::first-letter{text-transform:var(--caps,uppercase)}
 ${N} .panel details > summary{letter-spacing:0!important}
 ${D} #ui-cols:not([data-w="3"]) .attack-row[title^="Click to view spell"]:has(> :nth-child(5)){grid-template-columns:minmax(0,1fr) auto auto auto!important}
 ${D} #ui-cols:not([data-w="3"]) .attack-row[title^="Click to view spell"]:has(> :nth-child(5)) > :nth-child(2){grid-column:1 / -1;order:9;padding:6px 0 0!important}

@@ -1060,15 +1060,15 @@ window.qpJump = qpJump;
   @container sheet (max-width:820px) {.qp-grid3,.qp-grid2{grid-template-columns:1fr}}
 
   .qp-card{border:1px solid var(--border);border-radius:var(--radius,8px);background:var(--bg2);padding:12px 14px}
-  .qp-h{font-family:var(--font-label);font-size:max(13px,var(--fmin,0px));letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-  .qp-hs{font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:.05em}
+  .qp-h{font-family:var(--font-label);font-size:max(13px,var(--fmin,0px));letter-spacing:calc(.1em*var(--track,1));text-transform:var(--caps,uppercase);color:var(--accent);margin-bottom:8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .qp-hs{font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.05em*var(--track,1))}
   .qp-dim{color:var(--text3);font-size:max(11px,var(--fmin,0px))}
   .qp-big{font-family:var(--font-title);font-size:26px;font-weight:700;line-height:1.1}
   .qp-hp{margin-bottom:8px}.qp-temp{color:var(--blue,#6af);font-weight:700}
   .qp-hprow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
   .qp-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
   .qp-stat{background:var(--bg3);border:none;border-radius:var(--radius,8px);padding:8px;text-align:center;color:var(--text);font:inherit}
-  .qp-click{cursor:pointer}.qp-sl{font-family:var(--font-label);font-size:max(9px,var(--fmin,0px));letter-spacing:.08em;text-transform:uppercase;color:var(--text3)}
+  .qp-click{cursor:pointer}.qp-sl{font-family:var(--font-label);font-size:max(9px,var(--fmin,0px));letter-spacing:calc(.08em*var(--track,1));text-transform:var(--caps,uppercase);color:var(--text3)}
   .qp-chips{display:flex;flex-wrap:wrap;gap:5px}
   .qp-chip{padding:3px 9px;border-radius:12px;background:var(--bg3);border:1px solid transparent;color:var(--text2);font-size:max(12px,var(--fmin,0px))}
   .qp-chip.prof{color:var(--text);border-color:var(--accent)}
@@ -1081,7 +1081,7 @@ window.qpJump = qpJump;
   .qp-badge{background:var(--accent);color:var(--on-accent,#fff);border-radius:10px;padding:1px 8px;font-size:max(12px,var(--fmin,0px))}
   .qp-ul{margin:4px 0 0 18px;padding:0}.qp-ul li{margin:2px 0}
   .qp-calc{background:var(--bg3);border-radius:var(--radius,8px);padding:10px;margin:6px 0 4px}
-  .qp-table{width:100%;border-collapse:collapse;margin-top:6px}.qp-table th{font-family:var(--font-label);font-size:max(9px,var(--fmin,0px));letter-spacing:.08em;text-transform:uppercase;color:var(--text3);text-align:left;padding:4px}
+  .qp-table{width:100%;border-collapse:collapse;margin-top:6px}.qp-table th{font-family:var(--font-label);font-size:max(9px,var(--fmin,0px));letter-spacing:calc(.08em*var(--track,1));text-transform:var(--caps,uppercase);color:var(--text3);text-align:left;padding:4px}
   .qp-table td{padding:6px 4px;border-top:1px solid var(--border);vertical-align:top}
   .qp-num{font-weight:700;color:var(--text)}
   .qp-critlink{color:var(--gold,#e6b84d)}
@@ -1090,19 +1090,19 @@ window.qpJump = qpJump;
   .qp-mini{background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:4px;padding:0 6px;cursor:pointer;font:inherit;font-size:max(11px,var(--fmin,0px))}
   .qp-slotgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));column-gap:24px}
   .qp-spellsec{margin-top:10px;padding-top:4px;border-top:2px solid var(--border)}
-  .qp-lvl{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-family:var(--font-label);letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin:18px -14px 6px;padding:8px 14px;background:var(--bg3);border-left:5px solid var(--accent);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+  .qp-lvl{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-family:var(--font-label);letter-spacing:calc(.08em*var(--track,1));text-transform:var(--caps,uppercase);color:var(--accent);margin:18px -14px 6px;padding:8px 14px;background:var(--bg3);border-left:5px solid var(--accent);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
   .qp-spstat + .qp-lvl, summary + .qp-lvl{margin-top:8px}
   .qp-h{cursor:pointer;user-select:none}
   .qp-ht::before{content:'\\25BE';display:inline-block;width:1.1em;transition:transform .15s}
   .qp-card.qp-shut .qp-ht::before{transform:rotate(-90deg)}
   .qp-card.qp-shut > .qp-cb{display:none}.qp-card.qp-shut > .qp-h{margin-bottom:0}
-  .qp-lvl-n{font-size:max(13px,var(--fmin,0px));font-weight:700}.qp-lvl-s{font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:.04em}
+  .qp-lvl-n{font-size:max(13px,var(--fmin,0px));font-weight:700}.qp-lvl-s{font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.04em*var(--track,1))}
   .qp-lvl-0{border-left-color:var(--text3)}.qp-lvl-0 .qp-lvl-n{color:var(--text2)}
   .qp-lvl ~ .qp-item{margin-left:8px}
   details.qp-spellsec:not([open]) .qp-when-open,details.qp-spellsec[open] .qp-when-shut{display:none}
   details.qp-spellsec > summary{cursor:pointer;list-style:none}details.qp-spellsec > summary::-webkit-details-marker{display:none}
   details.qp-spellsec > summary::before{content:'\\25B8';display:inline-block;margin-right:6px;transition:transform .15s}details.qp-spellsec[open] > summary::before{transform:rotate(90deg)}
-  .qp-spsub{font-family:var(--font-label);font-size:max(10px,var(--fmin,0px));letter-spacing:.08em;text-transform:uppercase;color:var(--text3);margin:8px 0 2px;padding:6px 0}
+  .qp-spsub{font-family:var(--font-label);font-size:max(10px,var(--fmin,0px));letter-spacing:calc(.08em*var(--track,1));text-transform:var(--caps,uppercase);color:var(--text3);margin:8px 0 2px;padding:6px 0}
   .qp-spstat{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 4px}
   .qp-sm{display:block;color:var(--text);font-size:max(13px,var(--fmin,0px));margin-bottom:2px}.qp-sm b{color:var(--accent)}
   .qp-sep{display:none}.qp-sum{color:var(--text2)}
@@ -1129,7 +1129,7 @@ window.qpJump = qpJump;
   .qp-slotrow{display:grid;grid-template-columns:110px 1fr auto;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--border)}.qp-slotrow:last-child{border-bottom:none}
   .qp-pips{display:inline-flex;gap:3px;flex-wrap:wrap;align-items:center}.qp-pip{width:13px;height:13px;border-radius:50%;border:1.5px solid var(--accent);background:transparent;cursor:pointer;padding:0}.qp-pip.on{background:var(--accent)}
   .qp-other{font-size:max(12px,var(--fmin,0px));color:var(--text2);margin-top:8px;line-height:1.5}
-  .qp-sub{font-family:var(--font-label);font-size:max(11px,var(--fmin,0px));letter-spacing:.08em;text-transform:uppercase;color:var(--text3);margin:12px 0 2px}
+  .qp-sub{font-family:var(--font-label);font-size:max(11px,var(--fmin,0px));letter-spacing:calc(.08em*var(--track,1));text-transform:var(--caps,uppercase);color:var(--text3);margin:12px 0 2px}
   .qp-feat{cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}.qp-feat:hover{color:var(--accent)}
   .qp-spell{cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}.qp-spell:hover{color:var(--accent)}
   .qp-always{font-size:max(11px,var(--fmin,0px));color:var(--text3);padding:4px 0}
@@ -1154,7 +1154,7 @@ window.qpJump = qpJump;
     .qp-table tr{border-top:1px solid var(--border);padding:8px 0;display:grid;grid-template-columns:auto 1fr 1fr;gap:4px 12px}
     .qp-table td{border:none;padding:0}
     .qp-table td:first-child{grid-column:1/-1;font-size:max(15px,var(--fmin,0px))}
-    .qp-table td[data-label]::before{content:attr(data-label);display:block;font-family:var(--font-label);font-size:max(9px,var(--fmin,0px));letter-spacing:.08em;text-transform:uppercase;color:var(--text3)}
+    .qp-table td[data-label]::before{content:attr(data-label);display:block;font-family:var(--font-label);font-size:max(9px,var(--fmin,0px));letter-spacing:calc(.08em*var(--track,1));text-transform:var(--caps,uppercase);color:var(--text3)}
     .qp-result select,.qp-result input[type=number]{min-height:40px;font-size:16px}
     .qp-result{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
     .qp-result #qp-add-out{flex-basis:100%}
