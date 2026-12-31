@@ -10,6 +10,7 @@
   const lin = c => c.map(x => Math.pow(Math.max(0, x) / 255, 2.2));
   // t: 0 resin, 1 metal, 2 gem, 3 stone, 4 starfield, 5 bone · a/b/c: main, second and vein colour · r: roughness
   const SETS = {
+    red:      { name: 'Red',       t: 0, a: '#c4161c', b: '#b31218', c: '#c4161c', ink: '#ffffff', r: .14 },
     sheet:    { name: 'Match sheet', t: 0, r: .16 },
     crimson:  { name: 'Crimson',   t: 0, a: '#a3141f', b: '#3d0209', c: '#e8a33c', ink: '#ffe9c4', r: .14 },
     arcane:   { name: 'Arcane',    t: 0, a: '#6a35c9', b: '#160a4a', c: '#54d5ff', ink: '#f3ecff', r: .14 },

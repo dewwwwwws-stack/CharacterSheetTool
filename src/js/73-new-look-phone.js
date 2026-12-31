@@ -80,7 +80,7 @@ ${N} .m-view .attack-row[title^="Click to view spell"]:has(> :nth-child(5)) > :n
 .m-view #ms-spell-slots-container .slot-level-count{display:none}
 ${N} .m-view #ms-spell-slots-container > :not(:has(.slot-pip)){grid-column:1 / -1}
 ${N} .m-view .attack-row > *{max-width:100%;white-space:normal!important}
-${N} .m-view .slot-pip{width:23px;height:23px}${N} .m-view .slot-pips{gap:5px;flex-wrap:nowrap;justify-content:flex-end!important}
+${N} .m-view #ms-spell-slots-container .slot-pip{width:23px!important;height:23px!important}${N} .m-view .slot-pips{gap:4px;flex-wrap:nowrap;justify-content:flex-end!important}
 ${N} .m-view .mc-class-row{display:flex;flex-wrap:wrap;gap:6px}${N} .m-view .mc-class-row select{flex:1 1 38%;min-width:0;width:auto}
 ${N} #page-main #sim-banner{display:block}
 @media (max-width:359px){.m-view #ms-spell-slots-container{grid-template-columns:minmax(0,1fr)}.m-vh .m-fil button{padding:0 8px;font-size:13px}}

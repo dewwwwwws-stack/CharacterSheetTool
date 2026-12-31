@@ -32,7 +32,7 @@
   }
   function draw() {
     const last = +(LS.get('backupAt') || 0), old = list.length && Date.now() - last > 14 * 864e5;
-    root.innerHTML = `<header><div><h1>Your characters</h1><p>For fifth edition, 2024 rules. Everything is kept in this browser.</p></div>
+    root.innerHTML = `<header><div><h1>Your characters</h1><p>For 5e and 5.5e. Everything is kept in this browser.</p></div>
         <button type="button" class="hm-ic" data-a="theme" aria-label="Light or dark" title="Light or dark"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button></header>
       ${root.dataset.err ? `<p class="hm-err">Your characters could not be read: ${esc(root.dataset.err)}</p>` : ''}
       <div class="hm-grid">${list.map(c => { const p = pic(c), hp = +c.hp_max || 0, now = +c.hp_current || 0; return `<article class="hm-card" data-id="${esc(c.id)}">

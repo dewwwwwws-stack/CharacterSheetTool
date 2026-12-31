@@ -374,7 +374,7 @@ function _qpCheckExtras(Q) {
   const add = (key, o) => { out.skills[key] = { ...(out.skills[key] || {}), ...o }; };
   const die = _qpHasFeat('Greater Mark of Shadow') ? '1d6' : _qpHasFeat('Mark of Shadow') ? '1d4' : '';
   if (die) { add('stealth', { dice: die, diceFrom: 'Cunning Intuition' }); add('performance', { dice: die, diceFrom: 'Cunning Intuition' }); }
-  if (Q.champion) add('athletics', { adv: true, advFrom: 'Remarkable Athlete' });
+  if (Q.champion && !ed14()) add('athletics', { adv: true, advFrom: 'Remarkable Athlete' });
   // Advantage from magic items (e.g. Cloak of the Bat on Stealth), read from the items themselves
   (typeof SKILLS !== 'undefined' ? SKILLS : []).forEach(sk => {
     const src = typeof getSkillAdvantageSources === 'function' ? getSkillAdvantageSources(sk.key) : [];
@@ -385,7 +385,7 @@ function _qpCheckExtras(Q) {
     if (src.length) out.saves[ab] = { ...(out.saves[ab] || {}), adv: true, advFrom: src.join(', ') };
   });
   out.itemNotes = [...new Set(Object.values(out.skills).map(x => x.advFrom).filter(f => f && f !== 'Remarkable Athlete').concat(Object.values(out.saves).map(x => x.advFrom).filter(Boolean)))];
-  if (Q.rogue >= 7) {
+  if (Q.rogue >= (ed14() ? 11 : 7)) {
     (typeof SKILLS !== 'undefined' ? SKILLS : []).forEach(sk => {
       const p = document.getElementById('skill-prof-dot-' + sk.key)?.classList.contains('prof') || document.getElementById('skill-exp-dot-' + sk.key)?.classList.contains('expert');
       const v = parseInt((document.getElementById('skill-val-' + sk.key)?.innerText || '').replace('\u2212', '-'), 10);
@@ -564,8 +564,8 @@ function renderQuickPlay() {
   });
   const checks = SAVE.map(k => `<div class="qp-checkrow"><span class="qp-chip qp-ab">${ABN[k]} ${_qpSign(abilityMod(Q.abs[k]))}</span>${(skillsBy[k] || []).join('')}</div>`).join('');
   const checkNotes = [
-    Q.rogue >= 7 ? '<b>Reliable Talent:</b> on a check with a skill you\'re proficient in (highlighted), a d20 roll of 9 or lower counts as 10 - so <b>min</b> is the lowest total you can get.' : '',
-    Q.champion ? '<b>Remarkable Athlete:</b> Advantage on Initiative and Athletics checks (marked <b>Adv.</b>).' : '',
+    Q.rogue >= (ed14() ? 11 : 7) ? '<b>Reliable Talent:</b> on a check with a skill you\'re proficient in (highlighted), a d20 roll of 9 or lower counts as 10 - so <b>min</b> is the lowest total you can get.' : '',
+    Q.champion && !ed14() ? '<b>Remarkable Athlete:</b> Advantage on Initiative and Athletics checks (marked <b>Adv.</b>).' : '',
     ...Object.entries(QX.skills).filter(([, x]) => x.adv && x.advFrom && x.advFrom !== 'Remarkable Athlete').map(([k, x]) => `<b>${_qpE(x.advFrom.replace(/^Remarkable Athlete, /, ''))}:</b> Advantage on ${_qpE((SKILLS.find(s => s.key === k) || {}).name || k)} checks (marked <b>Adv.</b>).`),
     _qpHasFeat('Greater Mark of Shadow') ? '<b>Cunning Intuition:</b> roll 1d6 and add it to Stealth and Performance checks (marked <b>+1d6</b>).' : _qpHasFeat('Mark of Shadow') ? '<b>Cunning Intuition:</b> roll 1d4 and add it to Stealth and Performance checks (marked <b>+1d4</b>).' : '',
   ].filter(Boolean);
@@ -810,7 +810,7 @@ function renderQuickPlay() {
   const nickOK = lightsAll.length >= 2 && Q.weapons.some(w => w.mastery === 'nick' && w.light);
   const attackCard = card('Action', 'one each turn', `
     ${item('Attack', `${Q.weapons.length ? '' : 'You have no weapons equipped - an Unarmed Strike still works. '}Make <b>${Q.attacksPer === 1 ? 'one attack' : ['', '', 'two attacks', 'three attacks', 'four attacks'][Q.attacksPer] || Q.attacksPer + ' attacks'}</b>${Q.attacksPer > 1 ? (Q.pactOnlyExtra ? ' (Thirsting Blade: only when you attack with your pact weapon)' : ' (Extra Attack)') : ''} with ${Q.weapons.length ? (Q.attacksPer > 1 ? 'the weapons below' : 'a weapon below') : 'it'}${nickOK ? ', plus a free extra attack if you use the Nick trick (see Bonus Actions)' : ''}. Roll a d20 and add the to-hit number; if it equals or beats the target's AC, you hit.
-      ${Q.critMin < 20 ? `<br>You score a <b>critical hit</b> on a d20 roll of <b>${Q.critMin} or 20</b> (Improved Critical).${Q.champion ? ' <b>Remarkable Athlete:</b> immediately after you score a Critical Hit, you can move up to half your Speed without provoking Opportunity Attacks.' : ''}` : ''}
+      ${Q.critMin < 20 ? `<br>You score a <b>critical hit</b> on a d20 roll of <b>${Q.critMin} or 20</b> (Improved Critical).${Q.champion && !ed14() ? ' <b>Remarkable Athlete:</b> immediately after you score a Critical Hit, you can move up to half your Speed without provoking Opportunity Attacks.' : ''}` : ''}
       ${Q.elvenAcc ? `<br>With <b>Advantage</b> you roll two d20s; thanks to <b>Elven Accuracy</b> you can reroll one of them once (reroll the lower one if neither is a crit). That's about a <b>${Math.round(critPct * 100)}%</b> crit chance per attack.` : ''}`)}
     <div class="qp-calc">
       ${Q.sneakDice ? `<label class="qp-dim"><input type="checkbox" ${_qp.sneak ? 'checked' : ''} onchange="qpSetSneak(this.checked)"> include Sneak Attack (${sa}d6)</label>
@@ -836,7 +836,7 @@ function renderQuickPlay() {
     ${extra.cast.length ? `<div class="qp-sub">When you cast a spell</div>${extraItems('cast')}` : ''}
     ${Q.res.action_surge ? item('Action Surge', 'Once on your turn, take one extra action (not a Magic action) - for example a second Attack action.', pips(Q.res.action_surge)) : ''}
     ${extraItems('action')}
-    <div class="qp-other"><b>Other actions anyone can take:</b> Dash (move again), Disengage (move without Opportunity Attacks), Dodge (attacks against you have Disadvantage), Help, Hide, Influence, Search, Study, Utilize, Ready.</div>
+    <div class="qp-other"><b>Other actions anyone can take:</b> Dash (move again), Disengage (move without Opportunity Attacks), Dodge (attacks against you have Disadvantage), Help, Hide, ${ed14() ? 'Search, Use an Object, Ready' : 'Influence, Search, Study, Utilize, Ready'}.${ed14() ? ' <b>Grapple</b> or <b>shove</b> in place of one attack: your Strength (Athletics) against its Athletics or Acrobatics.' : ''}</div>
     ${spellSection('action')}`);
 
   // magic items: every one the character carries, with its full text
@@ -858,11 +858,11 @@ function renderQuickPlay() {
   const nick = Q.weapons.find(w => w.mastery === 'nick' && w.light);
   const bonusCard = card('Bonus Action', 'one each turn', `
     ${Q.rogue >= 2 ? item('Cunning Action', 'Take the <b>Dash</b>, <b>Disengage</b> or <b>Hide</b> action as a Bonus Action.') : ''}
-    ${Q.rogue >= 3 ? item('Steady Aim', 'Give yourself <b>Advantage on your next attack</b> this turn. Only if you haven\'t moved this turn, and your Speed becomes 0 until the end of the turn.' + (Q.elvenAcc ? ' Best friend of Elven Accuracy.' : '')) : ''}
-    ${lights.length >= 2 ? item('Off-hand attack (two Light weapons)', `After attacking with a Light weapon, attack with a different Light weapon in your other hand (${lights.map(w => _qpE(w.name)).join(', ')}).${Q.twf ? ' Two-Weapon Fighting: add your +' + (lights[0]?.mod ?? 0) + ' to its damage like a normal attack.' : ' It doesn\'t add your ability modifier to damage.'}
+    ${Q.rogue >= 3 && !ed14() ? item('Steady Aim', 'Give yourself <b>Advantage on your next attack</b> this turn. Only if you haven\'t moved this turn, and your Speed becomes 0 until the end of the turn.' + (Q.elvenAcc ? ' Best friend of Elven Accuracy.' : '')) : ''}
+    ${lights.length >= 2 ? item('Off-hand attack (two Light weapons)', `${ed14() ? 'After attacking with a light melee weapon in one hand, attack with a different light melee weapon in the other' : 'After attacking with a Light weapon, attack with a different Light weapon in your other hand'} (${lights.map(w => _qpE(w.name)).join(', ')}).${Q.twf ? ' Two-Weapon Fighting: add your +' + (lights[0]?.mod ?? 0) + ' to its damage like a normal attack.' : ' It doesn\'t add your ability modifier to damage.'}
       ${nick ? `<br><b>Nick trick:</b> if one of the two is your <b>${_qpE(nick.name)}</b> (Nick), this extra attack becomes part of your Attack <b>action</b> instead - keeping your Bonus Action free${Q.rogue >= 3 ? ' for Steady Aim' : ''}. Once per turn.` : ''}
       ${Q.rogue ? 'Sneak Attack still only once per turn.' : ''}`) : ''}
-    ${Q.res.second_wind ? item('Second Wind', `Roll <b>1d10 + ${Q.fighter}</b> and regain that many Hit Points (enter it in the Hit Points box and press Heal). You get one use back on a Short Rest and all of them on a Long Rest.`, pips(Q.res.second_wind)) : ''}
+    ${Q.res.second_wind ? item('Second Wind', `Roll <b>1d10 + ${Q.fighter}</b> and regain that many Hit Points (enter it in the Hit Points box and press Heal). ${ed14() ? 'You get it back on a Short or Long Rest.' : 'You get one use back on a Short Rest and all of them on a Long Rest.'}`, pips(Q.res.second_wind)) : ''}
     ${extraItems('bonus')}
     ${spellSection('bonus')}`);
 
@@ -915,7 +915,7 @@ function renderQuickPlay() {
     </div><div class="qp-mainB">
     <div class="qp-grid2">${bonusCard}${reactCard}</div>
     ${itemsCard}
-    ${extra.other.length || heroic ? card('Other limited abilities', '', (heroic ? item('Heroic Inspiration', 'Reroll a d20 right after rolling it.', pips(heroic)) : '') + extraItems('other')) : ''}
+    ${extra.other.length || heroic ? card('Other limited abilities', '', (heroic ? item(ed14() ? 'Inspiration' : 'Heroic Inspiration', ed14() ? 'Advantage on one attack roll, saving throw or ability check.' : 'Reroll a d20 right after rolling it.', pips(heroic)) : '') + extraItems('other')) : ''}
     ${longer.length ? card('Takes longer', 'more than one action, or ritual only', spellSection('longer')) : ''}
     </div></div></div>`;
 

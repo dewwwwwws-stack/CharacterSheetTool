@@ -69,7 +69,7 @@ const VAULT_BEAST = {
   ready() { return !_VB.loading && !!_VB.idx; },
   rows() {
     if (!_VB.loading && !_VB.err && (!_VB.idx || !_VB.list)) _vBeastLoad();
-    const L = (_VB.list || []).filter(e => !vaultExtraBrew(e.a) || !!(_vaultSources && _vaultSources.approved && _vaultSources.approved[e.a])), keys = new Set(L.map(e => e.k)), ok = a => isDM || ((!_vaultSources || !_vaultSources.approved || !!_vaultSources.approved[a]) && vaultKindOk(a, 'creature'));
+    const L = (_VB.list || []).filter(e => !e._edOff && !vaultExtraBrew(e.a) || !!(_vaultSources && _vaultSources.approved && _vaultSources.approved[e.a])), keys = new Set(L.map(e => e.k)), ok = a => isDM || ((!_vaultSources || !_vaultSources.approved || !!_vaultSources.approved[a]) && vaultKindOk(a, 'creature'));
     const byKey = new Map(L.map(e => [e.k, e])), ctx = _vCharCreatureCtx(), out = [];
     for (const e of L) {
       if (!ok(e.a)) continue;

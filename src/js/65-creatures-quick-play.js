@@ -33,7 +33,13 @@ function cmWildInfo() {
   const moon = typeof isMoonDruid === 'function' && isMoonDruid();
   const used = parseInt(currentChar._wsUsesUsed, 10) || 0;
   const temp = moon ? 3 * lv : lv;
-  const rules = [
+  const rules = ed14() ? [
+    `Action${moon ? ' or bonus action' : ''}: take the form of a beast you have seen before, for up to ${Math.max(1, Math.floor(lv / 2))} hour${Math.floor(lv / 2) > 1 ? 's' : ''}. ${lv >= 20 ? 'No limit on uses.' : 'Both uses come back on a Short or Long Rest.'}`,
+    `Highest CR: ${_cmCRText(getWildShapeMaxCR())}${lv < 4 ? ', with no flying or swimming speed' : lv < 8 ? ', with no flying speed' : ''}.`,
+    'You take on the beast\'s Hit Points. When it drops to 0 you return to your own form, and any damage left over carries over to you.',
+    'You use the beast\'s statistics and keep your alignment, personality, and Intelligence, Wisdom and Charisma scores. You also keep your skill and saving throw proficiencies.',
+    lv >= 18 ? 'Beast Spells: you can cast many of your druid spells in any shape.' : 'You can\'t cast spells, but you keep concentrating on one you already cast.'
+  ] : [
     `Bonus Action: take a form you know for up to ${Math.max(1, Math.floor(lv / 2))} hour${Math.floor(lv / 2) > 1 ? 's' : ''}. You get one use back on a Short Rest and all of them on a Long Rest.`,
     `You keep your own Hit Points and gain <b>${temp} Temporary Hit Points</b>${moon ? ' (three times your Druid level, Circle Forms)' : ' (your Druid level)'}.`,
     'You use the form\'s Strength, Dexterity and Constitution and keep your own Intelligence, Wisdom and Charisma, your skill and saving throw proficiencies, class features, languages and feats. You can\'t cast spells, but concentration isn\'t broken.',
@@ -50,6 +56,7 @@ window.cmWildInfo = cmWildInfo;
 function cmWildCardHTML(b, W, opts) {
   opts = opts || {};
   W = W || cmWildInfo() || { temp: 0, moon: false };
+  if (ed14()) W = Object.assign({}, W, { temp: parseInt(b.hp, 10) || 0 });   // 2014: the beast's own Hit Points, kept as Temporary HP
   const abs = getAbilities(), pb = getProf();
   const bs = b.scores || [10, 10, 10, 10, 10, 10];
   const sc = [bs[0], bs[1], bs[2], abs.int ?? 10, abs.wis ?? 10, abs.cha ?? 10];
@@ -68,7 +75,7 @@ function cmWildCardHTML(b, W, opts) {
   const acNote = W.moon && 13 + md[4] > (+b.ac || 0) ? '<span class="crc-vn">13 + Wis</span>' : '';
   const bpb = b.proficiencyBonus || 2;
   const atk = a => {
-    const m = a.ability === 2 ? _cmMod(bs[1]) : _cmMod(bs[0]), bonus = m + bpb;
+    const m = a.ability === 2 ? _cmMod(bs[1]) : _cmMod(bs[0]), bonus = a.hit ?? m + bpb;
     const dice = String(a.dmg || '').replace(/^(\d+d\d+)/, `$1${m ? _cmSign(m) : ''}`);
     const range = String(a.range || '').replace(/^Melee\s*\(?/i, '').replace(/\)$/, '');
     const ranged = /^Ranged/i.test(a.range || '');
@@ -97,7 +104,7 @@ function cmWildCardHTML(b, W, opts) {
         <strong>Speed</strong> ${b.speed ? cmSpeedHTML(b.speed) : '-'}<br>
         ${skills.length ? `<strong>Skills</strong> ${_cmE(skills.join(', '))}<br>` : ''}
         <strong>Senses</strong> ${_cmE(b.senses || '-')}<br>
-        <strong>Hit Points</strong> your own, plus ${W.temp} temporary
+        <strong>Hit Points</strong> ${ed14() ? `the beast's ${W.temp}, kept as Temporary HP. At 0 the form ends and any extra damage carries over to you` : `your own, plus ${W.temp} temporary`}
       </div>
       ${(b.traits || []).length ? `<div class="crc-h">Traits</div>${b.traits.map(entry).join('')}` : ''}
       ${(b.attacks || []).length || (b.actions || []).length ? `<div class="crc-h">Actions</div>${multi.map(entry).join('')}${(b.attacks || []).map(atk).join('')}${acts.map(entry).join('')}` : ''}
@@ -109,7 +116,7 @@ function cmWildAssume(k) {
   const W = cmWildInfo(); if (!W || W.left <= 0) { toast && toast('No Wild Shape uses left', 'error'); return; }
   currentChar._wsUsesUsed = W.used + 1; currentChar._wsForm = k; currentChar._titanForm = null;
   // Temp HP doesn't stack: the higher amount stays (as when a Titan Form is assumed)
-  const had = parseInt(currentChar.hp_temp) || 0, now = Math.max(had, W.temp); currentChar.hp_temp = now;
+  const _b = ed14() ? WILD_SHAPE_BEASTS.find(x => x.key === k) : null, had = parseInt(currentChar.hp_temp) || 0, now = _b ? parseInt(_b.hp, 10) || 0 : Math.max(had, W.temp); currentChar.hp_temp = now;
   document.querySelectorAll('[data-key="hp_temp"]').forEach(e => { e.value = now; }); { const box = document.getElementById('hp-temp'); if (box) box.value = now; }
   if (typeof debouncedSave === 'function') debouncedSave();
   try { renderResourceTracker(); } catch (e) {}
@@ -337,7 +344,7 @@ function _cmQpCards() {
     const curT = currentChar._titanForm && titan.find(b => b.key === currentChar._titanForm);
     const forms = W.known.filter(b => b !== cur).map(b => {
       const a = (b.attacks || [])[0], m = a ? (a.ability === 2 ? _cmMod((b.scores || [])[1]) : _cmMod((b.scores || [])[0])) : 0;
-      const sum = [`AC ${W.moon ? Math.max(+b.ac || 0, 13 + abilityMod(getAbilities().wis)) : b.ac}`, cmSpeedText(String(b.speed || '').split(',').slice(0, 2).join(',')), a ? `${a.name} ${_cmSign(m + (b.proficiencyBonus || 2))}, ${String(a.dmg || '').replace(/^(\d+d\d+)/, `$1${m ? _cmSign(m) : ''}`)}` : ''].filter(Boolean).join(' · ');
+      const sum = [`AC ${W.moon ? Math.max(+b.ac || 0, 13 + abilityMod(getAbilities().wis)) : b.ac}`, cmSpeedText(String(b.speed || '').split(',').slice(0, 2).join(',')), a ? `${a.name} ${_cmSign(a.hit ?? m + (b.proficiencyBonus || 2))}, ${String(a.dmg || '').replace(/^(\d+d\d+)/, `$1${m ? _cmSign(m) : ''}`)}` : ''].filter(Boolean).join(' · ');
       return `<details class="cm-form"><summary><b>${_cmE(b.name)}</b> <span class="qp-dim">CR ${_cmE(typeof crFraction === 'function' ? crFraction(b) : b.cr)} · ${_cmE(sum)}</span></summary>${cmWildCardHTML(b, W)}</details>`;
     }).join('');
     const tforms = titan.filter(b => b !== curT).map(b => `<details class="cm-form"><summary><b>${_cmE(b.name.replace(/^Titan Form:\s*/, ''))}</b> <span class="qp-dim">Titan Form · AC ${_cmE(b.ac)} · ${_cmE(cmSpeedText(String(b.speed || '').split(',')[0]))}</span></summary>${renderTitanFormBlock(b)}</details>`).join('');
@@ -393,7 +400,7 @@ function cmWildPanelHTML() {
   const cur = currentChar._wsForm && WILD_SHAPE_BEASTS.find(b => b.key === currentChar._wsForm);
   const row = b => { const a = (b.attacks || [])[0], m = a ? _cmMod((b.scores || [])[a.ability === 2 ? 1 : 0]) : 0, ac = W.moon ? Math.max(+b.ac || 0, 13 + abilityMod(getAbilities().wis)) : b.ac;
     const no = W.left <= 0 || (/fly/i.test(b.speed || '') && !canWildShapeFly());
-    return `<div class="cm-pick"><details class="cm-form"><summary><b>${_cmE(b.name)}</b> <span class="qp-dim">CR ${_cmE(crFraction(b))} · AC ${_cmE(ac)}${a ? ` · ${_cmE(a.name)} ${_cmSign(m + (b.proficiencyBonus || 2))}` : ''}</span></summary>${cmWildCardHTML(b, W, { controls: false })}</details><button class="btn-primary" ${no ? 'disabled' : ''} title="${W.left <= 0 ? 'No Wild Shape uses left' : 'Spend one Wild Shape use'}" onclick="cmWildAssume('${b.key}')">Take form</button></div>`; };
+    return `<div class="cm-pick"><details class="cm-form"><summary><b>${_cmE(b.name)}</b> <span class="qp-dim">CR ${_cmE(crFraction(b))} · AC ${_cmE(ac)}${a ? ` · ${_cmE(a.name)} ${_cmSign(a.hit ?? m + (b.proficiencyBonus || 2))}` : ''}</span></summary>${cmWildCardHTML(b, W, { controls: false })}</details><button class="btn-primary" ${no ? 'disabled' : ''} title="${W.left <= 0 ? 'No Wild Shape uses left' : 'Spend one Wild Shape use'}" onclick="cmWildAssume('${b.key}')">Take form</button></div>`; };
   const rest = W.known.filter(b => b !== cur);
   return `<div class="panel cm-wsp"><div class="panel-title">${cur ? 'Your form' : 'Take a form'}</div>
     ${cur ? cmWildCardHTML(cur, W) : ''}

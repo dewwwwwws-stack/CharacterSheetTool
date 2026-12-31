@@ -111,7 +111,7 @@ const Content = (() => {
   // creatures are only unpacked when something looks at them, so the added ones wait for that
   let beastsIn = new Set();
   function beasts() {
-    if (!_VB.list) return; const want = new Map(books.filter(b => b.on).map(b => ['add:' + b.id, b]));
+    if (!_VB.list) return; const want = new Map(books.filter(b => b.on && edOk(b)).map(b => ['add:' + b.id, b]));
     for (const f of beastsIn) if (!want.has(f)) { delete _VB.books[f]; _VB.list = _VB.list.filter(e => e.f !== f); }
     beastsIn = new Set([...beastsIn].filter(f => want.has(f)));
     for (const [f, b] of want) if (!beastsIn.has(f)) { const L = b.rows.filter(r => r.kind === 'creature').map(r => r.e).concat(unpack(b)); beastsIn.add(f); if (L.length) creaturesAdd(L, f); }
@@ -139,11 +139,12 @@ const Content = (() => {
     (c.magicItems || []).forEach(i => add('item', i && (i.baseName || i.name))); (c.weapons || []).forEach(i => add('weapon', i && (i.baseName || i.name)));
     return u;
   }
+  const edOk = b => typeof window._edBook !== 'function' || window._edBook(b);
   function apply(redraw) {
-    takeAllOut(); kept = new Set(); const c = typeof currentChar !== 'undefined' ? currentChar : null, mine = new Set(Object.keys((c && c.addedFrom) || {})), later = [];
+    takeAllOut(); if (window._edBase) window._edBase(); kept = new Set(); const c = typeof currentChar !== 'undefined' ? currentChar : null, mine = new Set(Object.keys((c && c.addedFrom) || {})), later = [];
     const lay = (L, only) => { for (const kind of PUT) for (const b of L) { if (kind === 'creature') continue; for (const r of b.rows) if (r.kind === kind && (!only || mine.has(idOf(kind, r.e)))) { if (kind === 'item' && !_dmgItemsLoaded) { later.push(r.e); continue; } if (put(kind, r.e) && only) kept.add(b.name); } } };
-    books.filter(b => b.native && (b.on || mine.size)).forEach(wireIn);
-    lay(books.filter(b => b.on)); if (mine.size) lay(books.filter(b => !b.on), true);
+    books.filter(b => b.native && ((b.on && edOk(b)) || mine.size)).forEach(wireIn);
+    lay(books.filter(b => b.on && edOk(b))); if (mine.size) lay(books.filter(b => !(b.on && edOk(b))), true);
     if (later.length) _dmgAfterFill.push(() => later.forEach(e => { if (books.some(b => b.id === e._b)) put('item', e); }));
     // an approved module's own code runs once, after its entries are in; switching that module off means opening the page again
     for (const b of books) if (b.on && b.trusted && b.code && b.code.length && !ran.has(b.id)) { ran.add(b.id); for (const js of b.code) { const t = document.createElement('script'); t.textContent = js; document.head.appendChild(t); t.remove(); } }

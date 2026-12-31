@@ -15,7 +15,6 @@ const LP = { sel: null, q: {}, applying: false, cache: null };
 const _lpE = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const _lpCap = s => String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1);
 const _lpClsName = k => (SRD_CLASSES[k] || {}).name || _lpCap(k);
-const LP_SUB_LV = 3;
 const LP_MAX = 20;
 function _lpPlan() {
   const c = currentChar; if (!c.futurePlan) c.futurePlan = { v: 1, classes: {}, subs: {}, picks: {}, appliedTo: getLevel() };
@@ -42,7 +41,7 @@ function _lpClassesAt(L) {
   for (let l = 1; l <= L; l++) { const cls = _lpClassAt(l); if (!cls) continue;
     if (!(cls in idx)) { const r = real.find(e => String(e.class || '').toLowerCase() === cls); idx[cls] = out.push({ class: r ? r.class : cls, subclass: (r && r.subclass) || '', levels: [] }) - 1; }
     out[idx[cls]].levels.push(l); }
-  out.forEach(e => { const k = String(e.class).toLowerCase(); if (!e.subclass && p.subs[k] && e.levels.length >= LP_SUB_LV) e.subclass = p.subs[k]; });
+  out.forEach(e => { const k = String(e.class).toLowerCase(); if (!e.subclass && p.subs[k] && e.levels.length >= _subLv(k)) e.subclass = p.subs[k]; });
   return out;
 }
 // the character's choices with every planned pick up to level L added (and, optionally, without level `skip`'s own)
@@ -114,7 +113,7 @@ function lpNewAt(L) {
   const wiz = _clsIs(cls, 'wizard');
   const r = { L, cls, lv: A.lv, sub: A.sub, slots, choices, casting: A.casting, spellLv: A.spellLv, list: A.list, chBefore: A.ch, fsBefore: A.fs,
     cantrips: Math.max(0, A.cant - B.cant), spells: wiz ? 0 : Math.max(0, A.prep - B.prep), book: wiz ? (A.lv === 1 ? 6 : 2) : 0,
-    needSub: A.lv >= LP_SUB_LV && B.lv < LP_SUB_LV && !((currentChar.classes || []).find(e => String(e.class || '').toLowerCase() === cls)?.subclass) };
+    needSub: A.lv >= _subLv(cls) && B.lv < _subLv(cls) && !((currentChar.classes || []).find(e => String(e.class || '').toLowerCase() === cls)?.subclass) };
   const cd = SRD_CLASSES[cls] || {};
   r.features = (cd.features || []).filter(f => f.level === A.lv).map(f => f.name);
   const subName = A.sub || (r.needSub ? _lpPlan().subs[cls] : '');
@@ -146,7 +145,7 @@ function _lpPickLine(L) {
 function _lpRealClsLv(cls) { const e = (currentChar.classes || []).find(x => String(x.class || '').toLowerCase() === cls); return e ? (e.levels || []).length : 0; }
 function _lpSubsNow() {
   const c = currentChar, p = _lpPlan(), done = [];
-  (c.classes || []).forEach(e => { const k = String(e.class || '').toLowerCase(); if (!e.subclass && p.subs[k] && (e.levels || []).length >= LP_SUB_LV) { e.subclass = p.subs[k]; if (c.classes[0] === e) c.subclass = e.subclass; done.push(`${_lpClsName(k)} subclass: ${e.subclass}`); } });
+  (c.classes || []).forEach(e => { const k = String(e.class || '').toLowerCase(); if (!e.subclass && p.subs[k] && (e.levels || []).length >= _subLv(k)) { e.subclass = p.subs[k]; if (c.classes[0] === e) c.subclass = e.subclass; done.push(`${_lpClsName(k)} subclass: ${e.subclass}`); } });
   return done;
 }
 function lpApplyLevel(L) {
@@ -178,7 +177,7 @@ function lpCheckLevelUp() {
   const due = [];
   Object.keys(p.picks).map(Number).sort((a, b) => a - b).forEach(l => { const pk = p.picks[l]; if (!pk || !pk.cls || !pk.clsLv) return;
     const reached = _lpRealClsLv(pk.cls) >= pk.clsLv; if (reached && !p.done[l]) due.push(l); else if (!reached && p.done[l]) delete p.done[l]; });
-  const subsDue = (c.classes || []).some(e => !e.subclass && p.subs[String(e.class || '').toLowerCase()] && (e.levels || []).length >= LP_SUB_LV);
+  const subsDue = (c.classes || []).some(e => !e.subclass && p.subs[String(e.class || '').toLowerCase()] && (e.levels || []).length >= _subLv(e.class));
   p.appliedTo = getLevel();
   if (!due.length && !subsDue) return;
   LP.applying = true;
@@ -258,9 +257,9 @@ function _lpDetail(L, N) {
   const keys = (typeof vaultClassKeys === 'function' ? vaultClassKeys(n.cls) : Object.keys(SRD_CLASSES)).sort((a, b) => _lpClsName(a).localeCompare(_lpClsName(b)));
   h += _lpSec('Class', `<select class="info-input lp-sel" onchange="lpSetClass(${L},this.value)">${keys.map(k => `<option value="${_lpE(k)}"${k === n.cls ? ' selected' : ''}>${_lpE(_lpClsName(k))}</option>`).join('')}</select>
     <div class="lp-dim" style="margin-top:4px">Later levels follow this class until you change one. <a onclick="lpFillClass(${L})">Use ${_lpE(_lpClsName(n.cls))} for every later level</a></div>`);
-  if (n.needSub || (n.lv >= LP_SUB_LV && !n.sub && p.subs[n.cls])) {
+  if (n.needSub || (n.lv >= _subLv(n.cls) && !n.sub && p.subs[n.cls])) {
     const subs = (SRD_CLASSES[n.cls] || {}).subclasses || [];
-    h += _lpSec('Subclass', `<select class="info-input lp-sel" onchange="lpSetSub('${_lpE(n.cls)}',this.value)"><option value="">- Choose -</option>${subs.filter(s => typeof vaultOkSubclass !== 'function' || vaultOkSubclass(n.cls, s)).map(s => `<option${p.subs[n.cls] === s ? ' selected' : ''}>${_lpE(s)}</option>`).join('')}</select>`, `${_lpE(_lpClsName(n.cls))} ${LP_SUB_LV}`);
+    h += _lpSec('Subclass', `<select class="info-input lp-sel" onchange="lpSetSub('${_lpE(n.cls)}',this.value)"><option value="">- Choose -</option>${subs.filter(s => typeof vaultOkSubclass !== 'function' || vaultOkSubclass(n.cls, s)).map(s => `<option${p.subs[n.cls] === s ? ' selected' : ''}>${_lpE(s)}</option>`).join('')}</select>`, `${_lpE(_lpClsName(n.cls))} ${_subLv(n.cls)}`);
   }
   const feats = [...(n.features || []), ...(n.subFeatures || [])];
   if (feats.length) h += _lpSec('You gain', `<div class="lp-feats">${feats.map(x => `<span>${_lpE(x)}</span>`).join('')}</div>`);

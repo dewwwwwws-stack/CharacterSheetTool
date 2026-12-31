@@ -22,7 +22,7 @@
   function gainHtml(cls, lv, sub, L) {
     const G = gains(cls, lv, sub), all = G.list.length && G.list.every(f => open.has(f.key));
     let h = G.list.map(f => `<details class="lp-g" data-k="${E(f.key)}"${open.has(f.key) ? ' open' : ''}><summary><span class="lp-gn">${E(f.name)}</span><span class="lp-gt${f.isSub ? ' s' : ''}">${E(f.from)}</span><span class="lp-gp">${E(plain(f.desc))}</span></summary><div class="lp-gb">${body(f)}</div></details>`).join('');
-    if (G.waits) h += `<div class="lp-dim lp-pad">Also a subclass feature. ${lv === LP_SUB_LV ? 'Choose a subclass below to see it.' : 'Choose a subclass to see which.'}</div>`;
+    if (G.waits) h += `<div class="lp-dim lp-pad">Also a subclass feature. ${lv === _subLv(cls) ? 'Choose a subclass below to see it.' : 'Choose a subclass to see which.'}</div>`;
     const sp = spellsAt(L, cls, lv); if (sp.length) h += `<div class="lp-pad lp-sps"><span class="lp-dim">Always prepared from now on, on top of the spells you choose:</span> ${sp.map(s => `<button type="button" class="lp-chip" data-k="${E(s.key)}" data-n="${E(s.name)}" onclick="openSpellDetailModal(this.dataset.k,this.dataset.n)">${E(s.name)}</button>`).join('')}</div>`;
     return h ? { h, more: G.list.length > 1 ? `<button type="button" class="lp-all" onclick="lpOpenAll(${all ? 0 : 1})">${all ? 'Close all' : 'Open all'}</button>` : '' } : { h: '<div class="lp-dim">No new features at this level.</div>', more: '' };
   }
@@ -64,7 +64,7 @@
     const p = _lpPlan(), keys = (typeof vaultClassKeys === 'function' ? vaultClassKeys(n.cls) : Object.keys(SRD_CLASSES)).sort((a, b) => _lpClsName(a).localeCompare(_lpClsName(b)));
     const sub = n.sub || p.subs[n.cls] || '', g = gainHtml(n.cls, n.lv, sub, L);
     let h = title(L, n.cls, n.lv, sub) + `<div id="lp-open-note"></div>` + sec('You gain', numbers(L, n.cls, n.lv, sub) + g.h, g.more);
-    if (n.needSub || (n.lv >= LP_SUB_LV && !n.sub && p.subs[n.cls])) {
+    if (n.needSub || (n.lv >= _subLv(n.cls) && !n.sub && p.subs[n.cls])) {
       const subs = ((SRD_CLASSES[n.cls] || {}).subclasses || []).filter(s => typeof vaultOkSubclass !== 'function' || vaultOkSubclass(n.cls, s));
       h += sec('Subclass', `<div class="lp-row"><select class="info-input lp-sel" aria-label="Subclass" onchange="lpSetSub('${E(n.cls)}',this.value)"><option value="">Choose a subclass</option>${subs.map(s => `<option${p.subs[n.cls] === s ? ' selected' : ''}>${E(s)}</option>`).join('')}</select><button type="button" class="tbtn" onclick="lpPickSub('${E(n.cls)}')">📚 Compare in the library</button></div>`);
     }

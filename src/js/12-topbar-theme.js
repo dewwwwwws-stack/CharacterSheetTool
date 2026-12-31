@@ -31,14 +31,14 @@ html #sync-status.error { color: var(--red); }
   // apply a theme to the page only - the open character is left untouched and unsaved
   function applyRaw(pref) {
     const c = currentChar; currentChar = null;
-    try { if (pref && pref.seeds && typeof origCustom === 'function') origCustom(pref.seeds); else origFull((pref && pref.key) || 'default-dark'); }
+    try { if (pref && pref.seeds && typeof origCustom === 'function') origCustom(pref.seeds); else origFull((pref && pref.key) || 'plain-dark'); }
     catch (e) {} finally { currentChar = c; }
   }
   function applyCharTheme() {
     const c = currentChar;
     if (c && c.themePreference === 'custom' && c.customThemeSeeds) applyRaw({ seeds: c.customThemeSeeds });
     else if (c && c.themePreference) applyRaw({ key: c.themePreference });
-    else if (c) applyRaw({ key: 'default-dark' });
+    else if (c) applyRaw({ key: 'plain-dark' });
     else if (priorAttr) { try { clearCustomThemeInlineOverrides(); } catch (e) {} document.documentElement.setAttribute('data-theme', priorAttr); }
   }
   function sync() {

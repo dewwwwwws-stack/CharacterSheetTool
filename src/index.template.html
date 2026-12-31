@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="plain-dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -214,7 +214,7 @@
           </div>
           <div class="panel" style="margin-top:10px">
             <div class="panel-title">Boons &amp; Curses</div>
-            <div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-bottom:8px">Story-granted effects - a fey lord's blessing, a hag's curse - not Epic Boon feats. Click one for the full effect text.</div>
+            <div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-bottom:8px">Story-granted effects - a fey lord's blessing, a hag's curse. These aren't feats. Click one for the full effect text.</div>
             <div id="boons-curses-list" style="display:flex;flex-direction:column;gap:4px;margin-bottom:8px"></div>
             <div style="display:flex;flex-direction:column;gap:6px">
               <input class="info-input" id="boon-curse-quick-name" placeholder="Name…" style="width:100%;font-size:11px" onkeydown="if(event.key==='Enter')quickAddBoonCurse('boon')"/>
@@ -676,10 +676,6 @@
           <div class="panel">
             <div class="panel-title" style="display:flex;align-items:center;justify-content:space-between">
               <span>Backstory</span>
-              <label style="display:flex;align-items:center;gap:5px;font-family:var(--font-ui);font-size:10px;color:var(--text3);text-transform:none;letter-spacing:normal;font-weight:400;cursor:pointer">
-                <input type="checkbox" id="bg-backstory-private" data-key="backstoryPrivate" style="cursor:pointer"/>
-                Keep private too
-              </label>
             </div>
             <textarea class="sheet-textarea" id="bg-backstory" data-key="backstory"
               placeholder="Your character&#39;s origin story, history, motivations, goals, enemies, secrets…"
@@ -725,13 +721,6 @@
               style="min-height:160px"></textarea>
           </div>
 
-          <div class="panel">
-            <div class="panel-title">Private Notes</div>
-            <div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin:-6px 0 8px;line-height:1.4">Not visible to other players - hidden from the Character Sheet previewer (Party Overview, shared links, etc.).</div>
-            <textarea class="sheet-textarea" id="bg-notes" data-key="notes_bg"
-              placeholder="Other background details, secrets, rumours…"
-              style="min-height:160px"></textarea>
-          </div>
 
         </div>
       </div>
@@ -1631,7 +1620,7 @@
       🛠 Custom Background Builder
       <span class="modal-close" onclick="closeModal('custom-background-modal')">✕</span>
     </div>
-    <div style="font-family:var(--font-ui);font-size:11px;color:var(--text3);margin-bottom:12px">
+    <div id="cbg-note" style="font-family:var(--font-ui);font-size:11px;color:var(--text3);margin-bottom:12px">
       Follows the SRD 5.2 background rules. Ability scores are informational only, same as every other background here - apply the actual +2/+1 (or +1/+1/+1) when you set your final ability scores.
     </div>
 
@@ -1640,15 +1629,17 @@
       <input class="info-input" id="cbg-name" placeholder="e.g. Shipwright, Court Herald…"/>
     </div>
 
-    <div style="margin-bottom:10px">
+    <div id="cbg-abil-row" style="margin-bottom:10px">
       <label class="field-label">Ability Scores - pick exactly 3</label>
       <div id="cbg-abilities" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:2px"></div>
     </div>
 
-    <div style="margin-bottom:10px">
-      <label class="field-label">Origin Feat</label>
-      <select class="choice-select" id="cbg-feat"></select>
+    <div id="cbg-feat-row" style="margin-bottom:10px">
+      <div class="field-label">Origin Feat</div>
+      <input type="hidden" id="cbg-feat"/>
+      <div id="cbg-feat-list"></div>
     </div>
+
 
     <div style="margin-bottom:10px">
       <label class="field-label">Skill Proficiencies - pick exactly 2</label>
@@ -2785,7 +2776,7 @@
 
       <div>
         <label class="field-label">Name</label>
-        <input id="ci-item-name" class="info-input" type="text" placeholder="e.g. The Codicil of White">
+        <input id="ci-item-name" class="info-input" type="text" placeholder="e.g. The Lantern of Second Sight">
       </div>
 
       <!-- Item art upload - catalog-mode only (see dmUploadCatalogItemArt).
@@ -3108,7 +3099,7 @@
             </select>
           </div>
         </div>
-        <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);margin-bottom:6px">Proficiency Bonus and Ability Modifier both recompute automatically as the character levels up or their scores change - same live formula the catalog itself already uses for things like Tinker's Magic or Favored Enemy, not a snapshot taken now.</div>
+        <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);margin-bottom:6px">Proficiency Bonus and Ability Modifier both recompute automatically as the character levels up or their scores change - same live formula the catalog itself already uses for things like Arcane Recovery or Favored Enemy, not a snapshot taken now.</div>
         <div style="display:flex;align-items:center;justify-content:space-between">
           <div id="fg-native-resource-status" style="font-family:var(--font-ui);font-size:9px;color:var(--text3)"></div>
           <button type="button" class="tbtn" style="font-size:9px;padding:3px 8px" onclick="resetFeatNativeResource()">Reset to Catalog Default</button>
@@ -3314,7 +3305,7 @@
     <div id="wm-unarmed-row" style="display:none;margin-top:10px">
       <label class="field-label">Damage Source</label>
       <select id="wm-unarmed-source" class="choice-select" style="width:100%;font-size:11px"></select>
-      <div style="font-size:9px;font-family:var(--font-ui);color:var(--text3);margin-top:3px">Auto-detects Monk Martial Arts, racial natural weapons, and Tavern Brawler</div>
+      <div style="font-size:9px;font-family:var(--font-ui);color:var(--text3);margin-top:3px">Auto-detects Monk Martial Arts, natural weapons, and feats that change Unarmed Strikes</div>
     </div>
     <div style="display:flex;gap:8px;margin-top:16px">
       <button class="btn-primary" onclick="applyWeaponModal()">Save</button>
@@ -3630,6 +3621,7 @@
 <script>{{INCLUDE js/63-level-planner-sheet.js}}</script>
 <script>{{INCLUDE js/64-stat-roller.js}}</script>
 <script>{{INCLUDE js/65-creatures-quick-play.js}}</script>
+<script>{{INCLUDE js/65-school-emblems.js}}</script>
 <script>{{INCLUDE js/66-school-sigils.js}}</script>
 <script>{{INCLUDE js/67-glyph-finishes.js}}</script>
 <script>{{INCLUDE js/68-glyph-iphone.js}}</script>
@@ -3654,6 +3646,9 @@
 <script type="application/json" id="data-approved-modules">{{INCLUDE data/approved-modules.json}}</script>
 <script>{{INCLUDE js/88-content-read.js}}</script>
 <script>{{INCLUDE js/89-content.js}}</script>
+<script type="application/octet-stream" id="data-srd14">{{INCLUDE data/data-srd14.b64}}</script>
+<script>{{INCLUDE js/91-edition.js}}</script>
+<script>{{INCLUDE js/92-glyph-setting.js}}</script>
 <script>{{INCLUDE js/90-home.js}}</script>
 </body>
 </html>

@@ -10,6 +10,13 @@ A character sheet for fifth-edition tabletop RPGs (2024 rules) that runs in your
 - A library of every spell, item, class, species, background and creature in the SRD
 - Themes, a phone layout and PDF export
 
+## 5e or 5.5e
+
+Each character follows one edition, chosen in Quick Start or later under **5e / 5.5e rules** in the sheet's menu.
+
+- **5.5e** uses the 2024 rules (SRD 5.2).
+- **5e** uses the 2014 rules (SRD 5.1): its own classes, one subclass each, races with ability score increases, 319 spells, items, 334 creatures, conditions, exhaustion, rests, and starting equipment.
+
 ## Your characters stay with you
 
 Characters are saved in the browser you made them in, on that device. Nothing is sent anywhere. Clearing the browser's data deletes them, so use **Back up all** on the first page now and then. To move a character to another device, use **Save as a file** from its menu, then **Open a file** on the other one.
@@ -22,7 +29,6 @@ The game content comes from the openly licensed **System Reference Documents 5.1
 
 Not there yet:
 
-- The 2014 rules (SRD 5.1) as a ruleset of their own. Characters use the 2024 rules; only creatures that SRD 5.2 dropped come from 5.1.
 - Sharing characters with a group.
 
 ## Adding content

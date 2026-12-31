@@ -157,7 +157,7 @@ function simCreatureFromBeast(b) {
     attacks: (b.attacks || []).map(a => {
       const mod = a.ability === 2 ? m(sc[1]) : m(sc[0]);
       const dice = String(a.dmg || '').replace(/\s+[A-Za-z]+$/, '');
-      return { name: a.name, atkBonus: mod + pb, dmg: /d/.test(dice) && mod ? `${dice}${mod > 0 ? '+' : ''}${mod}` : dice, dmgType: a.dmgType || '', range: a.range || '', notes: a.desc || '' };
+      return { name: a.name, atkBonus: a.hit ?? mod + pb, dmg: /d/.test(dice) && mod ? `${dice}${mod > 0 ? '+' : ''}${mod}` : dice, dmgType: a.dmgType || '', range: a.range || '', notes: a.desc || '' };
     }),
     traits: [...(b.traits || []), ...(b.actions || [])].map(x => typeof x === 'string' ? x : `${x.name || ''}${x.desc ? ': ' + x.desc : ''}`),
   };

@@ -965,8 +965,8 @@ function pdfFillWildShapes(F, D, use, longText) {
     S('Skills.PassPerc', 10 + (b.skills?.perception ?? m(sc[4])));
     (b.attacks || []).slice(0, 2).forEach((a, x) => {
       const mod = a.ability === 2 ? m(sc[1]) : m(sc[0]), p = `Attack.${x + 1}.`;
-      S(p + 'Weapon', a.name); S(p + 'Range', a.range); S(p + 'To Hit', _pdfSign(mod + pb));
-      S(p + 'Damage', a.condition || (a.dmg ? `${a.dmg}${mod ? ' ' + _pdfSign(mod) : ''}`.replace(/\s+(Piercing|Slashing|Bludgeoning|Poison|Acid|Fire|Cold)\b/i, '') : '-'));
+      S(p + 'Weapon', a.name); S(p + 'Range', a.range); S(p + 'To Hit', _pdfSign(a.hit ?? mod + pb));
+      S(p + 'Damage', a.condition || (a.dmg ? `${a.dmg}${mod && /^\d+d/.test(a.dmg) ? ' ' + _pdfSign(mod) : ''}`.replace(/\s+(Piercing|Slashing|Bludgeoning|Poison|Acid|Fire|Cold)\b/i, '') : '-'));
       S(p + 'Damage Type', a.dmgType); S(p + 'Description', a.desc || a.notes || '');
     });
     const tr = [b.senses ? 'Senses: ' + b.senses : '', ...(b.traits || []), ...(b.actions || []), ...(b.attacks || []).slice(2).map(a => `${a.name}: ${a.dmg || ''}`)].filter(Boolean).map(pdfPlain).join('\n');

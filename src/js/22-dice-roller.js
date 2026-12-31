@@ -104,11 +104,11 @@
   // Settings belong to the open sheet (sheetPref), or to the device when no sheet is open.
   const P = k => (typeof sheetPref === 'function' ? sheetPref(k) : ls(({ diceOn: LS_ON, diceMode: LS_MODE, diceStyle: 'dice_style', diceWhere: 'dice_where', diceColour: 'dice_colour' })[k])) ?? null;
   const setP = (k, v) => { if (typeof setSheetPref === 'function') setSheetPref(k, v); };
-  const S = { on: true, mode: 'normal', last: null, open: false, err: '', count: 1, anim: 'a', style: '3d', where: 'sheet', colour: 'sheet', size: 'm', sound: 'off', setOpen: false };
+  const S = { on: true, mode: 'normal', last: null, open: false, err: '', count: 1, anim: 'a', style: '3d', where: 'sheet', colour: 'red', size: 'm', sound: 'off', setOpen: false };
   // on/off, Adv/Dis, flat or 3D, where the dice roll, their colour
   function loadPrefs() {
     S.on = P('diceOn') !== 'off'; S.mode = ['normal', 'adv', 'dis'].includes(P('diceMode')) ? P('diceMode') : 'normal';
-    S.style = P('diceStyle') === 'flat' ? 'flat' : '3d'; S.where = P('diceWhere') === 'panel' ? 'panel' : 'sheet'; S.colour = P('diceColour') || 'sheet'; S.size = ['s', 'm', 'l'].includes(P('diceSize')) ? P('diceSize') : 'm'; S.sound = P('diceSound') === 'on' ? 'on' : 'off';
+    S.style = P('diceStyle') === 'flat' ? 'flat' : '3d'; S.where = P('diceWhere') === 'panel' ? 'panel' : 'sheet'; S.colour = P('diceColour') || 'red'; S.size = ['s', 'm', 'l'].includes(P('diceSize')) ? P('diceSize') : 'm'; S.sound = P('diceSound') === 'on' ? 'on' : 'off';
   }
   loadPrefs();
   const is3d = () => S.style === '3d' && typeof window.Dice3D !== 'undefined';
@@ -1218,6 +1218,7 @@ html.m-ui #dr-log{left:0;right:0;top:0;bottom:0;width:auto;border-radius:0;z-ind
     return edge < innerWidth && edge > 420 ? { right: innerWidth - edge + 12 } : {};
   }
   window.diceRoll = (expr, opt) => roll(expr, opt);
+  window.diceLook = () => ({ is3d: S.on && is3d(), colour: S.colour, sound: S.sound === 'on' });   // for other windows that throw dice in a tray of their own (the stat roller)
   // a result worked out elsewhere (the Horde tab's mass attacks and saves), posted to the party log like any roll
   window.diceShareResult = function (o) {
     o = o || {}; const at = Date.now(), id = uuid(), kind = o.kind || 'other', total = Math.round(Number(o.total) || 0);

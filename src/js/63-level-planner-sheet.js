@@ -222,9 +222,9 @@ function _lpHead(L, n) {
     <div class="lp-dim" style="margin:-4px 0 12px">Everything below is the sheet's own panels, showing this character as it will be at level ${L}. What you change here is planned for level ${L}; your sheet itself is not touched until you get there.</div>`;
   h += _lpSec('Class', `<div style="display:flex;gap:6px;align-items:center"><select class="info-input lp-sel" onchange="lpSetClass(${L},this.value)">${keys.map(k => `<option value="${_lpE(k)}"${k === n.cls ? ' selected' : ''}>${_lpE(_lpClsName(k))}</option>`).join('')}</select><button class="tbtn" title="Browse classes in the library" onclick="lpPickClass(${L})">📚</button></div>
     <div class="lp-dim" style="margin-top:4px">Later levels follow this class until you change one. <a onclick="lpFillClass(${L})">Use ${_lpE(_lpClsName(n.cls))} for every later level</a></div>`);
-  if (n.needSub || (n.lv >= LP_SUB_LV && !n.sub && p.subs[n.cls])) {
+  if (n.needSub || (n.lv >= _subLv(n.cls) && !n.sub && p.subs[n.cls])) {
     const subs = ((SRD_CLASSES[n.cls] || {}).subclasses || []).filter(s => typeof vaultOkSubclass !== 'function' || vaultOkSubclass(n.cls, s));
-    h += _lpSec('Subclass', `<div style="display:flex;gap:6px;align-items:center"><select class="info-input lp-sel" onchange="lpSetSub('${_lpE(n.cls)}',this.value)"><option value="">- Choose -</option>${subs.map(s => `<option${p.subs[n.cls] === s ? ' selected' : ''}>${_lpE(s)}</option>`).join('')}</select><button class="tbtn" title="Browse subclasses in the library" onclick="lpPickSub('${_lpE(n.cls)}')">📚</button></div>`, `${_lpE(_lpClsName(n.cls))} ${LP_SUB_LV}`);
+    h += _lpSec('Subclass', `<div style="display:flex;gap:6px;align-items:center"><select class="info-input lp-sel" onchange="lpSetSub('${_lpE(n.cls)}',this.value)"><option value="">- Choose -</option>${subs.map(s => `<option${p.subs[n.cls] === s ? ' selected' : ''}>${_lpE(s)}</option>`).join('')}</select><button class="tbtn" title="Browse subclasses in the library" onclick="lpPickSub('${_lpE(n.cls)}')">📚</button></div>`, `${_lpE(_lpClsName(n.cls))} ${_subLv(n.cls)}`);
   }
   const feats = [...(n.features || []), ...(n.subFeatures || [])];
   if (feats.length) h += _lpSec('You gain', `<div class="lp-feats">${feats.map(x => `<span>${_lpE(x)}</span>`).join('')}</div>`);

@@ -82,7 +82,7 @@ function useDarkOnesBlessing() {
   if (typeof debouncedSave === 'function') debouncedSave();
 }
 window.useDarkOnesBlessing = useDarkOnesBlessing;
-const _sfeHasBlessing = () => _sfeLv('warlock') >= 3 && _sfeSub('warlock').includes('fiend');
+const _sfeHasBlessing = () => _sfeLv('warlock') >= _subLv('warlock') && _sfeSub('warlock').includes('fiend');
 
 if (typeof renderActiveEffects === 'function') {
   const _o = renderActiveEffects;
@@ -132,13 +132,13 @@ if (typeof _qpSpellMath === 'function') {
     const out = _o.apply(this, arguments);
     try {
       if (out && sp) {
-        const life = _sfeLv('cleric') >= 3 && _sfeSub('cleric').includes('life');
+        const life = _sfeLv('cleric') >= _subLv('cleric') && _sfeSub('cleric').includes('life');
         // Disciple of Life: a spell cast with a slot that restores HP gives 2 + the slot's level more
         if (out.heal && life && sp.level >= 1) out.heal.extra = (out.heal.extra || 0) + 2 + Math.max(sp.level, castLevel || sp.level);
         // Supreme Healing (Life 17): healing dice are not rolled - each die counts as its maximum
         if (out.heal && life && _sfeLv('cleric') >= 17) out.heal.maxed = true;
         // Foe Slayer (Ranger 20): Hunter's Mark's damage die is a d10
-        if (sp.key === 'hunters_mark' && _sfeLv('ranger') >= 20) out.dmg.forEach(d => { d.die = 10; });
+        if (sp.key === 'hunters_mark' && _sfeLv('ranger') >= 20 && !ed14()) out.dmg.forEach(d => { d.die = 10; });
       }
     } catch (e) {}
     return out;
@@ -163,7 +163,7 @@ if (typeof _sfxFields === 'function') {
   const _o = _sfxFields;
   _sfxFields = function (key) {
     const f = _o.apply(this, arguments);
-    try { if (f && key === 'hunters_mark' && Array.isArray(f.wDice) && _sfeLv('ranger') >= 20) { f.wDice = [f.wDice[0], 10, f.wDice[2]]; f.lines = (f.lines || []).map(l => l.replace('1d6', '1d10')); } } catch (e) {}
+    try { if (f && key === 'hunters_mark' && Array.isArray(f.wDice) && _sfeLv('ranger') >= 20 && !ed14()) { f.wDice = [f.wDice[0], 10, f.wDice[2]]; f.lines = (f.lines || []).map(l => l.replace('1d6', '1d10')); } } catch (e) {}
     return f;
   };
   window._sfxFields = _sfxFields;

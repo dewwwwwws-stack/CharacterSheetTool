@@ -1,6 +1,10 @@
 // wording a content module brings along ('' without it)
 const _BT = {};
 function _bt(id) { return _BT[id] || ''; }
+// Which rules the open character follows: '2014' (5e) or 2024 (5.5e, the default). The tables themselves are swapped by 91-edition.js.
+function ed14() { return typeof currentChar !== 'undefined' && !!currentChar && currentChar.ruleset === '2014'; }
+// the class level a subclass is chosen at
+function _subLv(cls) { return ed14() ? ({ cleric: 1, sorcerer: 1, warlock: 1, druid: 2, wizard: 2 })[String(cls || '').toLowerCase().trim()] || 3 : 3; }
 function _clsIs(x, base) { x = String(x || '').toLowerCase().trim(); return x === base || ({ warrior: 'fighter', shaman: 'barbarian', hunter: 'ranger', priest: 'cleric', mage: 'wizard', evoker: 'sorcerer' })[x] === base; }
 
 'use strict';
@@ -2800,7 +2804,7 @@ function dmBulkRest(type) {
   box.style.cssText = 'position:fixed;inset:0;z-index:10070;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);padding:16px';
   box.innerHTML = `<div role="dialog" aria-label="${label} for which party" style="width:min(380px,100%);max-height:80vh;overflow:auto;background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:14px;font-family:var(--font-ui);color:var(--text)">
       <div style="font-size:14px;font-weight:600;margin-bottom:4px">${label} - who?</div>
-      <div style="font-size:11px;color:var(--text3);margin-bottom:10px">${type === 'long' ? 'HP to full, spell slots and long- and short-rest uses back, half their Hit Dice back, one level of Exhaustion off - the same as each sheet\'s own Long Rest.' : 'Short-rest uses and Pact Magic slots come back - the same as each sheet\'s own Short Rest. Players spend their own Hit Dice.'}</div>
+      <div style="font-size:11px;color:var(--text3);margin-bottom:10px">${type === 'long' ? 'HP to full, spell slots and long- and short-rest uses back, Hit Dice back (half of them in 5e), one level of Exhaustion off - the same as each sheet\'s own Long Rest.' : 'Short-rest uses and Pact Magic slots come back - the same as each sheet\'s own Short Rest. Players spend their own Hit Dice.'}</div>
       ${opts.map(o => `<button type="button" class="tbtn" data-camp="${o.id}" style="display:flex;width:100%;align-items:center;gap:8px;justify-content:flex-start;margin-bottom:6px;padding:9px 10px;font-size:12px">${o.color ? `<span style="width:8px;height:8px;border-radius:50%;background:${o.color};flex:none"></span>` : ''}<span style="flex:1;text-align:left">${o.name}</span><span style="color:var(--text3)">${count(o.id)}</span></button>`).join('')}
       <button type="button" class="tbtn" data-cancel="1" style="width:100%;margin-top:4px;padding:8px;font-size:11px">Cancel</button>
     </div>`;
@@ -7166,7 +7170,7 @@ function enterApp() {
   } else if (currentChar?.themePreference) {
     applyThemeFull(currentChar.themePreference);
   } else {
-    document.documentElement.setAttribute('data-theme', 'default-dark');
+    document.documentElement.setAttribute('data-theme', 'plain-dark');
     const _themeBtn = document.getElementById('theme-toggle-btn');
     if (_themeBtn) _themeBtn.textContent = '☀';
   }
@@ -7496,7 +7500,7 @@ async function doLogout() {
   { const g = document.getElementById('dm-pin-gate'), c = document.getElementById('dm-content'); if (g) g.style.display = 'block'; if (c) c.style.display = 'none'; }
   try { const vr = document.getElementById('vault-root'); if (vr) { vr.style.display = 'none'; vr.dataset.mode = ''; } document.body.classList.remove('vault-on', 'vault-legacy'); } catch (e) {}
   applySheetPrefs();
-  applyThemeFull('default-dark');
+  applyThemeFull('plain-dark');
   document.getElementById('login-screen').style.display = '';
   document.getElementById('app').classList.remove('visible');
   document.getElementById('login-pin').value = '';
@@ -7888,10 +7892,6 @@ const CONDITIONS_5E = [
   'Blinded','Charmed','Deafened','Frightened',
   'Grappled','Incapacitated','Invisible','Paralyzed','Petrified',
   'Poisoned','Prone','Restrained','Stunned','Unconscious',
-  'Addled','Bewildered','Bleeding','Burning','Clumsy','Dazed',
-  'Defenseless','Distracted','Drakkenheim Madness',
-  'Enfeebled','Frozen','Helpless','Immobilized','Jinxed','Shocked',
-  'Sickened','Slowed','Staggered','Valor','Weakened'
 ];
 
 const CONDITION_INFO = {
@@ -9749,7 +9749,7 @@ const CLASS_CAPSTONE_ABILITY = {"barbarian": [20, ["str", "con"], "Primal Champi
 function getClassCapstoneAbilityBonus(ab) {
   let add = 0, max = 0, label = '';
   Object.entries(CLASS_CAPSTONE_ABILITY).forEach(([cls, [lv, abs, feat]]) => {
-    if (abs.includes(ab) && (getClassLevelCount(cls) || 0) >= lv) { add += 4; max = 25; label = feat; }
+    if (abs.includes(ab) && (getClassLevelCount(cls) || 0) >= lv) { add += 4; max = ed14() ? 24 : 25; label = feat; }
   });
   return { add, max, label };
 }
@@ -9820,7 +9820,7 @@ function getAbilityBreakdown(ab) {
   const base   = parseInt(layers.base[ab]) || 0;
   parts.push(`Base ${base}`);
 
-  const LAYER_LABELS = { background:'BG', featSlots:'ASI', featDetail:'Feat' };
+  const LAYER_LABELS = { background: ed14() ? 'Race' : 'BG', featSlots:'ASI', featDetail:'Feat' };
   for (const k of ['background','featSlots','featDetail']) {
     const v = parseInt(layers[k][ab]) || 0;
     if (v !== 0) parts.push(`${LAYER_LABELS[k]} ${v > 0 ? '+' : ''}${v}`);
@@ -11887,7 +11887,6 @@ function _inflateRaw(src) {
 }
 // Notes kept from the data:
 // ═══════════════════════════════════════════════════════════
-// THE GRIFFON'S SADDLEBAG (TGSB1/TGSB2) homebrew items - imported in
 // bulk from the table's own sourcebook. Descriptions are the original
 // source text with repeated weapon-property reminder paragraphs
 // (Finesse./Light./Thrown./etc.) stripped, since those are already
@@ -13687,7 +13686,7 @@ function casterLevelForClasses(classes) {
     const lvCount = entry.levels?.length || 0;
     const type = slotCasterType(entry.class, entry.subclass);
     if (type === 'full') casterLevel += lvCount;
-    else if (type === 'half') casterLevel += Math.ceil(lvCount / 2);
+    else if (type === 'half') casterLevel += ed14() ? Math.floor(lvCount / 2) : Math.ceil(lvCount / 2);
     else if (type === 'third') casterLevel += Math.floor(lvCount / 3);
   }
   return casterLevel;
@@ -13781,7 +13780,7 @@ function calcMulticlassHPMax(method) {
 
 // Exhaustion penalty to D20 tests (5.5e: -2 per level)
 function exhaustionD20Penalty() {
-  return (parseInt(currentChar?.exhaustion) || 0) * 2;
+  return ed14() ? 0 : (parseInt(currentChar?.exhaustion) || 0) * 2;
 }
 
 // what exhaustion takes off a spell attack: every place that shows or rolls one uses this
@@ -13891,6 +13890,7 @@ function renderASIModal() {
   });
 
   // Description
+  { const t = document.querySelector('.asi-tab[data-mode="background"]'); if (t) t.style.display = ed14() ? 'none' : ''; }
   const descEl = document.getElementById('asi-mode-desc');
   if (descEl) descEl.textContent = ASI_MODES[_asiMode]?.desc || '';
 
@@ -14323,8 +14323,6 @@ function onAbilityChange(ab) {
 // simply toggled on, with that caveat surfaced in the tooltip rather
 // than silently assumed.
 // Ability-check effects from conditions. Poisoned and Frightened apply to
-// ALL ability checks regardless of ability (per PHB'24). Addled, Clumsy,
-// and Enfeebled are homebrew (MoDk) conditions that instead target one
 // specific ability's checks (INT/WIS/CHA, DEX, and STR respectively) - so
 // this needs the skill's own ability to check correctly, not a single
 // blanket answer for every skill. Blinded and Deafened auto-fail any check
@@ -14338,9 +14336,6 @@ function getConditionCheckEffect(abilityKey, skillKey) {
   let disadvantage = false, autoFail = false;
   if (conds.includes('Poisoned'))   { disadvantage = true; sources.push('Poisoned'); }
   if (conds.includes('Frightened')) { disadvantage = true; sources.push('Frightened (while the source is in sight)'); }
-  if (['int', 'wis', 'cha'].includes(abilityKey) && conds.includes('Addled')) { disadvantage = true; sources.push('Addled'); }
-  if (abilityKey === 'dex' && conds.includes('Clumsy'))    { disadvantage = true; sources.push('Clumsy'); }
-  if (abilityKey === 'str' && conds.includes('Enfeebled')) { disadvantage = true; sources.push('Enfeebled'); }
   if (skillKey === 'perception') {
     if (conds.includes('Blinded'))  { autoFail = true; sources.push('Blinded (sight-based check)'); }
     if (conds.includes('Deafened')) { autoFail = true; sources.push('Deafened (hearing-based check)'); }
@@ -14356,8 +14351,6 @@ window.getConditionCheckDisadvantage = getConditionCheckDisadvantage;
 // ability checks generally. Restrained imposes Disadvantage on Dex
 // saves specifically. Paralyzed, Stunned, Unconscious, and Petrified all
 // cause an automatic failure on Str and Dex saves - not just
-// Disadvantage, an outright auto-fail per the condition rules. Addled,
-// Clumsy, Enfeebled, and Sickened are homebrew (MoDk) conditions with the
 // same ability-specific Disadvantage shape as Restrained, just targeting
 // different abilities.
 function getConditionSaveEffect(abilityKey) {
@@ -14366,10 +14359,6 @@ function getConditionSaveEffect(abilityKey) {
   const sources = [];
   let disadvantage = false, autoFail = false;
   if (abilityKey === 'dex' && conds.includes('Restrained')) { disadvantage = true; sources.push('Restrained'); }
-  if (['int', 'wis', 'cha'].includes(abilityKey) && conds.includes('Addled')) { disadvantage = true; sources.push('Addled'); }
-  if (abilityKey === 'dex' && conds.includes('Clumsy'))    { disadvantage = true; sources.push('Clumsy'); }
-  if (abilityKey === 'str' && conds.includes('Enfeebled')) { disadvantage = true; sources.push('Enfeebled'); }
-  if (abilityKey === 'con' && conds.includes('Sickened'))  { disadvantage = true; sources.push('Sickened'); }
   if (abilityKey === 'str' || abilityKey === 'dex') {
     ['Paralyzed', 'Stunned', 'Unconscious', 'Petrified'].forEach(c => {
       if (conds.includes(c)) { autoFail = true; sources.push(c); }
@@ -14766,8 +14755,7 @@ function renderSkillsBlock() {
   const abs   = getAbilities();
   const prof  = getProf();
   const exPen = exhaustionD20Penalty();
-  const joat  = hasJackOfAllTrades();
-  const halfProf = Math.floor(prof / 2);
+  const joatAll = hasJackOfAllTrades(), raProf = Math.ceil(prof / 2);
   // Armorer (Infiltrator model): Dampening Field grants Advantage on DEX (Stealth) checks
   const artiEntry2 = getClassEntry('artificer');
   const isInfiltratorArmorer = (artiEntry2?.subclass||'').toLowerCase() === 'armorer'
@@ -14780,6 +14768,7 @@ function renderSkillsBlock() {
     const mod     = abilityMod(abs[sk.ability]);
     const isProf  = !!currentChar.skill_profs[sk.key];
     const isExpert= !!currentChar.skill_expert[sk.key];
+    const _ra = remarkableAthlete14(sk.ability), joat = joatAll || _ra, halfProf = _ra ? raProf : Math.floor(prof / 2);
     const bonus   = isExpert ? prof * 2 : (isProf ? prof : (joat ? halfProf : 0));
     const orderBonus = getOrderSkillBonus(sk.key);
     let total = mod + bonus + orderBonus - exPen;
@@ -14800,7 +14789,7 @@ function renderSkillsBlock() {
     // JoAT badge - separate from the ADV badge, shown only when relevant
     // (not proficient/expert, since JoAT only fills that gap)
     const joatTag = (joat && !isProf && !isExpert)
-      ? `<span title="Jack of All Trades: +${halfProf}" style="font-family:var(--font-ui);font-size:8px;color:var(--accent2);letter-spacing:.5px;margin-left:2px">JoAT</span>`
+      ? `<span title="${_ra ? 'Remarkable Athlete' : 'Jack of All Trades'}: +${halfProf}" style="font-family:var(--font-ui);font-size:8px;color:var(--accent2);letter-spacing:.5px;margin-left:2px">${_ra ? 'RA' : 'JoAT'}</span>`
       : '';
 
     // Formula
@@ -14808,7 +14797,7 @@ function renderSkillsBlock() {
     skParts.push(`${sk.ability.toUpperCase()} ${mod >= 0 ? '+' : ''}${mod}`);
     if (isExpert)     skParts.push(`Expertise +${prof*2}`);
     else if (isProf)  skParts.push(`Prof +${prof}`);
-    else if (joat)    skParts.push(`JoAT +${halfProf}`);
+    else if (joat)    skParts.push(`${_ra ? 'Remarkable Athlete' : 'JoAT'} +${halfProf}`);
     if (orderBonus)   skParts.push(`${getOrderSkillBonusName(sk.key)} +${orderBonus}`);
     if (exPen > 0)    skParts.push(`Exh \u2212${exPen}`);
     const profSources = (isProf || isExpert) ? getSkillProfSources(sk.key) : [];
@@ -15700,8 +15689,9 @@ function recalcQuickStats() {
   // Alert feat grants full Prof Bonus to Initiative; Jack of All Trades grants half Prof
   // (rounded down) but only applies to checks that don't already include Prof - so Alert takes priority.
   const alertBonus = currentChar._alertBonus || 0;
-  const joatBonus  = (!alertBonus && typeof hasJackOfAllTrades === 'function' && hasJackOfAllTrades())
-    ? Math.floor(prof / 2) : 0;
+  const raInit = !alertBonus && remarkableAthlete14('dex') ? Math.ceil(prof / 2) : 0;
+  const joatBonus  = raInit || ((!alertBonus && typeof hasJackOfAllTrades === 'function' && hasJackOfAllTrades())
+    ? Math.floor(prof / 2) : 0);
   const classInitBonus = getClassInitiativeBonus(abs, prof);
   // Species trait that adds Proficiency Bonus to initiative (Harengon's
   // Hare-Trigger). It is the same bonus Alert gives, so the two don't stack
@@ -15714,7 +15704,7 @@ function recalcQuickStats() {
   const initParts = [`DEX ${dexMod >= 0 ? '+' : ''}${dexMod}`];
   if (alertBonus) initParts.push(`Alert +${alertBonus}`);
   else if (speciesInit) initParts.push(`Hare-Trigger +${speciesInit}`);
-  else if (joatBonus) initParts.push(`JoAT +${joatBonus}`);
+  else if (joatBonus) initParts.push(`${raInit ? 'Remarkable Athlete' : 'JoAT'} +${joatBonus}`);
   classInitBonus.parts.forEach(p => initParts.push(p));
   if (exPen > 0) initParts.push(`Exh \u2212${exPen}`);
   const initFormula = initParts.join(' + ').replace('+ \u2212','\u2212') + ` = ${initStr}`;
@@ -15836,7 +15826,7 @@ function calcSpeed() {
   const superiorStride = isEffectActive('mutable_form') && mutableFormImfChoice() === 'superior_stride';
 
   const exLevel   = parseInt(currentChar.exhaustion) || 0;
-  const penalty   = exLevel * 5;
+  const penalty   = ed14() ? 0 : exLevel * 5;
   const featBonus = parseInt(currentChar._featSpeedBonus) || 0;
   const mutableFormSpeedBonus = isEffectActive('mutable_form') ? 5 : 0;
   // Armorer (Infiltrator model): Powered Steps grants +5 ft Speed
@@ -15869,13 +15859,14 @@ function calcSpeed() {
   const barbarianLv = getClassLevelCount('barbarian') || getClassLevelCount('shaman');
   const fastMovementBonus = (barbarianLv >= 5 && !_umWearingHeavyArmor) ? 10 : 0;
   const rangerLv = getClassLevelCount('ranger');
-  const rovingActive = rangerLv >= 6 && !_umWearingHeavyArmor;
+  const rovingActive = !ed14() && rangerLv >= 6 && !_umWearingHeavyArmor;
   const rovingBonus = rovingActive ? 10 : 0;
   // Oath of Glory's Aura of Alacrity (level 7): "Your Speed increases by 10 feet."
   const _gloryEntry = getAllClasses().find(e => (e.class||'').toLowerCase().trim() === 'paladin' && /oath of glory/i.test(e.subclass||''));
   const alacrityBonus = (_gloryEntry?.levels?.length || 0) >= 7 ? 10 : 0;
   const _armStrPen = (_umArmorData && _umArmorData.strReq && (getAbilities().str || 10) < _umArmorData.strReq) ? 10 : 0;
   let final = Math.max(0, base + featBonus + mutableFormSpeedBonus + infiltratorSpeedBonus + unarmoredMovementBonus + fastMovementBonus + rovingBonus + alacrityBonus - penalty - _armStrPen);
+  if (ed14() && exLevel >= 2) final = exLevel >= 5 ? 0 : Math.floor(final / 2);   // 2014 Exhaustion: half Speed at 2, none at 5
 
   // after flat bonuses/penalties, same convention as other halving effects.
 
@@ -16283,8 +16274,9 @@ function calcAC() {
       candidates.push(10 + dex + abilityMod(abs.con));            // Unarmored Defense (CON)
     if (!shield && (hasClass('monk') || monkSub.includes('mercy') || monkSub.includes('open hand') || monkSub.includes('shadow') || monkSub.includes('four elements') || monkSub.includes('kensei') || monkSub.includes('drunken') || monkSub.includes('long death') || monkSub.includes('sun soul') || monkSub.includes('astral self')))   // a Monk's Unarmored Defense needs no Shield
       candidates.push(10 + dex + abilityMod(abs.wis));            // Unarmored Defense (WIS)
-    if ((sorcSub.includes('draconic') && getClassLevelCount('sorcerer') >= 3) || palSub.includes('noble genies'))
+    if ((sorcSub.includes('draconic') && !ed14() && getClassLevelCount('sorcerer') >= 3) || palSub.includes('noble genies'))
       candidates.push(10 + dex + abilityMod(abs.cha));            // Unarmored Defense (CHA)
+    if (ed14() && sorcSub.includes('draconic')) candidates.push(13 + dex);   // Draconic Resilience (2014)
     getSubclassUnarmoredDefenses(!!shield).forEach(u => candidates.push(10 + dex + abilityMod(abs[u.ab])));
   }
 
@@ -16392,8 +16384,9 @@ function calcACBreakdown() {
       candidates.push({ val: 10 + dex + con, label: `Unarmored Defense: 10 + DEX ${s(dex)} + CON ${s(con)}` });
     if (!shield && (hasClass('monk') || monkSub2.includes('mercy') || monkSub2.includes('open hand') || monkSub2.includes('shadow') || monkSub2.includes('four elements') || monkSub2.includes('kensei') || monkSub2.includes('drunken') || monkSub2.includes('long death') || monkSub2.includes('sun soul') || monkSub2.includes('astral self')))
       candidates.push({ val: 10 + dex + wis, label: `Unarmored Defense: 10 + DEX ${s(dex)} + WIS ${s(wis)}` });
-    if ((sorcSub2.includes('draconic') && getClassLevelCount('sorcerer') >= 3) || palSub2.includes('noble genies'))
+    if ((sorcSub2.includes('draconic') && !ed14() && getClassLevelCount('sorcerer') >= 3) || palSub2.includes('noble genies'))
       candidates.push({ val: 10 + dex + cha, label: `Unarmored Defense: 10 + DEX ${s(dex)} + CHA ${s(cha)}` });
+    if (ed14() && sorcSub2.includes('draconic')) candidates.push({ val: 13 + dex, label: `Draconic Resilience: 13 + DEX ${s(dex)}` });
     getSubclassUnarmoredDefenses(!!shield).forEach(u => { const m = abilityMod(abs[u.ab]); candidates.push({ val: 10 + dex + m, label: `${u.feature}: 10 + DEX ${s(dex)} + ${u.ab.toUpperCase()} ${s(m)}` }); });
   }
 
@@ -16666,7 +16659,7 @@ function getSubclassHpBonus() {
   if (!currentChar) return 0;
   const e = getAllClasses().find(x => _clsIs((x.class || '').toLowerCase().trim(), 'sorcerer'));
   const lv = getClassLevelCount('sorcerer');
-  return (e && /draconic/i.test(e.subclass || '') && lv >= 3) ? lv : 0;
+  return (e && /draconic/i.test(e.subclass || '') && lv >= _subLv('sorcerer')) ? lv : 0;
 }
 window.getSubclassHpBonus = getSubclassHpBonus;
 
@@ -17277,8 +17270,6 @@ function renderConditions() {
   }
 }
 
-// Generic condition-description modal - Blinded, Poisoned, all the MoDk
-// conditions (Addled, Bleeding, Weakened, etc.), anything with a
 // use this: they're cumulative-level mechanics with their own dedicated
 // tracked UI (pips, mutation rolls) that this simple lookup doesn't
 // attempt to replicate - this is just "what does this condition do."
@@ -17700,7 +17691,7 @@ function toggleRageActive() {
   const level = getLevel();
   const barbLv = getClassLevelCount('barbarian') || getClassLevelCount('shaman') || 0;
   const maxByLevel = [0,2,2,3,3,3,4,4,4,4,4,4,5,5,5,5,5,6,6,6,6];
-  const _rageMax = maxByLevel[Math.min(barbLv, 20)] || 0, max = typeof resEditMax === 'function' ? resEditMax('rage', _rageMax) : _rageMax;
+  const _rageMax = ed14() && barbLv >= 20 ? 99 : maxByLevel[Math.min(barbLv, 20)] || 0, max = typeof resEditMax === 'function' ? resEditMax('rage', _rageMax) : _rageMax;
   const used = parseInt(currentChar.resources?.rage) || 0;
   const avail = Math.max(0, max - used);
 
@@ -18593,9 +18584,7 @@ function renderExhaustion() {
 // has no data for, so this only surfaces the roll/result - it doesn't
 // calculation here, since the sheet doesn't compute Hit Dice HP gains -
 // see the note in the panel). Levels 4 and 5 grant real conditions
-// (Weakened, Dazed) per the symptom table - this is the actual
 // mechanical hook, auto-toggling those exactly like an item-driven sync
-// this sync itself added, so it never touches a Weakened/Dazed the
 // player toggled on manually for an unrelated reason.
 
 
@@ -18946,6 +18935,8 @@ function populateMainSheet() {
   if (!currentChar) return;
   const c = currentChar;
   window._sheetPopulatedFor = c.id;
+  { const n = String(deobfuscateText(c.notes_bg) || '').trim(); c.backstory = deobfuscateText(c.backstory); if (n) c.backstory = [String(c.backstory || '').trimEnd(), n].filter(Boolean).join('\n\n'); c.notes_bg = ''; delete c.backstoryPrivate;
+    const own = c.customConditions = Array.isArray(c.customConditions) ? c.customConditions : []; for (const x of c.conditions || []) if (!CONDITIONS_5E.includes(x) && !own.includes(x)) own.push(x); }
 
   // Text / number inputs with data-key
   document.querySelectorAll('input[data-key],textarea[data-key],select[data-key]').forEach(el => {
@@ -19868,7 +19859,7 @@ function renderSpellStats() {
     } else if (isSwapOnLR(sc.cls)) {
       const wiz5 = _clsIs(sc.cls, 'wizard') && sc.level >= 5;
       noteEl.textContent = `Prepared limit: ${prepBreakdown} = ${Math.max(1,prepMax)} max. Swap freely on Long Rest.`
-        + (wiz5 ? ' Memorize Spell: swap one prepared spell on Short Rest.' : '');
+        + (wiz5 && !ed14() ? ' Memorize Spell: swap one prepared spell on Short Rest.' : '');
     } else if (isSwapOnLU(sc.cls)) {
       noteEl.textContent = `Swap one spell when you gain a level.`;
     } else {
@@ -20999,11 +20990,13 @@ function ensureSpellData() {
 // Swap on Long Rest: prep/unprep freely between long rests
 // PHB 2024: Cleric, Druid, Paladin, Ranger, Artificer, Wizard
 function isSwapOnLR(cls) {
+  if (ed14() && cls?.toLowerCase() === 'ranger') return false;
   return ['cleric','druid','paladin','ranger','artificer','wizard'].includes(cls?.toLowerCase());
 }
 // Swap on Level Up: fixed list, replace one spell when gaining a level
 // PHB 2024: Bard, Sorcerer, Warlock, Psion (EK/AT handled via subclass check)
 function isSwapOnLU(cls) {
+  if (ed14() && cls?.toLowerCase() === 'ranger') return true;
   return ['bard','sorcerer','warlock','psion'].includes(cls?.toLowerCase());
 }
 // Aliases so existing call sites keep working
@@ -21070,6 +21063,12 @@ function getClassPreparedMax(cls, lv) {
   const type = cd.spellcasting?.type;
   let classMax = 0;
 
+  if (ed14()) {   // 2014: a known-spells table, or class level (half for paladins) plus the ability modifier
+    const known = cd.spellcasting?.spellsKnown;
+    if (known) return known[Math.min(lv, 20) - 1] || 0;
+    if (type === 'half' && cls !== 'artificer') return lv < 2 ? 0 : Math.max(1, Math.floor(lv / 2) + mod);
+    if (type === 'full' || type === 'half') return Math.max(1, (type === 'half' ? Math.floor(lv / 2) : lv) + mod);
+  }
   if (_clsIs(cls, 'sorcerer')) {
     classMax = SORCERER_PREPARED_TABLE_2024[Math.min(lv, SORCERER_PREPARED_TABLE_2024.length) - 1] || 0;
   } else if (cls === 'bard' || cls === 'psion') {
@@ -23118,7 +23117,7 @@ function getPotentSpellcastingBonus(spellKey) {
   const txt = String(sp.descFull || sp.desc || '');
   if (!(typeof CANTRIP_DAMAGE !== 'undefined' && CANTRIP_DAMAGE[spellKey]) && !/\d+d\d+[^.]*damage/i.test(txt)) return 0;
   const cc = currentChar.class_choices || {};
-  const ok = (cls, key) => cc[key] === 'potent_spellcasting' && (getClassLevelCount(cls) || 0) >= 7 && (sp.classes || []).includes(cls);
+  const ok = (cls, key) => !ed14() && cc[key] === 'potent_spellcasting' && (getClassLevelCount(cls) || 0) >= 7 && (sp.classes || []).includes(cls);
   if (!ok('druid', 'elemental_fury') && !ok('cleric', 'blessed_strikes')) return 0;
   return abilityMod(getAbilities().wis);
 }
@@ -23144,9 +23143,9 @@ function getSpellOneRollBonuses(spellKey, types) {
   const lvOf = (cls, sub) => { const e = ents.find(x => (x.class || '').toLowerCase() === cls && (x.subclass || '').toLowerCase() === sub); return e ? (e.levels || []).length : 0; };
   const aff = String(currentChar.class_choices?.draconic_affinity || '').toLowerCase();
   const ty = (types || spellDamageTypes(spellKey)).map(t => String(t || '').toLowerCase());
-  if (aff && lvOf('sorcerer', 'draconic sorcery') >= 6 && ty.includes(aff))
+  if (aff && Math.max(lvOf('sorcerer', 'draconic sorcery'), lvOf('sorcerer', 'draconic bloodline')) >= 6 && ty.includes(aff))
     out.push({ label: 'Elemental Affinity', abl: 'Charisma', mod: abilityMod(getAbilities().cha), type: aff });
-  if (lvOf('wizard', 'evoker') >= 10 && sp.school === 'Evocation' && (sp.classes || []).includes('wizard'))
+  if (Math.max(lvOf('wizard', 'evoker'), lvOf('wizard', 'school of evocation')) >= 10 && sp.school === 'Evocation' && (sp.classes || []).includes('wizard'))
     out.push({ label: 'Empowered Evocation', abl: 'Intelligence', mod: abilityMod(getAbilities().int), type: null });
   return out;
 }
@@ -23379,7 +23378,7 @@ function calcWeaponAttack(entry) {
   // Frenzy (Path of the Berserker): bonus dice on the first hit each turn while Raging + using Reckless Attack
   let frenzyDieStr = null;
   const _berserkerLv = (getSubclassKey('barbarian', getClassEntry('barbarian')?.subclass || '') === 'barbarian/berserker') ? getClassLevelCount('barbarian') : 0;
-  if (_berserkerLv >= 3 && abilityKey === 'str' && isEffectActive('rage') && isEffectActive('reckless_attack')) {
+  if (!ed14() && _berserkerLv >= 3 && abilityKey === 'str' && isEffectActive('rage') && isEffectActive('reckless_attack')) {
     frenzyDieStr = _berserkerLv >= 16 ? '4d6' : _berserkerLv >= 9 ? '3d6' : '2d6';
   }
 
@@ -26347,7 +26346,7 @@ function getClassFeaturesByLevel(clsKey, subKey) {
   if (subKey) {
     (SRD_SUBCLASSES[subKey]?.features || []).forEach(f => {
       if (!f?.name || !f.level) return;
-      const lv = Math.max(3, f.level);
+      const lv = Math.max(_subLv(clsKey), f.level);
       if (!byLevel[lv]) byLevel[lv] = [];
       byLevel[lv].push(f.name);
     });
@@ -26513,7 +26512,7 @@ function renderScalingTableParts(cls, sub, clsLevel) {
   // table above (it has its own combined shape already).
   if (spellType && spellType !== 'warlock') {
     const slotData = SPELL_SLOT_TABLES[spellType];
-    const countColLabel = 'Prepared';     // every 2024 class prepares; the counts are the ones the sheet itself allows
+    const countColLabel = ed14() && getClassData(key)?.spellcasting?.spellsKnown ? 'Known' : 'Prepared';     // every 2024 class prepares; the counts are the ones the sheet itself allows
     const _real = (fn, lv, was) => { try { return fn(key, lv, sub) || was; } catch (e) { return was; } };
     baseTable.columns = baseTable.columns.filter(c => c.key !== 'cantrips' && c.key !== 'known');
     baseTable.columns = [
@@ -26781,20 +26780,21 @@ function renderAttacksPanel() {
     }
     hasAnyAttack = true;
 
-    // Flurry of Blows (lv1+): 2 unarmed strikes as Bonus Action, costs 1 Focus Point
+    // Flurry of Blows (lv1+): 2 unarmed strikes as Bonus Action, costs 1 ${_fp}
     // (3 at Monk level 10+, once Heightened Focus improves Monk's Focus)
-    const fobStrikeCount = monkLvForAtk >= 10 ? 'three' : 'two';
+    const fobStrikeCount = monkLvForAtk >= 10 && !ed14() ? 'three' : 'two', _fp = ed14() ? 'Ki Point' : 'Focus Point';
     const fobRow = document.createElement('div');
     fobRow.className = 'attack-row';
     fobRow.style.cssText = 'background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);display:grid;grid-template-columns:minmax(100px,160px) minmax(120px,1fr) auto auto;gap:0 8px;align-items:start;padding:5px 8px;margin-bottom:4px;cursor:pointer';
-    fobRow.title = 'View full Monk\'s Focus feature';
-    fobRow.onclick = () => jumpToFeatureByName("Monk's Focus");
+    if (ed14() && monkLvForAtk < 2) fobRow.style.display = 'none';
+    fobRow.title = 'View the full feature';
+    fobRow.onclick = () => jumpToFeatureByName(ed14() ? "Flurry of Blows" : "Monk's Focus");
     fobRow.innerHTML = `
       <div>
         <div class="attack-name">Flurry of Blows</div>
-        <div class="attack-sub">Bonus Action · 1 Focus Point · 2× Unarmed · DEX or STR</div>
+        <div class="attack-sub">Bonus Action · 1 ${_fp} · 2× Unarmed · DEX or STR</div>
       </div>
-      <div style="font-family:var(--font-body);font-size:11px;color:var(--text2);padding:0 8px"><strong>Flurry of Blows.</strong> You can expend 1 Focus Point to make <span style="color:var(--accent);font-weight:600">${fobStrikeCount}</span> Unarmed Strikes as a Bonus Action. <span style="text-decoration:underline;cursor:pointer" onclick="event.stopPropagation();openInventoryItemDetailModal({weaponKey:'unarmed_strike'},'weapon')">See full Unarmed Strike rules →</span></div>
+      <div style="font-family:var(--font-body);font-size:11px;color:var(--text2);padding:0 8px"><strong>Flurry of Blows.</strong> You can expend 1 ${_fp} to make <span style="color:var(--accent);font-weight:600">${fobStrikeCount}</span> Unarmed Strikes as a Bonus Action. <span style="text-decoration:underline;cursor:pointer" onclick="event.stopPropagation();openInventoryItemDetailModal({weaponKey:'unarmed_strike'},'weapon')">See full Unarmed Strike rules →</span></div>
       <div style="text-align:center" title="${monkAtkBreakdown.replace(/"/g,'&quot;')}"><div class="attack-stat" style="cursor:help">${atkStr}</div><div class="attack-stat-label">To Hit</div></div>
       <div style="text-align:center" title="${monkDmgBreakdown.replace(/"/g,'&quot;')}"><div class="attack-stat" style="font-size:11px;cursor:help">1d${monkDieSize}${dmgBonus} Bludg.</div><div class="attack-stat-label">× 2 Damage</div></div>
     `;
@@ -27047,7 +27047,7 @@ function renderAttacksPanel() {
     const isRangerForHM = getAllClasses().some(e => _clsIs(e.class?.toLowerCase(), 'ranger') && (e.levels?.length || 0) >= 1)
       || _clsIs((currentChar?.class || '').toLowerCase(), 'ranger');
     if (isRangerForHM) {
-      const hmDie = (typeof getClassLevelCount === 'function' ? getClassLevelCount('ranger') : 0) >= 20 ? '1d10' : '1d6';
+      const hmDie = (typeof getClassLevelCount === 'function' ? getClassLevelCount('ranger') : 0) >= 20 && !ed14() ? '1d10' : '1d6';
 
       if (hasAnyAttack) {
         const sep = document.createElement('div');
@@ -29720,8 +29720,8 @@ function syncHeroicInspirationResource() {
     entry = { id: 'heroic_inspiration', name: 'Heroic Inspiration', max: 1, minLevel: 0, _builtin: true };
     currentChar.customResources.unshift(entry);
   }
-  entry._builtin = true;
-  entry.desc = isHuman
+  entry._builtin = true; entry.name = ed14() ? 'Inspiration' : 'Heroic Inspiration';
+  entry.desc = ed14() ? 'Spend it for advantage on one attack roll, saving throw, or ability check. The DM gives it; you can hold one at a time, or hand it to another player.' : isHuman
     ? `Reroll a d20 after seeing the result, before the DM says whether it succeeds - ${String((typeof getRaceData === 'function' && getRaceData(currentChar.race)?.name) || 'Human').replace(/\s*\([^)]*\)\s*$/, '')} (Resourceful).`
     : 'Reroll a d20 after seeing the result, before the DM says whether it succeeds. Granted situationally by the DM - starts unavailable until they grant it; reset it yourself when you gain or spend it.';
   entry.recovery = isHuman ? 'long' : '';
@@ -35064,9 +35064,9 @@ function renderClassFeatures() {
       // 2024 rules guarantee no subclass feature unlocks before level 3 for
       // any class, but a lot of the underlying data (mostly older Domain/
       // Circle-style subclasses) still has features tagged at level 1 or 2.
-      subData.features.filter(f => Math.max(3, f.level) <= eLv).forEach((f, i) => {
+      subData.features.filter(f => Math.max(_subLv(cls), f.level) <= eLv).forEach((f, i) => {
         classEntries.push({
-          id: `scf_${ci}_${i}`, name: f.name, level: Math.max(3, f.level),
+          id: `scf_${ci}_${i}`, name: f.name, level: Math.max(_subLv(cls), f.level),
           source: subData.name || entry.subclass,
           desc: f.desc, usages: f.usages, recovery: f.recovery,
           isTable: f.isTable || false, subKey, cls,
@@ -35168,6 +35168,9 @@ function getSubclassKey(cls, sub) {
   // Map subclass display name to file key
     const subMap = {
     'aberrant sorcery':'aberrant',
+    'draconic bloodline':'draconic',
+    'school of evocation':'evoker',
+    'way of the open hand':'open hand',
     'abjurer':'abjurer',
     'alchemist':'alchemist',
     'ancestral':'ancestral',
@@ -35507,6 +35510,7 @@ function getSubclassChoiceDefs(cls, sub, clsLevel) {
   const subLower = sub.toLowerCase().trim();
   const level = clsLevel; // alias for readability
 
+  if (ed14() && window._ed14SubDefs) { const L = window._ed14SubDefs(cls, subLower, level); if (L) return L; }
   // Draconic: Elemental Affinity choice
   if (_clsIs(cls, 'sorcerer') && subLower === 'draconic sorcery' && level >= 6) {
     defs.push({
@@ -38194,7 +38198,7 @@ function renderResourceTracker() {
         // same reasoning as the Features tab fix - but a lot of the
         // underlying resource data has minLevel:1 as an unexamined
         // default rather than an intentional level-1 unlock, so clamp it.
-        if (eLv >= Math.max(3, r.minLevel||1) && (getResourceMax(r, eLv, prof) > 0 || r.type === 'modal-button') && !allDefs.find(d => d.id === r.id)) {
+        if (eLv >= Math.max(_subLv(eCls), r.minLevel||1) && (getResourceMax(r, eLv, prof) > 0 || r.type === 'modal-button') && !allDefs.find(d => d.id === r.id)) {
           const matchingFeature = subFeaturesForDesc.find(f => f.name === (r.featureName || r.name));
           let withOverride;
           if (r.desc) {
@@ -38331,7 +38335,7 @@ function renderResourceTracker() {
     if (!subData?.features) return;
     subData.features.forEach(f => {
       if (!f.usages || !f.recovery || f.isTable) return;
-      if (eLv < Math.max(3, f.level||1)) return;
+      if (eLv < Math.max(_subLv(eCls), f.level||1)) return;
       const id = 'scfeat_' + eSubKey.replace(/[^a-z0-9]/g,'_') + '_' + f.name.replace(/[^a-z0-9]/gi,'_').toLowerCase();
       if (allDefs.find(d => d.id === id)) return;
       if (f.requiresChoice && !f.requiresChoice.anyOf.includes((currentChar.class_choices?.[f.requiresChoice.id] || '').toLowerCase())) return;
@@ -39853,12 +39857,12 @@ function buildAllResourceDefs() {
       const _seenSubResNames = new Set();
       [...(SRD_SUBCLASS_RESOURCES[eSubKey]||[]), ...(SUPPLEMENTAL_SUBCLASS_RESOURCES[eSubKey]||[])]
         .filter(r => { if (_seenSubResNames.has(r.name)) return false; _seenSubResNames.add(r.name); return true; })
-        .filter(r => eLv >= Math.max(3, r.minLevel||1))
+        .filter(r => eLv >= Math.max(_subLv(eCls), r.minLevel||1))
         .forEach(r => add({ ...r, _resClass: eCls }));
       // Auto-generated subclass feature resources
       const subData = SRD_SUBCLASSES[eSubKey];
       (subData?.features||[]).forEach(f => {
-        if (!f.usages || !f.recovery || f.isTable || eLv < Math.max(3, f.level||1)) return;
+        if (!f.usages || !f.recovery || f.isTable || eLv < Math.max(_subLv(eCls), f.level||1)) return;
         // Skip if a curated resource (SRD_SUBCLASS_RESOURCES / SUPPLEMENTAL_
         // SUBCLASS_RESOURCES, added just above) already represents this
         // exact feature. Without this check, any feature that's BOTH
@@ -40110,7 +40114,7 @@ function _longRestData() {
   if (!currentChar.hd_used_by_class) currentChar.hd_used_by_class = {};
   const hdClasses = getAllClasses();
   const totalDice = hdClasses.reduce((s, e) => s + (e.levels?.length || 0), 0);
-  let hdRecoverBudget = totalDice > 0 ? Math.max(1, Math.ceil(totalDice / 2)) : 0;
+  let hdRecoverBudget = totalDice > 0 ? (ed14() ? Math.max(1, Math.floor(totalDice / 2)) : totalDice) : 0;
   hdClasses.forEach(entry => {
     const clsKey = (entry.class || '').toLowerCase();
     if (!clsKey || hdRecoverBudget <= 0) return;
@@ -40617,6 +40621,7 @@ function renderRacialTraits() {
 function hasJackOfAllTrades() {
   return getClassLevelCount('bard') >= 2;
 }
+function remarkableAthlete14(ab) { return ed14() && ['str', 'dex', 'con'].includes(ab) && /champion/i.test(getClassEntry('fighter')?.subclass || '') && getClassLevelCount('fighter') >= 7; }
 
 // (Jack of All Trades and the Infiltrator Armorer's Dampening Field badge
 // are applied directly inside renderSkillsBlock - previously this was a
@@ -40684,6 +40689,37 @@ function getCustomBgToolOptions() {
   return [...categoryChoices, ...flat];
 }
 
+let _cbgFeatFind = '', _cbgFeatOpen = '';
+function _cbgFeatGist(desc) {
+  const seg = String(desc || '').replace(/\\n/g, '\n').split(/\n|\|/).map(x => x.replace(/[*•]/g, '').trim()).filter(Boolean), heads = [];
+  for (const x of seg) { const m = x.match(/^([A-Z][\w'’\-]*(?: [\w'’\-]+){0,5})\.\s+\S/); if (m && !/^(You|When|While|As|If|Once|This|The|Each|Choose|Whenever)\b/.test(m[1])) heads.push(m[1]); }
+  if (heads.some(h => h !== 'Repeatable')) return heads.join(' · ');
+  const t = seg.find(x => !/^(you gain the following|repeatable\b)/i.test(x)) || ''; let one = (t.match(/^.*?[.!](?=\s|$)/) || [t])[0]; if (one.length < 70) one = [one, (seg[seg.indexOf(t) + 1] || t.slice(one.length)).trim()].filter(Boolean).join(' ');
+  return one.length > 130 ? one.slice(0, 127).replace(/\s+\S*$/, '') + '…' : one;
+}
+function renderCbgFeats() {
+  const box = document.getElementById('cbg-feat-list'); if (!box) return;
+  const esc = x => String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const val = document.getElementById('cbg-feat').value, text = n => { const f = findFeatCatalogEntry(n) || {}; return f.desc || f.description || ''; };
+  if (val) {
+    box.innerHTML = `<div class="cbg-feat-picked"><div class="cbg-feat-top"><b>${esc(val)}</b><button type="button" class="tbtn" data-change>Change</button></div><div class="cbg-feat-text">${formatFeatDescHtml(text(val)) || 'No description is saved for this feat.'}</div></div>`;
+    return;
+  }
+  const all = getOriginFeatOptions(), q = _cbgFeatFind.trim().toLowerCase(), rows = q ? all.filter(f => (f.name + ' ' + text(f.name)).toLowerCase().includes(q)) : all;
+  const list = rows.map(f => { const d = text(f.name), open = _cbgFeatOpen === f.name;
+    return `<div class="cbg-feat${open ? ' open' : ''}"><button type="button" class="cbg-feat-head" data-open="${esc(f.name)}" aria-expanded="${open}"><span><b>${esc(f.name)}</b>${open ? '' : `<small>${esc(_cbgFeatGist(d))}</small>`}</span><i aria-hidden="true">${open ? '−' : '+'}</i></button>${open ? `<div class="cbg-feat-text">${formatFeatDescHtml(d) || 'No description is saved for this feat.'}</div><button type="button" class="btn-primary" data-pick="${esc(f.name)}">Choose ${esc(f.name)}</button>` : ''}</div>`; }).join('') || '<div class="cbg-feat-none">No Origin feat matches that.</div>';
+  const had = box.querySelector('.cbg-feat-rows');
+  if (had) { const y = had.scrollTop; had.innerHTML = list; had.scrollTop = y; }
+  else box.innerHTML = `${all.length > 6 ? `<input class="info-input" type="search" id="cbg-feat-find" placeholder="Search ${all.length} feats by name or effect" aria-label="Search Origin feats" value="${esc(_cbgFeatFind)}">` : ''}<div class="cbg-feat-rows">${list}</div>`;
+}
+document.addEventListener('input', e => { if (e.target.id === 'cbg-feat-find') { _cbgFeatFind = e.target.value; renderCbgFeats(); const r = document.querySelector('#cbg-feat-list .cbg-feat-rows'); if (r) r.scrollTop = 0; } });
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('#cbg-feat-list button'); if (!b) return;
+  if (b.dataset.open !== undefined) { _cbgFeatOpen = _cbgFeatOpen === b.dataset.open ? '' : b.dataset.open; renderCbgFeats(); const o = document.querySelector('#cbg-feat-list .cbg-feat.open'); if (o) o.scrollIntoView({ block: 'nearest' }); return; }
+  document.getElementById('cbg-feat').value = b.dataset.pick || ''; _cbgFeatFind = ''; _cbgFeatOpen = '';
+  document.getElementById('cbg-feat-list').innerHTML = ''; renderCbgFeats(); document.getElementById('cbg-feat-row').scrollIntoView({ block: 'nearest' });
+});
+
 function openCustomBackgroundBuilder() {
   if (!currentChar) return;
   const existing = currentChar.customBackground;
@@ -40707,11 +40743,12 @@ function openCustomBackgroundBuilder() {
         onchange="enforceCbgCheckboxLimit('cbg-skills', 'cbg-skill-cb', 2)"/> ${s.name}
     </label>`).join('');
 
-  // Origin feat dropdown
-  const featSel = document.getElementById('cbg-feat');
-  const feats = getOriginFeatOptions();
-  featSel.innerHTML = '<option value="">- Choose an Origin feat -</option>'
-    + feats.map(f => `<option value="${f.name.replace(/"/g,'&quot;')}" ${existing?.originFeat===f.name?'selected':''}>${f.name}</option>`).join('');
+  const _e14 = ed14(); for (const id of ['cbg-abil-row', 'cbg-feat-row']) document.getElementById(id).style.display = _e14 ? 'none' : '';
+  document.getElementById('cbg-note').textContent = _e14 ? 'Two skills, a tool, some starting equipment and a feature, as in the 5e rules. Ability scores come from your race instead.' : 'Follows the 2024 rules for the parts of a background. Ability scores are informational only, as on every other background here: apply the +2/+1 (or +1/+1/+1) when you set your final scores.';
+  // Origin feat: a list that says what each one does
+  document.getElementById('cbg-feat').value = existing?.originFeat || '';
+  _cbgFeatFind = ''; _cbgFeatOpen = ''; document.getElementById('cbg-feat-list').innerHTML = '';
+  renderCbgFeats();
 
   // Tool dropdown
   const toolSel = document.getElementById('cbg-tool');
@@ -40779,20 +40816,20 @@ function saveCustomBackground() {
   const items = _customBgEquipRows.filter(r => r.name.trim()).map(r => ({ name: r.name.trim(), qty: r.qty || 1 }));
 
   if (!name) { errEl.textContent = 'Give your background a name.'; return; }
-  if (abilities.length !== 3) { errEl.textContent = `Pick exactly 3 ability scores (currently ${abilities.length}).`; return; }
+  if (!ed14() && abilities.length !== 3) { errEl.textContent = `Pick exactly 3 ability scores (currently ${abilities.length}).`; return; }
   if (skillKeys.length !== 2) { errEl.textContent = `Pick exactly 2 skill proficiencies (currently ${skillKeys.length}).`; return; }
-  if (!feat) { errEl.textContent = 'Choose an Origin feat.'; return; }
+  if (!ed14() && !feat) { errEl.textContent = 'Choose an Origin feat.'; return; }
   if (!tool) { errEl.textContent = 'Choose a tool proficiency.'; return; }
 
   currentChar.customBackground = {
     name, source: 'Custom', page: '',
-    abilityScores: abilities,
-    scoresTxt: `+2 and +1 -or- +1 to each from ${abilities[0]}, ${abilities[1]}, and ${abilities[2]}`,
+    abilityScores: ed14() ? [] : abilities,
+    scoresTxt: ed14() ? '' : `+2 and +1 -or- +1 to each from ${abilities[0]}, ${abilities[1]}, and ${abilities[2]}`,
     skills: skillNames, skillKeys,
     tools: [tool],
     languages: [], langExtra: 0,
-    originFeat: feat,
-    equipmentA: items, goldA, goldB: 50,
+    originFeat: ed14() ? '' : feat,
+    equipmentA: items, goldA, goldB: ed14() ? 0 : 50,
     trait,
   };
   syncCustomBackgroundIntoCatalog();
@@ -41168,6 +41205,7 @@ function applyBackgroundDefaults(bgKey) {
 // SRD_BACKGROUNDS) - this renders the two options and, on pick, adds the
 // right items (with real quantities, not just qty:1 for everything) and
 // gold to the character.
+const _bgNoB = bg => bg.goldB === 0 || (ed14() && (bg.goldB == null || bg.goldB === 50));
 function renderBackgroundEquipmentChoice(bgKey, containerId) {
   const container = document.getElementById(containerId);
   if (!container) return;
@@ -41183,18 +41221,18 @@ function renderBackgroundEquipmentChoice(bgKey, containerId) {
     <div class="tbtn" style="text-align:left;justify-content:flex-start;padding:8px 10px;cursor:${disabled?'default':'pointer'};${applied===choice?'border-color:var(--accent);color:var(--accent)':''}"
       ${disabled ? '' : `onclick="applyBackgroundEquipmentChoice('${normKey}','${choice}','${containerId}')"`}>
       <span style="font-family:var(--font-ui);font-size:10px;line-height:1.5">
-        <strong>(${choice})</strong> ${label}
+        ${_bgNoB(bg) ? '' : `<strong>(${choice})</strong> `}${label}
       </span>
       ${applied===choice ? '<span style="color:var(--accent);margin-left:6px">✓</span>' : ''}
     </div>`;
 
   container.innerHTML = `
-    <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:1px;margin-bottom:6px">BACKGROUND EQUIPMENT - CHOOSE A OR B</div>
+    <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:1px;margin-bottom:6px">BACKGROUND EQUIPMENT${_bgNoB(bg) ? '' : ' - CHOOSE A OR B'}</div>
     <div style="display:flex;flex-direction:column;gap:6px">
       ${optionRow('A', `${itemsListA}${bg.goldA ? `, ${bg.goldA} GP` : ''}`)}
-      ${optionRow('B', `${bg.goldB || 50} GP`)}
+      ${_bgNoB(bg) ? '' : optionRow('B', `${bg.goldB || 50} GP`)}
     </div>
-    ${applied ? `<div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);margin-top:6px">Option ${applied} is in your inventory/gold. Picking the other option swaps it out.</div>` : ''}
+    ${applied ? `<div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);margin-top:6px">${_bgNoB(bg) ? 'This is in your inventory and gold.' : `Option ${applied} is in your inventory/gold. Picking the other option swaps it out.`}</div>` : ''}
   `;
 }
 window.renderBackgroundEquipmentChoice = renderBackgroundEquipmentChoice;
@@ -41244,6 +41282,7 @@ function lookupBackgroundEquipmentItem(name) {
 // already get built from a catalog key. flagKey ("_bgGranted"/
 // function can find and remove exactly these rows again later, regardless
 // of which array they ended up in.
+function _startAmmoKey(n) { const m = String(n || '').trim().match(/^(arrow|(?:crossbow )?bolt|sling bullet|(?:blowgun )?needle)s?$/i); return m ? { w: 'arrows', t: 'bolts', e: 'needles' }[m[1].slice(-1).toLowerCase() === 't' ? (/bullet$/i.test(m[1]) ? 'b' : 't') : m[1].slice(-1).toLowerCase()] || 'bullets' : null; }
 function _pushResolvedStartingEquipment(cleanName, resolvedQty, catalogMatch, flagKey) {
   if (catalogMatch?.type === 'weapon') {
     if (!currentChar.weapons) currentChar.weapons = [];
@@ -41279,6 +41318,9 @@ function _pushResolvedStartingEquipment(cleanName, resolvedQty, catalogMatch, fl
     desc: catalogMatch?.desc || '',
     [flagKey]: true,
   });
+  // ammunition also fills the counter the weapon uses (the row remembers how many, so swapping the choice takes them back out)
+  const _am = _startAmmoKey(cleanName), _row = currentChar.equipment[currentChar.equipment.length - 1];
+  if (_am && _row && _row.name === cleanName) { if (!currentChar.ammo) currentChar.ammo = {}; currentChar.ammo[_am] = (currentChar.ammo[_am] || 0) + resolvedQty; _row._ammoAdded = _am; }
 }
 
 // Finds and removes a previously-granted (via flagKey) starting-equipment
@@ -41298,7 +41340,10 @@ function _removeResolvedStartingEquipment(cleanName, resolvedQty, flagKey) {
     return;
   }
   const eIdx = (currentChar.equipment || []).findIndex(e => e[flagKey] && e.name === cleanName && e.qty === resolvedQty);
-  if (eIdx !== -1) currentChar.equipment.splice(eIdx, 1);
+  if (eIdx !== -1) {
+    const k = currentChar.equipment[eIdx]._ammoAdded; if (k && currentChar.ammo) currentChar.ammo[k] = Math.max(0, (currentChar.ammo[k] || 0) - resolvedQty);
+    currentChar.equipment.splice(eIdx, 1);
+  }
 }
 
 
@@ -42503,7 +42548,7 @@ openASIModal = function() {
   _origOpenASIModal();
   renderASIOverrides();
   const _asiBg = currentChar?.background; const _asiBgData = _asiBg ? (SRD_BACKGROUNDS[_asiBg] || SRD_BACKGROUNDS[_asiBg.toLowerCase()]) : null;
-  if (_asiBgData) {
+  if (_asiBgData && !(ed14() && !(_asiBgData.abilityScores || []).length)) {
     // Restore previously saved background ASI choices
     restoreBGASISlots();
     switchASIMode('background');
@@ -42560,7 +42605,7 @@ function getFeatSlots() {
     ? (SRD_BACKGROUNDS[bgKey] || SRD_BACKGROUNDS[bgKey.toLowerCase()] ||
        _bgByName(bgKey))
     : null;
-  if (bg) {
+  if (bg && !(ed14() && !(bg.originFeat || bg.feat))) {
     slots.push({
       id:      'origin_bg',
       type:    'origin',
@@ -42590,7 +42635,7 @@ function getFeatSlots() {
     const asiLevels = CLASS_ASI_LEVELS[eCls] || [];
     asiLevels.forEach(clsLvl => {
       if (clsLvl <= eLv) {
-        const isEpic = clsLvl >= 19;
+        const isEpic = clsLvl >= 19 && !ed14();
         // Convert class-internal level to character total level for display
         const charLv = clsLvToCharLvForSlots(eCls, clsLvl);
         const clsLabel = isMulticlass() ? ` (${eCls.charAt(0).toUpperCase()+eCls.slice(1)})` : '';
@@ -43553,7 +43598,7 @@ function formatFeatDescHtml(desc) {
     // allowed mid-run so multi-word headers like "Replacing and Gaining
     // would be captured and the run would break at "and", missing the
     // period entirely and falling through as an unbolded plain paragraph.
-    const m = seg.match(/^([A-Z][A-Za-z'\u2019\-]*(?:\s(?:[A-Z][A-Za-z'\u2019\-]*|and|or|of|the|a|an|in|to|for|with|from|by|your|my)){0,6}\.)(\s+)([\s\S]+)$/);
+    const m = seg.match(/^([A-Z][A-Za-z'\u2019\-]*(?:\s(?:[A-Z][A-Za-z'\u2019\-]*|\d+|and|or|of|the|a|an|in|to|for|with|from|by|your|my)){0,6}\.)(\s+)([\s\S]+)$/);
     if (m) {
       return `<div style="${marginStyle}"><strong>${m[1]}</strong> ${formatMdEmphasis(m[3])}</div>`;
     }
@@ -46427,7 +46472,8 @@ window.jumpToSpell = jumpToSpell;
 // Display metadata for the theme picker - swatch is each family's primary
 // accent color in dark mode, used for the little preview dot in the picker.
 const THEME_FAMILIES = [
-  { key: 'default',   label: 'Default',   swatch: '#ba93fb' },
+  { key: 'plain',     label: 'Plain',     swatch: '#f5f5f5' },
+  { key: 'default',   label: 'Violet',    swatch: '#ba93fb' },
   { key: 'psionic',   label: 'Psionic',   swatch: '#f87baa' },
   { key: 'forest',    label: 'Forest',    swatch: '#89cc72' },
   { key: 'arcane',    label: 'Arcane',    swatch: '#7fa0fc' },
@@ -46435,13 +46481,14 @@ const THEME_FAMILIES = [
   { key: 'frost',     label: 'Frost',     swatch: '#6dd9f2' },
   { key: 'parchment', label: 'Parchment', swatch: '#e1ac69' },
   { key: 'shadow',    label: 'Shadow',    swatch: '#65ccbc' },
+  { key: 'venom',     label: 'Venom',     swatch: '#c5ea2d' },
 ];
 
 // Old saves only ever had 'dark' or 'light' (or nothing) - map those
 // forward to the new family-qualified names so nobody's existing
 // preference silently resets when this feature ships.
 function _migrateThemeKey(raw) {
-  if (!raw) return 'default-dark';
+  if (!raw) return 'plain-dark';
   if (raw === 'dark') return 'default-dark';
   if (raw === 'light') return 'default-light';
   if (raw === 'crimson-dark') return 'psionic-dark';
@@ -46454,7 +46501,7 @@ function initTheme() {
   // state always shows the plain default. Theme only ever comes from
   // whichever character is actually loaded (see enterApp), not from
   // whatever was last viewed on this device.
-  applyThemeFull('default-dark');
+  applyThemeFull('plain-dark');
 }
 
 // Sets the full theme (e.g. "psionic-dark") and saves it onto the
@@ -47032,9 +47079,9 @@ function populateFeaturesTab() {
     // Subclass features - subclass unlocks at class level 3
     const eSubKey = getSubclassKey(eCls, entry.subclass);
     const eSubData = eSubKey ? SRD_SUBCLASSES[eSubKey] : null;
-    const subclassUnlockCharLv = clsLvToCharLv(eCls, 3); // char level when this class hit level 3
+    const subclassUnlockCharLv = clsLvToCharLv(eCls, _subLv(eCls)); // char level when this class hit level 3
 
-    if (eSubData && eLv >= 3) {
+    if (eSubData && eLv >= _subLv(eCls)) {
       if (eSubData.bonusSpellsByChoice) {
         // Choice-dependent bonus spells (e.g. Genie Kind, Circle of the Land) -
         // resolve the same way getSubclassBonusSpells() does, so the card here
@@ -47112,7 +47159,7 @@ function populateFeaturesTab() {
           });
         }
       }
-      (eSubData.features || []).filter(f => Math.max(3, f.level) <= eLv && f.name?.trim()).forEach((f, i) => {
+      (eSubData.features || []).filter(f => Math.max(_subLv(eCls), f.level) <= eLv && f.name?.trim()).forEach((f, i) => {
         // Strip level suffix like " (Drakewarden 7)" for clean display
         const _cleanSubName = (f.name||'').replace(/\s*\([A-Za-z\s]+\d+\)\s*$/, '').trim();
         f = { ...f, name: _cleanSubName };
@@ -47124,7 +47171,7 @@ function populateFeaturesTab() {
         // Circle-style subclasses) still has its initial features tagged
         // at level 1 or 2 from before that rule existed. This corrects the
         // displayed level without needing to hand-edit each one.
-        const fClassLv = Math.max(3, f.level);
+        const fClassLv = Math.max(_subLv(eCls), f.level);
         const fCharLv = clsLvToCharLv(eCls, fClassLv);
         entries.push({
           level: fCharLv, id: `sub_${ci}_${f.level}_${i}`, name: f.name,
@@ -47268,7 +47315,7 @@ function populateFeaturesTab() {
       // defensive floor as the subclass features list, applied here too
       // since this is a separate lookup path that had its own instance of
       // the same stale-data problem (Genie Kind was minLevel:1).
-      const effMinLevel = def.showIfSubclass ? Math.max(3, def.minLevel || 1) : (def.minLevel || 1);
+      const effMinLevel = def.showIfSubclass ? Math.max(ed14() ? 1 : 3, def.minLevel || 1) : (def.minLevel || 1);
       if (eLv < effMinLevel) continue;
       const saved = currentChar.class_choices?.[def.id];
       if (!saved || (Array.isArray(saved) && !saved.length)) continue;
@@ -47739,7 +47786,7 @@ function renderClassRows() {
     const cls = entry.class || '';
     const lv  = entry.levels?.length || 1;
     const sub = entry.subclass || '';
-    const showSubclass = lv >= 3 && cls;
+    const showSubclass = lv >= _subLv(cls) && cls;
 
     const row = document.createElement('div');
     row.className = 'mc-class-row' + (isPrimary ? ' primary' : '');
@@ -48135,7 +48182,7 @@ function renderLevelPlanGrid() {
     const clsLvAtThis = getClassLevelAtPlanLevel(currentCls, lv);
     const subLabel = document.createElement('div');
     subLabel.className = 'level-plan-sub';
-    if (clsLvAtThis === 3) {
+    if (clsLvAtThis === _subLv(currentCls)) {
       // Find subclass for this class
       const entry = currentChar.classes.find(c => c.class === currentCls);
       const sub = entry?.subclass || '';
@@ -48702,7 +48749,7 @@ function openBackgroundInfoModal(bgKey) {
         ${bg.languages?.length || bg.langExtra ? `<div><strong style="color:var(--text-hi)">Languages:</strong> ${(bg.languages||[]).join(', ')}${bg.langExtra ? ` + ${bg.langExtra} of your choice` : ''}</div>` : ''}
         ${originFeatName ? `<div><strong style="color:var(--text-hi)">Origin Feat:</strong> <span onclick="event.stopPropagation();openFeatInfoModal('${safeOriginFeat}')" style="text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px;cursor:pointer;color:var(--accent)" title="View ${originFeatName.replace(/"/g,'&quot;')}">${originFeatName}</span></div>` : ''}
         ${itemsListA ? `<div><strong style="color:var(--text-hi)">Equipment (A):</strong> ${itemsListA}${bg.goldA ? `, ${bg.goldA} GP` : ''}</div>` : ''}
-        <div><strong style="color:var(--text-hi)">Equipment (B):</strong> ${bg.goldB || 50} GP</div>
+        ${bg.goldB === 0 ? '' : `<div><strong style="color:var(--text)">Equipment (B):</strong> ${bg.goldB || 50} GP</div>`}
       </div>
     `;
     const traitHtml = bg.trait
@@ -48717,7 +48764,7 @@ window.openBackgroundInfoModal = openBackgroundInfoModal;
 function renderQuickStartBackgroundStep(body) {
   body.innerHTML = `
     <div style="font-family:var(--font-body);font-size:12px;color:var(--text2);margin-bottom:12px;line-height:1.5">
-      Picking a background grants its skills, tools, starting gold, and equipment automatically. Next opens the ability score bonus that comes with it.
+      Picking a background grants its skills, tools, starting gold, and equipment automatically.${ed14() ? '' : ' Next opens the ability score bonus that comes with it.'}
     </div>
     <input type="text" class="info-input" id="qs-bg-search" placeholder="Search backgrounds…" style="margin-bottom:8px;font-size:16px" oninput="renderQuickStartBackgroundGrid()"/>
     <button class="tbtn" style="width:100%;justify-content:center;margin-bottom:8px" onclick="openCustomBackgroundBuilder()">🛠 Build Custom Background…</button>
@@ -48764,7 +48811,7 @@ function selectQuickStartBackground(key) {
       toast(`${SRD_BACKGROUNDS[_prevBg]?.name || 'Previous background'} starting equipment removed - choose again on the items step.`, 'info');
     }
     const _layer = currentChar.abilityLayers?.background;
-    if (_layer && Object.values(_layer).some(v => v) && typeof setLayer === 'function') {
+    if (!ed14() && _layer && Object.values(_layer).some(v => v) && typeof setLayer === 'function') {
       setLayer('background', {});
       delete currentChar._bgASIMethod;
       try { if (typeof renderAbilityBlock === 'function') renderAbilityBlock(); if (typeof recalcAll === 'function') recalcAll(); } catch (e) {}
@@ -48793,13 +48840,13 @@ function renderQuickStartBackgroundDetail(key) {
     <div style="padding:10px;background:var(--bg3);border:1px solid var(--accent3);border-radius:var(--radius)">
       <div style="font-family:var(--font-ui);font-size:10px;color:var(--accent3);letter-spacing:.5px;margin-bottom:8px">${bg.name.toUpperCase()} GRANTS</div>
       <div style="font-family:var(--font-body);font-size:11px;color:var(--text2);line-height:1.7">
-        <div><strong style="color:var(--text)">Ability scores:</strong> ${bg.scoresTxt || '-'}</div>
+        ${bg.scoresTxt ? `<div><strong style="color:var(--text)">Ability scores:</strong> ${bg.scoresTxt}</div>` : ''}
         <div><strong style="color:var(--text)">Skills:</strong> ${(bg.skills||[]).join(', ') || '-'}</div>
         ${bg.tools?.length ? `<div><strong style="color:var(--text)">Tools:</strong> ${bg.tools.join(', ')}</div>` : ''}
         ${bg.languages?.length || bg.langExtra ? `<div><strong style="color:var(--text)">Languages:</strong> ${(bg.languages||[]).join(', ')}${bg.langExtra ? ` + ${bg.langExtra} of your choice` : ''}</div>` : ''}
         ${(bg.originFeat || bg.feat) ? `<div><strong style="color:var(--text)">Origin Feat:</strong> <span onclick="event.stopPropagation();openFeatInfoModal('${(bg.originFeat || bg.feat).replace(/'/g,"\\'")}')" style="text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px;cursor:pointer;color:var(--accent)" title="View ${(bg.originFeat || bg.feat).replace(/"/g,'&quot;')}">${bg.originFeat || bg.feat}</span></div>` : ''}
         <div><strong style="color:var(--text)">Equipment (A):</strong> ${itemsListA}${bg.goldA ? `, ${bg.goldA} GP` : ''}</div>
-        <div><strong style="color:var(--text)">Equipment (B):</strong> ${bg.goldB || 50} GP</div>
+        ${bg.goldB === 0 ? '' : `<div><strong style="color:var(--text)">Equipment (B):</strong> ${bg.goldB || 50} GP</div>`}
         <div style="color:var(--text3);margin-top:2px">Choose between these on the Starting Items step.</div>
       </div>
     </div>
@@ -48898,13 +48945,13 @@ window.openQuickStartLevelPlan = openQuickStartLevelPlan;
 
 // Classes that have reached level 3+ and don't have a subclass picked yet
 function quickStartPendingSubclasses() {
-  return (currentChar.classes || []).filter(e => (e.levels?.length || 0) >= 3);
+  return (currentChar.classes || []).filter(e => (e.levels?.length || 0) >= _subLv(e.class));
 }
 
 function renderQuickStartSubclassStep(body) {
   const pending = quickStartPendingSubclasses();
   if (!pending.length) {
-    body.innerHTML = `<div style="font-family:var(--font-body);font-size:12px;color:var(--text3)">No class has reached 3rd level yet, so there's nothing to choose here - this step will come back once one does.</div>`;
+    body.innerHTML = `<div style="font-family:var(--font-body);font-size:12px;color:var(--text3)">No class has reached its subclass level yet, so there's nothing to choose here - this step will come back once one does.</div>`;
     return;
   }
   body.innerHTML = pending.map(entry => {
@@ -49141,6 +49188,7 @@ function quickStartNext() {
     }
   } else if (stepId === 'background') {
     if (!currentChar.background) { toast('Pick a background to continue.', 'info'); return; }
+    if (ed14()) { quickStartAdvance(); return; }   // 2014: the race gives the bonuses
     window._qsAsiApplied = false;
     closeModal('quick-start-modal');
     openModal('asi-modal');
@@ -50587,6 +50635,7 @@ function getWildShapeUsesMax() {
   const druidEntry = getClassEntry('druid');
   if (!druidEntry) return 0;
   const lv = druidEntry.levels?.length || 0;
+  if (ed14()) return lv >= 20 ? 99 : lv >= 2 ? 2 : 0;   // both back on a Short Rest; no limit at 20
   // PHB 2024: 2 uses lv2–5, 3 uses lv6–16, 4 uses lv17+
   if (lv >= 17) return 4;
   if (lv >= 6)  return 3;
@@ -50711,7 +50760,7 @@ function getWildShapeMaxCRNum() {
   const lv = getClassEntry('druid')?.levels?.length || 0;
   if (lv < 2) return 0;
   // Circle of the Moon: CR = floor(level / 3), min 1 at level 3
-  if (isMoonDruid() && lv >= 3) return Math.max(1, Math.floor(lv / 3));
+  if (isMoonDruid() && lv >= _subLv('druid')) return Math.max(1, Math.floor(lv / 3));
   // Base druid
   if (lv >= 8) return 1;
   if (lv >= 4) return 0.5;
@@ -50901,6 +50950,7 @@ function renderWildShapeList() {
       // Block flying forms below lv 8
       const hasFly = (b.speed||'').toLowerCase().includes('fly');
       if (hasFly && !flyAllowed) return false;
+      if (ed14() && getClassLevelCount('druid') < 4 && /swim/i.test(b.speed || '')) return false;
     }
     if (knownOnly && !(currentChar._wsKnownForms||[]).includes(b.key)) return false;
     if (crFilter !== '') {
@@ -50951,14 +51001,14 @@ function renderWildShapeCard(b, maxCR, showKnownCheckbox = true) {
   const prof = b.proficiencyBonus || 2;
   const attacksHtml = (b.attacks||[]).map(a => {
     const abilMod = a.ability === 2 ? Math.floor((scores[1]-10)/2) : Math.floor((scores[0]-10)/2);
-    const atkBonus = abilMod + prof;
+    const atkBonus = a.hit ?? abilMod + prof;
     const dmgBonus = abilMod;
     const atkStr = (atkBonus >= 0 ? '+' : '') + atkBonus;
     let dmgStr;
     if (a.condition) {
       dmgStr = a.condition; // e.g. "Frightened"
     } else if (a.dmg) {
-      dmgStr = a.dmg + (dmgBonus !== 0 ? ' ' + (dmgBonus > 0 ? '+' : '') + dmgBonus : '');
+      dmgStr = a.dmg + (dmgBonus !== 0 && /^\d+d/.test(a.dmg) ? ' ' + (dmgBonus > 0 ? '+' : '') + dmgBonus : '');
     } else {
       dmgStr = '-';
     }
