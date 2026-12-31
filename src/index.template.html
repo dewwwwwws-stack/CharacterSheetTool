@@ -2982,7 +2982,7 @@
       <button class="modal-close" onclick="closeModal('text-override-modal')">×</button>
     </div>
     <div style="padding:16px 20px;overflow-y:auto;flex:1">
-      <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-bottom:8px">Paste the exact RAW text here. This overrides what every player sees for this entry - leave it as-is and hit Cancel to make no change, or use Reset to Default below to remove a previous override.</div>
+      <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-bottom:8px">Change the wording for this character. Leave it empty to go back to the original.</div>
       <div style="margin-bottom:6px">
         <button type="button" class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:4px 10px" onclick="insertTableIntoTextarea('tov-textarea','feature')">📊 Insert Table</button>
       </div>
@@ -3181,22 +3181,12 @@
       <!-- Magic bonus -->
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
         <div>
-          <label class="field-label">Magic Attack Bonus</label>
-          <select id="wm-attack-bonus" class="choice-select">
-            <option value="0">None</option>
-            <option value="1">+1</option>
-            <option value="2">+2</option>
-            <option value="3">+3</option>
-          </select>
+          <label class="field-label">Attack bonus</label>
+          <input id="wm-attack-bonus" class="info-input" type="number" value="0"/>
         </div>
         <div>
-          <label class="field-label">Magic Damage Bonus</label>
-          <select id="wm-damage-bonus" class="choice-select">
-            <option value="0">None</option>
-            <option value="1">+1</option>
-            <option value="2">+2</option>
-            <option value="3">+3</option>
-          </select>
+          <label class="field-label">Damage bonus</label>
+          <input id="wm-damage-bonus" class="info-input" type="number" value="0"/>
         </div>
       </div>
 
@@ -3604,6 +3594,7 @@
 <script type="application/octet-stream" id="data-srd14">{{INCLUDE data/data-srd14.b64}}</script>
 <script>{{INCLUDE js/91-edition.js}}</script>
 <script>{{INCLUDE js/92-glyph-setting.js}}</script>
+<script>{{INCLUDE js/93-make-it-yours.js}}</script>
 <script>{{INCLUDE js/90-home.js}}</script>
 <script>{{INCLUDE js/87b-token-editor.js}}</script>
 <script>{{INCLUDE js/87c-smallest-text.js}}</script>

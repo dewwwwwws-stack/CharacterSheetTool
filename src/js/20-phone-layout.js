@@ -435,6 +435,7 @@ html.m-ui #m-backdrop.on { display: block; position: fixed; inset: 0; z-index: 1
     if (table.length) secs.push(['Table', table]);
     const sheet = [];
     if (hasSheet() && !window._previewMode) sheet.push(row('Save now', '', 'saveChar()'));
+    if (hasSheet()) sheet.push(row('Change the numbers', 'Saves, skills, AC, uses and more', 'miyNumbers()'));
     if (hasSheet()) sheet.push(row('Export PDF', 'A one-page play summary, or the full sheet', 'exportCharacterPdf()'));
     sheet.push(row('Theme and look', 'Colours, sheet style, text size', 'toggleThemePicker()'), row('Light or dark', '', 'toggleTheme()'));
     secs.push(['Sheet', sheet]);

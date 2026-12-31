@@ -4075,8 +4075,8 @@ function renderSpellDetailBody(sp, castLevel) {
   // the override modal, not the post-highlight html - the colored upcast/
   // cantrip-scaling spans are display-only computed values and shouldn't
   // get baked into a saved override.
-  const editPencil = isDM
-    ? `<div style="text-align:right;margin-bottom:4px"><span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px))" title="Edit RAW text" onclick="openTextOverrideModal(${JSON.stringify(overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(sp.name + ' - Spell Text').replace(/"/g,'&quot;')},${JSON.stringify(fullDesc).replace(/"/g,'&quot;')})">✎ Edit RAW text</span></div>`
+  const editPencil = currentChar
+    ? `<div style="text-align:right;margin-bottom:4px"><span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px))" title="Change the wording" onclick="openTextOverrideModal(${JSON.stringify(overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(sp.name + ' - Spell Text').replace(/"/g,'&quot;')},${JSON.stringify(fullDesc).replace(/"/g,'&quot;')})">✎ Change the wording</span></div>`
     : '';
   bodyEl.innerHTML = editPencil + (html || '<em style="color:var(--text3)">No description available.</em>');
 }
@@ -17522,8 +17522,8 @@ function openGlossaryTermModal(key) {
     : effectiveHtml;
   document.getElementById('glossary-term-title').textContent = info.name;
   document.getElementById('glossary-term-source').textContent = info.source || '';
-  const editPencil = isDM
-    ? `<div style="text-align:right;margin-bottom:4px"><span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px))" title="Edit RAW text" onclick="openTextOverrideModal(${JSON.stringify(overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(info.name + ' - Glossary').replace(/"/g,'&quot;')},${JSON.stringify(effectiveHtml).replace(/"/g,'&quot;')})">✎ Edit RAW text</span></div>`
+  const editPencil = currentChar
+    ? `<div style="text-align:right;margin-bottom:4px"><span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px))" title="Change the wording" onclick="openTextOverrideModal(${JSON.stringify(overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(info.name + ' - Glossary').replace(/"/g,'&quot;')},${JSON.stringify(effectiveHtml).replace(/"/g,'&quot;')})">✎ Change the wording</span></div>`
     : '';
   document.getElementById('glossary-term-body').innerHTML = editPencil + linkifyGlossaryTerms(bodyHtml, info.name);
   openModal('glossary-term-modal', true);
@@ -33087,7 +33087,7 @@ function dmRenderFeatsList() {
           <div style="font-family:var(--font-body);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:1px;line-height:1.4">${preview}</div>
         </div>
         <div style="display:flex;gap:4px;flex-shrink:0">
-          <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:3px 8px" onclick="dmEditFeatText(${JSON.stringify(r.overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(r.name + ' - ' + r.source).replace(/"/g,'&quot;')})" title="Edit RAW text">✎ Edit</button>
+          <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:3px 8px" onclick="dmEditFeatText(${JSON.stringify(r.overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(r.name + ' - ' + r.source).replace(/"/g,'&quot;')})" title="Change the wording">✎ Edit</button>
           ${isSpellRow ? `<button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:3px 8px" onclick="dmPreviewSpell(${JSON.stringify(r.overrideKey.slice('spell:'.length)).replace(/"/g,'&quot;')},${JSON.stringify(r.name).replace(/"/g,'&quot;')})" title="Preview the actual rendered spell card, the same one players see">👁 Preview</button>` : `<button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:3px 8px;${hasGrants?'color:var(--accent2);border-color:var(--accent2)':''}" onclick="openFeatGrantsModal(${JSON.stringify(r.overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(r.name + ' - ' + r.source).replace(/"/g,'&quot;')})" title="Configure granted spells/resources">🪄 Grants</button>`}
           ${isFeatRow && SRD_FEATS[_feKeyOf(r.name)]?._cf ? `<button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:3px 8px;color:var(--accent);border-color:var(--accent)" onclick="cfOpenEditor('${_feKeyOf(r.name)}')" title="Change this feat you made (name, text, who can take it, what it does)">Edit feat</button>` : ''}
           ${charBtn}
@@ -35906,8 +35906,8 @@ function renderChoiceDef(def, _choiceCls) {
   const _ccOverrideKey = def.id ? `classchoice:${_choiceCls}:${def.id}` : null;
   const _ccEffectiveDesc = _ccOverrideKey ? getEffectiveText(_ccOverrideKey, def.desc || '') : (def.desc || '');
   if (_ccEffectiveDesc) {
-    const _ccPencil = (isDM && _ccOverrideKey)
-      ? `<span style="cursor:pointer;color:var(--text3);font-size:max(10px,var(--fmin,0px));margin-left:4px" title="Edit RAW text" onclick="event.stopPropagation();openTextOverrideModal(${JSON.stringify(_ccOverrideKey).replace(/"/g,'&quot;')},${JSON.stringify(def.label + ' - Class Choice').replace(/"/g,'&quot;')},${JSON.stringify(_ccEffectiveDesc).replace(/"/g,'&quot;')})">✎</span>`
+    const _ccPencil = (currentChar && _ccOverrideKey)
+      ? `<span style="cursor:pointer;color:var(--text3);font-size:max(10px,var(--fmin,0px));margin-left:4px" title="Change the wording" onclick="event.stopPropagation();openTextOverrideModal(${JSON.stringify(_ccOverrideKey).replace(/"/g,'&quot;')},${JSON.stringify(def.label + ' - Class Choice').replace(/"/g,'&quot;')},${JSON.stringify(_ccEffectiveDesc).replace(/"/g,'&quot;')})">✎</span>`
       : '';
     inner += `<div class="choice-desc">${_ccEffectiveDesc}${_ccPencil}</div>`;
   }
@@ -39425,8 +39425,8 @@ function openResourceDetail(name, desc, meta, customId, jumpName, spellKey, over
   // pencil's fallback text (what shows if you clear the override) is
   // resolved through the same key again here just to be safe against any
   // future caller that passes raw text instead.
-  const editPencil = (isDM && overrideKey)
-    ? `<div style="text-align:right;margin-bottom:6px"><span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px))" title="Edit RAW text" onclick="openTextOverrideModal(${JSON.stringify(overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(name + ' - Resource').replace(/"/g,'&quot;')},${JSON.stringify(getEffectiveText(overrideKey, desc)).replace(/"/g,'&quot;')})">✎ Edit RAW text</span></div>`
+  const editPencil = (currentChar && overrideKey)
+    ? `<div style="text-align:right;margin-bottom:6px"><span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px))" title="Change the wording" onclick="openTextOverrideModal(${JSON.stringify(overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(name + ' - Resource').replace(/"/g,'&quot;')},${JSON.stringify(getEffectiveText(overrideKey, desc)).replace(/"/g,'&quot;')})">✎ Change the wording</span></div>`
     : '';
   body.innerHTML = editPencil + (desc
     ? `<div style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text2);line-height:1.6">${formatFeatureDescHtml(desc)}</div>`
@@ -41585,8 +41585,8 @@ function renderBackgroundInfo(_bgParam) {
   // Flavour trait
   const bgTraitOverrideKey = _bgKey ? `background:${_bgKey}` : null;
   const effectiveTrait = getEffectiveText(bgTraitOverrideKey, bg.trait || '');
-  const bgEditPencil = (isDM && bgTraitOverrideKey)
-    ? `<span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px));margin-left:6px;font-style:normal" title="Edit RAW text" onclick="openTextOverrideModal(${JSON.stringify(bgTraitOverrideKey).replace(/"/g,'&quot;')},${JSON.stringify(bg.name + ' - Flavor Text').replace(/"/g,'&quot;')},${JSON.stringify(effectiveTrait).replace(/"/g,'&quot;')})">✎</span>`
+  const bgEditPencil = (currentChar && bgTraitOverrideKey)
+    ? `<span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px));margin-left:6px;font-style:normal" title="Change the wording" onclick="openTextOverrideModal(${JSON.stringify(bgTraitOverrideKey).replace(/"/g,'&quot;')},${JSON.stringify(bg.name + ' - Flavor Text').replace(/"/g,'&quot;')},${JSON.stringify(effectiveTrait).replace(/"/g,'&quot;')})">✎</span>`
     : '';
   if (effectiveTrait || bgEditPencil) {
     html += `<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3);line-height:1.6;font-style:italic">${effectiveTrait}${bgEditPencil}</div>`;
@@ -42076,7 +42076,7 @@ function renderFeatsList() {
         ${feat.name ? `<button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:2px 8px;margin-right:4px" title="View full feat details" onclick="openFeatInfoModal('${feat.name.replace(/'/g,"\\'")}')">&#8505; Info</button>` : ''}
         <button class="row-del-btn" onclick="removeFeat(${realIdx})">✕</button>
       </div>
-      ${desc ? `<div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3);margin-top:5px;line-height:1.5;padding-top:5px;border-top:1px solid var(--border)">${formatFeatDescHtml(desc)}${(isDM && featOverrideKey) ? `<span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px));margin-left:6px" title="Edit RAW text" onclick="event.stopPropagation();openTextOverrideModal(${JSON.stringify(featOverrideKey).replace(/"/g,'&quot;')},${JSON.stringify(phbData.name + ' - Feat').replace(/"/g,'&quot;')},${JSON.stringify(desc).replace(/"/g,'&quot;')})">✎</span>` : ''}${(isDM && featOverrideKey) ? `<span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px));margin-left:6px" title="Configure granted spells/resources/proficiencies" onclick="event.stopPropagation();openFeatGrantsModal(${JSON.stringify(featOverrideKey).replace(/"/g,'&quot;')},${JSON.stringify(phbData.name + ' - Feat').replace(/"/g,'&quot;')})">🪄</span>` : ''}</div>` : ''}
+      ${desc ? `<div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3);margin-top:5px;line-height:1.5;padding-top:5px;border-top:1px solid var(--border)">${formatFeatDescHtml(desc)}${(currentChar && featOverrideKey) ? `<span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px));margin-left:6px" title="Change the wording" onclick="event.stopPropagation();openTextOverrideModal(${JSON.stringify(featOverrideKey).replace(/"/g,'&quot;')},${JSON.stringify(phbData.name + ' - Feat').replace(/"/g,'&quot;')},${JSON.stringify(desc).replace(/"/g,'&quot;')})">✎</span>` : ''}${(isDM && featOverrideKey) ? `<span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px));margin-left:6px" title="Configure granted spells/resources/proficiencies" onclick="event.stopPropagation();openFeatGrantsModal(${JSON.stringify(featOverrideKey).replace(/"/g,'&quot;')},${JSON.stringify(phbData.name + ' - Feat').replace(/"/g,'&quot;')})">🪄</span>` : ''}</div>` : ''}
     `;
     list.appendChild(div);
   });
@@ -43597,8 +43597,8 @@ function openFeatInfoModal(featName) {
   if (bodyEl) {
     const overrideKey = `feat:${featName}`;
     const effectiveDesc = getEffectiveText(overrideKey, phb?.desc || '');
-    const editPencil = isDM
-      ? `<div style="text-align:right;margin-bottom:4px"><span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px))" title="Edit RAW text" onclick="openTextOverrideModal(${JSON.stringify(overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(featName + ' - Feat').replace(/"/g,'&quot;')},${JSON.stringify(effectiveDesc).replace(/"/g,'&quot;')})">✎ Edit RAW text</span> <span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px));margin-left:8px" title="Configure granted spells/resources/proficiencies" onclick="openFeatGrantsModal(${JSON.stringify(overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(featName + ' - Feat').replace(/"/g,'&quot;')})">🪄 Grants</span></div>`
+    const editPencil = currentChar
+      ? `<div style="text-align:right;margin-bottom:4px"><span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px))" title="Change the wording" onclick="openTextOverrideModal(${JSON.stringify(overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(featName + ' - Feat').replace(/"/g,'&quot;')},${JSON.stringify(effectiveDesc).replace(/"/g,'&quot;')})">✎ Change the wording</span> <span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px));margin-left:8px" title="Configure granted spells/resources/proficiencies" onclick="openFeatGrantsModal(${JSON.stringify(overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(featName + ' - Feat').replace(/"/g,'&quot;')})">🪄 Grants</span></div>`
       : '';
     bodyEl.innerHTML = `
       ${editPencil}
@@ -43793,8 +43793,8 @@ function openClassFeatureInfoModal(cls, featureName, subKey) {
   if (bodyEl) {
     const overrideKey = isFromSubclass ? `subclass:${subKey}:${featureName}` : `class:${cls.toLowerCase()}:${featureName}`;
     const effectiveDesc = getEffectiveText(overrideKey, feature?.desc || '');
-    const editPencil = isDM
-      ? `<div style="text-align:right;margin-bottom:4px"><span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px))" title="Edit RAW text" onclick="openTextOverrideModal(${JSON.stringify(overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(featureName + ' - Class Feature').replace(/"/g,'&quot;')},${JSON.stringify(effectiveDesc).replace(/"/g,'&quot;')})">✎ Edit RAW text</span> <span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px));margin-left:8px" title="Configure granted spells/resources/proficiencies" onclick="openFeatGrantsModal(${JSON.stringify(overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(featureName + ' - Class Feature').replace(/"/g,'&quot;')})">🪄 Grants</span></div>`
+    const editPencil = currentChar
+      ? `<div style="text-align:right;margin-bottom:4px"><span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px))" title="Change the wording" onclick="openTextOverrideModal(${JSON.stringify(overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(featureName + ' - Class Feature').replace(/"/g,'&quot;')},${JSON.stringify(effectiveDesc).replace(/"/g,'&quot;')})">✎ Change the wording</span> <span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px));margin-left:8px" title="Configure granted spells/resources/proficiencies" onclick="openFeatGrantsModal(${JSON.stringify(overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(featureName + ' - Class Feature').replace(/"/g,'&quot;')})">🪄 Grants</span></div>`
       : '';
     const usageBits = [];
     if (sourceName) usageBits.push(`${sourceName}${feature?.level ? ' ' + feature.level : ''}`);
@@ -47488,7 +47488,7 @@ function populateFeaturesTab() {
     // from the [+] parser, once as the old appended plain-text lines).
 
     const editPencil = (isDM && overrideKey && e._dm && e.sourceType === 'Race') ? `<span class="tov-edit-pencil" style="cursor:pointer;color:var(--amber);font-size:max(11px,var(--fmin,0px));margin-left:6px" title="Edit this character's species changes" onclick="event.stopPropagation();openSpeciesOverrideEditor(currentChar.id)">✎</span>`
-      : (isDM && overrideKey) ? `<span class="tov-edit-pencil" style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px));margin-left:6px" title="Edit RAW text" onclick="event.stopPropagation();openTextOverrideModal(${JSON.stringify(overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(e.source + ' - ' + e.name).replace(/"/g,'&quot;')},${JSON.stringify(_descForRender||'').replace(/"/g,'&quot;')})">✎</span>` : '';
+      : (currentChar && overrideKey) ? `<span class="tov-edit-pencil" style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px));margin-left:6px" title="Change the wording" onclick="event.stopPropagation();openTextOverrideModal(${JSON.stringify(overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(e.source + ' - ' + e.name).replace(/"/g,'&quot;')},${JSON.stringify(_descForRender||'').replace(/"/g,'&quot;')})">✎</span>` : '';
     // Same Grants configuration the DM Panel's Feats & Features catalog
     // browser already offers (granted spells/resources/proficiencies,
     // native usages/recovery overrides, Adept spell table overrides) -
