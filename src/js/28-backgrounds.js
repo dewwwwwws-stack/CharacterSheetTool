@@ -79,9 +79,22 @@ function _bgCurKey() {
   const hit = _bgByName(k);      // never the leftover custom background of the same name while the book's is loading
   return Object.keys(SRD_BACKGROUNDS).find(x => SRD_BACKGROUNDS[x] === hit) || k;
 }
+// A background is sometimes held by its key and sometimes by its name ("house_agent", "House Agent"; "custom" and the name the player gave it).
+function _bgSameKey(a, b) {
+  const own = String(currentChar?.customBackground?.name || '').trim().toLowerCase();
+  const r = x => { const t = String(x || '').trim().toLowerCase(); return t === 'custom' || (own && t === own) ? 'custom' : t.replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''); };
+  return !!a && !!b && r(a) === r(b);
+}
 function _bgToolPicks() {
   const p = currentChar._bgToolPick;
-  return (p && p.bgKey === _bgCurKey()) ? (p.picks || {}) : {};
+  return (p && _bgSameKey(p.bgKey, _bgCurKey())) ? (p.picks || {}) : {};
+}
+// A tool of this kind the player already picked for the background somewhere else, if there is one.
+function _bgToolElsewhere(cat, used) {
+  const c = currentChar, all = getToolProfCategories()[cat] || [], T = c._toolChoices || {};
+  const inSetup = (T.bg || []).find(t => all.includes(t) && !used.includes(t)); if (inSetup) return inSetup;
+  const other = new Set([...(c._clsToolProfs || []), ...(c._raceToolProfs || []), ...Object.entries(T).filter(([k]) => k !== 'bg').flatMap(([, v]) => (v || []).map(toolProfKey))]);
+  return all.find(t => { const k = toolProfKey(t); return !used.includes(t) && c.toolProfs?.[k] && c._manualToolProfs?.[k] && !other.has(k); }) || null;
 }
 // Turns pending background tool choices that have a pick into real proficiencies.
 function _bgApplyToolPicks() {
@@ -94,7 +107,11 @@ function _bgApplyToolPicks() {
   const keep = [];
   currentChar._pendingToolChoices.forEach(p => {
     const cat = p._fromBg ? _bgToolCat(p.text) : null;
-    const pick = cat ? picks[p.text] : null;
+    let pick = cat ? picks[p.text] : null;
+    if (cat && !pick) {      // chosen another way: in Skill Setup, or ticked by hand in the list
+      pick = _bgToolElsewhere(cat, Object.values(picks));
+      if (pick) { const k = _bgCurKey(); if (!currentChar._bgToolPick || !_bgSameKey(currentChar._bgToolPick.bgKey, k)) currentChar._bgToolPick = { bgKey: k, picks: {} }; (currentChar._bgToolPick.picks = currentChar._bgToolPick.picks || {})[p.text] = pick; picks[p.text] = pick; }
+    }
     if (pick && (getToolProfCategories()[cat] || []).includes(pick)) {
       const key = toolProfKey(pick);
       if (!currentChar._bgToolProfs.includes(key)) currentChar._bgToolProfs.push(key);
@@ -129,8 +146,8 @@ function _bgRenameSameAsAbove() {
 function _bgChooseTool(text, value) {
   if (!currentChar) return;
   const bgKey = _bgCurKey();
-  const prevPick = (currentChar._bgToolPick?.bgKey === bgKey) ? currentChar._bgToolPick.picks?.[text] : null;
-  if (!currentChar._bgToolPick || currentChar._bgToolPick.bgKey !== bgKey) currentChar._bgToolPick = { bgKey, picks: {} };
+  const prevPick = _bgSameKey(currentChar._bgToolPick?.bgKey, bgKey) ? currentChar._bgToolPick.picks?.[text] : null;
+  if (!currentChar._bgToolPick || !_bgSameKey(currentChar._bgToolPick.bgKey, bgKey)) currentChar._bgToolPick = { bgKey, picks: {} };
   // take back the previous pick
   if (prevPick) {
     const k = toolProfKey(prevPick);
@@ -139,6 +156,7 @@ function _bgChooseTool(text, value) {
     currentChar._pendingToolChoices = (currentChar._pendingToolChoices || []).filter(p => p.text !== text);
     currentChar._pendingToolChoices.push({ text, _fromBg: true });
   }
+  if (value && currentChar._manualToolProfs) delete currentChar._manualToolProfs[toolProfKey(value)];   // picked on purpose: an earlier untick no longer counts
   if (value) currentChar._bgToolPick.picks[text] = value; else delete currentChar._bgToolPick.picks[text];
   _bgApplyToolPicks();
   (currentChar.equipment || []).forEach(e => { if (e._bgGranted && e._bgOrigName && !_bgSameAsAbovePick(e._bgOrigName)) { e.name = e._bgOrigName; delete e._bgOrigName; } });
@@ -149,6 +167,15 @@ function _bgChooseTool(text, value) {
   debouncedSave();
 }
 window._bgChooseTool = _bgChooseTool;
+// Ticking a tool in the list can be the background's choice; unticking the chosen one asks again.
+{ const _t = toggleToolProf; toggleToolProf = function (name) {
+    const r = _t.apply(this, arguments), c = currentChar; if (!c) return r;
+    try {
+      const P = _bgToolPicks(), text = Object.keys(P).find(t => P[t] === name), had = JSON.stringify(c._pendingToolChoices || []);
+      if (text && !c.toolProfs[toolProfKey(name)]) { delete c._bgToolPick.picks[text]; if (c._toolChoices && c._toolChoices.bg) c._toolChoices.bg = c._toolChoices.bg.filter(t => t !== name); c._bgToolProfs = (c._bgToolProfs || []).filter(k => k !== toolProfKey(name)); (c._pendingToolChoices = c._pendingToolChoices || []).push({ text, _fromBg: true }); }
+      _bgApplyToolPicks(); if (JSON.stringify(c._pendingToolChoices) !== had) renderToolLanguageProfsBlock();
+    } catch (e) { console.warn('[background tools]', e); }
+    return r; }; window.toggleToolProf = toggleToolProf; }
 function _bgToolSelect(text) {
   const cat = _bgToolCat(text);
   if (!cat) return String(text);

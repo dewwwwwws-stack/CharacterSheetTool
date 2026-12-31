@@ -505,6 +505,21 @@
     if (!done) raf = requestAnimationFrame(frame);
     else { raf = 0; finishNow(); }
   }
+  // slide the dice that have landed to new places: at(key, i) gives [x, y] in the tray, from 0 to 1. Each hops over with its number turned upright
+  function arrange(at, done) {
+    if (!landed || !opt.tray || !trayAt || !bodies.length) return false;
+    const L = Math.max(...bodies.map(b => b.frames.length)), still0 = still(), run = Math.round(FPS * .55), gap = Math.round(FPS * .035);
+    bodies.forEach((b, i) => {
+      const to = at(b.key, i), last = lastOf(b), F = b.frames; if (!to) return; while (F.length < L + i * gap) F.push(last);
+      const z = last.p[2], sx = trayAt.x + to[0] * trayAt.w, sy = trayAt.y + to[1] * trayAt.h, s0 = toScreen(last.p), end = [last.p[0] + sx - s0[0], last.p[1] + (sy - s0[1]) / CT, z];
+      const fc = b.shape.faces[topOf(b)]; let q1 = last.q; if (fc && fc.up) { const u = Q.rot(Q.mul(last.q, b.fix), fc.up); q1 = Q.mul(Q.axis([0, 0, 1], -Math.PI / 2 - Math.atan2(u[1], u[0])), last.q); }
+      for (let k = 1; k <= run; k++) { const t = k / run, e = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; F.push({ p: [last.p[0] + (end[0] - last.p[0]) * e, last.p[1] + (end[1] - last.p[1]) * e, z + Math.sin(Math.PI * t) * b.sc * 2.2], q: slerp(last.q, q1, e) }); }
+      F.push({ p: end, q: q1 });
+    });
+    area = null; crits = []; opt.onLanded = done; landed = false; clearTimeout(fadeT); stage.classList.remove('fading'); cancelAnimationFrame(raf);
+    t0 = still0 ? performance.now() - 1e6 : performance.now() - L / FPS * 1000; if (still0) { frame(performance.now()); return true; } raf = requestAnimationFrame(frame);
+    clearTimeout(guardT); guardT = setTimeout(() => { if (!landed) finishNow(); }, (run + gap * bodies.length) / FPS * 1000 + 2000); return true;
+  }
   function redraw() { if (stage && stage.classList.contains('on') && !raf && bodies.length) frame(performance.now()); }
 
   // ── colours: a preset, or the sheet's own accent ─────────────────────
@@ -628,7 +643,7 @@
     if (b.kind === 4) { let bi = 0, bz = -9; b.shape.v.forEach((p, i) => { const z = Q.rot(q, p)[2]; if (z > bz) { bz = z; bi = i; } }); const c4 = toScreen(f.p); return { key: b.key, kind: 4, want: b.want, top: b.shape.vval[bi], flat: 1, x: Math.round(c4[0] + (opt.tray && trayAt ? rectOf(opt.tray).x - trayAt.x : 0)), y: Math.round(c4[1] + (opt.tray && trayAt ? rectOf(opt.tray).y - trayAt.y : 0)), r: Math.round(b.sc), secs: +(b.frames.length / FPS).toFixed(2) }; }
     let best = null, bz = -2; b.shape.faces.forEach(fc => { const z = Q.rot(q, fc.n)[2]; if (z > bz) { bz = z; best = fc; } });
     const c = toScreen(f.p); if (opt.tray && trayAt) { const r = rectOf(opt.tray); c[0] += r.x - trayAt.x; c[1] += r.y - trayAt.y; } return { key: b.key, kind: b.kind, want: b.want, top: best.val, label: b.show(best.val), flat: +bz.toFixed(3), x: Math.round(c[0]), y: Math.round(c[1]), r: Math.round(b.sc), secs: +(b.frames.length / FPS).toFixed(2) }; }); }
-  window.Dice3D = { throw: throwDice, clear, fade, fading: () => !!stage && stage.classList.contains('fading'), redraw, busy: () => !landed, result, presets: Object.keys(PRESETS), setOwn, _snd: { makeBus, knock, toss, rest, load: loadWav, get hits() { return hits; } }, get own() { return own; }, ownTop: OWN_TOP, get auto() { return autoLimit(innerWidth, (innerHeight - (innerWidth < 600 ? 342 : 198)) / CT, false, 1); }, get max() { return limitFor(innerWidth, (innerHeight - (innerWidth < 600 ? 342 : 198)) / CT, false, 1); },
+  window.Dice3D = { throw: throwDice, arrange, clear, fade, fading: () => !!stage && stage.classList.contains('fading'), redraw, busy: () => !landed, result, presets: Object.keys(PRESETS), setOwn, _snd: { makeBus, knock, toss, rest, load: loadWav, get hits() { return hits; } }, get own() { return own; }, ownTop: OWN_TOP, get auto() { return autoLimit(innerWidth, (innerHeight - (innerWidth < 600 ? 342 : 198)) / CT, false, 1); }, get max() { return limitFor(innerWidth, (innerHeight - (innerWidth < 600 ? 342 : 198)) / CT, false, 1); },
     // a picture of a set, for the picker: a d20 lying with the 20 up
     thumb: key => { ensure(); return useGL() ? DiceGL.thumb(key, d20Pose()) : ''; }, warm, quality: () => QUAL[qual], speed: () => perDie };
 })();

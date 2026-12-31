@@ -147,11 +147,13 @@ function _bgSkillSetupApply(newToolChoices) {
   if (!bg) return; const p = _bgProfPlan(bg);
   if (p.skillChoice) { const picks = (_skillSetupState.bgSkills || []).slice(0, p.skillChoice); c._bgChosen = { bg: c.background, skills: picks };
     picks.forEach(n => { const k = keyOf(n); if (!k) return; c.skill_profs[k] = true; if (!(c._bgSkills || []).includes(k)) (c._bgSkills = c._bgSkills || []).push(k); }); }
-  if (p.toolChoices.length) { const picks = ((_skillSetupState.toolChoices || {}).bg || []).slice(0, p.toolChoices.length); newToolChoices.bg = picks; picks.forEach(t => { c.toolProfs[toolProfKey(t)] = true; });
+  if (p.toolChoices.length) { const picks = ((_skillSetupState.toolChoices || {}).bg || []).slice(0, p.toolChoices.length); newToolChoices.bg = picks;
+    { const old = Object.values(_bgToolPicks()); old.filter(t => !picks.includes(t)).forEach(t => { const k = toolProfKey(t); c._bgToolProfs = (c._bgToolProfs || []).filter(x => x !== k); delete c.toolProfs[k]; }); c._bgToolPick = { bgKey: _bgCurKey(), picks: Object.fromEntries(p.toolChoices.slice(0, picks.length).map((x, i) => [x.label, picks[i]])) }; }
+    picks.forEach(t => { c.toolProfs[toolProfKey(t)] = true; });
     c._pendingToolChoices = (c._pendingToolChoices || []).filter(x => !(x._fromBg && picks.length)); }
 }
 { const _o = openSkillSetup; openSkillSetup = function () { const r = _o.apply(this, arguments);
-    try { const c = currentChar; if (_skillSetupState && c) { _skillSetupState.bgSkills = c._bgChosen && c._bgChosen.bg === c.background ? c._bgChosen.skills.slice() : []; renderSkillSetupBody(); } } catch (e) {}
+    try { const c = currentChar; if (_skillSetupState && c) { _skillSetupState.bgSkills = c._bgChosen && c._bgChosen.bg === c.background ? c._bgChosen.skills.slice() : []; const T = _skillSetupState.toolChoices = _skillSetupState.toolChoices || {}; if (_bgCurrent()) T.bg = Object.values(_bgToolPicks()); renderSkillSetupBody(); } } catch (e) {}
     return r; }; window.openSkillSetup = openSkillSetup; }
 // re-applying the same background keeps its chosen skills; another background drops them
 { const _o = applyBackgroundDefaults; applyBackgroundDefaults = function (bgKey) { const r = _o.apply(this, arguments);

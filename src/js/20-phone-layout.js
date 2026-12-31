@@ -1146,7 +1146,7 @@ html.m-ui #page-dm > div { padding: 0 !important; }
     else if (cur <= 0 && max > 0) { const ds = c.death_saves || {}; chips.push(`<span>Dying · ${ds.successes || 0}/${ds.failures || 0}</span>`); }
     (c.conditions || []).forEach(x => chips.push(`<span>${esc(x)}</span>`));
     if ((parseInt(c.exhaustion, 10) || 0) > 0) chips.push(`<span class="soft">Exhaustion ${parseInt(c.exhaustion, 10)}</span>`);
-    const tok = String(c.tokenUrl || '').trim();
+    const tok = tokenSrc(c);
     const name = typeof stripNameMarkup === 'function' ? stripNameMarkup(c.charName || id) : (c.charName || id);
     return `<button class="m-pc ${opts.me ? 'me' : ''} ${c.deceased ? 'dead' : ''}" onclick="${fn}">
       <span class="m-pc-r"><span class="m-pc-av" aria-hidden="true" ${tok ? `style="background-image:url('${esc(tok.replace(/'/g, '%27'))}')"` : ''}>${tok ? '' : esc(String(name).charAt(0))}</span>

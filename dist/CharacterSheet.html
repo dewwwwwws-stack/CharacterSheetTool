@@ -8186,7 +8186,7 @@ async function createCharacter() {
 
     const charData = {
       id, charName, playerName, pinHash,
-      createdAt: new Date().toISOString(),
+      createdAt: new Date().toISOString(), ...(window._newRuleset === '2014' ? { ruleset: '2014' } : {}),
       // Core stats - populated in Step 2
       class:'', subclass:'', race:'', subrace:'', level:1, xp:0,
       abilities:{ str:10, dex:10, con:10, int:10, wis:10, cha:10 },
@@ -25640,10 +25640,13 @@ function recalcAll() {
 // POPULATE SHEET FROM currentChar
 // ═══════════════════════════════════════════════════════════
 
+// a picture saved a moment ago shows straight away: the address it is saved under can keep serving the old one for a few minutes
+const _tokNow = {};
+function tokenSrc(c) { return (c && _tokNow[c.id]) || String(c?.tokenUrl || '').trim(); }
 function refreshCharTokenPreview() {
   const el = document.getElementById('char-token-preview');
   if (!el) return;
-  const url = (currentChar?.tokenUrl || '').trim();
+  const url = tokenSrc(currentChar);
   if (url) {
     el.style.backgroundImage = `url("${url.replace(/"/g,'%22')}")`;
     el.innerHTML = '';
@@ -48123,7 +48126,7 @@ function lookupBackgroundEquipmentItem(name) {
 // already get built from a catalog key. flagKey ("_bgGranted"/
 // function can find and remove exactly these rows again later, regardless
 // of which array they ended up in.
-function _startAmmoKey(n) { const m = String(n || '').trim().match(/^(arrow|(?:crossbow )?bolt|sling bullet|(?:blowgun )?needle)s?$/i); return m ? { w: 'arrows', t: 'bolts', e: 'needles' }[m[1].slice(-1).toLowerCase() === 't' ? (/bullet$/i.test(m[1]) ? 'b' : 't') : m[1].slice(-1).toLowerCase()] || 'bullets' : null; }
+function _ammoPoolOf(n) { const m = String(n || '').trim().match(/^(arrow|(?:crossbow )?bolt|sling bullet|(?:blowgun )?needle)s?$/i); return m ? { w: 'arrows', t: 'bolts', e: 'needles' }[m[1].slice(-1).toLowerCase() === 't' ? (/bullet$/i.test(m[1]) ? 'b' : 't') : m[1].slice(-1).toLowerCase()] || 'bullets' : null; }
 function _pushResolvedStartingEquipment(cleanName, resolvedQty, catalogMatch, flagKey) {
   if (catalogMatch?.type === 'weapon') {
     if (!currentChar.weapons) currentChar.weapons = [];
@@ -48160,7 +48163,7 @@ function _pushResolvedStartingEquipment(cleanName, resolvedQty, catalogMatch, fl
     [flagKey]: true,
   });
   // ammunition also fills the counter the weapon uses (the row remembers how many, so swapping the choice takes them back out)
-  const _am = _startAmmoKey(cleanName), _row = currentChar.equipment[currentChar.equipment.length - 1];
+  const _am = _ammoPoolOf(cleanName), _row = currentChar.equipment[currentChar.equipment.length - 1];
   if (_am && _row && _row.name === cleanName) { if (!currentChar.ammo) currentChar.ammo = {}; currentChar.ammo[_am] = (currentChar.ammo[_am] || 0) + resolvedQty; _row._ammoAdded = _am; }
 }
 
@@ -61114,7 +61117,7 @@ function renderQuickPlay() {
   const resCard = resRows.length ? card('Resources', 'tap a dot to use one', resRows.map(r => item(_qpE(r.name), '', pips(r))).join('')) : '';
 
   body.innerHTML = `
-    <div class="qp-top"><div class="qp-whobox">${(c.tokenUrl || '').trim() ? `<div class="qp-token" style="background-image:url('${_qpE(String(c.tokenUrl).trim().replace(/'/g, '%27'))}')" role="img" aria-label="${_qpE(c.charName || '')}"></div>` : ''}<div><div class="qp-who">${_qpE(c.charName || '')}</div><div class="qp-dim">${_qpE((c.classes || []).map(x => `${x.class.charAt(0).toUpperCase() + x.class.slice(1)} ${x.levels?.length || 0}${x.subclass ? ' (' + x.subclass + ')' : ''}`).join(' / '))}${_qpRaceLink(c)}</div></div>
+    <div class="qp-top"><div class="qp-whobox">${tokenSrc(c) ? `<div class="qp-token" style="background-image:url('${_qpE(String(tokenSrc(c)).trim().replace(/'/g, '%27'))}')" role="img" aria-label="${_qpE(c.charName || '')}"></div>` : ''}<div><div class="qp-who">${_qpE(c.charName || '')}</div><div class="qp-dim">${_qpE((c.classes || []).map(x => `${x.class.charAt(0).toUpperCase() + x.class.slice(1)} ${x.levels?.length || 0}${x.subclass ? ' (' + x.subclass + ')' : ''}`).join(' / '))}${_qpRaceLink(c)}</div></div>
       </div><div class="qp-restbox"><div class="qp-rest">
         <button class="tbtn" style="border-color:var(--action-short-rest);color:var(--action-short-rest)" onclick="qpRest('short')" ${window._previewMode ? 'disabled' : ''}>☽ Short Rest</button>
         <button class="tbtn" style="border-color:var(--action-long-rest);color:var(--action-long-rest)" onclick="qpRest('long')" ${window._previewMode ? 'disabled' : ''}>★ Long Rest</button>
@@ -65675,7 +65678,7 @@ html.m-ui #page-dm > div { padding: 0 !important; }
     else if (cur <= 0 && max > 0) { const ds = c.death_saves || {}; chips.push(`<span>Dying · ${ds.successes || 0}/${ds.failures || 0}</span>`); }
     (c.conditions || []).forEach(x => chips.push(`<span>${esc(x)}</span>`));
     if ((parseInt(c.exhaustion, 10) || 0) > 0) chips.push(`<span class="soft">Exhaustion ${parseInt(c.exhaustion, 10)}</span>`);
-    const tok = String(c.tokenUrl || '').trim();
+    const tok = tokenSrc(c);
     const name = typeof stripNameMarkup === 'function' ? stripNameMarkup(c.charName || id) : (c.charName || id);
     return `<button class="m-pc ${opts.me ? 'me' : ''} ${c.deceased ? 'dead' : ''}" onclick="${fn}">
       <span class="m-pc-r"><span class="m-pc-av" aria-hidden="true" ${tok ? `style="background-image:url('${esc(tok.replace(/'/g, '%27'))}')"` : ''}>${tok ? '' : esc(String(name).charAt(0))}</span>
@@ -66517,6 +66520,21 @@ html.m-ui body.preview-readonly [data-m-view-input] { cursor: text !important; }
     if (!done) raf = requestAnimationFrame(frame);
     else { raf = 0; finishNow(); }
   }
+  // slide the dice that have landed to new places: at(key, i) gives [x, y] in the tray, from 0 to 1. Each hops over with its number turned upright
+  function arrange(at, done) {
+    if (!landed || !opt.tray || !trayAt || !bodies.length) return false;
+    const L = Math.max(...bodies.map(b => b.frames.length)), still0 = still(), run = Math.round(FPS * .55), gap = Math.round(FPS * .035);
+    bodies.forEach((b, i) => {
+      const to = at(b.key, i), last = lastOf(b), F = b.frames; if (!to) return; while (F.length < L + i * gap) F.push(last);
+      const z = last.p[2], sx = trayAt.x + to[0] * trayAt.w, sy = trayAt.y + to[1] * trayAt.h, s0 = toScreen(last.p), end = [last.p[0] + sx - s0[0], last.p[1] + (sy - s0[1]) / CT, z];
+      const fc = b.shape.faces[topOf(b)]; let q1 = last.q; if (fc && fc.up) { const u = Q.rot(Q.mul(last.q, b.fix), fc.up); q1 = Q.mul(Q.axis([0, 0, 1], -Math.PI / 2 - Math.atan2(u[1], u[0])), last.q); }
+      for (let k = 1; k <= run; k++) { const t = k / run, e = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; F.push({ p: [last.p[0] + (end[0] - last.p[0]) * e, last.p[1] + (end[1] - last.p[1]) * e, z + Math.sin(Math.PI * t) * b.sc * 2.2], q: slerp(last.q, q1, e) }); }
+      F.push({ p: end, q: q1 });
+    });
+    area = null; crits = []; opt.onLanded = done; landed = false; clearTimeout(fadeT); stage.classList.remove('fading'); cancelAnimationFrame(raf);
+    t0 = still0 ? performance.now() - 1e6 : performance.now() - L / FPS * 1000; if (still0) { frame(performance.now()); return true; } raf = requestAnimationFrame(frame);
+    clearTimeout(guardT); guardT = setTimeout(() => { if (!landed) finishNow(); }, (run + gap * bodies.length) / FPS * 1000 + 2000); return true;
+  }
   function redraw() { if (stage && stage.classList.contains('on') && !raf && bodies.length) frame(performance.now()); }
 
   // ── colours: a preset, or the sheet's own accent ─────────────────────
@@ -66640,7 +66658,7 @@ html.m-ui body.preview-readonly [data-m-view-input] { cursor: text !important; }
     if (b.kind === 4) { let bi = 0, bz = -9; b.shape.v.forEach((p, i) => { const z = Q.rot(q, p)[2]; if (z > bz) { bz = z; bi = i; } }); const c4 = toScreen(f.p); return { key: b.key, kind: 4, want: b.want, top: b.shape.vval[bi], flat: 1, x: Math.round(c4[0] + (opt.tray && trayAt ? rectOf(opt.tray).x - trayAt.x : 0)), y: Math.round(c4[1] + (opt.tray && trayAt ? rectOf(opt.tray).y - trayAt.y : 0)), r: Math.round(b.sc), secs: +(b.frames.length / FPS).toFixed(2) }; }
     let best = null, bz = -2; b.shape.faces.forEach(fc => { const z = Q.rot(q, fc.n)[2]; if (z > bz) { bz = z; best = fc; } });
     const c = toScreen(f.p); if (opt.tray && trayAt) { const r = rectOf(opt.tray); c[0] += r.x - trayAt.x; c[1] += r.y - trayAt.y; } return { key: b.key, kind: b.kind, want: b.want, top: best.val, label: b.show(best.val), flat: +bz.toFixed(3), x: Math.round(c[0]), y: Math.round(c[1]), r: Math.round(b.sc), secs: +(b.frames.length / FPS).toFixed(2) }; }); }
-  window.Dice3D = { throw: throwDice, clear, fade, fading: () => !!stage && stage.classList.contains('fading'), redraw, busy: () => !landed, result, presets: Object.keys(PRESETS), setOwn, _snd: { makeBus, knock, toss, rest, load: loadWav, get hits() { return hits; } }, get own() { return own; }, ownTop: OWN_TOP, get auto() { return autoLimit(innerWidth, (innerHeight - (innerWidth < 600 ? 342 : 198)) / CT, false, 1); }, get max() { return limitFor(innerWidth, (innerHeight - (innerWidth < 600 ? 342 : 198)) / CT, false, 1); },
+  window.Dice3D = { throw: throwDice, arrange, clear, fade, fading: () => !!stage && stage.classList.contains('fading'), redraw, busy: () => !landed, result, presets: Object.keys(PRESETS), setOwn, _snd: { makeBus, knock, toss, rest, load: loadWav, get hits() { return hits; } }, get own() { return own; }, ownTop: OWN_TOP, get auto() { return autoLimit(innerWidth, (innerHeight - (innerWidth < 600 ? 342 : 198)) / CT, false, 1); }, get max() { return limitFor(innerWidth, (innerHeight - (innerWidth < 600 ? 342 : 198)) / CT, false, 1); },
     // a picture of a set, for the picker: a d20 lying with the 20 up
     thumb: key => { ensure(); return useGL() ? DiceGL.thumb(key, d20Pose()) : ''; }, warm, quality: () => QUAL[qual], speed: () => perDie };
 })();
@@ -70154,9 +70172,22 @@ function _bgCurKey() {
   const hit = _bgByName(k);      // never the leftover custom background of the same name while the book's is loading
   return Object.keys(SRD_BACKGROUNDS).find(x => SRD_BACKGROUNDS[x] === hit) || k;
 }
+// A background is sometimes held by its key and sometimes by its name ("house_agent", "House Agent"; "custom" and the name the player gave it).
+function _bgSameKey(a, b) {
+  const own = String(currentChar?.customBackground?.name || '').trim().toLowerCase();
+  const r = x => { const t = String(x || '').trim().toLowerCase(); return t === 'custom' || (own && t === own) ? 'custom' : t.replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''); };
+  return !!a && !!b && r(a) === r(b);
+}
 function _bgToolPicks() {
   const p = currentChar._bgToolPick;
-  return (p && p.bgKey === _bgCurKey()) ? (p.picks || {}) : {};
+  return (p && _bgSameKey(p.bgKey, _bgCurKey())) ? (p.picks || {}) : {};
+}
+// A tool of this kind the player already picked for the background somewhere else, if there is one.
+function _bgToolElsewhere(cat, used) {
+  const c = currentChar, all = getToolProfCategories()[cat] || [], T = c._toolChoices || {};
+  const inSetup = (T.bg || []).find(t => all.includes(t) && !used.includes(t)); if (inSetup) return inSetup;
+  const other = new Set([...(c._clsToolProfs || []), ...(c._raceToolProfs || []), ...Object.entries(T).filter(([k]) => k !== 'bg').flatMap(([, v]) => (v || []).map(toolProfKey))]);
+  return all.find(t => { const k = toolProfKey(t); return !used.includes(t) && c.toolProfs?.[k] && c._manualToolProfs?.[k] && !other.has(k); }) || null;
 }
 // Turns pending background tool choices that have a pick into real proficiencies.
 function _bgApplyToolPicks() {
@@ -70169,7 +70200,11 @@ function _bgApplyToolPicks() {
   const keep = [];
   currentChar._pendingToolChoices.forEach(p => {
     const cat = p._fromBg ? _bgToolCat(p.text) : null;
-    const pick = cat ? picks[p.text] : null;
+    let pick = cat ? picks[p.text] : null;
+    if (cat && !pick) {      // chosen another way: in Skill Setup, or ticked by hand in the list
+      pick = _bgToolElsewhere(cat, Object.values(picks));
+      if (pick) { const k = _bgCurKey(); if (!currentChar._bgToolPick || !_bgSameKey(currentChar._bgToolPick.bgKey, k)) currentChar._bgToolPick = { bgKey: k, picks: {} }; (currentChar._bgToolPick.picks = currentChar._bgToolPick.picks || {})[p.text] = pick; picks[p.text] = pick; }
+    }
     if (pick && (getToolProfCategories()[cat] || []).includes(pick)) {
       const key = toolProfKey(pick);
       if (!currentChar._bgToolProfs.includes(key)) currentChar._bgToolProfs.push(key);
@@ -70204,8 +70239,8 @@ function _bgRenameSameAsAbove() {
 function _bgChooseTool(text, value) {
   if (!currentChar) return;
   const bgKey = _bgCurKey();
-  const prevPick = (currentChar._bgToolPick?.bgKey === bgKey) ? currentChar._bgToolPick.picks?.[text] : null;
-  if (!currentChar._bgToolPick || currentChar._bgToolPick.bgKey !== bgKey) currentChar._bgToolPick = { bgKey, picks: {} };
+  const prevPick = _bgSameKey(currentChar._bgToolPick?.bgKey, bgKey) ? currentChar._bgToolPick.picks?.[text] : null;
+  if (!currentChar._bgToolPick || !_bgSameKey(currentChar._bgToolPick.bgKey, bgKey)) currentChar._bgToolPick = { bgKey, picks: {} };
   // take back the previous pick
   if (prevPick) {
     const k = toolProfKey(prevPick);
@@ -70214,6 +70249,7 @@ function _bgChooseTool(text, value) {
     currentChar._pendingToolChoices = (currentChar._pendingToolChoices || []).filter(p => p.text !== text);
     currentChar._pendingToolChoices.push({ text, _fromBg: true });
   }
+  if (value && currentChar._manualToolProfs) delete currentChar._manualToolProfs[toolProfKey(value)];   // picked on purpose: an earlier untick no longer counts
   if (value) currentChar._bgToolPick.picks[text] = value; else delete currentChar._bgToolPick.picks[text];
   _bgApplyToolPicks();
   (currentChar.equipment || []).forEach(e => { if (e._bgGranted && e._bgOrigName && !_bgSameAsAbovePick(e._bgOrigName)) { e.name = e._bgOrigName; delete e._bgOrigName; } });
@@ -70224,6 +70260,15 @@ function _bgChooseTool(text, value) {
   debouncedSave();
 }
 window._bgChooseTool = _bgChooseTool;
+// Ticking a tool in the list can be the background's choice; unticking the chosen one asks again.
+{ const _t = toggleToolProf; toggleToolProf = function (name) {
+    const r = _t.apply(this, arguments), c = currentChar; if (!c) return r;
+    try {
+      const P = _bgToolPicks(), text = Object.keys(P).find(t => P[t] === name), had = JSON.stringify(c._pendingToolChoices || []);
+      if (text && !c.toolProfs[toolProfKey(name)]) { delete c._bgToolPick.picks[text]; if (c._toolChoices && c._toolChoices.bg) c._toolChoices.bg = c._toolChoices.bg.filter(t => t !== name); c._bgToolProfs = (c._bgToolProfs || []).filter(k => k !== toolProfKey(name)); (c._pendingToolChoices = c._pendingToolChoices || []).push({ text, _fromBg: true }); }
+      _bgApplyToolPicks(); if (JSON.stringify(c._pendingToolChoices) !== had) renderToolLanguageProfsBlock();
+    } catch (e) { console.warn('[background tools]', e); }
+    return r; }; window.toggleToolProf = toggleToolProf; }
 function _bgToolSelect(text) {
   const cat = _bgToolCat(text);
   if (!cat) return String(text);
@@ -76423,11 +76468,13 @@ function _bgSkillSetupApply(newToolChoices) {
   if (!bg) return; const p = _bgProfPlan(bg);
   if (p.skillChoice) { const picks = (_skillSetupState.bgSkills || []).slice(0, p.skillChoice); c._bgChosen = { bg: c.background, skills: picks };
     picks.forEach(n => { const k = keyOf(n); if (!k) return; c.skill_profs[k] = true; if (!(c._bgSkills || []).includes(k)) (c._bgSkills = c._bgSkills || []).push(k); }); }
-  if (p.toolChoices.length) { const picks = ((_skillSetupState.toolChoices || {}).bg || []).slice(0, p.toolChoices.length); newToolChoices.bg = picks; picks.forEach(t => { c.toolProfs[toolProfKey(t)] = true; });
+  if (p.toolChoices.length) { const picks = ((_skillSetupState.toolChoices || {}).bg || []).slice(0, p.toolChoices.length); newToolChoices.bg = picks;
+    { const old = Object.values(_bgToolPicks()); old.filter(t => !picks.includes(t)).forEach(t => { const k = toolProfKey(t); c._bgToolProfs = (c._bgToolProfs || []).filter(x => x !== k); delete c.toolProfs[k]; }); c._bgToolPick = { bgKey: _bgCurKey(), picks: Object.fromEntries(p.toolChoices.slice(0, picks.length).map((x, i) => [x.label, picks[i]])) }; }
+    picks.forEach(t => { c.toolProfs[toolProfKey(t)] = true; });
     c._pendingToolChoices = (c._pendingToolChoices || []).filter(x => !(x._fromBg && picks.length)); }
 }
 { const _o = openSkillSetup; openSkillSetup = function () { const r = _o.apply(this, arguments);
-    try { const c = currentChar; if (_skillSetupState && c) { _skillSetupState.bgSkills = c._bgChosen && c._bgChosen.bg === c.background ? c._bgChosen.skills.slice() : []; renderSkillSetupBody(); } } catch (e) {}
+    try { const c = currentChar; if (_skillSetupState && c) { _skillSetupState.bgSkills = c._bgChosen && c._bgChosen.bg === c.background ? c._bgChosen.skills.slice() : []; const T = _skillSetupState.toolChoices = _skillSetupState.toolChoices || {}; if (_bgCurrent()) T.bg = Object.values(_bgToolPicks()); renderSkillSetupBody(); } } catch (e) {}
     return r; }; window.openSkillSetup = openSkillSetup; }
 // re-applying the same background keeps its chosen skills; another background drops them
 { const _o = applyBackgroundDefaults; applyBackgroundDefaults = function (bgKey) { const r = _o.apply(this, arguments);
@@ -77241,7 +77288,7 @@ const LP_SKIP = new Set(['abilities', 'abilityLayers', 'classes', 'levelPlan', '
   'hp_max', 'hp_current', 'hp_temp', 'hpRolls', 'hpMaxAdjust', 'hp_method', 'ac', 'ac_armor_base', 'ac_armor_key', 'ac_bonus', 'ac_method', 'ac_method_locked', 'resources', 'customResources', 'spell_slots_used', 'spell_slot_overrides',
   'hd_used', 'hd_used_by_class', 'deathSaves', 'death_saves', 'conditions', 'conditionStates', 'customConditions', 'exhaustion', 'currency', 'equipment', 'weapons', 'armorOwned', 'magicItems', 'magic_items', 'valuables', 'mountsVehicles', 'ammo', 'attacks',
   '_activeEffects', '_spellFx', '_storedRolls', '_glance', 'quickPlay', '_quickStart', '_textareaSizes', 'prefs', 'inspiration', 'heroicInspiration', 'xp', '_campaign', 'deceased', 'hideFromPartyView', 'hideFromSelector',
-  'notes', 'notes_bg', 'backstory', 'backstoryPrivate', 'calendarNotes', 'spell_notes', 'saves_notes', '_itemUse', 'tokenUrl', 'themePreference', 'customThemeSeeds', 'spellGlyphPrefs', '_summonHP', '_companionHP', '_companionTempHP',
+  'notes', 'notes_bg', 'backstory', 'backstoryPrivate', 'calendarNotes', 'spell_notes', 'saves_notes', '_itemUse', 'tokenUrl', 'tokenEdit', 'themePreference', 'customThemeSeeds', 'spellGlyphPrefs', '_summonHP', '_companionHP', '_companionTempHP',
   '_activeSummons', '_activeSummonForm', '_activeSummonSpell', '_summonForm', '_summonSlotLv', '_wsUsesUsed', '_shape', '_shapeOthers', '_concentrating', '_antimagicActive', 'drunkenness', 'contamination', '_qsBgEquipAdded', '_waAmmoMoved', '_waGearMoved', '_dmHiddenResources', 'speed', 'speedOverrides']);
 const _lpSkipKey = k => LP_SKIP.has(k) || /^_auto/.test(k) || (typeof SRD_SPELL_LIST !== 'undefined' && /^[a-z0-9_]+$/.test(k) && SRD_SPELL_LIST.some(s => s.key === k));   // per-spell play state
 const _lpK = x => (x && typeof x === 'object') ? (x.key ? 'k:' + x.key : JSON.stringify(x)) : JSON.stringify(x);
@@ -77567,14 +77614,22 @@ function _srThrow(idx) {
   const tray = document.getElementById('sr-tray'), dice = []; idx.forEach(i => s[i].dice.forEach((v, k) => dice.push({ die: 6, v, kept: k !== s[i].dropped, key: `sr${i}.${k}` })));
   if (!tray) { _srReveal(idx, 70, turn); return; }
   tray.hidden = false; tray.scrollIntoView({ block: 'nearest' });
-  const safe = setTimeout(() => { if (_srRolling === turn) _srReveal(idx, 0, turn); }, 9000);
-  try { Dice3D.throw(dice, { tray, colour: look.colour, sound: look.sound, size: 1, onCount: () => {}, onLanded: () => { clearTimeout(safe); if (_srRolling === turn) _srReveal(idx, idx.length > 1 ? 130 : 0, turn); } }); }
+  const safe = setTimeout(() => { if (_srRolling === turn) _srReveal(idx, 0, turn); }, 11000);
+  try { Dice3D.throw(dice, { tray, colour: look.colour, sound: look.sound, size: 1, onCount: () => {}, onLanded: () => { if (_srRolling !== turn) return; const show = () => { clearTimeout(safe); if (_srRolling === turn) _srReveal(idx, idx.length > 1 ? 130 : 0, turn); }; try { if (!Dice3D.arrange || !Dice3D.arrange(_srSpot(tray, s), show)) show(); } catch (e) { console.warn('[stat roller]', e); show(); } } }); }
   catch (e) { console.warn('[stat roller]', e); clearTimeout(safe); _srReveal(idx, 0, turn); }
 }
 let _srTurn = 0;
+// where each die goes once it has landed: with the others of its score, above that score's card, the dropped one last
+function _srSpot(tray, s) {
+  const R = tray.getBoundingClientRect(), C = [...document.querySelectorAll('#asi-roll-display .sr-card')].map(e => { const r = e.getBoundingClientRect(); return { x: (r.left + r.width / 2 - R.left) / R.width, top: Math.round(r.top) }; });
+  const tops = [...new Set(C.map(c => c.top))], each = Dice3D.result(), r = each.length ? Math.max(...each.map(d => d.r)) : 12, one = new Set(each.map(d => d.key.split('.')[0])).size === 1;
+  return key => { const [i, k] = key.slice(2).split('.').map(Number), D = s[i], n = D.dice.length, order = D.dice.map((_, x) => x).filter(x => x !== D.dropped); if (D.dropped != null) order.push(D.dropped);
+    const at = order.indexOf(k), wide = n === 3 ? (at < 2 ? 2 : 1) : 2, row = Math.floor(at / 2), rows = Math.ceil(n / 2), cx = C[i].x, cy = one ? .5 : (tops.indexOf(C[i].top) + .5) / tops.length, step = r * 2.12;
+    return [cx + ((wide === 1 ? 0 : (at % 2) - .5) * step) / R.width, cy + ((row - (rows - 1) / 2) * step) / R.height]; };
+}
 function _srReveal(idx, gap, turn) {
   _srHide = new Set(idx); const next = k => { if (turn !== _srTurn) return; _srHide.delete(idx[k]); if (k === idx.length - 1) _srRolling = 0; _srSync(); _srDraw(); const el = document.querySelector(`#asi-roll-display [data-slot="${idx[k]}"]`); if (el && gap) el.classList.add('sr-in');
-    if (k + 1 < idx.length) { gap ? setTimeout(() => next(k + 1), gap) : next(k + 1); } else setTimeout(() => { if (turn === _srTurn) _srTrayAway(); }, 1400); };
+    if (k + 1 < idx.length) { gap ? setTimeout(() => next(k + 1), gap) : next(k + 1); } else setTimeout(() => { if (turn === _srTurn) _srTrayAway(); }, 3200); };
   _srRolling = turn; next(0);
 }
 function _srTrayAway() { const t = document.getElementById('sr-tray'); if (!t || t.hidden) return; try { Dice3D.clear(); } catch (e) {} t.hidden = true; }
@@ -79580,8 +79635,8 @@ html.m-ui ${N} #page-features .panel table{display:block;max-width:100%;overflow
     const cls = getAllClasses().filter(e => e.class).map(e => { const n = (e.levels || []).length; return `<span class="ui-id-c"><b>${E(SRD_CLASSES[String(e.class).toLowerCase()]?.name || e.class)} ${n}</b>${e.subclass ? `<em>${E(e.subclass)}</em>` : n >= 3 ? '<em class="no">No subclass yet</em>' : ''}</span>`; }).join('') || '<span class="ui-id-c"><em class="no">No class yet</em></span>';
     const bg = c.background === 'custom' ? c.customBackground?.name : (typeof SRD_BACKGROUNDS !== 'undefined' && SRD_BACKGROUNDS[c.background]?.name) || c.customBackground?.name || c.background, sz = typeof getBaseCreatureSizeFor === 'function' ? getBaseCreatureSizeFor(c) : c.sizeOverride || '', kind = $('ci-creature-type')?.textContent.trim() || '';
     const facts = [['Species', race || 'No species yet'], [rc?.subraces ? 'Lineage' : '', sub], ['Background', bg && bg === bg.toLowerCase() ? bg.replace(/_/g, ' ').replace(/(^|[\s-])[a-z]/g, x => x.toUpperCase()) : bg], ['Size and type', [sz, kind].filter(Boolean).join(' ')], ['Alignment', c.alignment]].filter(f => f[0] && f[1]);
-    const url = String(c.tokenUrl || '').trim(), ed = d.open && !!document.querySelector('#page-main.active'), plain = h => h.replace(/<\/(b|em|span)>/g, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
-    const t = `<button type="button" class="ui-id-p" onclick="uiEdit()" aria-label="Edit character details" title="Edit character details"${url ? ` style="background-image:url('${E(url.replace(/[\\\n]/g, '').replace(/'/g, '%27'))}')"` : ''}>${url ? '' : '\u2694'}</button><div class="ui-id-n"><div class="ui-id-t" title="${plain(cls)}"><strong>${E(c.charName || 'No name yet')}</strong>${cls}</div><div class="ui-id-f" title="${E(facts.map(f => f[0] + ': ' + f[1]).join('\n'))}">${facts.map(f => `<span>${E(f[1])}</span>`).join('')}</div></div>${window._previewMode ? '' : `<div class="ui-id-b"><button type="button" class="tbtn" onclick="uiEdit()" aria-expanded="${ed}">${ed ? 'Done' : 'Edit'}</button><button type="button" class="tbtn" onclick="openLevelPlanModal()" title="What each level gives you, and what you'll take next">Level Plan</button></div>`}`;
+    const url = tokenSrc(c), ed = d.open && !!document.querySelector('#page-main.active'), plain = h => h.replace(/<\/(b|em|span)>/g, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+    const t = `<button type="button" class="ui-id-p${url && window.TokenEditor && TokenEditor.baked(c) ? ' tk-own' : ''}" onclick="uiEdit()" aria-label="Edit character details" title="Edit character details"${url ? ` style="background-image:url('${E(url.replace(/[\\\n]/g, '').replace(/'/g, '%27'))}')"` : ''}>${url ? '' : '\u2694'}</button><div class="ui-id-n"><div class="ui-id-t" title="${plain(cls)}"><strong>${E(c.charName || 'No name yet')}</strong>${cls}</div><div class="ui-id-f" title="${E(facts.map(f => f[0] + ': ' + f[1]).join('\n'))}">${facts.map(f => `<span>${E(f[1])}</span>`).join('')}</div></div>${window._previewMode ? '' : `<div class="ui-id-b"><button type="button" class="tbtn" onclick="uiEdit()" aria-expanded="${ed}">${ed ? 'Done' : 'Edit'}</button><button type="button" class="tbtn" onclick="openLevelPlanModal()" title="What each level gives you, and what you'll take next">Level Plan</button></div>`}`;
     const top = $('topbar'); let l = $('ui-id'); if (!l) { l = document.createElement('div'); l.id = 'ui-id'; top.insertBefore(l, $('cal-date-chip') || top.querySelector('.topbar-right')); } if (l._h !== t) l.innerHTML = l._h = t; document.body.classList.add('ui-idon');
   }
   function measure() { const C = $('ui-cols'), h = $('content'); if (!C || !h) return; const w = h.clientWidth - 40; C.dataset.w = w >= 1020 ? 3 : w >= 640 ? 2 : 1; }
@@ -83299,7 +83354,7 @@ const Content = (() => {
     let p = null; const mem = new Map();
     const get = () => p || (p = new Promise(res => { let r; try { r = indexedDB.open('charsheet-content', 1); } catch (e) { return res(null); } r.onupgradeneeded = () => r.result.createObjectStore('books', { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => res(null); }));
     const run = async (mode, fn, plan) => { const d = await get(); if (!d) return plan(); return new Promise((res, rej) => { const t = d.transaction('books', mode), q = fn(t.objectStore('books')); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error || new Error('This browser has no room left for more content')); }); };
-    return { all: () => run('readonly', s => s.getAll(), () => [...mem.values()]), put: b => run('readwrite', s => s.put(b), () => { mem.set(b.id, b); }), del: id => run('readwrite', s => s.delete(id), () => { mem.delete(id); }) };
+    return { all: () => run('readonly', s => s.getAll(), () => [...mem.values()]), put: b => run('readwrite', s => s.put(b), () => { mem.set(b.id, b); }), del: id => run('readwrite', s => s.delete(id), () => { mem.delete(id); }), clear: () => run('readwrite', s => s.clear(), () => { mem.clear(); }) };
   })();
 
   // ── into the sheet's lists, and out again ──
@@ -83496,7 +83551,7 @@ const Content = (() => {
     await addTexts(T); });
   const kept1 = b => b.native ? { id: b.id, on: b.on, at: b.at, text: b.text } : b;
   // one book or a whole group at once. A book whose own code has run is only fully gone after a fresh page, so that waits until the window closes
-  let stale = false;
+  let stale = false, wipe = false;   // wipe: asking whether to remove everything
   async function setOn(ids, on) {
     const L = books.filter(b => ids.includes(b.id) && !!b.on !== on); if (!L.length || busy) return; busy = true;
     try { for (const b of L) { b.on = on; await db.put(kept1(b)); if (ran.has(b.id)) stale = L.length && !on ? true : stale; } apply(true); } catch (e) { note = { ok: [], msg: [e.message], none: true }; }
@@ -83522,6 +83577,12 @@ const Content = (() => {
   const PACKET = { XUA22CO: '1: Character Origins', XUA22EC: '2: Bard, Ranger, Rogue', XUA22CRS: '3: Cleric and Species', XUA23DP: '4: Druid, Paladin', XUA23P5: '5: Barbarian, Fighter, Sorcerer, Warlock, Wizard', XUA23P6: '6: Bard, Cleric, Druid, Monk, Paladin, Ranger, Rogue', XUA23P7: '7: Barbarian, Fighter, Sorcerer, Warlock, Wizard', XUA23P8: '8: Barbarian, Druid, Monk' };
   const label = b => b.native && PACKET[b.id] ? 'Playtest ' + PACKET[b.id] : b.name.replace(/_/g, ' ').replace(/^Unearthed Arcana(?: (20\d\d))?: (?:(20\d\d) )?(.+)$/, (m, a, c, t) => t + (a || c ? ` (${a || c})` : '')).replace(/^D&D Beyond Drops: /, '');
   // playtests that have since been printed: the book, how many of the options are in it, and out of how many (2: one has a new name)
+  // everything at once, for a clean start: saved copies that no longer open go too
+  async function removeAll() {
+    if (busy) return; busy = true; wipe = false; draw(); await new Promise(r => setTimeout(r, 30)); const n = books.length;
+    try { await db.clear(); if (books.some(b => ran.has(b.id))) stale = true; books.forEach(b => beastsIn.delete('add:' + b.id)); books = []; q = ''; adding = false; sure = open = null; apply(true); note = { ok: [], msg: [`Removed ${num(n)} ${n === 1 ? 'book' : 'books'}. You can add your files again now`] }; } catch (e) { note = { ok: [], msg: [e.message], none: true }; }
+    busy = false; draw(); body.scrollTop = 0; const f = body.querySelector('[data-c="files"]'); if (f) f.focus({ preventScroll: true });
+  }
   const PRINTED = { XUA24A: ['EFA', 5, 5], XUA2025EU: ['EFA', 6, 6], XUA25FRS: ['FRHoF', 8, 8, 2], XUA25HS: ['RHW', 7, 8], XUA25ArS: ['AU', 6, 9], XUA25ArU: ['AU', 5, 6], XUA25SU: ['WoW', 1, 5], XUA26MS: ['AU', 2, 4] };
   const printed = b => { const p = b.native && PRINTED[b.id]; if (!p) return null; const k = books.find(x => x.id === p[0]), all = p[1] === p[2]; return { all, tag: all ? 'Printed' : `${p[1]} of ${p[2]} printed`, text: `${all ? 'Now in' : p[1] > 1 ? 'The printed ones are in' : 'The printed one is in'} ${k ? k.name : 'a printed book'}${p[3] ? ', one under a new name' : ''}` }; };
   const year = b => +((b.id.match(/^XUA(?:20)?(\d\d)/) || [])[1] || 0);
@@ -83544,15 +83605,16 @@ const Content = (() => {
     else for (const [g, name] of GROUPS) { const L = books.filter(b => groupOf(b) === g).sort((a, b) => order(g, a, b)); if (!L.length) continue; const n = L.filter(b => b.on).length, all = n === L.length, is = shut.has(g);
       h += `<section data-g="${g}" class="${n ? '' : 'off'}"><div class="ct-row ct-g"><button type="button" class="ct-name" data-c="fold" aria-expanded="${!is}"><b><i class="ct-ar"></i>${esc(name)}</b><span>${all ? `${L.length > 1 ? `All ${L.length}` : '1 book,'} on` : n ? `${n} of ${L.length} on` : `${L.length > 1 ? `All ${L.length}` : '1 book,'} off`}</span></button>
         <button type="button" role="checkbox" aria-checked="${all ? 'true' : n ? 'mixed' : 'false'}" aria-label="Everything in ${esc(name)}" class="ct-sw" data-c="all"><i></i></button></div>${is ? '' : `<ul>${L.map(b => row(b)).join('')}</ul>`}</section>`; }
-    box.innerHTML = h; const c = body.querySelector('.ct-sum'); if (c) c.textContent = `${num(books.filter(b => b.on).length)} of ${num(books.length)} on`;
+    box.innerHTML = books.length ? h : ''; const c = body.querySelector('.ct-sum'); if (c) c.textContent = `${num(books.filter(b => b.on).length)} of ${num(books.length)} on`;
     if (at) { const s = at[1] ? `[data-id="${CSS.escape(at[1])}"] ` : at[2] ? `[data-g="${at[2]}"] ` : ''; const x = box.querySelector(`${s}[data-c="${at[0]}"]`) || (at[1] && box.querySelector(`${s}[data-c="open"]`)); if (x) x.focus({ preventScroll: true }); }
   }
   function draw() {
     const keep = body.scrollTop, link = body.querySelector('#ct-link'), typed = link && !note ? link.value : '', some = books.length > 0, was = document.activeElement && document.activeElement.id === 'ct-q';
     const f = document.activeElement, at = f && body.contains(f) && f.closest('.ct-list') ? [f.dataset.c, (f.closest('[data-id]') || { dataset: {} }).dataset.id, (f.closest('[data-g]') || { dataset: {} }).dataset.g] : null;
     body.innerHTML = `${some ? '' : '<p class="ct-in">The sheet comes with the free SRD rules. Add books and homebrew you have as files: module files made for this sheet, or files in the 5e.tools format (.json). They stay in this browser.</p>'}
-      <div class="ct-drop${some ? ' slim' : ''}"><div class="ct-btns"><button type="button" class="${some ? 'tbtn' : 'btn-primary'}" data-c="files" ${busy ? 'disabled' : ''}>${busy ? 'Working…' : some ? 'Add files' : 'Choose files'}</button>${some ? `<button type="button" class="tbtn" data-c="link" aria-expanded="${adding}">Add from a link</button><span class="ct-sum"></span>` : ''}</div><input type="file" id="ct-file" accept=".json,application/json" multiple hidden>
+      <div class="ct-drop${some ? ' slim' : ''}"><div class="ct-btns"><button type="button" class="${some ? 'tbtn' : 'btn-primary'}" data-c="files" ${busy ? 'disabled' : ''}>${busy ? 'Working…' : some ? 'Add files' : 'Choose files'}</button>${some ? `<button type="button" class="tbtn" data-c="link" aria-expanded="${adding}">Add from a link</button><button type="button" class="tbtn" data-c="wipe" aria-expanded="${wipe}" ${busy ? 'disabled' : ''}>Remove all</button><span class="ct-sum"></span>` : ''}</div><input type="file" id="ct-file" accept=".json,application/json" multiple hidden>
         ${!some || adding ? `<form><label for="ct-link">${some ? 'Link to a .json file' : 'or paste a link to a file'}</label><div><input id="ct-link" class="info-input" type="text" inputmode="url" autocomplete="off" placeholder="https://" value="${esc(typed)}"><button type="submit" class="tbtn" ${busy ? 'disabled' : ''}>Add</button></div></form>` : ''}</div>
+      ${wipe && some ? `<div class="ct-note bad" role="alert"><p><b>Remove all ${num(books.length)} ${books.length === 1 ? 'book' : 'books'}?</b></p><p>Your characters stay. What they use from these books keeps its name, and its text and effects come back when you add the books again.</p><div class="ct-btns"><button type="button" class="tbtn ct-bad" data-c="wipeyes">Remove all</button><button type="button" class="tbtn" data-c="wipeno">Keep them</button></div></div>` : ''}
       <div aria-live="polite">${note ? `<div class="ct-note${note.none ? ' bad' : ''}">${note.ok.length > 6 ? `<p><b>Added</b> ${num(note.ok.length)} books</p>` : note.ok.map(t => `<p><b>Added</b> ${esc(t)}</p>`).join('')}${note.none && !note.msg.length ? '<p>There was nothing new in that file.</p>' : ''}${note.msg.map(t => `<p>${esc(t.replace(/[.!…]$/, ''))}.</p>`).join('')}</div>` : ''}</div>
       ${stale ? '<p class="ct-in">The page refreshes when you close this window, to finish switching things off. Your character is saved first.</p>' : ''}
       ${books.length > 8 ? `<div class="ct-find"><input id="ct-q" class="info-input" type="search" autocomplete="off" aria-label="Search your books" placeholder="Find a book, subclass, spell or creature" value="${esc(q)}"></div>` : ''}<div class="ct-list"></div>`;
@@ -83561,6 +83623,7 @@ const Content = (() => {
   }
   body.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; const c = b.dataset.c, li = b.closest('li'), id = li && li.dataset.id, g = (b.closest('[data-g]') || { dataset: {} }).dataset.g;
     if (c === 'files') return body.querySelector('#ct-file').click(); if (c === 'link') { adding = !adding; draw(); if (adding) body.querySelector('#ct-link').focus(); return; }
+    if (c === 'wipe' || c === 'wipeno') { wipe = c === 'wipe' && !wipe; note = null; draw(); const f = body.querySelector(wipe ? '[data-c="wipeno"]' : '[data-c="wipe"]'); if (f) f.focus({ preventScroll: true }); return; } if (c === 'wipeyes') return void removeAll();
     if (c === 'fold') { shut.has(g) ? shut.delete(g) : shut.add(g); return list(); }
     if (c === 'all') { const L = books.filter(x => groupOf(x) === g), on = !L.every(x => x.on); b.setAttribute('aria-checked', String(on)); return void setTimeout(() => setOn(L.map(x => x.id), on), 30); }
     if (c === 'open') { open = open === id ? null : id; sure = null; return list(); } if (c === 'sw') { const on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', String(on)); return void setTimeout(() => setOn([id], on), 30); } if (c === 'ask') { sure = id; return list(); } if (c === 'no') { sure = null; return list(); } if (c === 'rm') return remove(id); });
@@ -83569,7 +83632,7 @@ const Content = (() => {
   body.addEventListener('change', e => { if (e.target.id === 'ct-file') { const f = [...e.target.files]; e.target.value = ''; if (f.length) addFiles(f); } });
   E.addEventListener('dragover', e => e.preventDefault()); E.addEventListener('drop', e => { e.preventDefault(); const f = [...((e.dataTransfer || {}).files || [])]; if (f.length) addFiles(f); });
   { const x = E.querySelector('.modal-close'); x.onclick = () => closeModal('content-modal'); x.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); closeModal('content-modal'); } }; }
-  function show() { note = null; sure = null; open = null; q = ''; adding = false; draw(); body.scrollTop = 0; openModal('content-modal'); }
+  function show() { note = null; wipe = false; sure = null; open = null; q = ''; adding = false; draw(); body.scrollTop = 0; openModal('content-modal'); }
   new MutationObserver(() => { if (stale && E.classList.contains('hidden')) fresh(); }).observe(E, { attributes: true, attributeFilter: ['class'] });
   { const m = document.getElementById('tb-more-menu'); if (m) { const b = document.createElement('button'); b.className = 'tbtn'; b.setAttribute('role', 'menuitem'); b.textContent = '＋ Add content'; b.onclick = () => { tbMoreClose(); show(); }; const f = m.firstElementChild; f ? f.after(b) : m.append(b); } }
   const st = document.createElement('style'), R = '#content-modal'; st.textContent = `
@@ -83578,7 +83641,7 @@ ${R} .ct-drop{display:grid;gap:12px;padding:14px;border:1.5px dashed var(--borde
 ${R} .ct-note{padding:12px 14px;border-radius:10px;background:var(--bg3);margin-bottom:14px}${R} .ct-note p:last-child{margin:0}${R} .ct-note b{color:var(--accent)}${R} .ct-note.bad{border:1px solid var(--red)}
 ${R} h3{font-size:14px;font-weight:600;color:var(--text-hi,var(--text));margin:4px 0 8px}${R} ul{list-style:none;margin:0;padding:0;border:1px solid var(--border);border-radius:12px;overflow:hidden}${R} li+li{border-top:1px solid var(--border)}
 ${R} .ct-row{display:flex;align-items:center;gap:8px;padding-right:12px}${R} .ct-name{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:12px 14px;min-height:56px;background:none;border:0;text-align:left;font:inherit;color:inherit;cursor:pointer}${R} .ct-name b{font-size:15px;font-weight:600;color:var(--text-hi,var(--text));overflow-wrap:anywhere}${R} .ct-name span{font-size:13px}${R} .ct-name em{display:inline-block;font-style:normal;font-size:12px;font-weight:600;line-height:1.5;padding:0 8px;margin:1px 0 1px 1px;border-radius:9px;white-space:nowrap;background:var(--accent);color:var(--bg)}${R} .ct-name em.part{background:none;color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}@media (hover:hover){${R} .ct-row:hover{background:var(--bg3)}${R} section>ul .ct-row:hover{background:var(--bg4,var(--bg2))}}${R} .off .ct-name{opacity:.6}
-${R} .ct-sw{flex:none;width:50px;height:44px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}${R} .ct-sw i{position:relative;width:44px;height:26px;border-radius:13px;background:var(--border2,var(--border));transition:background .15s}${R} .ct-sw i::after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}${R} .ct-sw[aria-checked=true] i{background:var(--accent)}${R} .ct-sw[aria-checked=true] i::after{transform:translateX(18px)}
+${R} .ct-sw{flex:none;width:50px;height:44px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}${R} .ct-sw i{position:relative;width:44px;height:26px;border-radius:13px;background:var(--border2,var(--border));transition:background .15s}${R} .ct-sw i::after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}${R} .ct-sw[aria-checked=true] i{background:var(--accent)}${R} .ct-sw[aria-checked=true] i::after{transform:translateX(18px);background:var(--on-accent,#fff)}
 ${R} .slim{display:block;padding:0;border:0;margin-bottom:12px}${R} .ct-btns{display:flex;flex-wrap:wrap;align-items:center;gap:8px}${R} .ct-btns .tbtn{min-height:44px!important}${R} .slim form{margin-top:12px}${R} .ct-sum{margin-left:auto;font-size:13px}
 ${R} .ct-find{position:sticky;top:0;z-index:2;background:var(--bg2);padding:4px 0 10px}${R} .ct-find input{width:100%;box-sizing:border-box;min-height:44px;font-size:16px}${R} .ct-none{padding:14px 0}
 ${R} section{border:1px solid var(--border);border-radius:12px;overflow:hidden}${R} section+section{margin-top:8px}${R} section>ul{border:0;border-top:1px solid var(--border);border-radius:0;background:var(--bg3)}${R} section .ct-g .ct-name b{display:flex;align-items:center;gap:10px}${R} section .ct-g .ct-name span{padding-left:18px}${R} section>ul .ct-name{padding-left:32px}${R} section>ul .ct-more{padding-left:32px}
@@ -83922,6 +83985,9 @@ window.GlyphSetting = GlyphSetting;
   const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
   const cap = s => String(s || '').replace(/\b[a-z]/g, c => c.toUpperCase());
   let list = [], menuFor = null, busy = false;
+  // 5.5e (2024) or 5e (2014): which characters are listed, and which rules a new one starts with
+  const ED = { '2024': '5.5e', '2014': '5e' }, edOf = c => c.ruleset === '2014' ? '2014' : '2024';
+  let view = ED[LS.get('homeRules')] ? LS.get('homeRules') : 'all', rules = ED[LS.get('newRules')] ? LS.get('newRules') : '2024';
 
   document.documentElement.classList.add('home-local');
   const box = document.querySelector('#login-screen .login-box'); if (!box) return;
@@ -83942,16 +84008,18 @@ window.GlyphSetting = GlyphSetting;
     draw();
   }
   function draw() {
+    const shown = view === 'all' ? list : list.filter(c => edOf(c) === view), n = v => v === 'all' ? list.length : list.filter(c => edOf(c) === v).length;
     const last = +(LS.get('backupAt') || 0), old = list.length && Date.now() - last > 14 * 864e5;
     root.innerHTML = `<header><div><h1>Your characters</h1><p>For 5e and 5.5e. Everything is kept in this browser.</p></div>
         <button type="button" class="hm-ic" data-a="theme" aria-label="Light or dark" title="Light or dark"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button></header>
       ${root.dataset.err ? `<p class="hm-err">Your characters could not be read: ${esc(root.dataset.err)}</p>` : ''}
-      <div class="hm-grid">${list.map(c => { const p = pic(c), hp = +c.hp_max || 0, now = +c.hp_current || 0; return `<article class="hm-card" data-id="${esc(c.id)}">
+      <div class="hm-ed" role="group" aria-label="Which rules">${[['all', 'All'], ['2024', '5.5e'], ['2014', '5e']].map(([v, t]) => `<button type="button" data-a="ed" data-v="${v}" aria-pressed="${view === v}" title="${v === 'all' ? 'Every character' : `${v} rules`}">${t}<small>${n(v)}</small></button>`).join('')}</div>
+      <div class="hm-grid">${shown.map(c => { const p = pic(c), hp = +c.hp_max || 0, now = +c.hp_current || 0; return `<article class="hm-card" data-id="${esc(c.id)}">
           <button type="button" class="hm-open" data-a="open"><span class="hm-pic">${p ? `<img src="${esc(p)}" alt="">` : esc((c.charName || '?').trim().charAt(0).toUpperCase())}</span>
-            <span class="hm-txt"><b>${esc(c.charName || 'Unnamed')}</b><span>${esc(classes(c))}${c.subclass && (c.classes || []).length < 2 ? `, ${esc(c.subclass)}` : ''}</span><small>${esc([hp ? `${now} of ${hp} HP` : '', ago(+(LS.get('opened:' + c.id) || 0) || c.lastSaved || c.createdAt)].filter(Boolean).join(' · '))}</small></span></button>
+            <span class="hm-txt"><b>${esc(c.charName || 'Unnamed')}</b><i class="hm-tag" title="${edOf(c)} rules">${ED[edOf(c)]}</i><span>${esc(classes(c))}${c.subclass && (c.classes || []).length < 2 ? `, ${esc(c.subclass)}` : ''}</span><small>${esc([hp ? `${now} of ${hp} HP` : '', ago(+(LS.get('opened:' + c.id) || 0) || c.lastSaved || c.createdAt)].filter(Boolean).join(' · '))}</small></span></button>
           <button type="button" class="hm-ic" data-a="menu" aria-label="More for ${esc(c.charName)}" aria-expanded="${menuFor === c.id}">⋯</button>
-          ${menuFor === c.id ? `<div class="hm-menu" role="menu"><button type="button" role="menuitem" data-a="copy">Make a copy</button><button type="button" role="menuitem" data-a="file">Save as a file</button><button type="button" role="menuitem" data-a="del" class="bad">Delete</button></div>` : ''}</article>`; }).join('')}
-        <button type="button" class="hm-new" data-a="new"><b>＋</b><span>New character</span></button></div>
+          ${menuFor === c.id ? `<div class="hm-menu" role="menu"><button type="button" role="menuitem" data-a="rules">Change to ${ED[edOf(c) === '2014' ? '2024' : '2014']} rules</button><button type="button" role="menuitem" data-a="copy">Make a copy</button><button type="button" role="menuitem" data-a="file">Save as a file</button><button type="button" role="menuitem" data-a="del" class="bad">Delete</button></div>` : ''}</article>`; }).join('')}
+        <button type="button" class="hm-new" data-a="new"><b>＋</b><span>New ${view === 'all' ? '' : ED[view] + ' '}character</span></button></div>
       ${old ? `<p class="hm-note">${last ? 'It has been a while since your last backup.' : 'You haven’t backed up yet.'} Clearing this browser’s data would delete your characters. <button type="button" data-a="backup">Back up now</button></p>` : ''}
       <nav><button type="button" data-a="content">Add content</button><button type="button" data-a="import">Open a file</button><button type="button" data-a="backup" ${list.length ? '' : 'disabled'}>Back up all</button><input type="file" id="hm-file" accept=".json,application/json" multiple hidden></nav>
       <footer>Includes material from the System Reference Documents 5.1 and 5.2 by Wizards of the Coast LLC, licensed under <a href="https://creativecommons.org/licenses/by/4.0/legalcode" target="_blank" rel="noopener">CC-BY-4.0</a>. Not affiliated with or endorsed by Wizards of the Coast.</footer>`;
@@ -83997,6 +84065,8 @@ window.GlyphSetting = GlyphSetting;
     if (a === 'open') return openChar(id);
     if (a === 'menu') { menuFor = menuFor === id ? null : id; draw(); if (menuFor) root.querySelector('.hm-menu button')?.focus(); return; }
     menuFor = null;
+    if (a === 'ed') { view = b.dataset.v; LS.set('homeRules', view); draw(); root.querySelector(`.hm-ed [data-v="${view}"]`)?.focus(); return; }
+    if (a === 'rules') { await openChar(id); if (currentChar && currentChar.id === id) Edition.show(); return; }
     if (a === 'theme') return toggleTheme();
     if (a === 'new') return makeNew();
     if (a === 'content') return Content.show();
@@ -84014,12 +84084,15 @@ window.GlyphSetting = GlyphSetting;
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && menuFor) { menuFor = null; draw(); } });
 
   // a new character needs a name and nothing else
-  function makeNew() { ['new-char-name', 'new-player-name'].forEach(i => { $(i).value = ''; }); $('create-error').textContent = ''; $('create-char-btn').disabled = false; openModal('create-char-modal'); setTimeout(() => $('new-char-name').focus(), 60); }
+  const pick = document.createElement('div'); pick.className = 'info-field'; $('new-char-name').closest('.info-field').after(pick);
+  function drawPick() { pick.innerHTML = `<div class="field-label">Rules</div><div class="nc-ed" role="radiogroup" aria-label="Rules">${[['2024', '5.5e', 'The 2024 rules'], ['2014', '5e', 'The 2014 rules']].map(([v, t, d]) => `<button type="button" role="radio" aria-checked="${rules === v}" data-v="${v}"><b>${t}</b><span>${d}</span></button>`).join('')}</div>`; }
+  pick.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; rules = b.dataset.v; drawPick(); pick.querySelector('[aria-checked=true]').focus(); });
+  function makeNew() { if (view !== 'all') rules = view; drawPick(); ['new-char-name', 'new-player-name'].forEach(i => { $(i).value = ''; }); $('create-error').textContent = ''; $('create-char-btn').disabled = false; openModal('create-char-modal'); setTimeout(() => $('new-char-name').focus(), 60); }
   ['new-char-pin', 'new-char-pin2'].forEach(i => { const f = $(i).closest('.info-field'); if (f) f.style.display = 'none'; });
   { const f = $('new-player-name').closest('.info-field'); if (f) f.style.display = 'none'; }
   $('new-char-name').addEventListener('keydown', e => { if (e.key === 'Enter') createCharacter(); });
   { const _c = createCharacter; createCharacter = async function () {
-      $('new-player-name').value = '-'; $('new-char-pin').value = $('new-char-pin2').value = '0000'; const was = currentChar; await _c.apply(this, arguments); $('create-char-btn').disabled = false; $('create-error').style.color = '';
+      $('new-player-name').value = '-'; $('new-char-pin').value = $('new-char-pin2').value = '0000'; const was = currentChar; LS.set('newRules', rules); window._newRuleset = rules; try { await _c.apply(this, arguments); } finally { window._newRuleset = null; } $('create-char-btn').disabled = false; $('create-error').style.color = '';
       if (currentChar && currentChar !== was) { delete currentChar.pinHash; if (currentChar.playerName === '-') currentChar.playerName = ''; ['qs-player-name', 'player-name'].forEach(i => { const x = $(i); if (x && x.value === '-') x.value = ''; }); LS.set('opened:' + currentChar.id, Date.now());
         try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}       // ask the browser not to clear this by itself
         try { await saveChar(); } catch (e) {} } }; window.createCharacter = createCharacter; }
@@ -84033,6 +84106,9 @@ window.GlyphSetting = GlyphSetting;
 ${R}{max-width:1040px;margin:0 auto;padding:max(48px,8vh) 24px 40px;font-family:var(--font-ui);color:var(--text);text-align:left}
 ${R} header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:28px}${R} h1{font-size:30px;line-height:1.15;font-weight:650;margin:0;color:var(--text-hi,var(--text));letter-spacing:-.01em}${R} header p{margin:6px 0 0;font-size:15px;color:var(--text2)}
 ${R} button{font:inherit;color:inherit;cursor:pointer}${R} :is(button,a):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+${R} .hm-ed{display:inline-flex;gap:3px;padding:3px;margin-bottom:16px;border-radius:12px;background:var(--bg3)}${R} .hm-ed button{min-height:40px;min-width:76px;padding:0 14px;border:0;border-radius:9px;background:none;font-size:14.5px;font-weight:600;color:var(--text2)}${R} .hm-ed small{margin-left:7px;font-size:12.5px;font-weight:400;color:var(--text3)}${R} .hm-ed button[aria-pressed=true]{background:var(--bg);color:var(--text-hi,var(--text));box-shadow:0 1px 3px rgba(0,0,0,.25)}
+${R} .hm-txt{position:relative}${R} .hm-txt .hm-tag{align-self:flex-start;order:3;margin-top:3px;padding:0 7px;border:1px solid var(--border2,var(--border));border-radius:6px;font-style:normal;font-size:12px;line-height:18px;color:var(--text2)}
+#create-char-modal .nc-ed{display:flex;gap:8px}#create-char-modal .nc-ed button{flex:1;min-height:58px;padding:8px 12px;text-align:left;font:inherit;color:var(--text);background:var(--bg3);border:1.5px solid var(--border);border-radius:var(--radius);cursor:pointer}#create-char-modal .nc-ed button[aria-checked=true]{border-color:var(--accent)}#create-char-modal .nc-ed b{display:block;font-size:15px}#create-char-modal .nc-ed span{font-size:12.5px;color:var(--text2)}
 ${R} .hm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
 ${R} .hm-card{position:relative;display:flex;align-items:center;background:var(--bg2);border:1px solid var(--border);border-radius:14px}${R} .hm-card:hover{border-color:var(--accent)}
 ${R} .hm-open{flex:1;min-width:0;display:flex;align-items:center;gap:14px;padding:14px;background:none;border:0;text-align:left;border-radius:14px}
@@ -84048,6 +84124,188 @@ body:has(#login-screen:not([style*="none"])) #dr-fab{display:none}
 @media (max-width:600px){${R}{padding:28px 16px 32px}${R} h1{font-size:26px}${R} .hm-grid{grid-template-columns:1fr}${R} nav button{flex:1 1 auto;padding:0 12px;white-space:nowrap}}`; document.head.appendChild(st);
   Content.ready.then(load);
 })();
+</script>
+<script>// ═══════════════════════════════════════════════════════════════════════
+// TOKEN EDITOR (31 Dec 2026)
+// Uploading a character's picture opens it here first: move, zoom, turn or flip it, pick a shape and a border, put a colour
+// behind see-through art, or let that art rise over the border. The finished picture is saved where the token always was
+// (tokens/{id}.webp, so everything that shows it keeps working). The whole picture is kept beside it
+// (tokens/{id}.original.webp) with the settings (tokenEdit on the character), so the framing can be changed at any time.
+// Every border is drawn here in code; none are pictures.
+// ═══════════════════════════════════════════════════════════════════════
+const TokenEditor = (() => {
+  const TAU = Math.PI * 2, SIZE = 512, esc = s => String(s ?? '').replace(/[&<>"']/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[x]));
+  const DEF = { x: 0, y: 0, zoom: 1, turn: 0, flip: false, shape: 'round', border: 'band', color: 'theme', bg: '', over: false };
+  const rnd = seed => () => { seed = (seed * 16807) % 2147483647; return (seed & 0xfffffff) / 0x10000000; };
+
+  // ── the outline: a circle or a rounded square, a given distance in from the edge ──
+  function outline(ctx, g, inset) { const r = g.r - inset; if (g.round) { ctx.moveTo(g.cx + r, g.cy); ctx.arc(g.cx, g.cy, r, 0, TAU); } else { const q = Math.max(2, g.r * .24 - inset), x = g.cx - r, w = r * 2, y = g.cy - r; ctx.moveTo(x + q, y); ctx.arcTo(x + w, y, x + w, y + w, q); ctx.arcTo(x + w, y + w, x, y + w, q); ctx.arcTo(x, y + w, x, y, q); ctx.arcTo(x, y, x + w, y, q); ctx.closePath(); } }
+  // n places spaced evenly along it: fn(x, y, angle facing outward, i)
+  function along(g, inset, n, fn) {
+    if (g.round) { for (let i = 0; i < n; i++) { const a = i / n * TAU - Math.PI / 2, r = g.r - inset; fn(g.cx + Math.cos(a) * r, g.cy + Math.sin(a) * r, a, i); } return; }
+    const r = g.r - inset, q = Math.max(2, g.r * .24 - inset), s = 2 * (r - q), arc = q * Math.PI / 2, all = 4 * (s + arc);
+    for (let i = 0; i < n; i++) { let d = (i + .5) / n * all, side = Math.floor(d / (s + arc)); d -= side * (s + arc); let x, y, a; if (d < s) { x = -r + q + d; y = -r; a = -Math.PI / 2; } else { a = -Math.PI / 2 + (d - s) / q; x = r - q + Math.cos(a) * q; y = -r + q + Math.sin(a) * q; }
+      const t = side * Math.PI / 2, c = Math.cos(t), z = Math.sin(t); fn(g.cx + x * c - y * z, g.cy + x * z + y * c, a + t, i); }
+  }
+  const band = (ctx, g, a, b, fill) => { ctx.beginPath(); outline(ctx, g, a); outline(ctx, g, b); ctx.fillStyle = fill; ctx.fill('evenodd'); };
+  const line = (ctx, g, at, w, col) => { ctx.beginPath(); outline(ctx, g, at); ctx.lineWidth = w; ctx.strokeStyle = col; ctx.stroke(); };
+  const inside = (ctx, g, a, b, fn) => { ctx.save(); ctx.beginPath(); outline(ctx, g, a); outline(ctx, g, b); ctx.clip('evenodd'); fn(); ctx.restore(); };
+  const metal = (ctx, g, stops) => { const c = ctx.createConicGradient ? ctx.createConicGradient(-.9, g.cx, g.cy) : ctx.createLinearGradient(g.cx - g.r, g.cy - g.r, g.cx + g.r, g.cy + g.r); stops.forEach((s, i) => c.addColorStop(i / (stops.length - 1), s)); return c; };
+  // light from above: a bright upper edge and a dark lower one, for depth
+  function bevel(ctx, g, a, b, k = 1) { const u = g.r / 100, L = ctx.createLinearGradient(0, g.cy - g.r, 0, g.cy + g.r); L.addColorStop(0, `rgba(255,255,255,${.5 * k})`); L.addColorStop(.45, 'rgba(255,255,255,0)'); L.addColorStop(.55, 'rgba(0,0,0,0)'); L.addColorStop(1, `rgba(0,0,0,${.5 * k})`); band(ctx, g, a, a + u * 1.4, L);
+    const M = ctx.createLinearGradient(0, g.cy - g.r, 0, g.cy + g.r); M.addColorStop(0, `rgba(0,0,0,${.55 * k})`); M.addColorStop(.5, 'rgba(0,0,0,.1)'); M.addColorStop(1, `rgba(255,255,255,${.35 * k})`); band(ctx, g, b - u * 1.4, b, M); }
+  const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k))); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; };
+  function wood(ctx, g, a, b, base, dark, seed) { band(ctx, g, a, b, base); inside(ctx, g, a, b, () => { const R = rnd(seed), u = g.r / 100; for (let i = 0; i < 26; i++) { ctx.globalAlpha = .12 + R() * .3; line(ctx, g, a + (b - a) * R(), u * (.3 + R() * .7), R() > .3 ? dark : '#fff2d0'); } ctx.globalAlpha = .55; along(g, (a + b) / 2, 5, (x, y, t, i) => { ctx.save(); ctx.translate(x, y); ctx.rotate(t + .4); ctx.beginPath(); ctx.ellipse(0, 0, u * 1.2, u * 2.6, 0, 0, TAU); ctx.fillStyle = dark; if (i % 2) ctx.fill(); ctx.restore(); }); ctx.globalAlpha = 1; }); bevel(ctx, g, a, b, .8); }
+
+  // each border: how wide it is (share of the token) and how it is drawn. u is a hundredth of the token's radius
+  const B = {
+    none: { name: 'None', w: 0, draw() {} },
+    line: { name: 'Line', w: 4, tint: 1, draw(c, g, u, col) { band(c, g, 0, 4 * u, col); } },
+    band: { name: 'Band', w: 9, tint: 1, draw(c, g, u, col) { band(c, g, 0, 9 * u, col); bevel(c, g, 0, 9 * u, .7); } },
+    double: { name: 'Double', w: 11, tint: 1, draw(c, g, u, col) { band(c, g, 0, 11 * u, 'rgba(8,8,12,.82)'); band(c, g, 0, 4 * u, col); band(c, g, 8 * u, 11 * u, col); } },
+    iron: { name: 'Iron', w: 12, draw(c, g, u) { band(c, g, 0, 12 * u, metal(c, g, ['#8d949c', '#3d4248', '#a7aeb6', '#4a5057', '#7d858d', '#33373c', '#9aa2aa', '#565d65', '#8d949c'])); bevel(c, g, 0, 12 * u); along(g, 6 * u, 12, (x, y) => { const r = 2.7 * u, G = c.createRadialGradient(x - r * .4, y - r * .5, 0, x, y, r); G.addColorStop(0, '#eef2f5'); G.addColorStop(.5, '#7b838b'); G.addColorStop(1, '#23272b'); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = G; c.fill(); }); } },
+    gold: { name: 'Gold', w: 12, draw(c, g, u) { band(c, g, 0, 12 * u, metal(c, g, ['#f9e08a', '#a86c17', '#ffeeb0', '#b97d1f', '#f1c95a', '#8e5710', '#ffe9a0', '#c08a2a', '#f9e08a'])); bevel(c, g, 0, 3.4 * u); band(c, g, 3.4 * u, 8.6 * u, 'rgba(74,40,4,.6)'); bevel(c, g, 8.6 * u, 12 * u); along(g, 6 * u, 44, (x, y) => { const r = 2.1 * u, G = c.createRadialGradient(x - r * .4, y - r * .5, 0, x, y, r); G.addColorStop(0, '#fffbe0'); G.addColorStop(.5, '#e2ae3c'); G.addColorStop(1, '#6d3f06'); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = G; c.fill(); }); } },
+    bronze: { name: 'Old bronze', w: 12, draw(c, g, u) { band(c, g, 0, 12 * u, metal(c, g, ['#b9844c', '#5c3518', '#c99a61', '#6d4320', '#a8743e', '#4b2a12', '#c08e55', '#b9844c'])); inside(c, g, 0, 12 * u, () => { const R = rnd(77); for (let i = 0; i < 90; i++) { const a = R() * TAU, d = g.r * (g.round ? 1 : 1.3) - R() * 14 * u; c.globalAlpha = .1 + R() * .3; c.beginPath(); c.arc(g.cx + Math.cos(a) * d, g.cy + Math.sin(a) * d, (1 + R() * 4) * u, 0, TAU); c.fillStyle = R() > .4 ? '#4fa08c' : '#7cc3ac'; c.fill(); } c.globalAlpha = 1; }); bevel(c, g, 0, 12 * u); line(c, g, 6 * u, .8 * u, 'rgba(30,14,4,.7)'); along(g, 6 * u, 36, (x, y, t, i) => { c.save(); c.translate(x, y); c.rotate(t + (i % 2 ? .7 : -.7)); c.fillStyle = 'rgba(35,17,5,.6)'; c.fillRect(-3.6 * u, -.4 * u, 7.2 * u, .8 * u); c.restore(); }); } },
+    walnut: { name: 'Walnut', w: 12, draw(c, g, u) { wood(c, g, 0, 12 * u, '#5b3820', '#2a150a', 11); band(c, g, 10.6 * u, 12 * u, '#c99a4a'); } },
+    oak: { name: 'Oak', w: 8, draw(c, g, u) { wood(c, g, 0, 8 * u, '#b5854b', '#6d4520', 23); } },
+    stone: { name: 'Stone', w: 13, draw(c, g, u) { band(c, g, 0, 13 * u, '#7f7f7c'); inside(c, g, 0, 13 * u, () => { const R = rnd(5), n = 22; along(g, 6.5 * u, n, (x, y, t) => { const v = 98 + R() * 56 | 0; c.save(); c.translate(x, y); c.rotate(t); c.fillStyle = `rgb(${v},${v - 2},${v - 8})`; c.fillRect(-8 * u, -g.r * (g.round ? Math.PI / n : 3.7 / n), 16 * u, g.r * (g.round ? TAU / n : 7.4 / n)); c.restore(); }); for (let i = 0; i < 420; i++) { const a = R() * TAU, d = g.r * (g.round ? 1 : 1.38) - R() * 18 * u; c.globalAlpha = .22; c.fillStyle = R() > .5 ? '#fff' : '#111'; c.fillRect(g.cx + Math.cos(a) * d, g.cy + Math.sin(a) * d, u * .9, u * .9); } c.globalAlpha = 1; along(g, 6.5 * u, n * 2, (x, y, t, i) => { if (i % 2) return; c.save(); c.translate(x, y); c.rotate(t); c.fillStyle = 'rgba(25,24,22,.75)'; c.fillRect(-8 * u, -.6 * u, 16 * u, 1.2 * u); c.restore(); }); }); bevel(c, g, 0, 13 * u, .9); } },
+    rope: { name: 'Rope', w: 9, draw(c, g, u) { band(c, g, 0, 9 * u, '#6d4d28'); inside(c, g, 0, 9 * u, () => along(g, 4.5 * u, 58, (x, y, t) => { c.save(); c.translate(x, y); c.rotate(t + .75); const G = c.createLinearGradient(0, -3.4 * u, 0, 3.4 * u); G.addColorStop(0, '#5a3c1c'); G.addColorStop(.4, '#e0bd84'); G.addColorStop(1, '#7a5529'); c.beginPath(); c.ellipse(0, 0, 7.4 * u, 2.9 * u, 0, 0, TAU); c.fillStyle = G; c.fill(); c.restore(); })); bevel(c, g, 0, 9 * u, .5); } },
+    vine: { name: 'Vines', w: 11, draw(c, g, u) { band(c, g, 0, 8.5 * u, '#1f3319'); line(c, g, 3.6 * u, 2.4 * u, '#5a3d20'); line(c, g, 6 * u, 1.8 * u, '#7a5630'); const R = rnd(31); along(g, 5 * u, 64, (x, y, t, i) => { const s = i % 2 ? 1 : -1; c.save(); c.translate(x, y); c.rotate(t + Math.PI / 2 + s * (.8 + R() * .4)); const l = (8 + R() * 4) * u; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(l * .5, -l * .5, l, 0); c.quadraticCurveTo(l * .5, l * .5, 0, 0); c.fillStyle = ['#3f7d3a', '#5a9a45', '#2f6432', '#76b155'][R() * 4 | 0]; c.fill(); c.strokeStyle = 'rgba(12,32,12,.6)'; c.lineWidth = .5 * u; c.stroke(); c.beginPath(); c.moveTo(0, 0); c.lineTo(l * .85, 0); c.stroke(); c.restore(); }); } },
+    runes: { name: 'Runes', w: 13, tint: 1, draw(c, g, u, col) { band(c, g, 0, 13 * u, '#14131d'); bevel(c, g, 0, 13 * u, .35); line(c, g, 1.2 * u, .9 * u, col); line(c, g, 11.8 * u, .9 * u, col); const S = [[[-1, -1, 1, 1], [1, -1, 0, 0]], [[0, -1, 0, 1], [0, -1, 1, 0], [0, 1, 1, 0]], [[-1, -1, -1, 1], [-1, 0, 1, -1], [-1, 0, 1, 1]], [[-1, 1, 0, -1], [0, -1, 1, 1], [-.5, .3, .5, .3]], [[0, -1, 0, 1], [-1, -.4, 1, .4]], [[-1, -1, 1, -1], [0, -1, 0, 1], [-1, 1, 1, 1]], [[-1, 0, 0, -1], [0, -1, 1, 0], [1, 0, 0, 1], [0, 1, -1, 0]]]; c.save(); c.shadowColor = col; c.shadowBlur = 5 * u; c.strokeStyle = col; c.lineWidth = 1.1 * u; c.lineCap = 'round'; along(g, 6.5 * u, 24, (x, y, t, i) => { c.save(); c.translate(x, y); c.rotate(t + Math.PI / 2); c.beginPath(); S[(i * 3) % S.length].forEach(([a, b, d, e]) => { c.moveTo(a * 2.1 * u, b * 2.9 * u); c.lineTo(d * 2.1 * u, e * 2.9 * u); }); c.stroke(); c.restore(); }); c.restore(); } },
+    frost: { name: 'Frost', w: 13, draw(c, g, u) { band(c, g, 0, 6 * u, metal(c, g, ['#eaf8ff', '#7fb8dc', '#f6fdff', '#8cc4e4', '#d5effc', '#6aa6cd', '#eaf8ff'])); const R = rnd(19); along(g, 5 * u, 46, (x, y, t) => { const l = (4 + R() * 9) * u, w = (1.4 + R() * 2) * u; c.save(); c.translate(x, y); c.rotate(t + Math.PI + (R() - .5) * .5); const G = c.createLinearGradient(0, 0, l, 0); G.addColorStop(0, 'rgba(225,246,255,.96)'); G.addColorStop(1, 'rgba(130,195,232,.55)'); c.beginPath(); c.moveTo(-2 * u, -w); c.lineTo(l, 0); c.lineTo(-2 * u, w); c.closePath(); c.fillStyle = G; c.fill(); c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = .4 * u; c.stroke(); c.restore(); }); bevel(c, g, 0, 6 * u, .6); } },
+    ember: { name: 'Embers', w: 13, draw(c, g, u) { band(c, g, 0, 11 * u, '#1c1210'); const R = rnd(47); c.save(); c.shadowColor = '#ff6a1a'; c.shadowBlur = 6 * u; inside(c, g, 0, 13 * u, () => { along(g, 5.5 * u, 30, (x, y, t) => { c.beginPath(); let px = (R() - .5) * 5 * u, py = -7 * u; c.save(); c.translate(x, y); c.rotate(t); c.moveTo(-7 * u, (R() - .5) * 9 * u); for (let k = 0; k < 4; k++) c.lineTo((-4 + k * 3.2) * u, (R() - .5) * 9 * u); c.strokeStyle = ['#ff7a22', '#ffb24a', '#e2431a'][R() * 3 | 0]; c.lineWidth = (.7 + R() * 1.1) * u; c.stroke(); c.restore(); }); }); c.restore(); bevel(c, g, 0, 11 * u, .6); line(c, g, 11.2 * u, 1.1 * u, '#ff8a2e'); } },
+    fangs: { name: 'Fangs', w: 13, draw(c, g, u) { band(c, g, 0, 6 * u, '#2a1518'); bevel(c, g, 0, 6 * u, .7); const R = rnd(8); along(g, 4.6 * u, 34, (x, y, t, i) => { const l = (i % 3 ? 6 : 10) * u, w = 2.7 * u; c.save(); c.translate(x, y); c.rotate(t + Math.PI + (R() - .5) * .16); const G = c.createLinearGradient(0, -w, 0, w); G.addColorStop(0, '#fffbea'); G.addColorStop(.6, '#ddcfa5'); G.addColorStop(1, '#8a7549'); c.beginPath(); c.moveTo(0, -w); c.quadraticCurveTo(l * .7, -w * .5, l, w * .1); c.quadraticCurveTo(l * .5, w * .9, 0, w); c.closePath(); c.fillStyle = G; c.fill(); c.strokeStyle = 'rgba(40,25,10,.6)'; c.lineWidth = .5 * u; c.stroke(); c.restore(); }); } }
+  };
+  const COLOURS = [['theme', 'Theme'], ['#f4f4f4', 'White'], ['#17171b', 'Black'], ['#c4161c', 'Red'], ['#e0851f', 'Orange'], ['#e3b93c', 'Gold'], ['#3f9d4d', 'Green'], ['#2f7fd6', 'Blue'], ['#8246cf', 'Purple']];
+  const accent = () => { const c = document.createElement('canvas').getContext('2d'); c.fillStyle = '#c4161c'; c.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#c4161c'; return c.fillStyle[0] === '#' ? c.fillStyle : '#c4161c'; };
+  const colour = e => e.color === 'theme' ? accent() : e.color;
+
+  // ── drawing one token ──
+  function art(ctx, S, img, e, g) { const side = e.turn % 2, w = side ? img.height : img.width, h = side ? img.width : img.height, k = g.r * 2 / Math.min(w, h) * e.zoom; ctx.save(); ctx.translate(g.cx + e.x * g.r, g.cy + e.y * g.r); ctx.rotate(e.turn * Math.PI / 2); if (e.flip) (side ? ctx.scale(1, -1) : ctx.scale(-1, 1)); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(img, -img.width * k / 2, -img.height * k / 2, img.width * k, img.height * k); ctx.restore(); }
+  function paint(ctx, S, img, e) {
+    const over = e.over && e.border !== 'none', full = e.shape === 'full', g = { round: e.shape === 'round', cx: S / 2, cy: over ? S * .575 : S / 2, r: over ? S * .425 : S / 2 }, b = full ? B.none : B[e.border] || B.none, u = g.r / 100;
+    ctx.clearRect(0, 0, S, S); ctx.save(); ctx.beginPath(); if (full) ctx.rect(0, 0, S, S); else outline(ctx, g, b.w ? Math.min(3, b.w / 2) * u : 0); ctx.clip(); if (e.bg) { ctx.fillStyle = e.bg; ctx.fillRect(0, 0, S, S); } art(ctx, S, img, e, g); ctx.restore();
+    if (b.w) { ctx.save(); b.draw(ctx, g, u, colour(e)); ctx.restore(); }
+    if (over && !full) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, S, g.cy); ctx.clip(); art(ctx, S, img, e, g); ctx.restore(); }
+    return g;
+  }
+  // how far the picture can go: never fully out of the token
+  function hold(e, img) { const side = e.turn % 2, w = side ? img.height : img.width, h = side ? img.width : img.height, m = Math.min(w, h), hw = w / m * e.zoom, hh = h / m * e.zoom; const X = hw >= 1 ? hw - 1 : 1 - hw, Y = hh >= 1 ? hh - 1 : 1 - hh, free = e.over || img._clear ? .6 : 0; e.x = Math.max(-X - free, Math.min(X + free, e.x)); e.y = Math.max(-Y - free, Math.min(Y + free, e.y)); }
+
+  // ── getting pictures in and out ──
+  const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('This picture could not be read. Try another file.')); i.src = src; });
+  async function toCanvas(blob, max) { const u = URL.createObjectURL(blob); try { const i = await loadImg(u), k = Math.min(1, max / Math.max(i.naturalWidth || 512, i.naturalHeight || 512)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round((i.naturalWidth || 512) * k)); c.height = Math.max(1, Math.round((i.naturalHeight || 512) * k)); const x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, c.width, c.height);
+      const s = document.createElement('canvas'); s.width = s.height = 48; const sx = s.getContext('2d', { willReadFrequently: true }); sx.drawImage(c, 0, 0, 48, 48); const d = sx.getImageData(0, 0, 48, 48).data; let n = 0; for (let p = 3; p < d.length; p += 4) if (d[p] < 200) n++; c._clear = n > 40; return c; } finally { URL.revokeObjectURL(u); } }
+  const b64 = (c, q = .9) => c.toDataURL('image/webp', q).split(',')[1];
+  const srcPath = id => `tokens/${id}.original.webp`, tokPath = id => `tokens/${id}.webp`;
+  async function put(path, data) { const sha = await Store.getFileShaAtPath(path), r = await Store.putBinaryFile(path, data, sha); const url = r?.content?.download_url; if (!url) throw new Error('The picture was not saved. Check your connection and try again.'); return url; }
+  async function stored(c) {     // the whole picture if it was kept, otherwise the token itself
+    const T = []; if (typeof Store.fileUrl === 'function') { try { if (c.tokenEdit) T.push([Store.fileUrl(srcPath(c.id)), 1]); T.push([Store.fileUrl(tokPath(c.id)), 0]); } catch (e) {} } if (kept[c.id]) T.unshift([kept[c.id], 1]); if (c.tokenEdit?.src) T.push([c.tokenEdit.src, 1]); if (c.tokenUrl) T.push([c.tokenUrl, 0]);
+    for (const [u, whole] of T) if (u) try { const r = await fetch(u, /^(blob|data):/.test(u) ? {} : { cache: 'no-cache' }); if (r.ok) return { img: await toCanvas(await r.blob(), 1200), whole: !!whole }; } catch (e) {}
+    throw new Error('The saved picture could not be opened. Choose it again with "New picture".');
+  }
+  const kept = {};      // whole pictures saved since the page opened, before the site has caught up
+
+  // ── the window ──
+  const M = document.createElement('div'); M.id = 'token-modal'; M.className = 'modal-overlay hidden';
+  M.innerHTML = `<div class="modal-box" style="max-width:860px;max-height:calc(92vh / var(--zoom, 1));overflow-y:auto"><div class="modal-title">Edit picture<span class="modal-close" role="button" tabindex="0" aria-label="Close">✕</span></div>
+    <div class="tk"><div class="tk-l"><div class="tk-stage" tabindex="0" role="application" aria-label="Picture. Drag to move, scroll to zoom, arrow keys also move it."><canvas width="${SIZE}" height="${SIZE}"></canvas><p class="tk-hint">Drag to move. Scroll or pinch to zoom.</p></div>
+      <label class="tk-zoom"><span>Zoom</span><input type="range" min="0" max="100" step="0.5" data-t="zoom"></label><div class="tk-row"><button type="button" class="tbtn" data-t="turn">Turn</button><button type="button" class="tbtn" data-t="flip">Flip</button><button type="button" class="tbtn" data-t="fit">Show all</button><button type="button" class="tbtn" data-t="reset">Reset</button></div>
+      <div class="tk-small" aria-hidden="true"><canvas width="128" height="128"></canvas><canvas width="80" height="80"></canvas><canvas width="56" height="56"></canvas><span>How it looks small</span></div></div>
+    <div class="tk-r"></div></div>
+    <div class="tk-foot"><button type="button" class="btn-primary" data-t="save">Save picture</button><button type="button" class="tbtn" data-t="new">New picture</button><button type="button" class="tbtn" data-t="down">Download</button></div><p class="tk-msg" role="status"></p><input type="file" accept="image/*" hidden></div>`;
+  document.body.appendChild(M);
+  const $q = s => M.querySelector(s), stage = $q('.tk-stage'), cv = stage.querySelector('canvas'), cx = cv.getContext('2d'), side = $q('.tk-r'), file = $q('input[type=file]'), msg = t => { $q('.tk-msg').textContent = t || ''; };
+  let st = null, lateT = 0, raf = 0;      // st: { id, char, e, img, isNew, dm, busy }
+
+  const zMin = () => { const i = st.img, m = Math.min(i.width, i.height) / Math.max(i.width, i.height); return Math.min(1, m) * .7; }, zMax = 6;
+  const toBar = z => 100 * Math.log(z / zMin()) / Math.log(zMax / zMin()), fromBar = v => zMin() * Math.pow(zMax / zMin(), v / 100);
+  function draw() { if (!st || !st.img) return; paint(cx, SIZE, st.img, st.e); const z = $q('[data-t=zoom]'); if (document.activeElement !== z) z.value = toBar(st.e.zoom); M.querySelectorAll('.tk-small canvas').forEach(c => { const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.clearRect(0, 0, c.width, c.height); x.drawImage(cv, 0, 0, c.width, c.height); }); clearTimeout(lateT); lateT = setTimeout(thumbs, 160); }
+  const soon = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); };
+  function thumbs() { if (!st || !st.img) return; side.querySelectorAll('canvas[data-b]').forEach(c => paint(c.getContext('2d'), c.width, st.img, Object.assign({}, st.e, { border: c.dataset.b }))); }
+  function panel() {
+    const e = st.e, seg = (k, L) => `<div class="tk-seg" role="group">${L.map(([v, t]) => `<button type="button" data-t="${k}" data-v="${v}" aria-pressed="${String(e[k]) === v}">${t}</button>`).join('')}</div>`, sw = (k, L, cur) => `<div class="tk-sw">${L.map(([v, t]) => `<button type="button" data-t="${k}" data-v="${v}" aria-pressed="${cur === v}" title="${t}" aria-label="${t}" style="--s:${v === 'theme' ? 'var(--accent)' : v || 'transparent'}"${v ? '' : ' class="no"'}></button>`).join('')}<label title="Any colour" class="tk-any${cur && cur !== 'theme' && !L.some(x => x[0] === cur) ? ' on' : ''}"><input type="color" data-c="${k}" value="${/^#/.test(cur) ? cur : '#8246cf'}" aria-label="Any colour"></label></div>`;
+    const full = e.shape === 'full', see = st.img && (st.img._clear || e.zoom < 1);
+    side.innerHTML = `<h4>Shape</h4>${seg('shape', [['round', 'Round'], ['soft', 'Rounded square'], ['full', 'Square']])}${full ? '<p class="tk-note">Square uses the whole space, with no border.</p>' : `<h4>Border</h4><div class="tk-b">${Object.entries(B).map(([k, b]) => `<button type="button" data-t="border" data-v="${k}" aria-pressed="${e.border === k}"><canvas width="112" height="112" data-b="${k}"></canvas><span>${b.name}</span></button>`).join('')}</div>`}
+      ${!full && (B[e.border] || {}).tint ? `<h4>Border colour</h4>${sw('color', COLOURS, e.color)}` : ''}${see ? `<h4>Behind the picture</h4>${sw('bg', [['', 'Nothing'], ...COLOURS.slice(1)], e.bg)}` : ''}
+      ${st.img && st.img._clear && !full && e.border !== 'none' ? `<label class="tk-ck"><input type="checkbox" data-t="over" ${e.over ? 'checked' : ''}> Let the top of the picture rise over the border</label>` : ''}`;
+    thumbs();
+  }
+  const set = (k, v) => { st.e[k] = v; hold(st.e, st.img); panel(); draw(); };
+
+  async function open(o) {      // o: { char, id, file, dm }
+    if (window._previewMode) return; st = { id: o.id, char: o.char, dm: !!o.dm, e: Object.assign({}, DEF, o.char.tokenEdit || {}), img: null, isNew: false }; delete st.e.src; msg(''); cx.clearRect(0, 0, SIZE, SIZE); side.innerHTML = ''; openModal('token-modal'); $q('.tk-foot [data-t=save]').disabled = true; const me = st;
+    try {
+      if (o.file) await bring(o.file); else { msg('Opening the picture…'); const r = await stored(o.char); if (st !== me) return; st.img = r.img; if (!r.whole) { Object.assign(st.e, { x: 0, y: 0, zoom: 1, turn: 0, flip: false }); if (!o.char.tokenEdit) Object.assign(st.e, { shape: 'full' }); st.isNew = true; } ready(); msg(!r.whole && o.char.tokenEdit === undefined ? 'This picture was uploaded before the editor, so it is small and already cropped. For the best result, use “New picture” with the original.' : ''); }
+    } catch (x) { if (st === me) msg(x.message); }
+  }
+  async function bring(f) { if (!f) return; if (!/^image\//.test(f.type)) { msg('That file is not a picture.'); return; } msg('Opening the picture…'); const me = st, img = await toCanvas(f, 1200); if (st !== me) return; st.img = img; st.isNew = true; Object.assign(st.e, { x: 0, y: 0, zoom: 1, turn: 0, flip: false, over: false }); if (st.e.shape === 'full') st.e.shape = 'round'; const tall = img.height / img.width; if (tall > 1.15) st.e.y = Math.min(tall - 1, (tall - 1) * .55); ready(); msg(''); }      // a portrait starts nearer its top, where the face usually is
+  function ready() { hold(st.e, st.img); $q('.tk-foot [data-t=save]').disabled = false; panel(); draw(); }
+
+  async function save() {
+    if (!st || !st.img || st.busy) return; const me = st, c = st.char, btn = $q('[data-t=save]'); st.busy = true; btn.disabled = true; btn.textContent = 'Saving…'; msg('');
+    try {
+      const out = document.createElement('canvas'); out.width = out.height = SIZE; paint(out.getContext('2d'), SIZE, st.img, st.e); const e = Object.assign({}, st.e);
+      if (e.color === 'theme') e.colorWas = accent();
+      if (st.isNew) { let q = .88, d = b64(st.img, q); while (d.length > 9e5 && q > .4) d = b64(st.img, q -= .12); const u = await put(srcPath(st.id), d); if (/^https?:/.test(u)) e.src = u; kept[st.id] = st.img.toDataURL('image/webp', .92); } else if (c.tokenEdit?.src) e.src = c.tokenEdit.src;
+      const url = await put(tokPath(st.id), b64(out, .9)); _tokNow[st.id] = out.toDataURL('image/webp', .9);
+      if (st.dm) { const { content: cc, sha } = await Store.getFile(`${st.id}.json`); cc.tokenUrl = url; cc.tokenEdit = e; await Store.putFile(`${st.id}.json`, cc, sha); try { broadcastCharUpdate(st.id, 'tokenUrl'); const k = _partyCharCache[st.id]; if (k) { k.tokenUrl = url; k.tokenEdit = e; } refreshSingleCharacterCard(st.id, cc); } catch (x) {} }
+      else { c.tokenUrl = url; c.tokenEdit = e; if (currentChar === c || currentChar?.id === st.id) { currentChar.tokenUrl = url; currentChar.tokenEdit = e; refreshCharTokenPreview(); try { updateCharSummary(); } catch (x) {} debouncedSave(); } }
+      if (st === me) closeModal('token-modal'); toast('Picture saved', 'ok');
+    } catch (x) { msg('Not saved: ' + x.message); } finally { me.busy = false; btn.disabled = false; btn.textContent = 'Save picture'; }
+  }
+  function download() { if (!st || !st.img) return; const out = document.createElement('canvas'); out.width = out.height = SIZE; paint(out.getContext('2d'), SIZE, st.img, st.e); const a = document.createElement('a'); a.href = out.toDataURL('image/png'); a.download = `${String(st.char.charName || 'token').replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'token'}.png`; document.body.appendChild(a); a.click(); a.remove(); }
+
+  M.addEventListener('click', ev => { const b = ev.target.closest('[data-t]'); if (!b || !st) return; const t = b.dataset.t, e = st.e; if (t === 'new') return file.click(); if (!st.img || t === 'zoom') return;
+    if (t === 'save') return void save(); if (t === 'down') return download(); if (t === 'turn') return set('turn', (e.turn + 1) % 4); if (t === 'flip') return set('flip', !e.flip); if (t === 'over') return set('over', b.checked);
+    if (t === 'reset') { Object.assign(e, { x: 0, y: 0, zoom: 1, turn: 0, flip: false }); return set('zoom', 1); } if (t === 'fit') { Object.assign(e, { x: 0, y: 0 }); const i = st.img; return set('zoom', Math.min(i.width, i.height) / Math.max(i.width, i.height)); }
+    const v = b.dataset.v; set(t, v); const again = side.querySelector(`[data-t="${t}"][data-v="${v}"]`); if (again) again.focus({ preventScroll: true }); });
+  M.addEventListener('input', ev => { if (!st || !st.img) return; const t = ev.target; if (t.dataset.t === 'zoom') { const was = st.e.zoom < 1; st.e.zoom = fromBar(+t.value); hold(st.e, st.img); soon(); if (was !== st.e.zoom < 1) panel(); } else if (t.dataset.c) { st.e[t.dataset.c] = t.value; soon(); } });
+  M.addEventListener('change', ev => { if (ev.target.dataset.c && st) panel(); });
+  file.addEventListener('change', () => { const f = file.files[0]; file.value = ''; if (f && st) bring(f).catch(x => msg(x.message)); });
+  M.addEventListener('dragover', ev => ev.preventDefault()); M.addEventListener('drop', ev => { ev.preventDefault(); const f = ev.dataTransfer?.files?.[0]; if (f && st) bring(f).catch(x => msg(x.message)); });
+  { const x = $q('.modal-close'); x.onclick = () => closeModal('token-modal'); x.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); closeModal('token-modal'); } }; }
+  // moving and zooming: one finger or the mouse moves it, two fingers zoom about the point between them
+  const P = new Map(); let pin = 0; const rad = () => stage.clientWidth / 2 * (st.e.over ? .85 : 1);
+  function zoomAt(k, px, py) { const e = st.e, r = stage.getBoundingClientRect(), z = Math.max(zMin(), Math.min(zMax, e.zoom * k)), f = z / e.zoom, mx = (px - r.left - r.width / 2) / rad(), my = (py - r.top - r.height * (e.over ? .575 : .5)) / rad(), was = e.zoom < 1; e.x = mx - (mx - e.x) * f; e.y = my - (my - e.y) * f; e.zoom = z; hold(e, st.img); soon(); if (was !== z < 1) panel(); }
+  stage.addEventListener('pointerdown', ev => { if (!st || !st.img || ev.button) return; ev.stopPropagation(); stage.setPointerCapture(ev.pointerId); P.set(ev.pointerId, [ev.clientX, ev.clientY]); pin = 0; stage.classList.add('on'); });
+  stage.addEventListener('pointermove', ev => { const o = P.get(ev.pointerId); if (!o || !st) return; const n = [ev.clientX, ev.clientY]; P.set(ev.pointerId, n); if (P.size === 1) { st.e.x += (n[0] - o[0]) / rad(); st.e.y += (n[1] - o[1]) / rad(); hold(st.e, st.img); soon(); return; } const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pin) zoomAt(d / pin, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); pin = d; });
+  const up = ev => { P.delete(ev.pointerId); pin = 0; if (!P.size) stage.classList.remove('on'); }; stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+  stage.addEventListener('wheel', ev => { if (!st || !st.img) return; ev.preventDefault(); zoomAt(Math.exp(-ev.deltaY * (ev.deltaMode ? .05 : .0016)), ev.clientX, ev.clientY); }, { passive: false });
+  stage.addEventListener('dblclick', () => st && st.img && $q('[data-t=reset]').click());
+  stage.addEventListener('keydown', ev => { if (!st || !st.img) return; const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key]; if (m) { ev.preventDefault(); st.e.x += m[0] * .03; st.e.y += m[1] * .03; hold(st.e, st.img); soon(); } else if (ev.key === '+' || ev.key === '=' || ev.key === '-') { ev.preventDefault(); const r = stage.getBoundingClientRect(); zoomAt(ev.key === '-' ? .93 : 1.07, r.left + r.width / 2, r.top + r.height / 2); } });
+
+  // ── where it is opened from ──
+  handleTokenFileUpload = window.handleTokenFileUpload = function (f) { const i = document.getElementById('ci-token-file'); if (!f || !currentChar) return; const s = document.getElementById('ci-token-status'); if (!currentChar.id) { if (s) s.textContent = 'Save the character once before adding a picture.'; return; } open({ char: currentChar, id: currentChar.id, file: f }); if (i) i.value = ''; };
+  if (typeof dmHandleTokenFileUpload === 'function') dmHandleTokenFileUpload = window.dmHandleTokenFileUpload = async function (id, f) { const i = document.getElementById('dm-token-file-' + id); if (!f) return; try { const { content } = await Store.getFile(`${id}.json`); open({ char: Object.assign(content, { id }), id, file: f, dm: true }); } catch (e) { toast('Could not open that character: ' + e.message, 'error'); } finally { if (i) i.value = ''; } };
+  const box = document.getElementById('char-token-preview'), upBtn = document.querySelector('[onclick*="ci-token-file"]'), pick = () => document.getElementById('ci-token-file').click(), go = () => { if (!currentChar || window._previewMode) return; currentChar.tokenUrl ? open({ char: currentChar, id: currentChar.id }) : pick(); };
+  if (box) { box.setAttribute('role', 'button'); box.tabIndex = 0; box.style.cursor = 'pointer'; box.addEventListener('click', go); box.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); go(); } }); box.addEventListener('dragover', ev => ev.preventDefault()); box.addEventListener('drop', ev => { ev.preventDefault(); const f = ev.dataTransfer?.files?.[0]; if (f) handleTokenFileUpload(f); }); }
+  if (upBtn) { upBtn.removeAttribute('onclick'); upBtn.addEventListener('click', go); }
+  { const _r = refreshCharTokenPreview; refreshCharTokenPreview = window.refreshCharTokenPreview = function () { const r = _r.apply(this, arguments), c = currentChar, has = !!(c && c.tokenUrl); if (box) { box.classList.toggle('tk-own', has && baked(c)); box.setAttribute('aria-label', has ? 'Edit picture' : 'Add a picture'); box.title = has ? 'Edit picture' : 'Add a picture'; } if (upBtn) upBtn.textContent = has ? 'Edit picture' : 'Add a picture'; return r; }; }
+  // a token with its own shape doesn't need the frame the sheet used to draw round it
+  function baked(c) { return !!(c && c.tokenEdit && c.tokenEdit.shape && c.tokenEdit.shape !== 'full'); }
+
+  const s = document.createElement('style'), R = '#token-modal'; s.textContent = `
+#char-token-preview.tk-own,.ui-id-p.tk-own{border-color:transparent!important;box-shadow:none!important;background-color:transparent!important;border-radius:0!important;border-width:0!important;background-size:contain!important;background-repeat:no-repeat!important}
+#char-token-preview:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+${R} .tk{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px;font-family:var(--font-ui)}
+${R} .tk-stage{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;cursor:grab;touch-action:none;background:repeating-conic-gradient(var(--bg3) 0 25%,var(--bg) 0 50%) 0 0/24px 24px;user-select:none}${R} .tk-stage.on{cursor:grabbing}${R} .tk-stage:focus-visible{outline:2px solid var(--accent);outline-offset:2px}${R} .tk-stage canvas{display:block;width:100%;height:100%}
+${R} .tk-hint{position:absolute;left:0;right:0;bottom:8px;margin:0;text-align:center;font-size:12.5px;color:#fff;text-shadow:0 1px 3px #000,0 0 8px #000;pointer-events:none;transition:opacity .2s}${R} .tk-stage.on .tk-hint{opacity:0}
+${R} .tk-zoom{display:flex;align-items:center;gap:12px;margin:12px 0 10px;font-size:13px;color:var(--text2)}${R} .tk-zoom input{flex:1;min-width:0;height:32px;accent-color:var(--accent)}
+${R} .tk-row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}${R} .tk-row .tbtn,${R} .tk-foot .tbtn{min-height:40px;font-size:13px;justify-content:center}
+${R} .tk-small{display:flex;align-items:center;gap:12px;margin-top:14px;font-size:12.5px;color:var(--text3)}${R} .tk-small canvas:nth-child(1){width:64px;height:64px}${R} .tk-small canvas:nth-child(2){width:40px;height:40px}${R} .tk-small canvas:nth-child(3){width:28px;height:28px}
+${R} h4{margin:18px 0 8px;font-size:13px;font-weight:600;color:var(--text)}${R} h4:first-child{margin-top:0}${R} .tk-note{margin:10px 0 0;font-size:13px;color:var(--text2)}
+${R} .tk-seg{display:flex;gap:3px;padding:3px;border-radius:10px;background:var(--bg3)}${R} .tk-seg button{flex:1;min-height:38px;border:0;border-radius:8px;background:none;color:var(--text2);font:inherit;font-size:13px;cursor:pointer}${R} .tk-seg button[aria-pressed=true]{background:var(--bg2);color:var(--text-hi);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+${R} .tk-b{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px}${R} .tk-b button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 4px 7px;border:1.5px solid transparent;border-radius:12px;background:none;color:var(--text2);font:inherit;font-size:12.5px;cursor:pointer}${R} .tk-b button:hover{background:var(--bg3)}${R} .tk-b button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-bg);color:var(--text-hi)}${R} .tk-b canvas{width:56px;height:56px}
+${R} .tk-sw{display:flex;flex-wrap:wrap;gap:8px}${R} .tk-sw button,${R} .tk-any{position:relative;width:36px;height:36px;padding:0;border-radius:50%;border:2px solid var(--border2);background:var(--s);cursor:pointer;box-sizing:border-box}${R} .tk-sw button[aria-pressed=true],${R} .tk-any.on{outline:2px solid var(--accent);outline-offset:2px}${R} .tk-sw .no{background:linear-gradient(135deg,transparent 47%,var(--red) 47% 53%,transparent 53%)}
+${R} .tk-any{overflow:hidden;background:conic-gradient(#e33,#ec3,#3c5,#3bd,#54e,#d3c,#e33)}${R} .tk-any input{position:absolute;inset:-8px;width:52px;height:52px;opacity:0;cursor:pointer}
+${R} .tk-ck{display:flex;gap:10px;align-items:center;margin-top:16px;min-height:40px;font-size:13.5px;color:var(--text);cursor:pointer}${R} .tk-ck input{width:18px;height:18px}
+${R} .tk-foot{display:flex;gap:8px;margin-top:18px}${R} .tk-foot .btn-primary{flex:1;min-height:46px;font-size:15px}${R} .tk-foot .tbtn{padding:0 16px;min-height:46px}${R} .tk-msg{min-height:20px;margin:10px 0 0;font-size:13px;line-height:1.5;color:var(--text2)}
+${R} button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:760px){${R} .tk{grid-template-columns:minmax(0,1fr);gap:16px}${R} .tk-stage{width:min(100%,300px);margin:0 auto}${R} .tk-b{grid-template-columns:repeat(4,minmax(0,1fr))}${R} .tk-foot{flex-wrap:wrap}${R} .tk-foot .btn-primary{flex:1 1 100%}${R} .tk-foot .tbtn{flex:1}}`; document.head.appendChild(s);
+  return { open, paint, borders: B, baked, edit: go };
+})();
+window.TokenEditor = TokenEditor;
 </script>
 </body>
 </html>

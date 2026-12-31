@@ -59,14 +59,22 @@ function _srThrow(idx) {
   const tray = document.getElementById('sr-tray'), dice = []; idx.forEach(i => s[i].dice.forEach((v, k) => dice.push({ die: 6, v, kept: k !== s[i].dropped, key: `sr${i}.${k}` })));
   if (!tray) { _srReveal(idx, 70, turn); return; }
   tray.hidden = false; tray.scrollIntoView({ block: 'nearest' });
-  const safe = setTimeout(() => { if (_srRolling === turn) _srReveal(idx, 0, turn); }, 9000);
-  try { Dice3D.throw(dice, { tray, colour: look.colour, sound: look.sound, size: 1, onCount: () => {}, onLanded: () => { clearTimeout(safe); if (_srRolling === turn) _srReveal(idx, idx.length > 1 ? 130 : 0, turn); } }); }
+  const safe = setTimeout(() => { if (_srRolling === turn) _srReveal(idx, 0, turn); }, 11000);
+  try { Dice3D.throw(dice, { tray, colour: look.colour, sound: look.sound, size: 1, onCount: () => {}, onLanded: () => { if (_srRolling !== turn) return; const show = () => { clearTimeout(safe); if (_srRolling === turn) _srReveal(idx, idx.length > 1 ? 130 : 0, turn); }; try { if (!Dice3D.arrange || !Dice3D.arrange(_srSpot(tray, s), show)) show(); } catch (e) { console.warn('[stat roller]', e); show(); } } }); }
   catch (e) { console.warn('[stat roller]', e); clearTimeout(safe); _srReveal(idx, 0, turn); }
 }
 let _srTurn = 0;
+// where each die goes once it has landed: with the others of its score, above that score's card, the dropped one last
+function _srSpot(tray, s) {
+  const R = tray.getBoundingClientRect(), C = [...document.querySelectorAll('#asi-roll-display .sr-card')].map(e => { const r = e.getBoundingClientRect(); return { x: (r.left + r.width / 2 - R.left) / R.width, top: Math.round(r.top) }; });
+  const tops = [...new Set(C.map(c => c.top))], each = Dice3D.result(), r = each.length ? Math.max(...each.map(d => d.r)) : 12, one = new Set(each.map(d => d.key.split('.')[0])).size === 1;
+  return key => { const [i, k] = key.slice(2).split('.').map(Number), D = s[i], n = D.dice.length, order = D.dice.map((_, x) => x).filter(x => x !== D.dropped); if (D.dropped != null) order.push(D.dropped);
+    const at = order.indexOf(k), wide = n === 3 ? (at < 2 ? 2 : 1) : 2, row = Math.floor(at / 2), rows = Math.ceil(n / 2), cx = C[i].x, cy = one ? .5 : (tops.indexOf(C[i].top) + .5) / tops.length, step = r * 2.12;
+    return [cx + ((wide === 1 ? 0 : (at % 2) - .5) * step) / R.width, cy + ((row - (rows - 1) / 2) * step) / R.height]; };
+}
 function _srReveal(idx, gap, turn) {
   _srHide = new Set(idx); const next = k => { if (turn !== _srTurn) return; _srHide.delete(idx[k]); if (k === idx.length - 1) _srRolling = 0; _srSync(); _srDraw(); const el = document.querySelector(`#asi-roll-display [data-slot="${idx[k]}"]`); if (el && gap) el.classList.add('sr-in');
-    if (k + 1 < idx.length) { gap ? setTimeout(() => next(k + 1), gap) : next(k + 1); } else setTimeout(() => { if (turn === _srTurn) _srTrayAway(); }, 1400); };
+    if (k + 1 < idx.length) { gap ? setTimeout(() => next(k + 1), gap) : next(k + 1); } else setTimeout(() => { if (turn === _srTurn) _srTrayAway(); }, 3200); };
   _srRolling = turn; next(0);
 }
 function _srTrayAway() { const t = document.getElementById('sr-tray'); if (!t || t.hidden) return; try { Dice3D.clear(); } catch (e) {} t.hidden = true; }

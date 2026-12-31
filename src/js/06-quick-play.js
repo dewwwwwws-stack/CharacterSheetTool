@@ -880,7 +880,7 @@ function renderQuickPlay() {
   const resCard = resRows.length ? card('Resources', 'tap a dot to use one', resRows.map(r => item(_qpE(r.name), '', pips(r))).join('')) : '';
 
   body.innerHTML = `
-    <div class="qp-top"><div class="qp-whobox">${(c.tokenUrl || '').trim() ? `<div class="qp-token" style="background-image:url('${_qpE(String(c.tokenUrl).trim().replace(/'/g, '%27'))}')" role="img" aria-label="${_qpE(c.charName || '')}"></div>` : ''}<div><div class="qp-who">${_qpE(c.charName || '')}</div><div class="qp-dim">${_qpE((c.classes || []).map(x => `${x.class.charAt(0).toUpperCase() + x.class.slice(1)} ${x.levels?.length || 0}${x.subclass ? ' (' + x.subclass + ')' : ''}`).join(' / '))}${_qpRaceLink(c)}</div></div>
+    <div class="qp-top"><div class="qp-whobox">${tokenSrc(c) ? `<div class="qp-token" style="background-image:url('${_qpE(String(tokenSrc(c)).trim().replace(/'/g, '%27'))}')" role="img" aria-label="${_qpE(c.charName || '')}"></div>` : ''}<div><div class="qp-who">${_qpE(c.charName || '')}</div><div class="qp-dim">${_qpE((c.classes || []).map(x => `${x.class.charAt(0).toUpperCase() + x.class.slice(1)} ${x.levels?.length || 0}${x.subclass ? ' (' + x.subclass + ')' : ''}`).join(' / '))}${_qpRaceLink(c)}</div></div>
       </div><div class="qp-restbox"><div class="qp-rest">
         <button class="tbtn" style="border-color:var(--action-short-rest);color:var(--action-short-rest)" onclick="qpRest('short')" ${window._previewMode ? 'disabled' : ''}>☽ Short Rest</button>
         <button class="tbtn" style="border-color:var(--action-long-rest);color:var(--action-long-rest)" onclick="qpRest('long')" ${window._previewMode ? 'disabled' : ''}>★ Long Rest</button>

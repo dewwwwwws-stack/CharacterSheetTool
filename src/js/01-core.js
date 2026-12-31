@@ -1345,7 +1345,7 @@ async function createCharacter() {
 
     const charData = {
       id, charName, playerName, pinHash,
-      createdAt: new Date().toISOString(),
+      createdAt: new Date().toISOString(), ...(window._newRuleset === '2014' ? { ruleset: '2014' } : {}),
       // Core stats - populated in Step 2
       class:'', subclass:'', race:'', subrace:'', level:1, xp:0,
       abilities:{ str:10, dex:10, con:10, int:10, wis:10, cha:10 },
@@ -18799,10 +18799,13 @@ function recalcAll() {
 // POPULATE SHEET FROM currentChar
 // ═══════════════════════════════════════════════════════════
 
+// a picture saved a moment ago shows straight away: the address it is saved under can keep serving the old one for a few minutes
+const _tokNow = {};
+function tokenSrc(c) { return (c && _tokNow[c.id]) || String(c?.tokenUrl || '').trim(); }
 function refreshCharTokenPreview() {
   const el = document.getElementById('char-token-preview');
   if (!el) return;
-  const url = (currentChar?.tokenUrl || '').trim();
+  const url = tokenSrc(currentChar);
   if (url) {
     el.style.backgroundImage = `url("${url.replace(/"/g,'%22')}")`;
     el.innerHTML = '';
@@ -41282,7 +41285,7 @@ function lookupBackgroundEquipmentItem(name) {
 // already get built from a catalog key. flagKey ("_bgGranted"/
 // function can find and remove exactly these rows again later, regardless
 // of which array they ended up in.
-function _startAmmoKey(n) { const m = String(n || '').trim().match(/^(arrow|(?:crossbow )?bolt|sling bullet|(?:blowgun )?needle)s?$/i); return m ? { w: 'arrows', t: 'bolts', e: 'needles' }[m[1].slice(-1).toLowerCase() === 't' ? (/bullet$/i.test(m[1]) ? 'b' : 't') : m[1].slice(-1).toLowerCase()] || 'bullets' : null; }
+function _ammoPoolOf(n) { const m = String(n || '').trim().match(/^(arrow|(?:crossbow )?bolt|sling bullet|(?:blowgun )?needle)s?$/i); return m ? { w: 'arrows', t: 'bolts', e: 'needles' }[m[1].slice(-1).toLowerCase() === 't' ? (/bullet$/i.test(m[1]) ? 'b' : 't') : m[1].slice(-1).toLowerCase()] || 'bullets' : null; }
 function _pushResolvedStartingEquipment(cleanName, resolvedQty, catalogMatch, flagKey) {
   if (catalogMatch?.type === 'weapon') {
     if (!currentChar.weapons) currentChar.weapons = [];
@@ -41319,7 +41322,7 @@ function _pushResolvedStartingEquipment(cleanName, resolvedQty, catalogMatch, fl
     [flagKey]: true,
   });
   // ammunition also fills the counter the weapon uses (the row remembers how many, so swapping the choice takes them back out)
-  const _am = _startAmmoKey(cleanName), _row = currentChar.equipment[currentChar.equipment.length - 1];
+  const _am = _ammoPoolOf(cleanName), _row = currentChar.equipment[currentChar.equipment.length - 1];
   if (_am && _row && _row.name === cleanName) { if (!currentChar.ammo) currentChar.ammo = {}; currentChar.ammo[_am] = (currentChar.ammo[_am] || 0) + resolvedQty; _row._ammoAdded = _am; }
 }
 
