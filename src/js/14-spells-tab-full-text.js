@@ -14,20 +14,20 @@
 (function () {
   const st = document.createElement('style');
   st.textContent = `
-#sp-text-mode{display:flex;align-items:center;gap:4px;margin:2px 0 8px;font-family:var(--font-ui);font-size:11px;color:var(--text3)}
+#sp-text-mode{display:flex;align-items:center;gap:4px;margin:2px 0 8px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3)}
 #sp-text-mode span.opt{cursor:pointer;padding:3px 10px;border:1px solid var(--border);border-radius:var(--radius,6px);color:var(--text2);min-height:24px;display:inline-flex;align-items:center}
 #sp-text-mode span.opt.on{border-color:var(--accent);color:var(--accent);background:var(--accent-bg)}
 #sp-known-body.sp-full .sp-short-desc{visibility:hidden}
-.sp-full-text{padding:2px 14px 12px var(--sp-text-indent,70px);margin-bottom:4px;border-bottom:1px solid var(--border);font-family:var(--font-body,var(--font-ui));font-size:13px;line-height:1.55;color:var(--text2)}
+.sp-full-text{padding:2px 14px 12px var(--sp-text-indent,70px);margin-bottom:4px;border-bottom:1px solid var(--border);font-family:var(--font-body,var(--font-ui));font-size:max(13px,var(--fmin,0px));line-height:1.55;color:var(--text2)}
 .sp-full-text > *{max-width:80ch}
-.sp-full-text table{font-size:12px}
+.sp-full-text table{font-size:max(12px,var(--fmin,0px))}
 @container sheet (max-width: 820px){ .sp-full-text{padding-left:12px} }
 #sp-known-body .sp-level-group-hdr{cursor:pointer;user-select:none;display:flex;align-items:center;gap:8px}
-#sp-known-body .sp-level-group-hdr::before{content:'\\25BE';font-size:.9em;opacity:.8;width:1em}
+#sp-known-body .sp-level-group-hdr::before{content:'\\25BE';font-size:max(.9em,var(--fmin,0px));opacity:.8;width:1em}
 #sp-known-body .sp-level-group-hdr.sp-folded::before{content:'\\25B8'}
 #sp-known-body .sp-fold-hide{display:none !important}
-.sp-castat{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0 0 8px;font-family:var(--font-ui);font-size:11px;color:var(--text3)}
-.sp-castat button{font:inherit;font-size:11px;min-height:26px;padding:2px 9px;border:1px solid var(--border);border-radius:var(--radius,6px);background:transparent;color:var(--text2);cursor:pointer}
+.sp-castat{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0 0 8px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3)}
+.sp-castat button{font:inherit;font-size:max(11px,var(--fmin,0px));min-height:26px;padding:2px 9px;border:1px solid var(--border);border-radius:var(--radius,6px);background:transparent;color:var(--text2);cursor:pointer}
 .sp-castat button.on{border-color:var(--accent);color:var(--accent);background:var(--accent-bg)}`;
   document.head.appendChild(st);
   // both remembered on the sheet (sheetPref 'spSpellText' / 'spFolded')

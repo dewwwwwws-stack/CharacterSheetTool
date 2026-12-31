@@ -123,7 +123,7 @@ function _bgSkillSetupHtml(bg) {
   if (p.skillChoice) {
     const chosen = _skillSetupState.bgSkills || [], have = new Set(bg.skills || []);
     h += `<div style="margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border)"><div class="choice-label">${_bgEsc(bg.name)} Skills - choose ${p.skillChoice}</div>
-      <div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-bottom:8px">${chosen.length}/${p.skillChoice} selected · the background leaves these to you</div>
+      <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-bottom:8px">${chosen.length}/${p.skillChoice} selected · the background leaves these to you</div>
       <div class="choice-pills-grid">${SKILLS.filter(s => !have.has(s.name)).map(s => { const on = chosen.includes(s.name), dis = !on && chosen.length >= p.skillChoice;
         return `<div class="choice-pill ${on ? 'selected' : ''} ${dis ? 'disabled' : ''}" onclick="_bgToggleSkill(${_bgEsc(JSON.stringify(s.name))}, ${p.skillChoice})">${_bgEsc(s.name)}</div>`; }).join('')}</div></div>`;
   }
@@ -169,8 +169,8 @@ function renderQuickStartSkillsStep(body) {
   const pool = CLASS_SKILL_POOLS[cls] || [], need = CLASS_SKILL_COUNTS[cls] || 2, picked = (c._classSkills || []).length;
   const race = (c.race || '').toLowerCase().trim(), rp = typeof _spSkillPool === 'function' ? _spSkillPool(race) : (typeof RACE_SKILL_POOLS !== 'undefined' ? RACE_SKILL_POOLS[race] : null);
   const pill = (t, lock) => `<span class="choice-pill selected" style="cursor:default;opacity:${lock ? '.75' : '1'}">${_bgEsc(t)}${lock ? ' 🔒' : ''}</span>`;
-  const row = (label, inner, warn) => `<div style="margin-bottom:12px"><div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);letter-spacing:.5px;text-transform:uppercase;margin-bottom:5px">${label}</div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${inner}${warn ? `<span style="font-family:var(--font-ui);font-size:11px;color:var(--amber)">${warn}</span>` : ''}</div></div>`;
-  let h = `<div style="font-family:var(--font-body);font-size:12px;color:var(--text2);margin-bottom:14px;line-height:1.5">Your background's skills and tools are already on the sheet (🔒). Choose your class skills, and anything your background or species leaves to you, in Skill Setup.</div>`;
+  const row = (label, inner, warn) => `<div style="margin-bottom:12px"><div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;text-transform:uppercase;margin-bottom:5px">${label}</div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${inner}${warn ? `<span style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--amber)">${warn}</span>` : ''}</div></div>`;
+  let h = `<div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);margin-bottom:14px;line-height:1.5">Your background's skills and tools are already on the sheet (🔒). Choose your class skills, and anything your background or species leaves to you, in Skill Setup.</div>`;
   if (bg) {
     const chosen = (c._bgChosen && c._bgChosen.bg === c.background && c._bgChosen.skills) || [];
     const bgTools = plan.fixedTools.concat(((c._toolChoices || {}).bg) || []);
@@ -238,9 +238,9 @@ async function vaultRestoreEntry(id) {
 const _RM_KIND = { class: 'Class', subclass: 'Subclass', race: 'Species', background: 'Background', feat: 'Feat', spell: 'Spell', invocation: 'Invocation', maneuver: 'Maneuver', metamagic: 'Metamagic', arcaneshot: 'Arcane Shot', rune: 'Rune' };
 function _vRemovedHtml() {
   const L = Object.entries(_vaultRemoved || {}); if (!isDM) return '';
-  return `<details class="vt-removed" style="margin:0 0 10px"${L.length ? '' : ''}><summary style="cursor:pointer;font-size:12.5px;color:var(--accent)">🗑 Removed from the sheet (${L.length})</summary>
-    <div style="font-size:12px;color:var(--text3);margin:6px 0">Entries you took off the sheet for everyone (Vault > Classes, Species, Backgrounds, Feats, Spells > Remove from the sheet, or New from 5e.tools). A character that already had one keeps it.</div>
-    ${L.length ? `<div style="display:flex;flex-direction:column;gap:4px;max-width:720px">${L.sort((a, b) => String(a[1].name).localeCompare(String(b[1].name))).map(([id, v]) => `<div style="display:flex;align-items:center;gap:8px;padding:5px 8px;border:1px solid var(--border);border-radius:6px"><b style="font-size:12.5px">${_bgEsc(v.name)}</b><span style="font-size:11px;color:var(--text3)">${_bgEsc(_RM_KIND[id.split('|')[0]] || id.split('|')[0])}${v.book ? ' · ' + _bgEsc(typeof vaultSourceName === 'function' ? vaultSourceName(v.book) : v.book) : ''}${v.at ? ' · ' + _bgEsc(v.at) : ''}</span><span style="flex:1"></span><button class="tbtn" data-id="${_bgEsc(id)}" onclick="vaultRestoreEntry(this.dataset.id)">Put back</button></div>`).join('')}</div>` : '<div style="font-size:12px;color:var(--text3)">Nothing removed.</div>'}</details>`;
+  return `<details class="vt-removed" style="margin:0 0 10px"${L.length ? '' : ''}><summary style="cursor:pointer;font-size:max(12.5px,var(--fmin,0px));color:var(--accent)">🗑 Removed from the sheet (${L.length})</summary>
+    <div style="font-size:max(12px,var(--fmin,0px));color:var(--text3);margin:6px 0">Entries you took off the sheet for everyone (Vault > Classes, Species, Backgrounds, Feats, Spells > Remove from the sheet, or New from 5e.tools). A character that already had one keeps it.</div>
+    ${L.length ? `<div style="display:flex;flex-direction:column;gap:4px;max-width:720px">${L.sort((a, b) => String(a[1].name).localeCompare(String(b[1].name))).map(([id, v]) => `<div style="display:flex;align-items:center;gap:8px;padding:5px 8px;border:1px solid var(--border);border-radius:6px"><b style="font-size:max(12.5px,var(--fmin,0px))">${_bgEsc(v.name)}</b><span style="font-size:max(11px,var(--fmin,0px));color:var(--text3)">${_bgEsc(_RM_KIND[id.split('|')[0]] || id.split('|')[0])}${v.book ? ' · ' + _bgEsc(typeof vaultSourceName === 'function' ? vaultSourceName(v.book) : v.book) : ''}${v.at ? ' · ' + _bgEsc(v.at) : ''}</span><span style="flex:1"></span><button class="tbtn" data-id="${_bgEsc(id)}" onclick="vaultRestoreEntry(this.dataset.id)">Put back</button></div>`).join('')}</div>` : '<div style="font-size:max(12px,var(--fmin,0px));color:var(--text3)">Nothing removed.</div>'}</details>`;
 }
 // a "Remove from the sheet" button on the DM's library pages
 function _vRmBtn(kind, key, name, book) { return `<div class="vt-dfoot" style="border-top:none;padding-top:0"><button class="tbtn" style="border-color:var(--red);color:var(--red)" data-kind="${kind}" data-k="${_bgEsc(key)}" data-n="${_bgEsc(name)}" data-b="${_bgEsc(book || '')}" onclick="vaultRemoveEntry(this.dataset.kind,this.dataset.k,this.dataset.n,this.dataset.b)" title="Takes it out of every picker and the Vault, for everyone">🗑 Remove from the sheet</button></div>`; }
@@ -254,9 +254,9 @@ function _vRmBtn(kind, key, name, book) { return `<div class="vt-dfoot" style="b
 function _vSpellTotalsHtml() {
   const c = currentChar; if (!c) return '';
   let L = []; try { L = getAllSpellcastingClasses(); } catch (e) {}
-  if (!L.length) return `<div style="font-size:12px;color:var(--text3)">No spellcasting class: "My classes" lists every spell. Spells from feats, species and items are added from their own windows.</div>`;
+  if (!L.length) return `<div style="font-size:max(12px,var(--fmin,0px));color:var(--text3)">No spellcasting class: "My classes" lists every spell. Spells from feats, species and items are added from their own windows.</div>`;
   const chip = (label, n, max) => `<span class="vt-tag${max && n > max ? ' vt-hid' : n === max && max ? ' vt-have' : ''}" title="${label}">${label} <b>${n}${max != null ? ' / ' + max : ''}</b></span>`;
-  return `<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:12px">${L.map(sc => {
+  return `<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:max(12px,var(--fmin,0px))">${L.map(sc => {
     const nm = (SRD_CLASSES[sc.cls] || {}).name || (sc.cls.charAt(0).toUpperCase() + sc.cls.slice(1)), lv = sc.level || 1;
     const cMax = typeof getClassCantripsMax === 'function' ? getClassCantripsMax(sc.cls, lv, sc.sub) : 0, cN = _getKnownSpellsForClass(sc.cls, true).length;
     const pMax = getClassPreparedMax(sc.cls, lv), pN = _getKnownSpellsForClass(sc.cls, false).length;
@@ -299,9 +299,9 @@ VAULT_CHARS.detail = function (r) {
   const sel = `<select class="info-input" style="width:auto;min-width:180px" data-k="${_bgEsc(id)}" onchange="vaultCharCampaign(this.dataset.k,this.value)"><option value="">No campaign</option>${camps.map(x => `<option value="${_bgEsc(x.id)}"${x.id === c._campaign ? ' selected' : ''}>${_bgEsc(x.name)}</option>`).join('')}</select>`;
   const nm = _bgEsc(c.charName || id);
   return _vHead(r, r.glyph, this.groupColour(r.group), `Lv ${c.level || 1} ${_vCap(c.class || '')}${c.subclass ? ' · ' + c.subclass : ''}`) +
-    `<div class="vt-pills" style="align-items:center"><span style="font-size:12px;color:var(--text3)">Campaign</span>${sel}${c.playerName ? `<span class="vt-pill">Player: ${_bgEsc(c.playerName)}</span>` : ''}${c.race ? `<span class="vt-pill">${_bgEsc(c.race)}</span>` : ''}${c.background ? `<span class="vt-pill">${_bgEsc(c.background)}</span>` : ''}</div>
+    `<div class="vt-pills" style="align-items:center"><span style="font-size:max(12px,var(--fmin,0px));color:var(--text3)">Campaign</span>${sel}${c.playerName ? `<span class="vt-pill">Player: ${_bgEsc(c.playerName)}</span>` : ''}${c.race ? `<span class="vt-pill">${_bgEsc(c.race)}</span>` : ''}${c.background ? `<span class="vt-pill">${_bgEsc(c.background)}</span>` : ''}</div>
     <div class="vt-dfoot" style="border-top:none;flex-wrap:wrap"><button class="vt-give" data-k="${_bgEsc(id)}" onclick="dmLoadChar(this.dataset.k)">Open sheet as DM</button><button class="tbtn" data-k="${_bgEsc(id)}" onclick="previewCharacterSheet(this.dataset.k)">Preview</button><button class="tbtn" data-k="${_bgEsc(id)}" onclick="resEditOpen(this.dataset.k)">Feature uses</button><button class="tbtn" style="border-color:var(--amber);color:var(--amber)" data-k="${_bgEsc(id)}" data-n="${nm}" onclick="dmResetPIN(this.dataset.k,this.dataset.n)">Reset PIN</button></div>
-    <div class="vt-dbody vt-charcard-slot" id="vt-charcard-slot" data-k="${_bgEsc(id)}" style="padding-top:4px"><div style="font-size:12px;color:var(--text3)">Loading the party card…</div></div>`;
+    <div class="vt-dbody vt-charcard-slot" id="vt-charcard-slot" data-k="${_bgEsc(id)}" style="padding-top:4px"><div style="font-size:max(12px,var(--fmin,0px));color:var(--text3)">Loading the party card…</div></div>`;
 };
 function _vCharSlotFill() {
   const slot = document.getElementById('vt-charcard-slot'); if (!slot) return;
@@ -309,7 +309,7 @@ function _vCharSlotFill() {
   let card = null; try { card = list.querySelector('#dm-char-card-' + CSS.escape(id)); } catch (e) {}
   if (!card) { const cur = slot.querySelector('[id^="dm-char-card-"]'); if (cur && cur.id === 'dm-char-card-' + id) return;
     if (_V._slotTriedId !== id && !_V.charsLoading) { _V._slotTriedId = id; loadDMCharList(); }   // once per character: the list may simply not be loaded yet
-    else if (_V._slotTriedId === id) slot.innerHTML = '<div style="font-size:12px;color:var(--text3)">This character\'s party card could not be built (↺ Refresh to try again).</div>';
+    else if (_V._slotTriedId === id) slot.innerHTML = '<div style="font-size:max(12px,var(--fmin,0px));color:var(--text3)">This character\'s party card could not be built (↺ Refresh to try again).</div>';
     return; }
   _V._slotTriedId = null; slot.replaceChildren(card);
 }

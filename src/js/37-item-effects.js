@@ -63,7 +63,7 @@ function setItemMode(idx, id) {
 }
 window.setItemMode = setItemMode;
 function _ifxModeSelect(idx, F, item, css) {
-  return `<select class="info-input" title="${_ifxE(F.modes.label || 'Mode')}" onclick="event.stopPropagation()" onchange="setItemMode(${idx}, this.value)" style="width:auto;display:inline-block;font-size:11px;padding:1px 6px;${css || ''}"><option value="">${_ifxE(F.modes.label || 'Mode')}…</option>${(F.modes.list || []).map(m => `<option value="${_ifxE(m.id)}" ${item.fxMode === m.id ? 'selected' : ''}>${_ifxE(m.name)}</option>`).join('')}</select>`;
+  return `<select class="info-input" title="${_ifxE(F.modes.label || 'Mode')}" onclick="event.stopPropagation()" onchange="setItemMode(${idx}, this.value)" style="width:auto;display:inline-block;font-size:max(11px,var(--fmin,0px));padding:1px 6px;${css || ''}"><option value="">${_ifxE(F.modes.label || 'Mode')}…</option>${(F.modes.list || []).map(m => `<option value="${_ifxE(m.id)}" ${item.fxMode === m.id ? 'selected' : ''}>${_ifxE(m.name)}</option>`).join('')}</select>`;
 }
 window._ifxModeSelect = _ifxModeSelect;
 const _ifxNoteText = n => String(n).replace(/^(conditional [a-z ]+|permanent increase when used):\s*/i, '');
@@ -759,19 +759,19 @@ if (typeof renderActiveEffects === 'function') {
         const mh = `<div id="ifx-mode-box" style="margin-top:8px;border-top:1px solid var(--border);padding-top:8px">` + MI.map(({ it, i, F }) => {
           const m = F.mode, sum = m ? [...itemFxSummary(m.p || {}), ...(m.notes || []).map(n => n.replace(/^[A-Z][a-z]+: /, ''))] : [];
           return `<div style="border:1px solid var(--accent);border-radius:var(--radius);padding:6px 8px;margin-bottom:6px;background:var(--bg3)">
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span style="font-family:var(--font-body);font-size:13px;color:var(--accent);font-weight:600;cursor:pointer" onclick="openMagicItemDetailModal(currentChar.magicItems[${i}])">${_ifxE(_ifxName(it))}</span>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--accent);font-weight:600;cursor:pointer" onclick="openMagicItemDetailModal(currentChar.magicItems[${i}])">${_ifxE(_ifxName(it))}</span>
             ${_ifxModeSelect(i, F, it, 'margin-left:auto')}</div>
-            ${sum.length ? `<div style="font-family:var(--font-body);font-size:12px;color:var(--text2);line-height:1.5;margin-top:3px">${sum.map(_ifxE).join(' · ')}</div>` : `<div style="font-family:var(--font-ui);font-size:11px;color:var(--text3);margin-top:3px">Pick a ${_ifxE((F.modes.label || 'mode').toLowerCase())}</div>`}</div>`;
+            ${sum.length ? `<div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);line-height:1.5;margin-top:3px">${sum.map(_ifxE).join(' · ')}</div>` : `<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3);margin-top:3px">Pick a ${_ifxE((F.modes.label || 'mode').toLowerCase())}</div>`}</div>`;
         }).join('') + '</div>';
         (document.getElementById('sfx-box') || strip).insertAdjacentHTML('afterend', mh);
       }
       if (panel && strip && U.length) {
         const html = `<div id="ifx-box" style="margin-top:8px;border-top:1px solid var(--border);padding-top:8px">
-          <div style="font-family:var(--font-ui);font-size:9px;font-weight:600;letter-spacing:.5px;color:var(--text3);text-transform:uppercase;margin-bottom:6px">Item effects</div>` +
+          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:.5px;color:var(--text3);text-transform:uppercase;margin-bottom:6px">Item effects</div>` +
           U.map(([id, s]) => `<div style="border:1px solid var(--gold);border-radius:var(--radius);padding:6px 8px;margin-bottom:6px;background:var(--bg3)">
-            <div style="display:flex;align-items:center;gap:6px"><span style="font-family:var(--font-body);font-size:13px;color:var(--gold);font-weight:600">${_ifxE(s.name)}</span>
-            <button class="tbtn" style="margin-left:auto;font-size:9px;padding:1px 8px;color:var(--red);border-color:var(--red)" onclick="endItemUse('${_ifxE(id).replace(/'/g, "\\'")}')">End</button></div>
-            <div style="font-family:var(--font-body);font-size:12px;color:var(--text2);line-height:1.5;margin-top:3px">${itemFxSummary(s.f).map(_ifxE).join(' · ')}</div></div>`).join('') + '</div>';
+            <div style="display:flex;align-items:center;gap:6px"><span style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--gold);font-weight:600">${_ifxE(s.name)}</span>
+            <button class="tbtn" style="margin-left:auto;font-size:max(9px,var(--fmin,0px));padding:1px 8px;color:var(--red);border-color:var(--red)" onclick="endItemUse('${_ifxE(id).replace(/'/g, "\\'")}')">End</button></div>
+            <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);line-height:1.5;margin-top:3px">${itemFxSummary(s.f).map(_ifxE).join(' · ')}</div></div>`).join('') + '</div>';
         panel.style.display = '';
         (document.getElementById('sfx-box') || strip).insertAdjacentHTML('afterend', html);
       }
@@ -840,13 +840,13 @@ window.itemFxSummary = itemFxSummary;
         const idx = item._uid ? (currentChar?.magicItems || []).indexOf(item) : -1;
         const on = item._uid ? itemFxOn(item) : null;
         html += `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border)"><div class="field-label" style="margin-bottom:4px">On the sheet</div>`;
-        if (P.length) html += `<div style="font-family:var(--font-ui);font-size:11px;color:var(--text2);line-height:1.6">${P.map(_ifxE).join(' · ')}${on === false ? ` <span style="color:var(--amber)">(not active: ${item.attunement && !item.attuned ? 'not attuned' : (item.isWeapon || item.isArmour) && !item.equipped ? 'not equipped' : 'used up when drunk/read'})</span>` : ''}</div>`;
-        if (U.length) html += `<div style="font-family:var(--font-ui);font-size:11px;color:var(--text2);line-height:1.6;margin-top:4px">When used: ${U.map(_ifxE).join(' · ')}</div>`;
-        if (F.modes && idx !== -1) html += `<div style="font-family:var(--font-ui);font-size:11px;color:var(--text2);margin-top:6px">${_ifxE(F.modes.label || 'Mode')}: <select class="info-input" style="width:auto;display:inline-block;font-size:11px;padding:2px 6px" onchange="setItemMode(${idx}, this.value)"><option value="">- choose -</option>${(F.modes.list || []).map(m => `<option value="${_ifxE(m.id)}" ${item.fxMode === m.id ? 'selected' : ''}>${_ifxE(m.name)}</option>`).join('')}</select></div>`;
-        else if (F.modes) html += `<div style="font-family:var(--font-ui);font-size:11px;color:var(--text3);margin-top:4px">${_ifxE(F.modes.label || 'Mode')}: pick one once the item is on your character</div>`;
-        if (NOTES.length) html += `<div style="font-family:var(--font-ui);font-size:11px;color:var(--text2);line-height:1.5;margin-top:6px"><span style="color:var(--text3)">Not automatic:</span><ul style="margin:2px 0 0 16px;padding:0">${NOTES.map(n => `<li>${_ifxE(n)}</li>`).join('')}</ul></div>`;
-        if (U.length && idx !== -1) html += `<button class="tbtn" style="margin-top:6px;font-size:11px;color:var(--accent);border-color:var(--accent)" onclick="useMagicItem(${idx})">✦ ${_ifxConsumable(item) ? 'Use (drink/read)' : 'Use'}</button>`;
-        if (def?.attuneReq && item._uid) { const ok = itemAttuneReqMet(def.attuneReq); if (!ok.ok) html += `<div style="font-family:var(--font-ui);font-size:11px;color:var(--amber);margin-top:4px">${_ifxE(ok.why)} - you don't meet it</div>`; }
+        if (P.length) html += `<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text2);line-height:1.6">${P.map(_ifxE).join(' · ')}${on === false ? ` <span style="color:var(--amber)">(not active: ${item.attunement && !item.attuned ? 'not attuned' : (item.isWeapon || item.isArmour) && !item.equipped ? 'not equipped' : 'used up when drunk/read'})</span>` : ''}</div>`;
+        if (U.length) html += `<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text2);line-height:1.6;margin-top:4px">When used: ${U.map(_ifxE).join(' · ')}</div>`;
+        if (F.modes && idx !== -1) html += `<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text2);margin-top:6px">${_ifxE(F.modes.label || 'Mode')}: <select class="info-input" style="width:auto;display:inline-block;font-size:max(11px,var(--fmin,0px));padding:2px 6px" onchange="setItemMode(${idx}, this.value)"><option value="">- choose -</option>${(F.modes.list || []).map(m => `<option value="${_ifxE(m.id)}" ${item.fxMode === m.id ? 'selected' : ''}>${_ifxE(m.name)}</option>`).join('')}</select></div>`;
+        else if (F.modes) html += `<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3);margin-top:4px">${_ifxE(F.modes.label || 'Mode')}: pick one once the item is on your character</div>`;
+        if (NOTES.length) html += `<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text2);line-height:1.5;margin-top:6px"><span style="color:var(--text3)">Not automatic:</span><ul style="margin:2px 0 0 16px;padding:0">${NOTES.map(n => `<li>${_ifxE(n)}</li>`).join('')}</ul></div>`;
+        if (U.length && idx !== -1) html += `<button class="tbtn" style="margin-top:6px;font-size:max(11px,var(--fmin,0px));color:var(--accent);border-color:var(--accent)" onclick="useMagicItem(${idx})">✦ ${_ifxConsumable(item) ? 'Use (drink/read)' : 'Use'}</button>`;
+        if (def?.attuneReq && item._uid) { const ok = itemAttuneReqMet(def.attuneReq); if (!ok.ok) html += `<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--amber);margin-top:4px">${_ifxE(ok.why)} - you don't meet it</div>`; }
         html += '</div>';
       }
       if (html) body.insertAdjacentHTML('beforeend', html);
@@ -913,8 +913,8 @@ if (typeof renderAttacksPanel === 'function') {
       document.querySelectorAll('#attacks-panel-body .attack-row').forEach(row => {
         const nm = row.querySelector('.attack-name')?.textContent || '';
         if (!organic.has(nm) || row.parentElement?.querySelector('.ifx-organic')) return;
-        row.insertAdjacentHTML('afterend', `<div class="ifx-organic" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:3px 8px 6px;font-family:var(--font-ui);font-size:10px;color:var(--accent)">${notes.map(([w, n]) => `<span>${_ifxE(w)}: ${_ifxE(n)}</span>`).join('')}
-          <button class="tbtn" style="font-size:9px;padding:1px 6px" onclick="event.stopPropagation();ifxSpendHitDie()" title="Mark one Hit Die as spent">Spend a Hit Die</button></div>`);
+        row.insertAdjacentHTML('afterend', `<div class="ifx-organic" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:3px 8px 6px;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent)">${notes.map(([w, n]) => `<span>${_ifxE(w)}: ${_ifxE(n)}</span>`).join('')}
+          <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:1px 6px" onclick="event.stopPropagation();ifxSpendHitDie()" title="Mark one Hit Die as spent">Spend a Hit Die</button></div>`);
       });
     } catch (e) {}
     return r;

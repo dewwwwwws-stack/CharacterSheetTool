@@ -419,7 +419,7 @@ const VAULT_FEATS = {
     return _vHead(r, r.glyph, r.col, (r.feat ? _vCap(d.type || 'general') + ' feat' : r.group === 'invocation' ? 'Eldritch invocation' : 'Class option') + ' · ' + vaultSourceName(r.f.src[0]) + (d.page ? ' p.' + d.page : '')) +
     `<div class="vt-pills">${d.prereq ? `<span class="vt-pill vt-att">${_itE(d.prereq)}</span>` : ''}${d.minLevel ? `<span class="vt-pill">Level ${_itE(d.minLevel)}+</span>` : ''}${d.usages ? `<span class="vt-pill">${_itE(String(d.usages).replace(/_/g, ' '))} / ${_itE(d.recovery || 'rest')}</span>` : ''}${_vEdited(r.ov) ? '<span class="vt-pill vt-ch">DM edited</span>' : ''}</div>
     <div class="vt-dbody" style="border-top:1px solid var(--border)">${_vImg(r.pic, 'vt-big')}${_vText(_vOv(r.ov, d.desc))}</div>
-    <div class="vt-dfoot">${!r.feat ? '' : !who ? '<span style="font-size:12px;color:var(--text3);flex:1">Open a character to give this feat.</span>'
+    <div class="vt-dfoot">${!r.feat ? '' : !who ? '<span style="font-size:max(12px,var(--fmin,0px));color:var(--text3);flex:1">Open a character to give this feat.</span>'
         : has ? `<button class="vt-give vt-danger" data-n="${_itE(d.name)}" onclick="dmRemoveFeatFromCharacter(this.dataset.n);setTimeout(()=>vaultDraw('detail'),80)">Remove from ${_itE(who)}</button>`
         : `<button class="vt-give" data-n="${_itE(d.name)}" onclick="dmGrantFeatToCharacter(this.dataset.n);setTimeout(()=>vaultDraw('detail'),80)">Give to ${_itE(who)}</button>`}
       ${d._cf ? `<button class="tbtn" data-k="${_itE(r.key)}" onclick="cfOpenEditor(this.dataset.k)">Edit feat</button>` : _vEditBtn(r.ov, d.name, 'Edit text')}</div>`;
@@ -714,7 +714,7 @@ function vaultPickFeatRow(realIdx) {
 function vaultPickValuables() { vaultPickItems('Valuables'); }
 function vaultPickMounts() { vaultPickItems('Mounts & Vehicles'); }
 // the 📚 buttons
-const _vLibBtn = (title, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tbtn vt-pickbtn'; b.title = title; b.textContent = '📚'; b.style.cssText = 'font-size:12px;padding:2px 8px;margin-left:4px;flex:none'; b.onclick = e => { e.preventDefault(); e.stopPropagation(); fn(); }; return b; };
+const _vLibBtn = (title, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tbtn vt-pickbtn'; b.title = title; b.textContent = '📚'; b.style.cssText = 'font-size:max(12px,var(--fmin,0px));padding:2px 8px;margin-left:4px;flex:none'; b.onclick = e => { e.preventDefault(); e.stopPropagation(); fn(); }; return b; };
 const _vAfter = (el, title, fn) => { if (!el || (el.nextElementSibling && el.nextElementSibling.classList.contains('vt-pickbtn'))) return; el.after(_vLibBtn(title, fn)); };
 function _vWireClassChoices() {
   const body = document.getElementById('class-choices-body'); if (!body) return;
@@ -790,7 +790,7 @@ function vaultPickLevelUpSpells() {
       (_clsIs(_luSelectedClass, 'wizard') ? '' : `<button class="tbtn${_luMode === 'spell' ? ' vt-on' : ''}" onclick="setLuMode('spell');vaultLuRefresh()">Spells</button>`) + `<button class="tbtn${_luMode === 'cantrip' ? ' vt-on' : ''}" onclick="setLuMode('cantrip');vaultLuRefresh()">Cantrips</button>`; },
     panel() { let sub = ''; try { sub = _getLuSubtitle(); } catch (e) {}
       const cur = _getLuCurrentSpells();
-      return `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px"><span style="color:var(--text3);margin-right:6px">${_itE(String(sub || '').replace(/<[^>]*>/g, ''))}</span>
+      return `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:max(12px,var(--fmin,0px))"><span style="color:var(--text3);margin-right:6px">${_itE(String(sub || '').replace(/<[^>]*>/g, ''))}</span>
         ${_luReplaceKey ? `<span class="vt-tag vt-att">Replacing ${_itE(_vLuName(_luReplaceKey))}: choose the spell to swap in</span><button class="tbtn" onclick="luSetReplace('${String(_luReplaceKey).replace(/'/g, "\\'")}');vaultLuRefresh()">Cancel</button>` : ''}</div>
         <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px"><span class="vt-lab">Your current ${_luMode === 'cantrip' ? 'cantrips' : 'spells'} (click to replace)</span>
         ${cur.map(s => `<span class="vt-chip${s.key === _luReplaceKey ? ' on' : ''}"><a data-k="${_itE(s.key)}" onclick="luSetReplace(this.dataset.k);vaultLuRefresh()">${_itE(s.name)}</a><a title="Remove" data-k="${_itE(s.key)}" onclick="luRemoveSpell(this.dataset.k);vaultLuRefresh()">✕</a></span>`).join('') || '<span style="color:var(--text3)">None yet</span>'}</div>`; } });
@@ -810,7 +810,7 @@ Object.assign(window, { vaultPick, vaultPickAct, vaultPickSpells, vaultPickMagic
   renderFeatSlotsPanel = function () { const x = _rf.apply(this, arguments);
     try { document.querySelectorAll('[id^="fp-wrap-"]').forEach(w => { if (w.parentElement.querySelector('.vt-pickbtn')) return;
       const dom = w.id.slice(8), o = w.querySelector('.fp-opt'); const m = o && (o.getAttribute('onmousedown') || '').match(/selectFeatPickerOpt\('([^']*)','([^']*)'/); if (!m) return;
-      const b = document.createElement('button'); b.className = 'tbtn vt-pickbtn'; b.title = 'Browse the feat library'; b.textContent = '📚'; b.style.cssText = 'font-size:12px;padding:2px 8px';
+      const b = document.createElement('button'); b.className = 'tbtn vt-pickbtn'; b.title = 'Browse the feat library'; b.textContent = '📚'; b.style.cssText = 'font-size:max(12px,var(--fmin,0px));padding:2px 8px';
       b.onclick = () => vaultPickFeat(m[1], m[2]); w.after(b); }); } catch (e) {}
     return x; };
   window.renderFeatSlotsPanel = renderFeatSlotsPanel; }
@@ -1016,7 +1016,7 @@ function _vSourcesPage() {
       <span class="vt-quick">${VAULT_SRC_GROUPS.filter(([g]) => names.some(s => vaultSourceGroup(s) === g)).map(([g, gl]) => { const L = names.filter(s => vaultSourceGroup(s) === g), n = L.filter(s => _V.srcDraft[s]).length;
         return `<button class="vt-src${n === L.length ? ' on' : n ? ' part' : ''}" data-g="${g}" title="Turn this whole group on or off" onclick="vaultSrcGroupFlip(this.dataset.g)">${gl}</button>`; }).join('')}</span>
       <button class="vt-give" style="flex:none;padding:6px 16px" onclick="vaultSrcSave()">Save (${on} of ${names.length} books)</button>
-      ${_vaultSources ? '<button class="tbtn" onclick="vaultSrcReset()">Allow everything again</button>' : ''}<span id="vt-src-status" style="font-size:12px;color:var(--text3)"></span></div>
+      ${_vaultSources ? '<button class="tbtn" onclick="vaultSrcReset()">Allow everything again</button>' : ''}<span id="vt-src-status" style="font-size:max(12px,var(--fmin,0px));color:var(--text3)"></span></div>
     ${groups}</div>`;
 }
 function vaultDraw(part) {
@@ -1071,8 +1071,8 @@ function _vPartsBox(s) {
   const n = _vBookKinds(s), h = (_V.hideDraft || {})[s] || {};
   const kinds = VAULT_KINDS.filter(([k]) => n[k] || h[k]);
   return `<div class="vt-partsbox"><div class="vt-partshead"><b>${_itE(vaultSourceName(s))}</b>: what players may use<button class="tbtn" onclick="vaultSrcParts(null)">Done</button></div>
-    ${kinds.length ? `<div class="vt-pillgrid">${kinds.map(([k, l]) => `<button class="vt-src${h[k] ? '' : ' on'}" data-v="${_itE(s)}" data-k="${k}" onclick="vaultSrcPartFlip(this.dataset.v,this.dataset.k)">${l} <span class="vt-srcn">${n[k] || 0}</span></button>`).join('')}</div>` : '<div style="font-size:12px;color:var(--text3)">This book has nothing players can pick yet.</div>'}
-    <div style="font-size:11.5px;color:var(--text3);margin-top:6px">Switched-off parts stay in your Vault (and in the sheet for you to give out); players cannot pick or browse them. Anything a character already has is kept. Save to apply.</div></div>`;
+    ${kinds.length ? `<div class="vt-pillgrid">${kinds.map(([k, l]) => `<button class="vt-src${h[k] ? '' : ' on'}" data-v="${_itE(s)}" data-k="${k}" onclick="vaultSrcPartFlip(this.dataset.v,this.dataset.k)">${l} <span class="vt-srcn">${n[k] || 0}</span></button>`).join('')}</div>` : '<div style="font-size:max(12px,var(--fmin,0px));color:var(--text3)">This book has nothing players can pick yet.</div>'}
+    <div style="font-size:max(11.5px,var(--fmin,0px));color:var(--text3);margin-top:6px">Switched-off parts stay in your Vault (and in the sheet for you to give out); players cannot pick or browse them. Anything a character already has is kept. Save to apply.</div></div>`;
 }
 function vaultSrcParts(s) { _V.partsOf = _V.partsOf === s ? null : s; vaultDraw('keep'); }
 function vaultSrcPartFlip(s, k) { const H = (_V.hideDraft = _V.hideDraft || {}); const h = (H[s] = H[s] || {}); if (h[k]) delete h[k]; else h[k] = true; if (!Object.keys(h).length) delete H[s]; vaultDraw('keep'); }

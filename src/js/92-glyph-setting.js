@@ -9,7 +9,7 @@ const GlyphSetting = (() => {
   const mark = () => document.documentElement.classList.toggle('no-glyphs', !on);
   const st = document.createElement('style');
   st.textContent = 'html.no-glyphs #spell-detail-glyph-col { display: none !important; }\n'
-    + '#sp-glyph-mode{display:flex;align-items:center;gap:4px;margin:2px 0 8px;font-family:var(--font-ui);font-size:11px;color:var(--text3)}'
+    + '#sp-glyph-mode{display:flex;align-items:center;gap:4px;margin:2px 0 8px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3)}'
     + '#sp-glyph-mode .opt{cursor:pointer;padding:3px 10px;border:1px solid var(--border);border-radius:var(--radius,6px);color:var(--text2);min-height:24px;display:inline-flex;align-items:center}'
     + '#sp-glyph-mode .opt.on{border-color:var(--accent);color:var(--accent);background:var(--accent-bg)}html.m-ui #sp-glyph-mode .opt{padding:7px 12px}';
   document.head.appendChild(st); mark();

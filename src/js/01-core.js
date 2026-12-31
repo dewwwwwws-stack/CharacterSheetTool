@@ -1671,19 +1671,19 @@ function buildDMInventoryHTML(c, charId) {
     : '';
 
   const bodyHTML = totalCount ? groups.map(group => `
-    <div style="font-family:var(--font-ui);font-size:8px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--text3);margin-top:4px">${group.label}</div>
+    <div style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--text3);margin-top:4px">${group.label}</div>
     ${group.rows.map(r => `
       <div style="display:flex;align-items:center;gap:6px;padding:2px 0">
         ${itemThumbImg(r.imgKey, 24)}
-        <span style="font-family:var(--font-ui);font-size:7px;font-weight:700;color:${r.color};border:1px solid ${r.color};border-radius:3px;padding:0 3px;flex-shrink:0">${r.badge}</span>
-        <span style="font-family:var(--font-ui);font-size:9px;color:var(--text2);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.name}${r.sub?` <span style="color:var(--text3)">· ${r.sub}</span>`:''}</span>
-        ${r.weight ? `<span style="font-family:var(--font-ui);font-size:8px;color:var(--text3);flex-shrink:0">${r.weight}</span>` : ''}
-        ${r.onEdit ? `<span style="cursor:pointer;color:var(--text3);font-size:10px;line-height:1;flex-shrink:0;padding:0 2px" onclick="${r.onEdit}" title="Edit notes">✎</span>` : ''}
-        ${r.onEvolve ? `<span class="evo-row-btn" style="cursor:pointer;color:var(--gold);font-size:10px;line-height:1;flex-shrink:0;padding:0 2px" onclick="${r.onEvolve}" title="Evolve this item">✦</span>` : ''}
-        <span style="cursor:pointer;color:var(--text3);font-size:11px;line-height:1;flex-shrink:0;padding:0 2px" onclick="${r.onRemove}" title="Remove">×</span>
+        <span style="font-family:var(--font-ui);font-size:max(7px,var(--fmin,0px));font-weight:700;color:${r.color};border:1px solid ${r.color};border-radius:3px;padding:0 3px;flex-shrink:0">${r.badge}</span>
+        <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text2);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.name}${r.sub?` <span style="color:var(--text3)">· ${r.sub}</span>`:''}</span>
+        ${r.weight ? `<span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);flex-shrink:0">${r.weight}</span>` : ''}
+        ${r.onEdit ? `<span style="cursor:pointer;color:var(--text3);font-size:max(10px,var(--fmin,0px));line-height:1;flex-shrink:0;padding:0 2px" onclick="${r.onEdit}" title="Edit notes">✎</span>` : ''}
+        ${r.onEvolve ? `<span class="evo-row-btn" style="cursor:pointer;color:var(--gold);font-size:max(10px,var(--fmin,0px));line-height:1;flex-shrink:0;padding:0 2px" onclick="${r.onEvolve}" title="Evolve this item">✦</span>` : ''}
+        <span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px));line-height:1;flex-shrink:0;padding:0 2px" onclick="${r.onRemove}" title="Remove">×</span>
       </div>
     `).join('')}
-  `).join('') : '<div style="font-family:var(--font-ui);font-size:9px;color:var(--text3)">No items</div>';
+  `).join('') : '<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3)">No items</div>';
 
   return { totalCount, wtStr, bodyHTML };
 }
@@ -1983,7 +1983,7 @@ function renderDMKeyStats(groups) {
 
   if (!groups.length) {
     if (switcherEl) switcherEl.innerHTML = '';
-    el.innerHTML = '<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);text-align:center;padding:8px">No characters yet.</div>';
+    el.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);text-align:center;padding:8px">No characters yet.</div>';
     return;
   }
 
@@ -1999,7 +1999,7 @@ function renderDMKeyStats(groups) {
     switcherEl.innerHTML = groups.map(g => {
       const active = g.id === _dmKeyStatsPartyId;
       const dot = g.color ? `<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${g.color};margin-right:5px"></span>` : '';
-      return `<button class="tbtn" style="font-size:10px;padding:4px 10px;${active ? 'color:var(--accent);border-color:var(--accent)' : ''}" onclick="switchDMKeyStatsParty(${g.id === null ? 'null' : `'${g.id}'`})">${dot}${g.name} <span style="color:var(--text3)">(${g.chars.length})</span></button>`;
+      return `<button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:4px 10px;${active ? 'color:var(--accent);border-color:var(--accent)' : ''}" onclick="switchDMKeyStatsParty(${g.id === null ? 'null' : `'${g.id}'`})">${dot}${g.name} <span style="color:var(--text3)">(${g.chars.length})</span></button>`;
     }).join('');
   }
 
@@ -2027,36 +2027,36 @@ function renderDMKeyStats(groups) {
       <div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:8px 10px">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
           <div style="width:28px;height:28px;border-radius:50%;border:1px solid var(--border);background:var(--panel);flex-shrink:0;display:flex;align-items:center;justify-content:center;overflow:hidden;background-size:cover;background-position:center;${c.tokenUrl ? `background-image:url('${c.tokenUrl.replace(/'/g,'%27')}')` : ''}">
-            ${c.tokenUrl ? '' : '<span style="font-size:11px;color:var(--text3)">⚔</span>'}
+            ${c.tokenUrl ? '' : '<span style="font-size:max(11px,var(--fmin,0px));color:var(--text3)">⚔</span>'}
           </div>
-          <span style="font-family:var(--font-ui);font-size:11px;font-weight:600;color:var(--text)">${c.charName || id}</span>
-          <span style="font-family:var(--font-label);font-size:11px;font-weight:700;color:${hpCol}">${s.hp.current}<span style="color:var(--text3);font-weight:400">/${s.hp.max} HP</span></span>
-          ${Number.isFinite(s.ac) ? `<span style="font-family:var(--font-ui);font-size:10px;color:var(--text3)">AC ${s.ac}</span>` : ''}
-          <span style="font-family:var(--font-ui);font-size:10px;color:var(--text3)">PP ${s.passivePerception}</span>
-          <span style="font-family:var(--font-ui);font-size:10px;color:var(--text3)">Init ${fmtMod(s.initiativeBonus)}</span>
+          <span style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:600;color:var(--text)">${c.charName || id}</span>
+          <span style="font-family:var(--font-label);font-size:max(11px,var(--fmin,0px));font-weight:700;color:${hpCol}">${s.hp.current}<span style="color:var(--text3);font-weight:400">/${s.hp.max} HP</span></span>
+          ${Number.isFinite(s.ac) ? `<span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3)">AC ${s.ac}</span>` : ''}
+          <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3)">PP ${s.passivePerception}</span>
+          <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3)">Init ${fmtMod(s.initiativeBonus)}</span>
         </div>
         <div style="display:flex;gap:4px;margin-bottom:6px">
           ${ABIL_ORDER.map(a => `
             <div style="flex:1;text-align:center;background:var(--bg2);border-radius:3px;padding:3px 2px">
-              <div style="font-family:var(--font-ui);font-size:8px;color:var(--text3);letter-spacing:.5px">${abbrev(a)}</div>
-              <div style="font-family:var(--font-label);font-size:12px;font-weight:700;color:var(--text)">${fmtMod(s.mods[a])}</div>
+              <div style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px">${abbrev(a)}</div>
+              <div style="font-family:var(--font-label);font-size:max(12px,var(--fmin,0px));font-weight:700;color:var(--text)">${fmtMod(s.mods[a])}</div>
             </div>
           `).join('')}
         </div>
         ${s.savesProf.length ? `
-          <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);line-height:1.6">
+          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);line-height:1.6">
             <span style="letter-spacing:.5px">SAVES</span>
             ${s.savesProf.map(sv => `<span style="color:var(--text2)">${sv.name} ${fmtMod(sv.mod)}</span>`).join(', ')}
           </div>
         ` : ''}
         ${(s.skillsProf.length || s.skillsExpertise.length) ? `
-          <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);line-height:1.6">
+          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);line-height:1.6">
             <span style="letter-spacing:.5px">SKILLS</span>
             ${s.skillsExpertise.map(sk => `<span style="color:var(--gold);font-weight:600" title="Expertise">${sk.name} ${fmtMod(sk.mod)}★</span>`).join(', ')}${(s.skillsExpertise.length && s.skillsProf.length) ? ', ' : ''}${s.skillsProf.map(sk => `<span style="color:var(--text2)">${sk.name} ${fmtMod(sk.mod)}</span>`).join(', ')}
           </div>
         ` : ''}
         ${s.languages.length ? `
-          <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);line-height:1.6;margin-top:2px">
+          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);line-height:1.6;margin-top:2px">
             <span style="letter-spacing:.5px">LANGUAGES</span> <span style="color:var(--text2)">${s.languages.join(', ')}</span>
           </div>
         ` : ''}
@@ -2064,7 +2064,7 @@ function renderDMKeyStats(groups) {
       </div>
     `;
   });
-  el.innerHTML = html || '<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);text-align:center;padding:8px">No characters in this party.</div>';
+  el.innerHTML = html || '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);text-align:center;padding:8px">No characters in this party.</div>';
 }
 window.renderDMKeyStats = renderDMKeyStats;
 
@@ -2092,7 +2092,7 @@ async function loadDMCharList() {
   const glanceEl = document.getElementById('dm-hp-glance');
   const statusEl = document.getElementById('dm-party-status');
   if (!listEl) return;
-  listEl.innerHTML = '<div style="font-family:var(--font-ui);font-size:11px;color:var(--text3)">Loading…</div>';
+  listEl.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3)">Loading…</div>';
 
   try {
     // Fetch campaign definitions alongside characters so the Party tab
@@ -2133,8 +2133,8 @@ async function loadDMCharList() {
       const headerHTML = `
         <div style="display:flex;align-items:center;gap:6px;padding:4px 8px;margin-top:${groups.indexOf(group)>0?'8px':'0'}">
           ${group.color ? `<div style="width:7px;height:7px;border-radius:50%;background:${group.color};flex-shrink:0"></div>` : ''}
-          <span style="font-family:var(--font-ui);font-size:9px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:${group.color||'var(--text3)'}">${group.name}</span>${('')}
-          <span id="dm-camp-hp-${groupKey}" style="font-family:var(--font-ui);font-size:9px;color:var(--text3);margin-left:auto">HP ${groupHPCur}/${groupHPMax}</span>
+          <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:${group.color||'var(--text3)'}">${group.name}</span>${('')}
+          <span id="dm-camp-hp-${groupKey}" style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-left:auto">HP ${groupHPCur}/${groupHPMax}</span>
         </div>
       `;
       if (glanceEl) glanceRows.push(headerHTML);
@@ -2164,7 +2164,7 @@ async function loadDMCharList() {
           <div style="display:flex;gap:5px;align-items:center;margin-top:2px" title="${dsRules.note || 'Death saves'}">
             <div style="display:flex;gap:1px">${Array.from({length:dsRules.max},(_,i)=>`<span style="width:6px;height:6px;border-radius:50%;display:inline-block;background:${i<ds.successes?'var(--accent)':'var(--bg3)'};border:1px solid ${i<ds.successes?'var(--accent)':'var(--border)'}"></span>`).join('')}</div>
             <div style="display:flex;gap:1px">${Array.from({length:dsRules.max},(_,i)=>`<span style="width:6px;height:6px;border-radius:50%;display:inline-block;background:${i<ds.failures?'var(--red)':'var(--bg3)'};border:1px solid ${i<ds.failures?'var(--red)':'var(--border)'}"></span>`).join('')}</div>
-            ${dsRules.max > 3 ? '<span style="font-size:8px;color:var(--amber)">⚠ hat</span>' : ''}
+            ${dsRules.max > 3 ? '<span style="font-size:max(8px,var(--fmin,0px));color:var(--amber)">⚠ hat</span>' : ''}
           </div>
         ` : '';
 
@@ -2184,7 +2184,7 @@ async function loadDMCharList() {
             style="display:grid;grid-template-columns:90px 1fr 60px;align-items:center;gap:8px;padding:3px 8px;border-radius:4px;cursor:pointer;background:var(--bg3)"
             onmouseover="this.style.background='var(--border)'" onmouseout="this.style.background='var(--bg3)'"
             title="Click to jump to ${(c.charName||id).replace(/"/g,'&quot;')}'s card">
-            <div style="font-family:var(--font-ui);font-size:10px;color:${deceased ? 'var(--text3)' : 'var(--text)'};font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+            <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:${deceased ? 'var(--text3)' : 'var(--text)'};font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
               ${deceased ? '⚰️ ' : downed ? '💀 ' : ''}${c.charName||id}${condCount ? ` <span style="color:var(--amber)">(${condCount})</span>` : ''}${isCaster && totalSlotsRemaining === 0 ? ' <span style="color:var(--red)" title="No spell slots remaining">🔮0</span>' : ''}
             </div>
             <div>
@@ -2193,7 +2193,7 @@ async function loadDMCharList() {
             </div>
             ${dsPipsHTML}
             </div>
-            <div style="font-family:var(--font-label);font-size:11px;font-weight:700;color:${hpCol};text-align:right;white-space:nowrap">${hpCur}<span style="color:var(--text3);font-weight:400">/${hpMax}</span></div>
+            <div style="font-family:var(--font-label);font-size:max(11px,var(--fmin,0px));font-weight:700;color:${hpCol};text-align:right;white-space:nowrap">${hpCur}<span style="color:var(--text3);font-weight:400">/${hpMax}</span></div>
           </div>
         `);
 
@@ -2210,28 +2210,28 @@ async function loadDMCharList() {
             <div style="display:flex;gap:8px;align-items:flex-start">
               <div style="width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:var(--panel);flex-shrink:0;display:flex;align-items:center;justify-content:center;overflow:hidden;background-size:cover;background-position:center;cursor:pointer;${c.tokenUrl ? `background-image:url('${c.tokenUrl.replace(/'/g,'%27')}')` : ''}"
                 title="Click to upload a token" onclick="document.getElementById('dm-token-file-${id}').click()">
-                ${c.tokenUrl ? '' : '<span style="font-size:13px;color:var(--text3)">⚔</span>'}
+                ${c.tokenUrl ? '' : '<span style="font-size:max(13px,var(--fmin,0px));color:var(--text3)">⚔</span>'}
               </div>
               <input type="file" id="dm-token-file-${id}" accept="image/*" style="display:none" onchange="dmHandleTokenFileUpload('${id}',this.files[0])"/>
               <div>
                 <div style="display:flex;align-items:center;gap:5px">
-                  <div style="font-family:var(--font-ui);font-size:12px;color:var(--text);font-weight:600;letter-spacing:.3px">${c.charName||id}</div>
-                  ${campColor ? `<span style="font-family:var(--font-ui);font-size:8px;color:${campColor};background:${campColor}22;border:1px solid ${campColor}55;border-radius:3px;padding:1px 5px">${campName}</span>` : ''}
+                  <div style="font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px));color:var(--text);font-weight:600;letter-spacing:.3px">${c.charName||id}</div>
+                  ${campColor ? `<span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:${campColor};background:${campColor}22;border:1px solid ${campColor}55;border-radius:3px;padding:1px 5px">${campName}</span>` : ''}
                 </div>
-                <div style="font-family:var(--font-ui);font-size:10px;color:var(--text3)">${c.playerName||''} · Lv ${level} ${cls}${sub}</div>
+                <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3)">${c.playerName||''} · Lv ${level} ${cls}${sub}</div>
               </div>
             </div>
             <div style="text-align:right;display:flex;align-items:flex-start;gap:8px">
               <div>
-                <div style="font-family:var(--font-label);font-size:16px;font-weight:700;color:${hpCol}">${hpCur}<span style="font-size:11px;color:var(--text3)">/${hpMax}</span></div>
-                <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3)">HP</div>
+                <div style="font-family:var(--font-label);font-size:16px;font-weight:700;color:${hpCol}">${hpCur}<span style="font-size:max(11px,var(--fmin,0px));color:var(--text3)">/${hpMax}</span></div>
+                <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3)">HP</div>
               </div>
               <button onclick="dmDeleteCharacter('${id}','${(c.charName||id).replace(/'/g,"\\'").replace(/"/g,'&quot;')}')" title="Delete character"
-                style="font-size:13px;line-height:1;color:var(--text3);background:none;border:none;cursor:pointer;padding:2px 4px;border-radius:3px;transition:color .15s,background .15s"
+                style="font-size:max(13px,var(--fmin,0px));line-height:1;color:var(--text3);background:none;border:none;cursor:pointer;padding:2px 4px;border-radius:3px;transition:color .15s,background .15s"
                 onmouseover="this.style.color='var(--red)';this.style.background='color-mix(in srgb, var(--red) 10%, transparent)'"
                 onmouseout="this.style.color='var(--text3)';this.style.background='none'">✕</button>
               <button onclick="toggleCharacterDeceased('${id}',${deceased})" title="${deceased ? 'Mark as alive' : 'Mark as dead'}"
-                style="font-size:13px;line-height:1;color:${deceased ? 'var(--text)' : 'var(--text3)'};background:${deceased ? 'color-mix(in srgb, var(--text) 12%, transparent)' : 'none'};border:none;cursor:pointer;padding:2px 4px;border-radius:3px;transition:color .15s,background .15s"
+                style="font-size:max(13px,var(--fmin,0px));line-height:1;color:${deceased ? 'var(--text)' : 'var(--text3)'};background:${deceased ? 'color-mix(in srgb, var(--text) 12%, transparent)' : 'none'};border:none;cursor:pointer;padding:2px 4px;border-radius:3px;transition:color .15s,background .15s"
                 onmouseover="this.style.color='var(--text)'" onmouseout="this.style.color='${deceased ? 'var(--text)' : 'var(--text3)'}'">☠</button>
             </div>
           </div>
@@ -2240,35 +2240,35 @@ async function loadDMCharList() {
           </div>
           ${showDeathSaves ? `
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;padding:5px 8px;background:color-mix(in srgb, var(--red) 6%, transparent);border:1px solid color-mix(in srgb, var(--red) 20%, transparent);border-radius:4px">
-            <span style="font-family:var(--font-ui);font-size:8px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px">Death Saves</span>
+            <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);text-transform:uppercase;letter-spacing:.5px">Death Saves</span>
             <div style="display:flex;gap:2px" title="Successes - click to set">${Array.from({length:dsRules.max},(_,i)=>`<span onclick="dmSetDeathSave('${id}','success',${i})" style="cursor:pointer;width:9px;height:9px;border-radius:50%;display:inline-block;background:${i<ds.successes?'var(--accent)':'transparent'};border:1.5px solid ${i<ds.successes?'var(--accent)':'var(--border)'}"></span>`).join('')}</div>
             <div style="display:flex;gap:2px" title="Failures - click to set">${Array.from({length:dsRules.max},(_,i)=>`<span onclick="dmSetDeathSave('${id}','failure',${i})" style="cursor:pointer;width:9px;height:9px;border-radius:50%;display:inline-block;background:${i<ds.failures?'var(--red)':'transparent'};border:1.5px solid ${i<ds.failures?'var(--red)':'var(--border)'}"></span>`).join('')}</div>
-            ${dsRules.note ? `<span style="font-family:var(--font-ui);font-size:8px;color:var(--amber);margin-left:auto">⚠ ${dsRules.note.split(':')[0]}</span>` : ''}
+            ${dsRules.note ? `<span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--amber);margin-left:auto">⚠ ${dsRules.note.split(':')[0]}</span>` : ''}
           </div>
           ` : ''}
           <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
-            ${c.conditions?.length ? c.conditions.map(cd => `<span style="cursor:pointer;font-family:var(--font-ui);font-size:8px;color:var(--amber);background:color-mix(in srgb, var(--amber) 12%, transparent);border:1px solid color-mix(in srgb, var(--amber) 30%, transparent);border-radius:3px;padding:1px 5px" onclick="dmRemoveCondition('${id}','${cd}')" title="Click to remove">× ${cd}</span>`).join('') : ''}
-            ${c.exhaustion > 0 ? `<span style="font-family:var(--font-ui);font-size:8px;color:var(--red);background:color-mix(in srgb, var(--red) 12%, transparent);border:1px solid color-mix(in srgb, var(--red) 30%, transparent);border-radius:3px;padding:1px 5px">Exhaustion ${c.exhaustion}</span>` : ''}
+            ${c.conditions?.length ? c.conditions.map(cd => `<span style="cursor:pointer;font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--amber);background:color-mix(in srgb, var(--amber) 12%, transparent);border:1px solid color-mix(in srgb, var(--amber) 30%, transparent);border-radius:3px;padding:1px 5px" onclick="dmRemoveCondition('${id}','${cd}')" title="Click to remove">× ${cd}</span>`).join('') : ''}
+            ${c.exhaustion > 0 ? `<span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--red);background:color-mix(in srgb, var(--red) 12%, transparent);border:1px solid color-mix(in srgb, var(--red) 30%, transparent);border-radius:3px;padding:1px 5px">Exhaustion ${c.exhaustion}</span>` : ''}
           </div>
           ${isCaster ? `
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;padding:5px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:4px">
-            <span style="font-family:var(--font-ui);font-size:8px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;flex-shrink:0">Slots</span>
-            ${slotInfo.levels.map(l => `<span style="font-family:var(--font-ui);font-size:9px;color:${l.max-l.used===0?'var(--red)':'var(--text2)'}" title="${ORDINALS[l.level]}-level slots">${ORDINALS[l.level]} <b style="color:${l.max-l.used===0?'var(--red)':'var(--text)'}">${l.max-l.used}</b>/${l.max}</span>`).join('')}
-            ${slotInfo.warlock ? `<span style="font-family:var(--font-ui);font-size:9px;color:var(--accent3)" title="Pact Magic (${ORDINALS[slotInfo.warlock.slotLevel]}-level, short rest)">Pact <b style="color:${slotInfo.warlock.max-slotInfo.warlock.used===0?'var(--red)':'var(--accent3)'}">${slotInfo.warlock.max-slotInfo.warlock.used}</b>/${slotInfo.warlock.max}</span>` : ''}
+            <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);text-transform:uppercase;letter-spacing:.5px;flex-shrink:0">Slots</span>
+            ${slotInfo.levels.map(l => `<span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:${l.max-l.used===0?'var(--red)':'var(--text2)'}" title="${ORDINALS[l.level]}-level slots">${ORDINALS[l.level]} <b style="color:${l.max-l.used===0?'var(--red)':'var(--text)'}">${l.max-l.used}</b>/${l.max}</span>`).join('')}
+            ${slotInfo.warlock ? `<span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--accent3)" title="Pact Magic (${ORDINALS[slotInfo.warlock.slotLevel]}-level, short rest)">Pact <b style="color:${slotInfo.warlock.max-slotInfo.warlock.used===0?'var(--red)':'var(--accent3)'}">${slotInfo.warlock.max-slotInfo.warlock.used}</b>/${slotInfo.warlock.max}</span>` : ''}
           </div>
           ` : ''}
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;padding:5px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:4px">
-            <span style="font-family:var(--font-ui);font-size:8px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;flex-shrink:0">Coin</span>
-            <span style="font-family:var(--font-ui);font-size:9px;color:var(--text2)">${pp}<span style="color:var(--text3)">pp</span> ${gpAmt}<span style="color:var(--text3)">gp</span> ${sp}<span style="color:var(--text3)">sp</span> ${cp}<span style="color:var(--text3)">cp</span></span>
-            <span style="font-family:var(--font-ui);font-size:8px;color:var(--text3);margin-left:auto">(${gpTotal.toFixed(2).replace(/\\.?0+$/,'')} gp total)</span>
+            <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);text-transform:uppercase;letter-spacing:.5px;flex-shrink:0">Coin</span>
+            <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text2)">${pp}<span style="color:var(--text3)">pp</span> ${gpAmt}<span style="color:var(--text3)">gp</span> ${sp}<span style="color:var(--text3)">sp</span> ${cp}<span style="color:var(--text3)">cp</span></span>
+            <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);margin-left:auto">(${gpTotal.toFixed(2).replace(/\\.?0+$/,'')} gp total)</span>
           </div>
           <div style="margin-top:8px">
             <div style="display:flex;align-items:center;justify-content:space-between">
               <div onclick="document.getElementById('dm-inv-${id}').style.display=document.getElementById('dm-inv-${id}').style.display==='none'?'':'none'"
-                style="cursor:pointer;display:flex;align-items:center;gap:5px;font-family:var(--font-ui);font-size:9px;color:var(--text3);user-select:none">
+                style="cursor:pointer;display:flex;align-items:center;gap:5px;font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);user-select:none">
                 <span>▸</span> Inventory (${dmInv.totalCount} item${dmInv.totalCount!==1?'s':''}${dmInv.wtStr})
               </div>
-              <button class="tbtn" style="font-size:9px;padding:1px 7px" data-charid="${id}" data-charname="${(c.charName||id).replace(/"/g,'&quot;')}" onclick="dmOpenAddItemTypeModal(this.dataset.charid,this.dataset.charname)">+ Add</button>
+              <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:1px 7px" data-charid="${id}" data-charname="${(c.charName||id).replace(/"/g,'&quot;')}" onclick="dmOpenAddItemTypeModal(this.dataset.charid,this.dataset.charname)">+ Add</button>
             </div>
             <div id="dm-inv-${id}" style="display:none;margin-top:4px;padding:6px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;max-height:180px;overflow-y:auto">
               ${dmInv.bodyHTML}
@@ -2276,10 +2276,10 @@ async function loadDMCharList() {
           </div>
           <div style="display:flex;gap:5px;margin-top:8px;align-items:center;flex-wrap:wrap">
             <input class="info-input" type="number" placeholder="±HP" id="dm-hp-adj-${id}"
-              style="width:60px;text-align:center;font-size:12px;padding:3px 6px"/>
-            <button class="tbtn" onclick="dmAdjHP('${id}',-1)" style="font-size:10px;padding:3px 9px;border-color:var(--red);color:var(--red)">Dmg</button>
-            <button class="tbtn" onclick="dmAdjHP('${id}',1)"  style="font-size:10px;padding:3px 9px;border-color:var(--accent);color:var(--accent)">Heal</button>
-            <select class="choice-select" style="font-size:10px;padding:3px 6px;flex:0 0 auto;max-width:110px"
+              style="width:60px;text-align:center;font-size:max(12px,var(--fmin,0px));padding:3px 6px"/>
+            <button class="tbtn" onclick="dmAdjHP('${id}',-1)" style="font-size:max(10px,var(--fmin,0px));padding:3px 9px;border-color:var(--red);color:var(--red)">Dmg</button>
+            <button class="tbtn" onclick="dmAdjHP('${id}',1)"  style="font-size:max(10px,var(--fmin,0px));padding:3px 9px;border-color:var(--accent);color:var(--accent)">Heal</button>
+            <select class="choice-select" style="font-size:max(10px,var(--fmin,0px));padding:3px 6px;flex:0 0 auto;max-width:110px"
               onchange="if(this.value){dmApplyCondition('${id}',this.value);this.value=''}">
               <option value="">+ Condition</option>
               <option value="Blinded">Blinded</option>
@@ -2300,17 +2300,17 @@ async function loadDMCharList() {
             </select>
             <input class="info-input" placeholder="DM note…" id="dm-note-${id}"
               value="${(c._dmNote||'').replace(/"/g,'&quot;')}"
-              style="flex:1;min-width:80px;font-size:11px;padding:3px 8px"
+              style="flex:1;min-width:80px;font-size:max(11px,var(--fmin,0px));padding:3px 8px"
               onchange="dmSaveCharNote('${id}',this.value)"/>
           </div>
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:6px">
-            <label style="display:flex;align-items:center;gap:4px;font-family:var(--font-ui);font-size:9px;color:var(--text3);cursor:pointer">
+            <label style="display:flex;align-items:center;gap:4px;font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);cursor:pointer">
               <input type="checkbox" ${c.hideFromSelector?'checked':''} onchange="dmToggleCharVisibility('${id}','hideFromSelector',this.checked)"/> Hide from Login
             </label>
-            <label style="display:flex;align-items:center;gap:4px;font-family:var(--font-ui);font-size:9px;color:var(--text3);cursor:pointer">
+            <label style="display:flex;align-items:center;gap:4px;font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);cursor:pointer">
               <input type="checkbox" ${c.hideFromPartyView?'checked':''} onchange="dmToggleCharVisibility('${id}','hideFromPartyView',this.checked)"/> Hide from Party View
             </label>
-            <button class="tbtn" style="font-size:9px;padding:1px 8px;margin-left:auto" title="Change this character's species traits, type, speeds, senses and defences" onclick="openSpeciesOverrideEditor('${id}')">Species…${c.speciesOverride ? ' ✎' : ''}</button>
+            <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:1px 8px;margin-left:auto" title="Change this character's species traits, type, speeds, senses and defences" onclick="openSpeciesOverrideEditor('${id}')">Species…${c.speciesOverride ? ' ✎' : ''}</button>
           </div>
         `;
         listEl.appendChild(row);
@@ -2319,7 +2319,7 @@ async function loadDMCharList() {
     }
 
     if (!allChars.length) {
-      listEl.innerHTML = '<div style="font-family:var(--font-ui);font-size:11px;color:var(--text3)">No characters found.</div>';
+      listEl.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3)">No characters found.</div>';
       if (glanceEl) glanceEl.innerHTML = '';
     } else {
       if (glanceEl) glanceEl.innerHTML = glanceRows.join('');
@@ -2328,7 +2328,7 @@ async function loadDMCharList() {
       if (summaryEl) summaryEl.innerHTML = buildPartySummaryHTML(groups, charCount, totalHP, maxHP);
     }
   } catch(e) {
-    listEl.innerHTML = `<div style="color:var(--red);font-family:var(--font-ui);font-size:11px">${e.message}</div>`;
+    listEl.innerHTML = `<div style="color:var(--red);font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px))">${e.message}</div>`;
   }
 }
 
@@ -2447,7 +2447,7 @@ async function refreshSingleCharacterCard(charId, knownFreshData) {
       <div style="display:flex;gap:5px;align-items:center;margin-top:2px" title="${dsRules.note || 'Death saves'}">
         <div style="display:flex;gap:1px">${Array.from({length:dsRules.max},(_,i)=>`<span style="width:6px;height:6px;border-radius:50%;display:inline-block;background:${i<ds.successes?'var(--accent)':'var(--bg3)'};border:1px solid ${i<ds.successes?'var(--accent)':'var(--border)'}"></span>`).join('')}</div>
         <div style="display:flex;gap:1px">${Array.from({length:dsRules.max},(_,i)=>`<span style="width:6px;height:6px;border-radius:50%;display:inline-block;background:${i<ds.failures?'var(--red)':'var(--bg3)'};border:1px solid ${i<ds.failures?'var(--red)':'var(--border)'}"></span>`).join('')}</div>
-        ${dsRules.max > 3 ? '<span style="font-size:8px;color:var(--amber)">⚠ hat</span>' : ''}
+        ${dsRules.max > 3 ? '<span style="font-size:max(8px,var(--fmin,0px));color:var(--amber)">⚠ hat</span>' : ''}
       </div>
     ` : '';
 
@@ -2482,28 +2482,28 @@ async function refreshSingleCharacterCard(charId, knownFreshData) {
         <div style="display:flex;gap:8px;align-items:flex-start">
           <div style="width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:var(--panel);flex-shrink:0;display:flex;align-items:center;justify-content:center;overflow:hidden;background-size:cover;background-position:center;cursor:pointer;${c.tokenUrl ? `background-image:url('${c.tokenUrl.replace(/'/g,'%27')}')` : ''}"
             title="Click to upload a token" onclick="document.getElementById('dm-token-file-${id}').click()">
-            ${c.tokenUrl ? '' : '<span style="font-size:13px;color:var(--text3)">⚔</span>'}
+            ${c.tokenUrl ? '' : '<span style="font-size:max(13px,var(--fmin,0px));color:var(--text3)">⚔</span>'}
           </div>
           <input type="file" id="dm-token-file-${id}" accept="image/*" style="display:none" onchange="dmHandleTokenFileUpload('${id}',this.files[0])"/>
           <div>
             <div style="display:flex;align-items:center;gap:5px">
-              <div style="font-family:var(--font-ui);font-size:12px;color:var(--text);font-weight:600;letter-spacing:.3px">${c.charName||id}</div>
-              ${campColor ? `<span style="font-family:var(--font-ui);font-size:8px;color:${campColor};background:${campColor}22;border:1px solid ${campColor}55;border-radius:3px;padding:1px 5px">${campName}</span>` : ''}
+              <div style="font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px));color:var(--text);font-weight:600;letter-spacing:.3px">${c.charName||id}</div>
+              ${campColor ? `<span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:${campColor};background:${campColor}22;border:1px solid ${campColor}55;border-radius:3px;padding:1px 5px">${campName}</span>` : ''}
             </div>
-            <div style="font-family:var(--font-ui);font-size:10px;color:var(--text3)">${c.playerName||''} · Lv ${level} ${cls}${sub}</div>
+            <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3)">${c.playerName||''} · Lv ${level} ${cls}${sub}</div>
           </div>
         </div>
         <div style="text-align:right;display:flex;align-items:flex-start;gap:8px">
           <div>
-            <div style="font-family:var(--font-label);font-size:16px;font-weight:700;color:${hpCol}">${hpCur}<span style="font-size:11px;color:var(--text3)">/${hpMax}</span></div>
-            <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3)">HP</div>
+            <div style="font-family:var(--font-label);font-size:16px;font-weight:700;color:${hpCol}">${hpCur}<span style="font-size:max(11px,var(--fmin,0px));color:var(--text3)">/${hpMax}</span></div>
+            <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3)">HP</div>
           </div>
           <button onclick="dmDeleteCharacter('${id}','${(c.charName||id).replace(/'/g,"\\'").replace(/"/g,'&quot;')}')" title="Delete character"
-            style="font-size:13px;line-height:1;color:var(--text3);background:none;border:none;cursor:pointer;padding:2px 4px;border-radius:3px;transition:color .15s,background .15s"
+            style="font-size:max(13px,var(--fmin,0px));line-height:1;color:var(--text3);background:none;border:none;cursor:pointer;padding:2px 4px;border-radius:3px;transition:color .15s,background .15s"
             onmouseover="this.style.color='var(--red)';this.style.background='color-mix(in srgb, var(--red) 10%, transparent)'"
             onmouseout="this.style.color='var(--text3)';this.style.background='none'">✕</button>
           <button onclick="toggleCharacterDeceased('${id}',${deceased})" title="${deceased ? 'Mark as alive' : 'Mark as dead'}"
-            style="font-size:13px;line-height:1;color:${deceased ? 'var(--text)' : 'var(--text3)'};background:${deceased ? 'color-mix(in srgb, var(--text) 12%, transparent)' : 'none'};border:none;cursor:pointer;padding:2px 4px;border-radius:3px;transition:color .15s,background .15s"
+            style="font-size:max(13px,var(--fmin,0px));line-height:1;color:${deceased ? 'var(--text)' : 'var(--text3)'};background:${deceased ? 'color-mix(in srgb, var(--text) 12%, transparent)' : 'none'};border:none;cursor:pointer;padding:2px 4px;border-radius:3px;transition:color .15s,background .15s"
             onmouseover="this.style.color='var(--text)'" onmouseout="this.style.color='${deceased ? 'var(--text)' : 'var(--text3)'}'">☠</button>
         </div>
       </div>
@@ -2512,35 +2512,35 @@ async function refreshSingleCharacterCard(charId, knownFreshData) {
       </div>
       ${showDeathSaves ? `
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;padding:5px 8px;background:color-mix(in srgb, var(--red) 6%, transparent);border:1px solid color-mix(in srgb, var(--red) 20%, transparent);border-radius:4px">
-        <span style="font-family:var(--font-ui);font-size:8px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px">Death Saves</span>
+        <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);text-transform:uppercase;letter-spacing:.5px">Death Saves</span>
         <div style="display:flex;gap:2px" title="Successes - click to set">${Array.from({length:dsRules.max},(_,i)=>`<span onclick="dmSetDeathSave('${id}','success',${i})" style="cursor:pointer;width:9px;height:9px;border-radius:50%;display:inline-block;background:${i<ds.successes?'var(--accent)':'transparent'};border:1.5px solid ${i<ds.successes?'var(--accent)':'var(--border)'}"></span>`).join('')}</div>
         <div style="display:flex;gap:2px" title="Failures - click to set">${Array.from({length:dsRules.max},(_,i)=>`<span onclick="dmSetDeathSave('${id}','failure',${i})" style="cursor:pointer;width:9px;height:9px;border-radius:50%;display:inline-block;background:${i<ds.failures?'var(--red)':'transparent'};border:1.5px solid ${i<ds.failures?'var(--red)':'var(--border)'}"></span>`).join('')}</div>
-        ${dsRules.note ? `<span style="font-family:var(--font-ui);font-size:8px;color:var(--amber);margin-left:auto">⚠ ${dsRules.note.split(':')[0]}</span>` : ''}
+        ${dsRules.note ? `<span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--amber);margin-left:auto">⚠ ${dsRules.note.split(':')[0]}</span>` : ''}
       </div>
       ` : ''}
       <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">
-        ${c.conditions?.length ? c.conditions.map(cd => `<span style="cursor:pointer;font-family:var(--font-ui);font-size:8px;color:var(--amber);background:color-mix(in srgb, var(--amber) 12%, transparent);border:1px solid color-mix(in srgb, var(--amber) 30%, transparent);border-radius:3px;padding:1px 5px" onclick="dmRemoveCondition('${id}','${cd}')" title="Click to remove">× ${cd}</span>`).join('') : ''}
-        ${c.exhaustion > 0 ? `<span style="font-family:var(--font-ui);font-size:8px;color:var(--red);background:color-mix(in srgb, var(--red) 12%, transparent);border:1px solid color-mix(in srgb, var(--red) 30%, transparent);border-radius:3px;padding:1px 5px">Exhaustion ${c.exhaustion}</span>` : ''}
+        ${c.conditions?.length ? c.conditions.map(cd => `<span style="cursor:pointer;font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--amber);background:color-mix(in srgb, var(--amber) 12%, transparent);border:1px solid color-mix(in srgb, var(--amber) 30%, transparent);border-radius:3px;padding:1px 5px" onclick="dmRemoveCondition('${id}','${cd}')" title="Click to remove">× ${cd}</span>`).join('') : ''}
+        ${c.exhaustion > 0 ? `<span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--red);background:color-mix(in srgb, var(--red) 12%, transparent);border:1px solid color-mix(in srgb, var(--red) 30%, transparent);border-radius:3px;padding:1px 5px">Exhaustion ${c.exhaustion}</span>` : ''}
       </div>
       ${isCaster ? `
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;padding:5px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:4px">
-        <span style="font-family:var(--font-ui);font-size:8px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;flex-shrink:0">Slots</span>
-        ${slotInfo.levels.map(l => `<span style="font-family:var(--font-ui);font-size:9px;color:${l.max-l.used===0?'var(--red)':'var(--text2)'}" title="${ORDINALS[l.level]}-level slots">${ORDINALS[l.level]} <b style="color:${l.max-l.used===0?'var(--red)':'var(--text)'}">${l.max-l.used}</b>/${l.max}</span>`).join('')}
-        ${slotInfo.warlock ? `<span style="font-family:var(--font-ui);font-size:9px;color:var(--accent3)" title="Pact Magic (${ORDINALS[slotInfo.warlock.slotLevel]}-level, short rest)">Pact <b style="color:${slotInfo.warlock.max-slotInfo.warlock.used===0?'var(--red)':'var(--accent3)'}">${slotInfo.warlock.max-slotInfo.warlock.used}</b>/${slotInfo.warlock.max}</span>` : ''}
+        <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);text-transform:uppercase;letter-spacing:.5px;flex-shrink:0">Slots</span>
+        ${slotInfo.levels.map(l => `<span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:${l.max-l.used===0?'var(--red)':'var(--text2)'}" title="${ORDINALS[l.level]}-level slots">${ORDINALS[l.level]} <b style="color:${l.max-l.used===0?'var(--red)':'var(--text)'}">${l.max-l.used}</b>/${l.max}</span>`).join('')}
+        ${slotInfo.warlock ? `<span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--accent3)" title="Pact Magic (${ORDINALS[slotInfo.warlock.slotLevel]}-level, short rest)">Pact <b style="color:${slotInfo.warlock.max-slotInfo.warlock.used===0?'var(--red)':'var(--accent3)'}">${slotInfo.warlock.max-slotInfo.warlock.used}</b>/${slotInfo.warlock.max}</span>` : ''}
       </div>
       ` : ''}
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;padding:5px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:4px">
-        <span style="font-family:var(--font-ui);font-size:8px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;flex-shrink:0">Coin</span>
-        <span style="font-family:var(--font-ui);font-size:9px;color:var(--text2)">${pp}<span style="color:var(--text3)">pp</span> ${gpAmt}<span style="color:var(--text3)">gp</span> ${sp}<span style="color:var(--text3)">sp</span> ${cp}<span style="color:var(--text3)">cp</span></span>
-        <span style="font-family:var(--font-ui);font-size:8px;color:var(--text3);margin-left:auto">(${gpTotal.toFixed(2).replace(/\.?0+$/,'')} gp total)</span>
+        <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);text-transform:uppercase;letter-spacing:.5px;flex-shrink:0">Coin</span>
+        <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text2)">${pp}<span style="color:var(--text3)">pp</span> ${gpAmt}<span style="color:var(--text3)">gp</span> ${sp}<span style="color:var(--text3)">sp</span> ${cp}<span style="color:var(--text3)">cp</span></span>
+        <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);margin-left:auto">(${gpTotal.toFixed(2).replace(/\.?0+$/,'')} gp total)</span>
       </div>
       <div style="margin-top:8px">
         <div style="display:flex;align-items:center;justify-content:space-between">
           <div onclick="document.getElementById('dm-inv-${id}').style.display=document.getElementById('dm-inv-${id}').style.display==='none'?'':'none'"
-            style="cursor:pointer;display:flex;align-items:center;gap:5px;font-family:var(--font-ui);font-size:9px;color:var(--text3);user-select:none">
+            style="cursor:pointer;display:flex;align-items:center;gap:5px;font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);user-select:none">
             <span>▸</span> Inventory (${dmInv.totalCount} item${dmInv.totalCount!==1?'s':''}${dmInv.wtStr})
           </div>
-          <button class="tbtn" style="font-size:9px;padding:1px 7px" data-charid="${id}" data-charname="${(c.charName||id).replace(/"/g,'&quot;')}" onclick="dmOpenAddItemTypeModal(this.dataset.charid,this.dataset.charname)">+ Add</button>
+          <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:1px 7px" data-charid="${id}" data-charname="${(c.charName||id).replace(/"/g,'&quot;')}" onclick="dmOpenAddItemTypeModal(this.dataset.charid,this.dataset.charname)">+ Add</button>
         </div>
         <div id="dm-inv-${id}" style="display:none;margin-top:4px;padding:6px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;max-height:180px;overflow-y:auto">
           ${dmInv.bodyHTML}
@@ -2548,10 +2548,10 @@ async function refreshSingleCharacterCard(charId, knownFreshData) {
       </div>
       <div style="display:flex;gap:5px;margin-top:8px;align-items:center;flex-wrap:wrap">
         <input class="info-input" type="number" placeholder="±HP" id="dm-hp-adj-${id}"
-          style="width:60px;text-align:center;font-size:12px;padding:3px 6px"/>
-        <button class="tbtn" onclick="dmAdjHP('${id}',-1)" style="font-size:10px;padding:3px 9px;border-color:var(--red);color:var(--red)">Dmg</button>
-        <button class="tbtn" onclick="dmAdjHP('${id}',1)"  style="font-size:10px;padding:3px 9px;border-color:var(--accent);color:var(--accent)">Heal</button>
-        <select class="choice-select" style="font-size:10px;padding:3px 6px;flex:0 0 auto;max-width:110px"
+          style="width:60px;text-align:center;font-size:max(12px,var(--fmin,0px));padding:3px 6px"/>
+        <button class="tbtn" onclick="dmAdjHP('${id}',-1)" style="font-size:max(10px,var(--fmin,0px));padding:3px 9px;border-color:var(--red);color:var(--red)">Dmg</button>
+        <button class="tbtn" onclick="dmAdjHP('${id}',1)"  style="font-size:max(10px,var(--fmin,0px));padding:3px 9px;border-color:var(--accent);color:var(--accent)">Heal</button>
+        <select class="choice-select" style="font-size:max(10px,var(--fmin,0px));padding:3px 6px;flex:0 0 auto;max-width:110px"
           onchange="if(this.value){dmApplyCondition('${id}',this.value);this.value=''}">
           <option value="">+ Condition</option>
           <option value="Blinded">Blinded</option>
@@ -2572,17 +2572,17 @@ async function refreshSingleCharacterCard(charId, knownFreshData) {
         </select>
         <input class="info-input" placeholder="DM note…" id="dm-note-${id}"
           value="${(c._dmNote||'').replace(/"/g,'&quot;')}"
-          style="flex:1;min-width:80px;font-size:11px;padding:3px 8px"
+          style="flex:1;min-width:80px;font-size:max(11px,var(--fmin,0px));padding:3px 8px"
           onchange="dmSaveCharNote('${id}',this.value)"/>
       </div>
       <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:6px">
-        <label style="display:flex;align-items:center;gap:4px;font-family:var(--font-ui);font-size:9px;color:var(--text3);cursor:pointer">
+        <label style="display:flex;align-items:center;gap:4px;font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);cursor:pointer">
           <input type="checkbox" ${c.hideFromSelector?'checked':''} onchange="dmToggleCharVisibility('${id}','hideFromSelector',this.checked)"/> Hide from Login
         </label>
-        <label style="display:flex;align-items:center;gap:4px;font-family:var(--font-ui);font-size:9px;color:var(--text3);cursor:pointer">
+        <label style="display:flex;align-items:center;gap:4px;font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);cursor:pointer">
           <input type="checkbox" ${c.hideFromPartyView?'checked':''} onchange="dmToggleCharVisibility('${id}','hideFromPartyView',this.checked)"/> Hide from Party View
         </label>
-        <button class="tbtn" style="font-size:9px;padding:1px 8px;margin-left:auto" title="Change this character's species traits, type, speeds, senses and defences" onclick="openSpeciesOverrideEditor('${id}')">Species…${c.speciesOverride ? ' ✎' : ''}</button>
+        <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:1px 8px;margin-left:auto" title="Change this character's species traits, type, speeds, senses and defences" onclick="openSpeciesOverrideEditor('${id}')">Species…${c.speciesOverride ? ' ✎' : ''}</button>
       </div>
     `;
 
@@ -2593,7 +2593,7 @@ async function refreshSingleCharacterCard(charId, knownFreshData) {
           style="display:grid;grid-template-columns:90px 1fr 60px;align-items:center;gap:8px;padding:3px 8px;border-radius:4px;cursor:pointer;background:var(--bg3)"
           onmouseover="this.style.background='var(--border)'" onmouseout="this.style.background='var(--bg3)'"
           title="Click to jump to ${(c.charName||id).replace(/"/g,'&quot;')}'s card">
-          <div style="font-family:var(--font-ui);font-size:10px;color:${deceased ? 'var(--text3)' : 'var(--text)'};font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+          <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:${deceased ? 'var(--text3)' : 'var(--text)'};font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
             ${deceased ? '⚰️ ' : downed ? '💀 ' : ''}${c.charName||id}${condCount ? ` <span style="color:var(--amber)">(${condCount})</span>` : ''}${isCaster && totalSlotsRemaining === 0 ? ' <span style="color:var(--red)" title="No spell slots remaining">🔮0</span>' : ''}
           </div>
           <div>
@@ -2602,7 +2602,7 @@ async function refreshSingleCharacterCard(charId, knownFreshData) {
           </div>
           ${dsPipsHTML}
           </div>
-          <div style="font-family:var(--font-label);font-size:11px;font-weight:700;color:${hpCol};text-align:right;white-space:nowrap">${hpCur}<span style="color:var(--text3);font-weight:400">/${hpMax}</span></div>
+          <div style="font-family:var(--font-label);font-size:max(11px,var(--fmin,0px));font-weight:700;color:${hpCol};text-align:right;white-space:nowrap">${hpCur}<span style="color:var(--text3);font-weight:400">/${hpMax}</span></div>
         </div>
       `;
     }
@@ -2803,10 +2803,10 @@ function dmBulkRest(type) {
   box.id = 'dm-rest-pick';
   box.style.cssText = 'position:fixed;inset:0;z-index:10070;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);padding:16px';
   box.innerHTML = `<div role="dialog" aria-label="${label} for which party" style="width:min(380px,100%);max-height:80vh;overflow:auto;background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:14px;font-family:var(--font-ui);color:var(--text)">
-      <div style="font-size:14px;font-weight:600;margin-bottom:4px">${label} - who?</div>
-      <div style="font-size:11px;color:var(--text3);margin-bottom:10px">${type === 'long' ? 'HP to full, spell slots and long- and short-rest uses back, Hit Dice back (half of them in 5e), one level of Exhaustion off - the same as each sheet\'s own Long Rest.' : 'Short-rest uses and Pact Magic slots come back - the same as each sheet\'s own Short Rest. Players spend their own Hit Dice.'}</div>
-      ${opts.map(o => `<button type="button" class="tbtn" data-camp="${o.id}" style="display:flex;width:100%;align-items:center;gap:8px;justify-content:flex-start;margin-bottom:6px;padding:9px 10px;font-size:12px">${o.color ? `<span style="width:8px;height:8px;border-radius:50%;background:${o.color};flex:none"></span>` : ''}<span style="flex:1;text-align:left">${o.name}</span><span style="color:var(--text3)">${count(o.id)}</span></button>`).join('')}
-      <button type="button" class="tbtn" data-cancel="1" style="width:100%;margin-top:4px;padding:8px;font-size:11px">Cancel</button>
+      <div style="font-size:max(14px,var(--fmin,0px));font-weight:600;margin-bottom:4px">${label} - who?</div>
+      <div style="font-size:max(11px,var(--fmin,0px));color:var(--text3);margin-bottom:10px">${type === 'long' ? 'HP to full, spell slots and long- and short-rest uses back, Hit Dice back (half of them in 5e), one level of Exhaustion off - the same as each sheet\'s own Long Rest.' : 'Short-rest uses and Pact Magic slots come back - the same as each sheet\'s own Short Rest. Players spend their own Hit Dice.'}</div>
+      ${opts.map(o => `<button type="button" class="tbtn" data-camp="${o.id}" style="display:flex;width:100%;align-items:center;gap:8px;justify-content:flex-start;margin-bottom:6px;padding:9px 10px;font-size:max(12px,var(--fmin,0px))">${o.color ? `<span style="width:8px;height:8px;border-radius:50%;background:${o.color};flex:none"></span>` : ''}<span style="flex:1;text-align:left">${o.name}</span><span style="color:var(--text3)">${count(o.id)}</span></button>`).join('')}
+      <button type="button" class="tbtn" data-cancel="1" style="width:100%;margin-top:4px;padding:8px;font-size:max(11px,var(--fmin,0px))">Cancel</button>
     </div>`;
   box.addEventListener('click', e => {
     if (e.target === box || e.target.closest('[data-cancel]')) { box.remove(); return; }
@@ -2868,7 +2868,7 @@ window.dmBulkRest = dmBulkRest;
 async function dmLoadAdminCharList() {
   const listEl = document.getElementById('dm-admin-char-list');
   if (!listEl) return;
-  listEl.innerHTML = '<div style="font-family:var(--font-ui);font-size:11px;color:var(--text3)">Loading…</div>';
+  listEl.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3)">Loading…</div>';
   dmLoadGlyphDefaults();
   try {
     const [allChars, dmFileResult] = await Promise.all([
@@ -2897,7 +2897,7 @@ async function dmLoadAdminCharList() {
       header.style.cssText = `display:flex;align-items:center;gap:6px;padding:4px 8px;margin-top:${gi>0?'8px':'0'}`;
       header.innerHTML = `
         ${group.color ? `<div style="width:7px;height:7px;border-radius:50%;background:${group.color};flex-shrink:0"></div>` : ''}
-        <span style="font-family:var(--font-ui);font-size:9px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:${group.color||'var(--text3)'}">${group.name}</span>${('')}
+        <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:${group.color||'var(--text3)'}">${group.name}</span>${('')}
       `;
       listEl.appendChild(header);
 
@@ -2907,12 +2907,12 @@ async function dmLoadAdminCharList() {
           row.style.cssText = `display:flex;align-items:center;justify-content:space-between;padding:7px 10px;background:var(--bg3);border:1px solid var(--border);${group.color ? 'border-left:3px solid ' + group.color + ';' : ''}border-radius:var(--radius);margin-top:4px`;
           row.innerHTML = `
             <div>
-              <div style="font-family:var(--font-ui);font-size:11px;color:var(--text);font-weight:600">${c.charName||id}</div>
-              <div style="font-family:var(--font-ui);font-size:10px;color:var(--text3)">${c.playerName||''} · Lv ${c.level||1} ${c.class||'-'}</div>
+              <div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text);font-weight:600">${c.charName||id}</div>
+              <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3)">${c.playerName||''} · Lv ${c.level||1} ${c.class||'-'}</div>
             </div>
             <div style="display:flex;gap:5px">
-              <button class="tbtn" style="font-size:9px;padding:3px 8px" onclick="dmLoadChar('${id}')">Open</button>
-              <button class="tbtn" style="font-size:9px;padding:3px 8px;border-color:var(--amber);color:var(--amber)" onclick="dmResetPIN('${id}','${(c.charName||id).replace(/'/g,"\\'")}')">Reset PIN</button>
+              <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:3px 8px" onclick="dmLoadChar('${id}')">Open</button>
+              <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:3px 8px;border-color:var(--amber);color:var(--amber)" onclick="dmResetPIN('${id}','${(c.charName||id).replace(/'/g,"\\'")}')">Reset PIN</button>
             </div>
           `;
           listEl.appendChild(row);
@@ -2920,8 +2920,8 @@ async function dmLoadAdminCharList() {
       });
     });
 
-    if (!allChars.length) listEl.innerHTML = '<div style="font-family:var(--font-ui);font-size:11px;color:var(--text3)">No characters found.</div>';
-  } catch(e) { listEl.innerHTML = `<div style="color:var(--red);font-family:var(--font-ui);font-size:11px">${e.message}</div>`; }
+    if (!allChars.length) listEl.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3)">No characters found.</div>';
+  } catch(e) { listEl.innerHTML = `<div style="color:var(--red);font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px))">${e.message}</div>`; }
 }
 window.dmLoadAdminCharList = dmLoadAdminCharList;
 
@@ -2936,7 +2936,7 @@ let _dmGlyphDefaults = {};
 async function dmLoadGlyphDefaults() {
   const listEl = document.getElementById('dm-glyph-defaults-list');
   if (!listEl) return;
-  listEl.innerHTML = '<div style="font-family:var(--font-ui);font-size:11px;color:var(--text3)">Loading…</div>';
+  listEl.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3)">Loading…</div>';
   try {
     const f = await Store.getFile('_dm.json').catch(() => ({ content: {} }));
     _dmGlyphDefaults = f.content.classGlyphDefaults || {};
@@ -2947,9 +2947,9 @@ async function dmLoadGlyphDefaults() {
     const styleOpts = SpellGlyph.STYLES.map(s => `<option value="${s}" ${(cur.style||'skilled')===s?'selected':''}>${SpellGlyph.STYLE_LABELS[s]}</option>`).join('');
     const label = cls.charAt(0).toUpperCase() + cls.slice(1);
     return `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-      <span style="font-family:var(--font-ui);font-size:11px;color:var(--text2);width:70px;flex-shrink:0">${label}</span>
-      <select class="info-input" data-glyph-class="${cls}" data-glyph-field="format" style="width:auto;min-width:110px;font-size:10px">${fmtOpts}</select>
-      <select class="info-input" data-glyph-class="${cls}" data-glyph-field="style" style="width:auto;min-width:110px;font-size:10px">${styleOpts}</select>
+      <span style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text2);width:70px;flex-shrink:0">${label}</span>
+      <select class="info-input" data-glyph-class="${cls}" data-glyph-field="format" style="width:auto;min-width:110px;font-size:max(10px,var(--fmin,0px))">${fmtOpts}</select>
+      <select class="info-input" data-glyph-class="${cls}" data-glyph-field="style" style="width:auto;min-width:110px;font-size:max(10px,var(--fmin,0px))">${styleOpts}</select>
     </div>`;
   }).join('');
 }
@@ -3144,19 +3144,19 @@ function renderDMCustomLanguagesList() {
   const list = document.getElementById('dm-custom-langs-list');
   if (!list) return;
   if (!_dmCustomLanguages.length) {
-    list.innerHTML = '<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);padding:4px 0">No homebrew languages added yet.</div>';
+    list.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);padding:4px 0">No homebrew languages added yet.</div>';
     return;
   }
   list.innerHTML = _dmCustomLanguages.map((l, idx) => `
     <div style="display:flex;align-items:center;gap:6px;padding:4px 0;flex-wrap:wrap">
-      <strong style="font-family:var(--font-body);font-size:12px;flex-shrink:0">${l.name}</strong>
-      <select class="choice-select" style="font-size:10px;padding:2px 4px;flex-shrink:0" onchange="editDMCustomLanguage(${idx},'rarity',this.value)">
+      <strong style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));flex-shrink:0">${l.name}</strong>
+      <select class="choice-select" style="font-size:max(10px,var(--fmin,0px));padding:2px 4px;flex-shrink:0" onchange="editDMCustomLanguage(${idx},'rarity',this.value)">
         <option value="Standard" ${(l.rarity||'Standard')==='Standard'?'selected':''}>Standard</option>
         <option value="Rare" ${l.rarity==='Rare'?'selected':''}>Rare</option>
       </select>
-      <input class="info-input" value="${(l.note||'').replace(/"/g,'&quot;')}" placeholder="Note…" style="flex:1;min-width:120px;font-size:11px;padding:3px 6px"
+      <input class="info-input" value="${(l.note||'').replace(/"/g,'&quot;')}" placeholder="Note…" style="flex:1;min-width:120px;font-size:max(11px,var(--fmin,0px));padding:3px 6px"
         onchange="editDMCustomLanguage(${idx},'note',this.value)"/>
-      <button class="tbtn" style="font-size:9px;padding:2px 6px;color:var(--red);border-color:var(--red);flex-shrink:0" onclick="removeDMCustomLanguage('${l.name.replace(/'/g,"\\'")}')">Remove</button>
+      <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:2px 6px;color:var(--red);border-color:var(--red);flex-shrink:0" onclick="removeDMCustomLanguage('${l.name.replace(/'/g,"\\'")}')">Remove</button>
     </div>
   `).join('');
 }
@@ -3217,10 +3217,10 @@ function renderSpellDetailGlyph(sp, style, format) {
   glyphEl.innerHTML = svg;
 
   fmtBtnsEl.innerHTML = SpellGlyph.FORMATS.map(f =>
-    `<button class="tbtn" style="font-size:9px;padding:3px 7px;${f===format?'border-color:var(--accent);color:var(--accent);background:var(--accent-bg)':''}" onclick="setSpellGlyphPrefs('${style}','${f}')">${SpellGlyph.FORMAT_LABELS[f]}</button>`
+    `<button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:3px 7px;${f===format?'border-color:var(--accent);color:var(--accent);background:var(--accent-bg)':''}" onclick="setSpellGlyphPrefs('${style}','${f}')">${SpellGlyph.FORMAT_LABELS[f]}</button>`
   ).join('');
   styleBtnsEl.innerHTML = SpellGlyph.STYLES.map(s =>
-    `<button class="tbtn" style="font-size:9px;padding:3px 7px;${s===style?'border-color:var(--accent);color:var(--accent);background:var(--accent-bg)':''}" onclick="setSpellGlyphPrefs('${s}','${format}')">${SpellGlyph.STYLE_LABELS[s]}</button>`
+    `<button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:3px 7px;${s===style?'border-color:var(--accent);color:var(--accent);background:var(--accent-bg)':''}" onclick="setSpellGlyphPrefs('${s}','${format}')">${SpellGlyph.STYLE_LABELS[s]}</button>`
   ).join('');
 }
 
@@ -3239,7 +3239,7 @@ async function dmLoadCampaigns() {
   const listEl   = document.getElementById('dm-campaign-list');
   const statusEl = document.getElementById('dm-campaign-status');
   if (!listEl) return;
-  listEl.innerHTML = '<div style="font-family:var(--font-ui);font-size:11px;color:var(--text3)">Loading…</div>';
+  listEl.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3)">Loading…</div>';
 
   try {
     // Campaigns metadata and the full character list don't depend on each
@@ -3253,7 +3253,7 @@ async function dmLoadCampaigns() {
 
     dmRenderCampaigns();
   } catch(e) {
-    listEl.innerHTML = `<div style="color:var(--red);font-family:var(--font-ui);font-size:11px">${e.message}</div>`;
+    listEl.innerHTML = `<div style="color:var(--red);font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px))">${e.message}</div>`;
   }
 }
 
@@ -3275,7 +3275,7 @@ function dmRenderCampaigns() {
     header.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 12px;background:rgba(0,0,0,.2);border-bottom:1px solid var(--border)';
     header.innerHTML = `
       <div style="width:10px;height:10px;border-radius:50%;background:var(--text3);flex-shrink:0"></div>
-      <span style="flex:1;font-family:var(--font-ui);font-size:12px;font-weight:600;color:var(--text3);letter-spacing:.3px">Unassigned</span>
+      <span style="flex:1;font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px));font-weight:600;color:var(--text3);letter-spacing:.3px">Unassigned</span>
     `;
     section.appendChild(header);
     const charList = document.createElement('div');
@@ -3286,10 +3286,10 @@ function dmRenderCampaigns() {
       row.innerHTML = `
         <div style="width:8px;height:8px;border-radius:50%;background:var(--border);flex-shrink:0"></div>
         <div style="flex:1;min-width:0">
-          <div style="font-family:var(--font-ui);font-size:11px;color:var(--text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${char.charName || id}</div>
-          <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3)">${char.playerName || ''} · Lv ${char.level || 1} ${char.class || '-'}</div>
+          <div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${char.charName || id}</div>
+          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3)">${char.playerName || ''} · Lv ${char.level || 1} ${char.class || '-'}</div>
         </div>
-        <select class="choice-select" style="font-size:10px;padding:2px 6px;max-width:140px"
+        <select class="choice-select" style="font-size:max(10px,var(--fmin,0px));padding:2px 6px;max-width:140px"
           onchange="dmSetCharCampaign('${id}', this.value)">
           <option value="" selected>- unassigned -</option>
           ${_dmCampaigns.map(c => `<option value="${c.id}">${c.name}</option>`).join('')}
@@ -3313,7 +3313,7 @@ function dmRenderCampaigns() {
     header.style.cssText = `display:flex;align-items:center;gap:8px;padding:8px 12px;background:rgba(0,0,0,.2);border-bottom:1px solid var(--border)`;
     const _first = ci === 0, _last = ci === _dmCampaigns.length - 1;
     const _mvBtn = (dir, sym, off, tip) => `<button class="tbtn" onclick="dmMoveCampaign(${ci}, ${dir})" ${off ? 'disabled' : ''} title="${tip}"
-        style="font-size:9px;padding:1px 5px;line-height:1.2;${off ? 'opacity:.3;cursor:default' : ''}">${sym}</button>`;
+        style="font-size:max(9px,var(--fmin,0px));padding:1px 5px;line-height:1.2;${off ? 'opacity:.3;cursor:default' : ''}">${sym}</button>`;
     header.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:2px;flex-shrink:0">
         ${_mvBtn(-1, '\u25B2', _first, 'Move up - campaigns show in this order everywhere, including Party View')}
@@ -3321,19 +3321,19 @@ function dmRenderCampaigns() {
       </div>
       <div style="width:10px;height:10px;border-radius:50%;background:${camp.color};flex-shrink:0"></div>
       <input class="info-input dm-camp-name" value="${camp.name.replace(/"/g,'&quot;')}"
-        style="flex:1;font-size:12px;font-weight:600;padding:2px 6px;background:transparent;border-color:transparent"
+        style="flex:1;font-size:max(12px,var(--fmin,0px));font-weight:600;padding:2px 6px;background:transparent;border-color:transparent"
         onchange="dmUpdateCampaignName(${ci}, this.value)"
         onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='transparent'"/>
       <input type="color" value="${camp.color}" title="Campaign colour"
         style="width:24px;height:24px;padding:1px;border:1px solid var(--border);border-radius:3px;background:none;cursor:pointer"
         onchange="dmUpdateCampaignColor(${ci}, this.value)"/>
-      <select class="choice-select" title="How characters in this campaign level up" style="font-size:10px;padding:2px 6px;max-width:110px"
+      <select class="choice-select" title="How characters in this campaign level up" style="font-size:max(10px,var(--fmin,0px));padding:2px 6px;max-width:110px"
         onchange="dmUpdateCampaignLevelingMode(${ci}, this.value)">
         <option value="xp" ${(camp.levelingMode||'xp')==='xp'?'selected':''}>XP</option>
         <option value="milestone" ${camp.levelingMode==='milestone'?'selected':''}>Milestone</option>
       </select>
       <button class="tbtn" onclick="dmDeleteCampaign(${ci})"
-        style="font-size:9px;padding:2px 7px;border-color:var(--red);color:var(--red)" title="Delete campaign">✕</button>
+        style="font-size:max(9px,var(--fmin,0px));padding:2px 7px;border-color:var(--red);color:var(--red)" title="Delete campaign">✕</button>
     `;
     section.appendChild(header);
 
@@ -3343,7 +3343,7 @@ function dmRenderCampaigns() {
     charList.style.cssText = 'padding:6px 8px;display:flex;flex-direction:column;gap:4px';
 
     if (!campChars.length) {
-      charList.innerHTML = '<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);padding:4px">No characters assigned</div>';
+      charList.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);padding:4px">No characters assigned</div>';
     } else {
       campChars.forEach(({ id, char }) => {
         const row = document.createElement('div');
@@ -3351,10 +3351,10 @@ function dmRenderCampaigns() {
         row.innerHTML = `
           <div style="width:8px;height:8px;border-radius:50%;background:${camp.color};flex-shrink:0"></div>
           <div style="flex:1;min-width:0">
-            <div style="font-family:var(--font-ui);font-size:11px;color:var(--text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${char.charName || id}</div>
-            <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3)">${char.playerName || ''} · Lv ${char.level || 1} ${char.class || '-'}</div>
+            <div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${char.charName || id}</div>
+            <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3)">${char.playerName || ''} · Lv ${char.level || 1} ${char.class || '-'}</div>
           </div>
-          <select class="choice-select" style="font-size:10px;padding:2px 6px;max-width:140px"
+          <select class="choice-select" style="font-size:max(10px,var(--fmin,0px));padding:2px 6px;max-width:140px"
             onchange="dmSetCharCampaign('${id}', this.value)">
             <option value="">- unassigned -</option>
             ${_dmCampaigns.map(c => `<option value="${c.id}" ${char._campaign === c.id ? 'selected' : ''}>${c.name}</option>`).join('')}
@@ -4036,7 +4036,7 @@ function renderSpellDetailBody(sp, castLevel) {
     html = convertMarkdownBulletParagraphs(html);
     // lines that start with a bullet become a real list; no empty lines around lists and tables
     html = html.replace(/(?:(?:^|(?:<br>)+)\s*•\s*(?:(?!<br>)[\s\S])+)+/g, m => '<ul style="margin:6px 0 10px 20px;padding:0">' + m.split(/(?:<br>)+/).map(l => l.replace(/^\s*•\s*/, '')).filter(l => l.trim()).map(l => `<li style="margin-bottom:4px">${l}</li>`).join('') + '</ul>');
-    html = html.replace(/<\/ul>(?:<br>)+/g, '</ul>').replace(/(?:<br>)+(<div style="(?:font-family:var\(--font-ui\);font-size:9px;color:var\(--text3\);letter-spacing:\.5px;margin-top:4px|margin:4px 0 6px;overflow-x:auto))/g, '$1').replace(/<\/table>(\s*<\/div>)+(?:<br>)+/g, '</table></div>');
+    html = html.replace(/<\/ul>(?:<br>)+/g, '</ul>').replace(/(?:<br>)+(<div style="(?:font-family:var\(--font-ui\);font-size:max(9px,var(--fmin,0px));color:var\(--text3\);letter-spacing:\.5px;margin-top:4px|margin:4px 0 6px;overflow-x:auto))/g, '$1').replace(/<\/table>(\s*<\/div>)+(?:<br>)+/g, '</table></div>');
   }
   // Battle Familiar's upcast text ("use the slot's level for the spell's
   // level in the stat block") has no numeric literal for
@@ -4058,17 +4058,17 @@ function renderSpellDetailBody(sp, castLevel) {
     }).join('');
     html += `
       <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
-        <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">Battle Familiar Stat Block at Level ${castLevel}</div>
-        <table style="border-collapse:collapse;font-size:11px;width:100%">
+        <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">Battle Familiar Stat Block at Level ${castLevel}</div>
+        <table style="border-collapse:collapse;font-size:max(11px,var(--fmin,0px));width:100%">
           <tr>
-            <th style="padding:3px 8px;text-align:left;border-bottom:1px solid var(--border2);color:var(--text3);font-size:9px;text-transform:uppercase;letter-spacing:.5px">Form</th>
-            <th style="padding:3px 8px;text-align:center;border-bottom:1px solid var(--border2);color:var(--text3);font-size:9px;text-transform:uppercase;letter-spacing:.5px">AC</th>
-            <th style="padding:3px 8px;text-align:center;border-bottom:1px solid var(--border2);color:var(--text3);font-size:9px;text-transform:uppercase;letter-spacing:.5px">HP</th>
-            <th style="padding:3px 8px;text-align:left;border-bottom:1px solid var(--border2);color:var(--text3);font-size:9px;text-transform:uppercase;letter-spacing:.5px">Speed</th>
+            <th style="padding:3px 8px;text-align:left;border-bottom:1px solid var(--border2);color:var(--text3);font-size:max(9px,var(--fmin,0px));text-transform:uppercase;letter-spacing:.5px">Form</th>
+            <th style="padding:3px 8px;text-align:center;border-bottom:1px solid var(--border2);color:var(--text3);font-size:max(9px,var(--fmin,0px));text-transform:uppercase;letter-spacing:.5px">AC</th>
+            <th style="padding:3px 8px;text-align:center;border-bottom:1px solid var(--border2);color:var(--text3);font-size:max(9px,var(--fmin,0px));text-transform:uppercase;letter-spacing:.5px">HP</th>
+            <th style="padding:3px 8px;text-align:left;border-bottom:1px solid var(--border2);color:var(--text3);font-size:max(9px,var(--fmin,0px));text-transform:uppercase;letter-spacing:.5px">Speed</th>
           </tr>
           ${rows}
         </table>
-        <div style="font-family:var(--font-body);font-size:11px;color:var(--text2);margin-top:6px">Rend: ${1}d8+${3 + castLevel} Force${n > 1 ? `, ×${n} (Multiattack)` : ''}. Talented bonus: +${Math.floor(castLevel/2)}.</div>
+        <div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text2);margin-top:6px">Rend: ${1}d8+${3 + castLevel} Force${n > 1 ? `, ×${n} (Multiattack)` : ''}. Talented bonus: +${Math.floor(castLevel/2)}.</div>
       </div>`;
   }
   // The edit pencil passes the pre-highlight fullDesc (raw RAW text) into
@@ -4076,7 +4076,7 @@ function renderSpellDetailBody(sp, castLevel) {
   // cantrip-scaling spans are display-only computed values and shouldn't
   // get baked into a saved override.
   const editPencil = isDM
-    ? `<div style="text-align:right;margin-bottom:4px"><span style="cursor:pointer;color:var(--text3);font-size:11px" title="Edit RAW text" onclick="openTextOverrideModal(${JSON.stringify(overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(sp.name + ' - Spell Text').replace(/"/g,'&quot;')},${JSON.stringify(fullDesc).replace(/"/g,'&quot;')})">✎ Edit RAW text</span></div>`
+    ? `<div style="text-align:right;margin-bottom:4px"><span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px))" title="Edit RAW text" onclick="openTextOverrideModal(${JSON.stringify(overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(sp.name + ' - Spell Text').replace(/"/g,'&quot;')},${JSON.stringify(fullDesc).replace(/"/g,'&quot;')})">✎ Edit RAW text</span></div>`
     : '';
   bodyEl.innerHTML = editPencil + (html || '<em style="color:var(--text3)">No description available.</em>');
 }
@@ -6689,12 +6689,12 @@ function openMagicItemDetailModal(keyOrItem) {
       const capStr = containerDef.capacityLb != null ? `${totalWt % 1 === 0 ? totalWt : totalWt.toFixed(1)} / ${containerDef.capacityLb} lb` : `${totalWt % 1 === 0 ? totalWt : totalWt.toFixed(1)} lb (no weight limit)`;
       contentsEl.innerHTML = `
         <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
-          <div style="font-family:var(--font-ui);font-size:9px;font-weight:600;letter-spacing:.5px;color:var(--text3);text-transform:uppercase;margin-bottom:6px">Contents · ${capStr}</div>
+          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:.5px;color:var(--text3);text-transform:uppercase;margin-bottom:6px">Contents · ${capStr}</div>
           ${contents.length ? contents.map(c => `
-            <div style="display:flex;justify-content:space-between;gap:8px;font-family:var(--font-body);font-size:12px;color:var(--text2);padding:2px 0">
+            <div style="display:flex;justify-content:space-between;gap:8px;font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);padding:2px 0">
               <span>${c.name}${c.qty > 1 ? ` ×${c.qty}` : ''}</span>
               <span style="color:var(--text3);flex-shrink:0">${c.weight > 0 ? (c.weight * c.qty) + ' lb' : ''}</span>
-            </div>`).join('') : '<div style="font-family:var(--font-ui);font-size:11px;color:var(--text3)">Empty</div>'}
+            </div>`).join('') : '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3)">Empty</div>'}
         </div>`;
     } else {
       contentsEl.style.display = 'none';
@@ -6740,7 +6740,7 @@ function renderMiDetailSpellbookGrants(item) {
   el.style.display = '';
   el.innerHTML = `
     <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
-      <div style="font-family:var(--font-ui);font-size:9px;font-weight:600;letter-spacing:.5px;color:var(--text3);text-transform:uppercase;margin-bottom:6px">Functions As Your Spellbook</div>
+      <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:.5px;color:var(--text3);text-transform:uppercase;margin-bottom:6px">Functions As Your Spellbook</div>
       ${grants.map(gs => {
         const phb = SRD_SPELL_LIST.find(s => s.key === gs.spellKey) || SRD_SPELL_LIST.find(s => s.name.toLowerCase() === (gs.spellName||'').toLowerCase());
         const key = phb?.key || gs.spellKey;
@@ -6748,8 +6748,8 @@ function renderMiDetailSpellbookGrants(item) {
         const already = key && inBook.has(key);
         return `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0">
-            <span style="font-family:var(--font-body);font-size:12px;color:var(--text2)">${name}</span>
-            <button class="tbtn" style="font-size:9px;padding:3px 8px;${already?'opacity:0.5':''}" ${already||!key?'disabled':''}
+            <span style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2)">${name}</span>
+            <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:3px 8px;${already?'opacity:0.5':''}" ${already||!key?'disabled':''}
               onclick="addItemSpellToSpellbook('${key}')">${already ? '✓ In Spellbook' : '+ Add to Spellbook'}</button>
           </div>`;
       }).join('')}
@@ -6813,10 +6813,10 @@ function rollTableCard(input) {
   if (resultEl) {
     if (result) {
       resultEl.style.display = 'block';
-      resultEl.innerHTML = `<strong style="color:var(--accent);font-family:var(--font-ui);font-size:11px">Result for ${roll}:</strong><br><span style="font-family:var(--font-body)">${result}</span>`;
+      resultEl.innerHTML = `<strong style="color:var(--accent);font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px))">Result for ${roll}:</strong><br><span style="font-family:var(--font-body)">${result}</span>`;
     } else {
       resultEl.style.display = 'block';
-      resultEl.innerHTML = `<strong style="color:var(--accent);font-family:var(--font-ui);font-size:11px">${roll}:</strong> no matching entry`;
+      resultEl.innerHTML = `<strong style="color:var(--accent);font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px))">${roll}:</strong> no matching entry`;
     }
   }
 }
@@ -7084,10 +7084,10 @@ function renderGrantFreeSpellResults() {
   const matches = SRD_SPELL_LIST.filter(s => matchQ(s.name) && !already.has(s.key)).slice(0, 30);
   results.innerHTML = matches.map(s => `
     <div onclick="selectGrantFreeSpell('${s.key.replace(/'/g,"\\'")}','${s.name.replace(/'/g,"\\'")}')"
-      style="padding:6px 8px;border-radius:var(--radius);cursor:pointer;font-family:var(--font-ui);font-size:11px;background:${_gfsSelectedKey===s.key?'var(--accent-bg)':'var(--bg3)'};border:1px solid ${_gfsSelectedKey===s.key?'var(--accent)':'var(--border)'}">
+      style="padding:6px 8px;border-radius:var(--radius);cursor:pointer;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));background:${_gfsSelectedKey===s.key?'var(--accent-bg)':'var(--bg3)'};border:1px solid ${_gfsSelectedKey===s.key?'var(--accent)':'var(--border)'}">
       ${s.name} <span style="color:var(--text3)">- Lv ${s.level||'Cantrip'} ${s.school||''}</span>
     </div>
-  `).join('') || '<div style="font-family:var(--font-ui);font-size:11px;color:var(--text3)">No matches.</div>';
+  `).join('') || '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3)">No matches.</div>';
 }
 window.renderGrantFreeSpellResults = renderGrantFreeSpellResults;
 
@@ -7593,7 +7593,7 @@ function _offerDraftRestore() {
   const at = (today ? '' : when.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ' ') + when.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
   const bar = document.createElement('div');
   bar.id = 'save-restore-bar'; bar.setAttribute('role', 'alertdialog');
-  bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(' + (document.documentElement.classList.contains('m-ui') ? 84 : 16) + 'px + env(safe-area-inset-bottom));z-index:10060;max-width:min(560px,calc(100vw - 24px));width:max-content;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:12px 14px;border-radius:12px;border:1px solid var(--gold,#c9a64a);background:var(--bg2);color:var(--text);font-family:var(--font-ui);font-size:13px;line-height:1.4;box-shadow:0 10px 30px rgba(0,0,0,.45)';
+  bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(' + (document.documentElement.classList.contains('m-ui') ? 84 : 16) + 'px + env(safe-area-inset-bottom));z-index:10060;max-width:min(560px,calc(100vw - 24px));width:max-content;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:12px 14px;border-radius:12px;border:1px solid var(--gold,#c9a64a);background:var(--bg2);color:var(--text);font-family:var(--font-ui);font-size:max(13px,var(--fmin,0px));line-height:1.4;box-shadow:0 10px 30px rgba(0,0,0,.45)';
   const b = 'height:34px;padding:0 14px;border-radius:17px;font:inherit;font-weight:600;cursor:pointer;';
   bar.innerHTML = `<span style="flex:1 1 240px">Changes made on this device at <b>${at}</b> weren't saved. Put them back?</span>
     <button type="button" data-a="restore" style="${b}border:1px solid var(--accent);background:var(--accent);color:var(--on-accent,#fff)">Restore</button>
@@ -7834,14 +7834,14 @@ function updateCharSummary() {
   const parts = [
     `<strong>${stripNameMarkup(c.charName||'-').replace(/&/g,'&amp;')}</strong>`,
     classSummary ? `<span class="sum-sep"> · </span>${classSummary}` : '',
-    classes.length > 1 ? ` <span style="color:var(--text3);font-size:12px">(level ${totalLv})</span>` : '',
+    classes.length > 1 ? ` <span style="color:var(--text3);font-size:max(12px,var(--fmin,0px))">(level ${totalLv})</span>` : '',
     (() => {
       if (!c.race) return '';
       const raceDisp = SRD_RACES[c.race]?.name || c.race;
       const subDisp  = c.subrace ? (' (' + (getRaceData(c.race)?.subraces?.[c.subrace]?.name || c.subrace) + ')') : '';
       return `<span class="sum-sep"> · </span>${raceDisp}${subDisp}`;
     })(),
-    isDM   ? `<span style="color:#b89ce8;font-size:9px;letter-spacing:1.5px;margin-left:4px">[DM]</span>` : ''
+    isDM   ? `<span style="color:#b89ce8;font-size:max(9px,var(--fmin,0px));letter-spacing:1.5px;margin-left:4px">[DM]</span>` : ''
   ].filter(Boolean);
   document.getElementById('char-summary').innerHTML = parts.join('');
   if (typeof calRefreshDates === 'function') calRefreshDates();
@@ -9706,14 +9706,14 @@ function renderASIOverrides() {
     const hardSetVal = hardSet[ab] ?? '';
 
     const label = document.createElement('div');
-    label.style.cssText = 'font-family:var(--font-ui);font-size:11px;color:var(--text2);font-weight:600;letter-spacing:.5px;text-transform:uppercase';
+    label.style.cssText = 'font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text2);font-weight:600;letter-spacing:.5px;text-transform:uppercase';
     label.textContent = ABILITY_LABELS[ab];
 
     const capInput = document.createElement('input');
     capInput.type = 'number'; capInput.min = '20'; capInput.max = '30';
     capInput.value = capVal;
     capInput.placeholder = '20';
-    capInput.style.cssText = 'width:100%;padding:4px 8px;border-radius:4px;border:1px solid var(--border2);background:var(--bg2);color:var(--text);font-family:var(--font-ui);font-size:12px';
+    capInput.style.cssText = 'width:100%;padding:4px 8px;border-radius:4px;border:1px solid var(--border2);background:var(--bg2);color:var(--text);font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px))';
     capInput.title = `Override cap for ${ABILITY_LABELS[ab]} (default 20)`;
     capInput.addEventListener('input', () => {
       ensureLayers();
@@ -9728,7 +9728,7 @@ function renderASIOverrides() {
     hardSetInput.type = 'number'; hardSetInput.min = '1'; hardSetInput.max = '30';
     hardSetInput.value = hardSetVal;
     hardSetInput.placeholder = '-';
-    hardSetInput.style.cssText = 'width:100%;padding:4px 8px;border-radius:4px;border:1px solid var(--border2);background:var(--bg2);color:var(--amber);font-family:var(--font-ui);font-size:12px';
+    hardSetInput.style.cssText = 'width:100%;padding:4px 8px;border-radius:4px;border:1px solid var(--border2);background:var(--bg2);color:var(--amber);font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px))';
     hardSetInput.title = `Hard set ${ABILITY_LABELS[ab]} to a fixed value (bypasses all calculations)`;
     hardSetInput.addEventListener('input', () => {
       ensureLayers();
@@ -12018,7 +12018,7 @@ function renderDMSummonBestiary() {
   });
 
   if (!matches.length) {
-    listEl.innerHTML = '<div style="padding:16px;text-align:center;font-family:var(--font-ui);font-size:11px;color:var(--text3)">No creatures match.</div>';
+    listEl.innerHTML = '<div style="padding:16px;text-align:center;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3)">No creatures match.</div>';
     return;
   }
 
@@ -12029,18 +12029,18 @@ function renderDMSummonBestiary() {
     const notesKey = getSummonNotesKey(c.imgKey);
     const hasNotes = !!(_dmTextOverrides[notesKey] || '').trim();
     const groupHeader = c.group !== curGroup ? (curGroup = c.group,
-      `<div style="font-family:var(--font-ui);font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--text3);margin-top:10px;margin-bottom:2px">${c.group}</div>`) : '';
+      `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));letter-spacing:1px;text-transform:uppercase;color:var(--text3);margin-top:10px;margin-bottom:2px">${c.group}</div>`) : '';
     return `${groupHeader}
       <div style="background:var(--bg3);border-radius:var(--radius);padding:6px 10px;display:flex;align-items:center;gap:10px">
         <div style="position:relative;width:36px;height:36px;border-radius:4px;border:1px dashed var(--border);background:var(--bg2);flex-shrink:0;display:flex;align-items:center;justify-content:center;overflow:hidden">
           <img src="${url}" alt="" style="width:100%;height:100%;object-fit:cover;display:none" onload="this.style.display='block'" onerror="this.style.display='none'"/>
         </div>
-        <div style="flex:1;font-family:var(--font-ui);font-size:12px;color:var(--text);display:flex;align-items:center;gap:6px">
+        <div style="flex:1;font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px));color:var(--text);display:flex;align-items:center;gap:6px">
           ${c.name}
-          ${hasNotes ? '<span title="Has DM notes" style="font-size:10px">📝</span>' : ''}
+          ${hasNotes ? '<span title="Has DM notes" style="font-size:max(10px,var(--fmin,0px))">📝</span>' : ''}
         </div>
-        <button class="tbtn" style="font-size:10px;padding:4px 10px" onclick="openDMSummonImageEditor('${safeKey}',${JSON.stringify(c.name).replace(/"/g,'&quot;')})">Image</button>
-        <button class="tbtn" style="font-size:10px;padding:4px 10px" onclick="openTextOverrideModal(${JSON.stringify(notesKey).replace(/"/g,'&quot;')},${JSON.stringify(c.name + ' - DM Notes').replace(/"/g,'&quot;')},${JSON.stringify(getEffectiveText(notesKey, '')).replace(/"/g,'&quot;')})">${hasNotes ? 'Edit' : 'Add'} Notes</button>
+        <button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:4px 10px" onclick="openDMSummonImageEditor('${safeKey}',${JSON.stringify(c.name).replace(/"/g,'&quot;')})">Image</button>
+        <button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:4px 10px" onclick="openTextOverrideModal(${JSON.stringify(notesKey).replace(/"/g,'&quot;')},${JSON.stringify(c.name + ' - DM Notes').replace(/"/g,'&quot;')},${JSON.stringify(getEffectiveText(notesKey, '')).replace(/"/g,'&quot;')})">${hasNotes ? 'Edit' : 'Add'} Notes</button>
       </div>`;
   }).join('');
 }
@@ -13311,7 +13311,7 @@ function renderActiveEffects() {
       }
       if (lines.length) {
         const badge = document.createElement('span');
-        badge.style.cssText = 'font-family:var(--font-ui);font-size:9px;color:var(--effect-color);letter-spacing:.3px;margin-left:4px';
+        badge.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--effect-color);letter-spacing:.3px;margin-left:4px';
         badge.style.setProperty('--effect-color', def.color);
         badge.textContent = lines.join(' · ');
         container.appendChild(badge);
@@ -13339,7 +13339,7 @@ renderSavesBlock = function() {
         const badge = document.createElement('span');
         badge.className = 'rage-adv-badge';
         badge.textContent = 'ADV (Rage)';
-        badge.style.cssText = 'font-family:var(--font-ui);font-size:8px;color:var(--red);letter-spacing:.5px;margin-left:4px';
+        badge.style.cssText = 'font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--red);letter-spacing:.5px;margin-left:4px';
         row.appendChild(badge);
       }
     }
@@ -13927,7 +13927,7 @@ function renderASIManual() {
   let grid = document.getElementById(gridId);
   if (!grid) {
     assignDiv.innerHTML = `
-      <div style="font-family:var(--font-ui);font-size:10px;color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px">Enter Scores</div>
+      <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px">Enter Scores</div>
       <div class="asi-manual-grid" id="${gridId}"></div>
     `;
     grid = document.getElementById(gridId);
@@ -14256,7 +14256,7 @@ function renderAbilityBlock() {
     const bonusTotal = finalScore - baseScore;
     // Small indicator if bonuses are active
     const bonusTag   = bonusTotal !== 0
-      ? `<div style="font-family:var(--font-ui);font-size:8px;color:var(--gold);text-align:center;letter-spacing:.3px;margin-top:1px" title="${breakdown}">${bonusTotal > 0 ? '+' : ''}${bonusTotal} bonus</div>`
+      ? `<div style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--gold);text-align:center;letter-spacing:.3px;margin-top:1px" title="${breakdown}">${bonusTotal > 0 ? '+' : ''}${bonusTotal} bonus</div>`
       : '';
 
     row.innerHTML = `
@@ -14415,9 +14415,9 @@ function renderSavesBlock() {
     if (itemDisSources.length) formula += ` · Disadvantage - ${itemDisSources.join(', ')}`;
 
     const condBadge = condEffect.autoFail
-      ? `<span title="${condEffect.sources.join(', ')}" style="font-family:var(--font-ui);font-size:8px;color:var(--red);border:1px solid var(--red);border-radius:3px;padding:0 4px;margin-left:4px">AUTO-FAIL</span>`
+      ? `<span title="${condEffect.sources.join(', ')}" style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--red);border:1px solid var(--red);border-radius:3px;padding:0 4px;margin-left:4px">AUTO-FAIL</span>`
       : condEffect.disadvantage
-      ? `<span title="${condEffect.sources.join(', ')}" style="font-family:var(--font-ui);font-size:8px;color:var(--red);border:1px solid var(--red);border-radius:3px;padding:0 4px;margin-left:4px">DISADV</span>`
+      ? `<span title="${condEffect.sources.join(', ')}" style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--red);border:1px solid var(--red);border-radius:3px;padding:0 4px;margin-left:4px">DISADV</span>`
       : '';
     // Item-sourced advantage/disadvantage badges are independent of (and
     // shown alongside) the condition-sourced one above - a save can
@@ -14426,9 +14426,9 @@ function renderSavesBlock() {
     // table but are each worth surfacing separately here rather than
     // collapsing into one badge.
     const itemAdvBadge = itemAdvSources.length
-      ? `<span title="${itemAdvSources.join(', ')}" style="font-family:var(--font-ui);font-size:8px;color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:0 4px;margin-left:4px">ADV</span>` : '';
+      ? `<span title="${itemAdvSources.join(', ')}" style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:0 4px;margin-left:4px">ADV</span>` : '';
     const itemDisBadge = itemDisSources.length
-      ? `<span title="${itemDisSources.join(', ')}" style="font-family:var(--font-ui);font-size:8px;color:var(--red);border:1px solid var(--red);border-radius:3px;padding:0 4px;margin-left:4px">DISADV</span>` : '';
+      ? `<span title="${itemDisSources.join(', ')}" style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--red);border:1px solid var(--red);border-radius:3px;padding:0 4px;margin-left:4px">DISADV</span>` : '';
 
     const row = document.createElement('div');
     row.className = 'save-row';
@@ -14456,9 +14456,9 @@ function renderSavesBlock() {
       concRow.className = 'save-row';
       concRow.style.cssText = 'padding-left:16px;opacity:.85';
       concRow.innerHTML = `
-        <span style="width:10px;flex-shrink:0;text-align:center;color:var(--text3);font-size:10px">↳</span>
-        <span class="save-name" style="font-size:11px">Concentration${conc.advantage ? ` <span style="font-size:9px;color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:0 4px;margin-left:4px" title="${extraTitle}">ADV</span>` : ''}</span>
-        <span class="save-val" id="save-val-conc" style="color:var(--text);cursor:help;font-size:11px" title="Same as Constitution save${extraTitle ? ' · ' + extraTitle : ''}">${conc.totalStr}</span>
+        <span style="width:10px;flex-shrink:0;text-align:center;color:var(--text3);font-size:max(10px,var(--fmin,0px))">↳</span>
+        <span class="save-name" style="font-size:max(11px,var(--fmin,0px))">Concentration${conc.advantage ? ` <span style="font-size:max(9px,var(--fmin,0px));color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:0 4px;margin-left:4px" title="${extraTitle}">ADV</span>` : ''}</span>
+        <span class="save-val" id="save-val-conc" style="color:var(--text);cursor:help;font-size:max(11px,var(--fmin,0px))" title="Same as Constitution save${extraTitle ? ' · ' + extraTitle : ''}">${conc.totalStr}</span>
       `;
       block.appendChild(concRow);
     }
@@ -14467,7 +14467,7 @@ function renderSavesBlock() {
   // Unnatural Flexibility note: spend 5 ft movement to escape Restrained/Grappled
   if (isEffectActive('mutable_form') && mutableFormImfChoice() === 'unnatural_flexibility') {
     const escNote = document.createElement('div');
-    escNote.style.cssText = 'margin-top:8px;background:rgba(45,168,109,.1);border:1px solid var(--accent);border-radius:var(--radius);padding:6px 10px;font-family:var(--font-ui);font-size:10px;color:var(--accent)';
+    escNote.style.cssText = 'margin-top:8px;background:rgba(45,168,109,.1);border:1px solid var(--accent);border-radius:var(--radius);padding:6px 10px;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent)';
     escNote.innerHTML = '◉ Unnatural Flexibility - Spend <strong>5 ft of movement</strong> to escape Restrained or Grappled (no check required)';
     block.appendChild(escNote);
   }
@@ -14781,15 +14781,15 @@ function renderSkillsBlock() {
     const condDisadvTitle = condEffect.autoFail ? `Auto-fails - ${condEffect.sources.join(', ')}`
       : condEffect.disadvantage ? `Disadvantage - ${condEffect.sources.join(', ')}` : '';
     const condDisadvTag = condEffect.autoFail
-      ? `<span title="${condDisadvTitle}" style="font-family:var(--font-ui);font-size:8px;color:var(--red);border:1px solid var(--red);border-radius:3px;padding:0 4px;margin-left:2px">AUTO-FAIL</span>`
+      ? `<span title="${condDisadvTitle}" style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--red);border:1px solid var(--red);border-radius:3px;padding:0 4px;margin-left:2px">AUTO-FAIL</span>`
       : condEffect.disadvantage
-      ? `<span title="${condDisadvTitle}" style="font-family:var(--font-ui);font-size:8px;color:var(--red);border:1px solid var(--red);border-radius:3px;padding:0 4px;margin-left:2px">DISADV</span>`
+      ? `<span title="${condDisadvTitle}" style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--red);border:1px solid var(--red);border-radius:3px;padding:0 4px;margin-left:2px">DISADV</span>`
       : '';
 
     // JoAT badge - separate from the ADV badge, shown only when relevant
     // (not proficient/expert, since JoAT only fills that gap)
     const joatTag = (joat && !isProf && !isExpert)
-      ? `<span title="${_ra ? 'Remarkable Athlete' : 'Jack of All Trades'}: +${halfProf}" style="font-family:var(--font-ui);font-size:8px;color:var(--accent2);letter-spacing:.5px;margin-left:2px">${_ra ? 'RA' : 'JoAT'}</span>`
+      ? `<span title="${_ra ? 'Remarkable Athlete' : 'Jack of All Trades'}: +${halfProf}" style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--accent2);letter-spacing:.5px;margin-left:2px">${_ra ? 'RA' : 'JoAT'}</span>`
       : '';
 
     // Formula
@@ -14812,7 +14812,7 @@ function renderSkillsBlock() {
         <div class="prof-dot expert-dot ${isExpert ? 'expert' : ''}" id="skill-exp-dot-${sk.key}"
           onclick="toggleSkillExpert('${sk.key}')" title="Expertise (doubles proficiency bonus)${profSources.length ? ' - ' + profSources.join(', ') : ''}"></div>
       </div>
-      <span class="skill-name">${sk.name}${joatTag}${advSources.length ? ` <span style="font-size:9px;color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:0 4px;margin-left:4px" title="${advTitle}">ADV</span>` : ''}${condDisadvTag}</span>
+      <span class="skill-name">${sk.name}${joatTag}${advSources.length ? ` <span style="font-size:max(9px,var(--fmin,0px));color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:0 4px;margin-left:4px" title="${advTitle}">ADV</span>` : ''}${condDisadvTag}</span>
       <span class="skill-ability">${sk.ability.toUpperCase()}</span>
       <span class="skill-val" id="skill-val-${sk.key}" style="color:${exPen > 0 ? 'var(--exh-colour)' : 'var(--text)'};cursor:help" title="${skFormula}">${totalStr}</span>
     `;
@@ -15083,7 +15083,7 @@ function renderWeaponArmorProfsBlock() {
   if (block) {
     block.innerHTML = Object.entries(cats).map(([cat, names]) => `
       <div style="margin-bottom:4px">
-        <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:.5px;text-transform:uppercase;margin-top:6px">${cat}</div>
+        <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;text-transform:uppercase;margin-top:6px">${cat}</div>
         ${rowsFor(names)}
       </div>
     `).join('');
@@ -15344,7 +15344,7 @@ function renderToolLanguageProfsBlock() {
     if (currentChar.customTools.length) cats['Custom'] = currentChar.customTools;
     toolBlock.innerHTML = Object.entries(cats).map(([cat, names]) => `
       <div style="margin-bottom:4px">
-        <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:.5px;text-transform:uppercase;margin-top:6px">${cat}</div>
+        <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;text-transform:uppercase;margin-top:6px">${cat}</div>
         ${[...names].sort().map(name => {
           const key = toolProfKey(name);
           const active = !!currentChar.toolProfs[key];
@@ -15398,22 +15398,22 @@ function renderToolLanguageProfsBlock() {
       .filter(k => currentChar.languageProfs[k] && k !== toolProfKey('Common') && !clsGrantedSet.has(k))
       .length;
     const langCountHtml = expectedLangCount > 0
-      ? `<div style="font-family:var(--font-ui);font-size:9px;color:${selectedChoiceCount < expectedLangCount ? 'var(--amber)' : 'var(--text3)'};letter-spacing:.5px;margin-bottom:6px">${selectedChoiceCount} / ${expectedLangCount} chosen (from species/background/class)</div>`
+      ? `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:${selectedChoiceCount < expectedLangCount ? 'var(--amber)' : 'var(--text3)'};letter-spacing:.5px;margin-bottom:6px">${selectedChoiceCount} / ${expectedLangCount} chosen (from species/background/class)</div>`
       : '';
 
     langBlock.innerHTML = langCountHtml + Object.entries(allCategories).map(([cat, names]) => `
       <div style="margin-bottom:4px">
-        <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:.5px;text-transform:uppercase;margin-top:6px">${cat}</div>
+        <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;text-transform:uppercase;margin-top:6px">${cat}</div>
         ${names.map(name => {
           const key = toolProfKey(name);
           const active = !!currentChar.languageProfs[key];
           const noteTitle = customNotes[name] ? `title="${customNotes[name].replace(/"/g,'&quot;')}"` : '';
           const titleAttr = name === 'Primordial' ? `title="Speaks one dialect fluently; understands the other three since they&#39;re dialects of the same language"` : noteTitle;
           const isCustom = cat === 'Custom';
-          const homebrewTag = homebrewNames.has(name) ? '<span style="font-size:8px;color:var(--text3);border:1px solid var(--border);border-radius:3px;padding:0 3px;margin-left:4px">HB</span>' : '';
+          const homebrewTag = homebrewNames.has(name) ? '<span style="font-size:max(8px,var(--fmin,0px));color:var(--text3);border:1px solid var(--border);border-radius:3px;padding:0 3px;margin-left:4px">HB</span>' : '';
           const removeBtn = isCustom ? `<span onclick="event.stopPropagation();removeCustomLanguageProf('${name.replace(/'/g,"\\'")}')" style="margin-left:6px;color:var(--red);cursor:pointer" title="Remove">×</span>` : '';
           const dialectPicker = (name === 'Primordial' && active) ? `
-            <select onchange="event.stopPropagation();setPrimordialDialect(this.value)" onclick="event.stopPropagation()" title="Which dialect this character speaks fluently - the dot above already covers understanding all four" style="font-family:var(--font-ui);font-size:10px;padding:1px 4px;border-radius:var(--radius);border:1px solid var(--border);background:var(--bg2);color:var(--text2);margin-left:6px">
+            <select onchange="event.stopPropagation();setPrimordialDialect(this.value)" onclick="event.stopPropagation()" title="Which dialect this character speaks fluently - the dot above already covers understanding all four" style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));padding:1px 4px;border-radius:var(--radius);border:1px solid var(--border);background:var(--bg2);color:var(--text2);margin-left:6px">
               <option value="">Dialect: unset</option>
               ${PRIMORDIAL_DIALECTS.map(d => `<option value="${d}" ${currentChar.primordialDialect===d?'selected':''}>${d}</option>`).join('')}
             </select>` : '';
@@ -15460,7 +15460,7 @@ function renderToolLanguageProfsBlock() {
       const abilKey = getToolAbility(n);
       const { total, breakdown } = computeToolModifier(n, isProficient);
       const totalStr = total === null ? '-' : (total>=0?'+':'') + total;
-      const ownedTag = !isProficient ? '<span style="color:var(--text3);font-size:9px;margin-left:4px" title="In your inventory, but not proficient">(owned)</span>' : '';
+      const ownedTag = !isProficient ? '<span style="color:var(--text3);font-size:max(9px,var(--fmin,0px));margin-left:4px" title="In your inventory, but not proficient">(owned)</span>' : '';
       return `
         <div class="skill-row">
           <div class="skill-dots">
@@ -15473,7 +15473,7 @@ function renderToolLanguageProfsBlock() {
     };
     const allRows = proficientTools.sort().map(n => renderRow(n, true)).join('')
       + ownedNonProficientTools.sort().map(n => renderRow(n, false)).join('');
-    toolSummaryEl.innerHTML = (allRows || '<div style="color:var(--text3);font-family:var(--font-body);font-size:11px;padding:4px 0">None selected - tap to choose</div>') + pendingHtml;
+    toolSummaryEl.innerHTML = (allRows || '<div style="color:var(--text3);font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));padding:4px 0">None selected - tap to choose</div>') + pendingHtml;
   }
 
   const allLangNames = Object.values(SRD_LANGUAGE_CATEGORIES).flat()
@@ -15482,13 +15482,13 @@ function renderToolLanguageProfsBlock() {
   const langSummaryEl = document.getElementById('lang-profs-summary');
   if (langSummaryEl) {
     const pendingHtml = (currentChar._pendingLanguageChoices||[]).length
-      ? `<div style="color:var(--gold);padding:4px 0;font-family:var(--font-ui);font-size:10px">⚠ Pending choice: ${currentChar._pendingLanguageChoices.map(p=>p.text).join(', ')}</div>` : '';
+      ? `<div style="color:var(--gold);padding:4px 0;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px))">⚠ Pending choice: ${currentChar._pendingLanguageChoices.map(p=>p.text).join(', ')}</div>` : '';
     langSummaryEl.innerHTML = (activeLangs.length
       ? activeLangs.sort().map(n => {
           const label = n === 'Primordial' && currentChar.primordialDialect ? `${n} (${currentChar.primordialDialect})` : n;
           return `<div class="skill-row"><span class="skill-name" style="padding-left:16px">${label}</span></div>`;
         }).join('')
-      : '<div style="color:var(--text3);font-family:var(--font-body);font-size:11px;padding:4px 0">None selected - tap to choose</div>') + pendingHtml;
+      : '<div style="color:var(--text3);font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));padding:4px 0">None selected - tap to choose</div>') + pendingHtml;
   }
 }
 window.renderToolLanguageProfsBlock = renderToolLanguageProfsBlock;
@@ -16747,9 +16747,9 @@ function renderHPMethods() {
       <input type="radio" name="hp-method" value="${m.key}" ${isSelected ? 'checked' : ''}
         style="margin-top:2px;accent-color:var(--gold)" onchange="selectHPMethod('${m.key}')"/>
       <div style="flex:1">
-        <div style="font-family:var(--font-ui);font-size:11px;color:${isSelected ? 'var(--gold)' : 'var(--text)'};letter-spacing:.5px">${m.label}</div>
-        <div style="font-family:var(--font-body);font-size:12px;color:var(--text3);margin-top:2px">${m.desc}${m.key === 'maximum' ? ` <span style="color:var(--red);font-weight:700">⚠ CHECK WITH YOUR DM</span>` : ''}</div>
-        <div style="font-family:var(--font-ui);font-size:10px;color:var(--accent);margin-top:3px">${hpMethodFormula(m.key)}</div>
+        <div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:${isSelected ? 'var(--gold)' : 'var(--text)'};letter-spacing:.5px">${m.label}</div>
+        <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3);margin-top:2px">${m.desc}${m.key === 'maximum' ? ` <span style="color:var(--red);font-weight:700">⚠ CHECK WITH YOUR DM</span>` : ''}</div>
+        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent);margin-top:3px">${hpMethodFormula(m.key)}</div>
         ${m.key === 'roll' && isSelected ? renderHPRollInputs() : ''}
       </div>
     `;
@@ -16771,7 +16771,7 @@ function renderHPRollInputs() {
   const classes = getAllClasses();
   if (!currentChar.hpRolls) currentChar.hpRolls = {};
   if (level < 2) {
-    return `<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-top:8px">Nothing to enter yet - level 1 always uses the hit die maximum.</div>`;
+    return `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:8px">Nothing to enter yet - level 1 always uses the hit die maximum.</div>`;
   }
   let rows = '';
   for (let lv = 2; lv <= level; lv++) {
@@ -16779,14 +16779,14 @@ function renderHPRollInputs() {
     const hd = getHitDieForClass(cls);
     const val = currentChar.hpRolls[lv] ?? '';
     rows += `<div style="display:flex;align-items:center;gap:6px">
-      <span style="font-family:var(--font-ui);font-size:9px;color:var(--text3);width:44px">Lv ${lv}</span>
+      <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);width:44px">Lv ${lv}</span>
       <input type="number" min="1" max="${hd}" value="${val}" placeholder="1–${hd}"
-        class="info-input" style="width:60px;font-size:11px;text-align:center;padding:3px 4px"
+        class="info-input" style="width:60px;font-size:max(11px,var(--fmin,0px));text-align:center;padding:3px 4px"
         onchange="setHPRoll(${lv}, this.value)" onclick="event.stopPropagation()"/>
     </div>`;
   }
   return `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px" onclick="event.stopPropagation()">
-    <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:.5px;margin-bottom:2px">ENTER WHAT YOU ROLLED, PER LEVEL</div>
+    <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;margin-bottom:2px">ENTER WHAT YOU ROLLED, PER LEVEL</div>
     ${rows}
   </div>`;
 }
@@ -17181,20 +17181,20 @@ function updateHDDisplay() {
     const row = document.createElement('div');
     row.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap';
     row.innerHTML = `
-      <span style="font-family:var(--font-ui);font-size:11px;color:var(--gold);min-width:70px">${classes.length > 1 ? clsName + ' ' : ''}${total}d${die}</span>
-      <span style="font-family:var(--font-ui);font-size:11px;color:${available>0?'var(--text2)':'var(--text3)'};white-space:nowrap">${available} available (${used}/${total} spent)</span>
+      <span style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--gold);min-width:70px">${classes.length > 1 ? clsName + ' ' : ''}${total}d${die}</span>
+      <span style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:${available>0?'var(--text2)':'var(--text3)'};white-space:nowrap">${available} available (${used}/${total} spent)</span>
       <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;margin-left:auto">
-        <button class="sp-del-btn" style="opacity:1;font-size:14px" onclick="adjustHitDiceUsed('${clsKey}',-1)" title="Restore a ${clsName} hit die">−</button>
-        <input type="number" min="0" max="${total}" value="${used}" style="width:48px;font-size:12px;text-align:center;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);padding:2px"
+        <button class="sp-del-btn" style="opacity:1;font-size:max(14px,var(--fmin,0px))" onclick="adjustHitDiceUsed('${clsKey}',-1)" title="Restore a ${clsName} hit die">−</button>
+        <input type="number" min="0" max="${total}" value="${used}" style="width:48px;font-size:max(12px,var(--fmin,0px));text-align:center;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);padding:2px"
           onchange="setHitDiceUsed('${clsKey}',parseInt(this.value)||0)" title="${clsName} hit dice spent"/>
-        <button class="sp-del-btn" style="opacity:1;font-size:14px" onclick="adjustHitDiceUsed('${clsKey}',1)" title="Mark a ${clsName} hit die as spent">+</button>
+        <button class="sp-del-btn" style="opacity:1;font-size:max(14px,var(--fmin,0px))" onclick="adjustHitDiceUsed('${clsKey}',1)" title="Mark a ${clsName} hit die as spent">+</button>
       </div>
     `;
     rowsEl.appendChild(row);
   });
 
   if (!rowsEl.children.length) {
-    rowsEl.innerHTML = '<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3)">Select a class to track hit dice</div>';
+    rowsEl.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3)">Select a class to track hit dice</div>';
   }
 }
 
@@ -17247,7 +17247,7 @@ function renderConditions() {
   }
 
   const infoIcon = (cond) => (typeof CONDITION_INFO !== 'undefined' && CONDITION_INFO[cond])
-    ? `<span onclick="event.stopPropagation();openConditionInfoModal('${cond.replace(/'/g,"\\'")}')" style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin:-8px -6px -8px auto;cursor:pointer;flex-shrink:0" title="What does ${cond} do?"><span style="font-size:14px;width:18px;height:18px;border-radius:50%;border:1.5px solid currentColor;opacity:.7;display:inline-flex;align-items:center;justify-content:center;pointer-events:none">i</span></span>`
+    ? `<span onclick="event.stopPropagation();openConditionInfoModal('${cond.replace(/'/g,"\\'")}')" style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin:-8px -6px -8px auto;cursor:pointer;flex-shrink:0" title="What does ${cond} do?"><span style="font-size:max(14px,var(--fmin,0px));width:18px;height:18px;border-radius:50%;border:1.5px solid currentColor;opacity:.7;display:inline-flex;align-items:center;justify-content:center;pointer-events:none">i</span></span>`
     : '';
 
   for (const cond of CONDITIONS_5E) {
@@ -17529,7 +17529,7 @@ function openGlossaryTermModal(key) {
   document.getElementById('glossary-term-title').textContent = info.name;
   document.getElementById('glossary-term-source').textContent = info.source || '';
   const editPencil = isDM
-    ? `<div style="text-align:right;margin-bottom:4px"><span style="cursor:pointer;color:var(--text3);font-size:11px" title="Edit RAW text" onclick="openTextOverrideModal(${JSON.stringify(overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(info.name + ' - Glossary').replace(/"/g,'&quot;')},${JSON.stringify(effectiveHtml).replace(/"/g,'&quot;')})">✎ Edit RAW text</span></div>`
+    ? `<div style="text-align:right;margin-bottom:4px"><span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px))" title="Edit RAW text" onclick="openTextOverrideModal(${JSON.stringify(overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(info.name + ' - Glossary').replace(/"/g,'&quot;')},${JSON.stringify(effectiveHtml).replace(/"/g,'&quot;')})">✎ Edit RAW text</span></div>`
     : '';
   document.getElementById('glossary-term-body').innerHTML = editPencil + linkifyGlossaryTerms(bodyHtml, info.name);
   openModal('glossary-term-modal', true);
@@ -17556,10 +17556,10 @@ function renderGlossaryBrowser() {
     .sort((a, b) => a.name.localeCompare(b.name));
   list.innerHTML = entries.map(g => `
     <div style="cursor:pointer;padding:6px 8px;border-radius:var(--radius);display:flex;justify-content:space-between;align-items:center" onmouseover="this.style.background='var(--bg2)'" onmouseout="this.style.background='transparent'" onclick="openGlossaryTermModal('${g.name.toLowerCase().replace(/'/g,"\\'")}')">
-      <span style="font-family:var(--font-body);font-size:13px;color:var(--text)">${g.name}</span>
-      <span style="font-family:var(--font-ui);font-size:8px;color:var(--text3);letter-spacing:.5px">${g.source}</span>
+      <span style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text)">${g.name}</span>
+      <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px">${g.source}</span>
     </div>
-  `).join('') || `<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);text-align:center;padding:8px">No matching terms</div>`;
+  `).join('') || `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);text-align:center;padding:8px">No matching terms</div>`;
 }
 window.renderGlossaryBrowser = renderGlossaryBrowser;
 
@@ -18439,7 +18439,7 @@ function renderResistances() {
       const pill = document.createElement('div');
       pill.className = 'resist-pill' + (state ? ' ' + state : '');
       const label = state ? RESIST_STATE_LABEL[state] : '';
-      pill.innerHTML = `<div class="resist-dot"></div>${type}${label ? ` <span style="opacity:.75;font-size:9px">(${label}.)</span>` : ''}`;
+      pill.innerHTML = `<div class="resist-dot"></div>${type}${label ? ` <span style="opacity:.75;font-size:max(9px,var(--fmin,0px))">(${label}.)</span>` : ''}`;
       const sourceText = state ? getResistanceSourceText(key) : '';
       pill.title = state
         ? `${type}: ${state.charAt(0).toUpperCase()+state.slice(1)}${sourceText ? ' - ' + sourceText : ''} - click to change`
@@ -18476,7 +18476,7 @@ function renderResistSummary() {
 
   el.innerHTML = pills.length
     ? pills.join('')
-    : `<span style="font-family:var(--font-ui);font-size:10px;color:var(--text3)">None set - click Edit to add</span>`;
+    : `<span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3)">None set - click Edit to add</span>`;
 }
 
 // Returns { conditionName: 'resistant'|'immune' }, migrating the old
@@ -18524,7 +18524,7 @@ function renderConditionImmunities() {
       const pill = document.createElement('div');
       pill.className = 'condition-pill' + (state === 'immune' ? ' active' : state === 'resistant' ? ' resistant' : '');
       const label = state ? CONDITION_STATE_LABEL[state] : '';
-      pill.innerHTML = `<div class="condition-dot"></div>${cond}${label ? ` <span style="opacity:.75;font-size:9px">(${label}.)</span>` : ''}`;
+      pill.innerHTML = `<div class="condition-dot"></div>${cond}${label ? ` <span style="opacity:.75;font-size:max(9px,var(--fmin,0px))">(${label}.)</span>` : ''}`;
       pill.title = state ? `${cond}: ${state === 'immune' ? 'Immune' : 'Advantage on saves'} - click to change` : `${cond} - click to set`;
       pill.onclick = () => cycleConditionState(cond);
       grid.appendChild(pill);
@@ -19205,7 +19205,7 @@ function renderCurrencyContainerPicker() {
   wrap.innerHTML = `
     <select onchange="updateCurrencyContainer(this.value)"
       title="Store coins in a container - their weight then no longer counts toward your carrying capacity"
-      style="font-family:var(--font-ui);font-size:9px;background:var(--bg3);color:${containerUid?'var(--accent)':'var(--text3)'};border:1px solid var(--border);border-radius:3px;padding:1px 2px;max-width:80px">
+      style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));background:var(--bg3);color:${containerUid?'var(--accent)':'var(--text3)'};border:1px solid var(--border);border-radius:3px;padding:1px 2px;max-width:80px">
       <option value=""${containerUid?'':' selected'}>Carried</option>
       ${ownedContainers.map(({item}) => `<option value="${item._uid}"${containerUid===item._uid?' selected':''}>${getItemDisplayName(item).replace(/"/g,'&quot;')}</option>`).join('')}
     </select>`;
@@ -19318,7 +19318,7 @@ function renderGearBrowser() {
   if (count) count.textContent = `${filtered.length} of ${SRD_GEAR.length} items`;
 
   if (!filtered.length) {
-    list.innerHTML = '<div style="color:var(--text3);font-family:var(--font-ui);font-size:11px;padding:16px;text-align:center">No gear matches.</div>';
+    list.innerHTML = '<div style="color:var(--text3);font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));padding:16px;text-align:center">No gear matches.</div>';
     return;
   }
 
@@ -19328,8 +19328,8 @@ function renderGearBrowser() {
   list.innerHTML = filtered.slice(0, 200).map(g => `
     <div style="display:flex;align-items:center;gap:8px;padding:6px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);cursor:pointer" onclick="openToolDetailModal('${g.name.replace(/'/g,"\\'")}')">
       <div style="flex:1;min-width:0">
-        <div style="font-family:var(--font-ui);font-size:11px;font-weight:600;color:var(--text)">${g.name}</div>
-        <div style="font-family:var(--font-ui);font-size:8px;color:var(--text3);margin-top:1px">${g.category}${g.weight?' · '+g.weight:''}${g.value?' · '+g.value:''}</div>
+        <div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:600;color:var(--text)">${g.name}</div>
+        <div style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);margin-top:1px">${g.category}${g.weight?' · '+g.weight:''}${g.value?' · '+g.value:''}</div>
       </div>
       <span style="font-family:var(--font-ui);font-size:16px;color:var(--accent);flex-shrink:0;cursor:pointer;padding:2px 8px" onclick="event.stopPropagation();${clickFn}('${g.key}')" title="${iconTitle}">${icon}</span>
     </div>
@@ -19959,7 +19959,7 @@ function renderWeaponMasteryModal() {
   for (const w of weapons) {
     const group = `${w.type} ${w.list}`;
     if (group !== lastGroup) {
-      html += `<div style="font-family:var(--font-label);font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.8px;text-transform:uppercase;margin:${html?'14px':'0'} 0 6px">${ORDINALS[group]||group}</div>`;
+      html += `<div style="font-family:var(--font-label);font-size:max(10px,var(--fmin,0px));font-weight:700;color:var(--text3);letter-spacing:.8px;text-transform:uppercase;margin:${html?'14px':'0'} 0 6px">${ORDINALS[group]||group}</div>`;
       lastGroup = group;
     }
 
@@ -19972,13 +19972,13 @@ function renderWeaponMasteryModal() {
     html += `<div style="display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border)">
       <div>
         <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap">
-          <span style="font-family:var(--font-title);font-size:13px;font-weight:600;color:${isSel?'var(--accent)':'var(--text)'}">${w.name}</span>
-          ${w.mastery ? `<span style="font-family:var(--font-ui);font-size:10px;color:var(--gold);font-weight:700">${w.mastery}</span>` : '<span style="font-family:var(--font-ui);font-size:10px;color:var(--text3)">no mastery</span>'}
+          <span style="font-family:var(--font-title);font-size:max(13px,var(--fmin,0px));font-weight:600;color:${isSel?'var(--accent)':'var(--text)'}">${w.name}</span>
+          ${w.mastery ? `<span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--gold);font-weight:700">${w.mastery}</span>` : '<span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3)">no mastery</span>'}
         </div>
-        <div style="font-family:var(--font-body);font-size:11px;color:var(--text3);margin-top:2px;line-height:1.4">
+        <div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text3);margin-top:2px;line-height:1.4">
           ${dmg}${w.range ? ` · ${w.range}` : ''}${props ? ` · ${props}` : ''}
         </div>
-        ${w.mastery ? `<div style="font-family:var(--font-body);font-size:11px;color:var(--text2);margin-top:3px"><span style="color:var(--gold);font-weight:600">${w.mastery}:</span> ${getWeaponMasteryDesc(w.mastery, w.mastery_desc)}</div>` : ''}
+        ${w.mastery ? `<div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text2);margin-top:3px"><span style="color:var(--gold);font-weight:600">${w.mastery}:</span> ${getWeaponMasteryDesc(w.mastery, w.mastery_desc)}</div>` : ''}
       </div>
       <button class="tbtn" style="flex-shrink:0;min-width:72px;${isSel?'background:var(--accent);color:#000;font-weight:700':isFull?'opacity:.4;cursor:not-allowed;':''}"
         ${isFull ? '' : `onclick="toggleWeaponMasteryPick('${_wmModalDefId}','${safeN}',${max})"`}>
@@ -19987,7 +19987,7 @@ function renderWeaponMasteryModal() {
     </div>`;
   }
 
-  if (!html) html = `<div style="font-family:var(--font-body);font-size:12px;color:var(--text3);padding:20px;text-align:center">No weapons match</div>`;
+  if (!html) html = `<div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3);padding:20px;text-align:center">No weapons match</div>`;
   body.innerHTML = html;
 }
 window.renderWeaponMasteryModal = renderWeaponMasteryModal;
@@ -20082,7 +20082,7 @@ function renderLuClassTabs() {
   wrap.innerHTML = scClasses.map(c => {
     const name = c.cls.charAt(0).toUpperCase() + c.cls.slice(1);
     const active = c.cls === _luSelectedClass;
-    return `<button class="tbtn" style="font-size:10px;padding:5px 12px;flex:1;${active ? 'background:var(--accent);color:#000;font-weight:700' : ''}" onclick="setLuClass('${c.cls}')">${name}</button>`;
+    return `<button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:5px 12px;flex:1;${active ? 'background:var(--accent);color:#000;font-weight:700' : ''}" onclick="setLuClass('${c.cls}')">${name}</button>`;
   }).join('');
 }
 
@@ -20107,8 +20107,8 @@ window.setLuMode = setLuMode;
 function updateLuModeTabs() {
   const spellTab   = document.getElementById('lu-tab-spell');
   const cantripTab = document.getElementById('lu-tab-cantrip');
-  if (spellTab)   spellTab.style.cssText   = `font-size:10px;padding:5px 12px;flex:1;${_luMode==='spell'  ?'background:var(--accent);color:#000;font-weight:700':''}`;
-  if (cantripTab) cantripTab.style.cssText = `font-size:10px;padding:5px 12px;flex:1;${_luMode==='cantrip'?'background:var(--accent);color:#000;font-weight:700':''}`;
+  if (spellTab)   spellTab.style.cssText   = `font-size:max(10px,var(--fmin,0px));padding:5px 12px;flex:1;${_luMode==='spell'  ?'background:var(--accent);color:#000;font-weight:700':''}`;
+  if (cantripTab) cantripTab.style.cssText = `font-size:max(10px,var(--fmin,0px));padding:5px 12px;flex:1;${_luMode==='cantrip'?'background:var(--accent);color:#000;font-weight:700':''}`;
 }
 
 function _getLuSpellClass() {
@@ -20336,23 +20336,23 @@ function renderLevelUpSpellList() {
   const isFull = !_luReplaceKey && current.length >= cap;
 
   if (!eligible.length && !grantedEntries.length) {
-    body.innerHTML = `<div style="font-family:var(--font-body);font-size:12px;color:var(--text3);padding:20px;text-align:center">No eligible ${_luMode === 'cantrip' ? 'cantrips' : 'spells'} found</div>`;
+    body.innerHTML = `<div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3);padding:20px;text-align:center">No eligible ${_luMode === 'cantrip' ? 'cantrips' : 'spells'} found</div>`;
     return;
   }
 
   let html = '';
 
   if (grantedEntries.length) {
-    html += `<div style="font-family:var(--font-label);font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.8px;text-transform:uppercase;margin:4px 0 6px">Already Granted</div>`;
+    html += `<div style="font-family:var(--font-label);font-size:max(10px,var(--fmin,0px));font-weight:700;color:var(--text3);letter-spacing:.8px;text-transform:uppercase;margin:4px 0 6px">Already Granted</div>`;
     for (const { sp, cat } of grantedEntries) {
       const style = GRANT_STYLES[cat];
       const safeName = sp.name.replace(/'/g,"\\'");
       html += `<div style="display:flex;align-items:start;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);opacity:.75">
         <div style="flex:1;min-width:0;cursor:pointer" onclick="openSpellDetailModal('${sp.key}','${safeName}')">
-          <div style="font-family:var(--font-title);font-size:12px;font-weight:600;color:var(--text);text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px">${sp.name}</div>
-          <div style="font-family:var(--font-body);font-size:11px;color:var(--text3);margin-top:2px;line-height:1.4">${sp.desc||''}</div>
+          <div style="font-family:var(--font-title);font-size:max(12px,var(--fmin,0px));font-weight:600;color:var(--text);text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px">${sp.name}</div>
+          <div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text3);margin-top:2px;line-height:1.4">${sp.desc||''}</div>
         </div>
-        <span style="font-family:var(--font-ui);font-size:9px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:${style.color};border:1px solid ${style.color};border-radius:4px;padding:3px 7px;flex-shrink:0">✓ ${style.label}</span>
+        <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:${style.color};border:1px solid ${style.color};border-radius:4px;padding:3px 7px;flex-shrink:0">✓ ${style.label}</span>
       </div>`;
     }
   }
@@ -20367,9 +20367,9 @@ function renderLevelUpSpellList() {
   const ORDINALS = ['','1st','2nd','3rd','4th','5th','6th','7th','8th','9th'];
   for (const lv of Object.keys(byLevel).sort((a,b) => a-b)) {
     if (_luMode !== 'cantrip') {
-      html += `<div style="font-family:var(--font-label);font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.8px;text-transform:uppercase;margin:${html?'12px':'4px'} 0 6px">${ORDINALS[lv]} Level</div>`;
+      html += `<div style="font-family:var(--font-label);font-size:max(10px,var(--fmin,0px));font-weight:700;color:var(--text3);letter-spacing:.8px;text-transform:uppercase;margin:${html?'12px':'4px'} 0 6px">${ORDINALS[lv]} Level</div>`;
     } else if (grantedEntries.length) {
-      html += `<div style="font-family:var(--font-label);font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.8px;text-transform:uppercase;margin:12px 0 6px">Selectable</div>`;
+      html += `<div style="font-family:var(--font-label);font-size:max(10px,var(--fmin,0px));font-weight:700;color:var(--text3);letter-spacing:.8px;text-transform:uppercase;margin:12px 0 6px">Selectable</div>`;
     }
     for (const sp of byLevel[lv]) {
       const safeKey = sp.key.replace(/'/g,"\\'");
@@ -20380,10 +20380,10 @@ function renderLevelUpSpellList() {
       const clickable = _luReplaceKey || !isFull;
       html += `<div style="display:flex;align-items:start;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)">
         <div style="flex:1;min-width:0;cursor:pointer" onclick="openSpellDetailModal('${safeKey}','${safeName}')">
-          <div style="font-family:var(--font-title);font-size:12px;font-weight:600;color:var(--text);text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px">${sp.name}</div>
-          <div style="font-family:var(--font-body);font-size:11px;color:var(--text3);margin-top:2px;line-height:1.4">${sp.desc||''}</div>
+          <div style="font-family:var(--font-title);font-size:max(12px,var(--fmin,0px));font-weight:600;color:var(--text);text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px">${sp.name}</div>
+          <div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text3);margin-top:2px;line-height:1.4">${sp.desc||''}</div>
         </div>
-        ${clickable ? `<button class="tbtn" style="flex-shrink:0;font-size:10px;padding:4px 10px;${_luReplaceKey?'background:var(--accent);color:#000;font-weight:700':''}" onclick="event.stopPropagation();luAddSpell('${safeKey}')">${_luReplaceKey ? '✓ Swap In' : '+ Add'}</button>` : `<span style="font-family:var(--font-ui);font-size:10px;color:var(--text3);flex-shrink:0;padding:4px 10px">At cap</span>`}
+        ${clickable ? `<button class="tbtn" style="flex-shrink:0;font-size:max(10px,var(--fmin,0px));padding:4px 10px;${_luReplaceKey?'background:var(--accent);color:#000;font-weight:700':''}" onclick="event.stopPropagation();luAddSpell('${safeKey}')">${_luReplaceKey ? '✓ Swap In' : '+ Add'}</button>` : `<span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);flex-shrink:0;padding:4px 10px">At cap</span>`}
       </div>`;
     }
   }
@@ -20398,11 +20398,11 @@ function renderLuCurrentList() {
   list.innerHTML = current.map(s => {
     const isReplacing = s.key === _luReplaceKey;
     const safeKey = s.key.replace(/'/g,"\\'");
-    return `<span style="display:inline-flex;align-items:center;gap:4px;background:var(--bg3);border:1px solid ${isReplacing?'var(--red)':'var(--border)'};border-radius:4px;padding:2px 4px 2px 8px;margin:2px;font-size:10px;font-family:var(--font-body);color:${isReplacing?'var(--red)':'var(--text2)'}">
+    return `<span style="display:inline-flex;align-items:center;gap:4px;background:var(--bg3);border:1px solid ${isReplacing?'var(--red)':'var(--border)'};border-radius:4px;padding:2px 4px 2px 8px;margin:2px;font-size:max(10px,var(--fmin,0px));font-family:var(--font-body);color:${isReplacing?'var(--red)':'var(--text2)'}">
       <span onclick="luSetReplace('${safeKey}')" style="cursor:pointer" title="Click to replace this spell">${s.name}${isReplacing?' ×':''}</span>
       <span onclick="luRemoveSpell('${safeKey}')" style="cursor:pointer;color:var(--text3);padding:0 3px" title="Remove without replacing">✕</span>
     </span>`;
-  }).join('') || `<span style="font-size:11px;color:var(--text3);font-family:var(--font-body)">No ${_luMode === 'cantrip' ? 'cantrips' : 'spells'} yet</span>`;
+  }).join('') || `<span style="font-size:max(11px,var(--fmin,0px));color:var(--text3);font-family:var(--font-body)">No ${_luMode === 'cantrip' ? 'cantrips' : 'spells'} yet</span>`;
 }
 window.renderLuCurrentList = renderLuCurrentList;
 
@@ -20498,12 +20498,12 @@ function openSlotOverrideModal() {
     const row = document.createElement('div');
     row.style.cssText = 'display:flex;align-items:center;gap:10px';
     row.innerHTML = `
-      <span style="font-family:var(--font-ui);font-size:10px;color:var(--text2);width:30px">${ORDINALS[lvl]}</span>
-      <span style="font-family:var(--font-ui);font-size:10px;color:var(--text3);flex:1">Default: ${defaultVal}</span>
+      <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);width:30px">${ORDINALS[lvl]}</span>
+      <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);flex:1">Default: ${defaultVal}</span>
       <input type="number" min="0" max="20" id="slot-ov-${lvl}"
         value="${overrideVal}"
         placeholder="${defaultVal}"
-        style="width:60px;padding:4px 6px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);font-family:var(--font-ui);font-size:12px;text-align:center"
+        style="width:60px;padding:4px 6px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px));text-align:center"
       />`;
     body.appendChild(row);
   }
@@ -20588,7 +20588,7 @@ function _renderSpellSlotsInner() {
       renderPactMagicSlots(container, warlockEntry.levels?.length || 0);
     }
     if (!hasAny && !hasWarlock) {
-      container.innerHTML = '<div style="font-family:var(--font-ui);font-size:10px;color:var(--text2);padding:10px 0;letter-spacing:.5px;text-align:center">No spell slots at this level combination</div>';
+      container.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);padding:10px 0;letter-spacing:.5px;text-align:center">No spell slots at this level combination</div>';
     }
     return;
   }
@@ -20631,7 +20631,7 @@ function _renderSpellSlotsInner() {
     slots = SLOTS_THIRD[level] || [];
   }
   if (!slots.length) {
-    container.innerHTML = '<div style="font-family:var(--font-ui);font-size:10px;color:var(--text2);padding:10px 0;letter-spacing:.5px;text-align:center">No spell slots - select a spellcasting class</div>';
+    container.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);padding:10px 0;letter-spacing:.5px;text-align:center">No spell slots - select a spellcasting class</div>';
     return;
   }
 
@@ -20651,7 +20651,7 @@ function renderPactMagicSlots(container, level) {
   const totalSlots = pactSlots[0] || 0;
 
   if (!totalSlots) {
-    container.innerHTML = '<div style="font-family:var(--font-ui);font-size:10px;color:var(--text2);padding:10px 0;letter-spacing:.5px;text-align:center">No Pact Magic slots at this level</div>';
+    container.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);padding:10px 0;letter-spacing:.5px;text-align:center">No Pact Magic slots at this level</div>';
     return;
   }
 
@@ -20660,10 +20660,10 @@ function renderPactMagicSlots(container, level) {
   header.innerHTML = `
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border2)">
       <div>
-        <span style="font-family:var(--font-ui);font-size:11px;color:var(--gold);letter-spacing:1px;text-transform:uppercase">Pact Magic</span>
-        <span style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-left:8px">${ORDINALS[slotLevel]}-level slots</span>
+        <span style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--gold);letter-spacing:1px;text-transform:uppercase">Pact Magic</span>
+        <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-left:8px">${ORDINALS[slotLevel]}-level slots</span>
       </div>
-      <span style="font-family:var(--font-ui);font-size:9px;color:var(--action-short-rest);letter-spacing:.5px;text-transform:uppercase;border:1px solid var(--action-short-rest);padding:1px 6px;border-radius:3px">Short Rest</span>
+      <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--action-short-rest);letter-spacing:.5px;text-transform:uppercase;border:1px solid var(--action-short-rest);padding:1px 6px;border-radius:3px">Short Rest</span>
     </div>
   `;
   container.appendChild(header);
@@ -20671,7 +20671,7 @@ function renderPactMagicSlots(container, level) {
 
   // Recovery note
   const note = document.createElement('div');
-  note.style.cssText = 'font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-top:8px;letter-spacing:.5px;line-height:1.6';
+  note.style.cssText = 'font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:8px;letter-spacing:.5px;line-height:1.6';
   note.textContent = `${totalSlots} slot${totalSlots > 1 ? 's' : ''} · ${ORDINALS[slotLevel]} level · Recover on Short or Long Rest`;
   container.appendChild(note);
 }
@@ -21994,9 +21994,9 @@ function renderClassManageBar() {
       : `All ${label} spells and cantrips ${verb}`;
     return `
       <button class="tbtn" style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:6px 12px;min-width:120px;${warn ? 'border-color:var(--amber);background:rgba(240,180,60,.08)' : ''}" onclick="${action}" title="${title.replace(/"/g,'&quot;')}">
-        <span style="font-family:var(--font-ui);font-size:10px;font-weight:700;letter-spacing:.3px;display:flex;align-items:center;gap:5px;${warn ? 'color:var(--amber)' : ''}">${warn ? '⚠ ' : ''}${label}</span>
-        <span style="font-family:var(--font-ui);font-size:9px;color:${short > 0 ? 'var(--amber)' : 'var(--text3)'}">${current}/${max} ${verb}</span>
-        ${cantripsMax > 0 ? `<span style="font-family:var(--font-ui);font-size:9px;color:${cantripShort > 0 ? 'var(--amber)' : 'var(--text3)'}">${cantripsCurrent}/${cantripsMax} cantrips</span>` : ''}
+        <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));font-weight:700;letter-spacing:.3px;display:flex;align-items:center;gap:5px;${warn ? 'color:var(--amber)' : ''}">${warn ? '⚠ ' : ''}${label}</span>
+        <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:${short > 0 ? 'var(--amber)' : 'var(--text3)'}">${current}/${max} ${verb}</span>
+        ${cantripsMax > 0 ? `<span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:${cantripShort > 0 ? 'var(--amber)' : 'var(--text3)'}">${cantripsCurrent}/${cantripsMax} cantrips</span>` : ''}
       </button>`;
   }).filter(Boolean);
 
@@ -22063,7 +22063,7 @@ function renderKnownSpells() {
     if (!_wizSubtitle) {
       _wizSubtitle = document.createElement('div');
       _wizSubtitle.id = 'sp-wiz-subtitle';
-      _wizSubtitle.style.cssText = 'font-family:var(--font-ui);font-size:9px;color:var(--text3);margin-bottom:4px;letter-spacing:.3px';
+      _wizSubtitle.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-bottom:4px;letter-spacing:.3px';
       title?.parentNode?.insertBefore(_wizSubtitle, title.nextSibling);
     }
     const _sbCount = currentChar.spells.spellbook.filter(s => s.level > 0).length;
@@ -22081,7 +22081,7 @@ function renderKnownSpells() {
     if (!_wlockSubtitle) {
       _wlockSubtitle = document.createElement('div');
       _wlockSubtitle.id = 'sp-wlock-subtitle';
-      _wlockSubtitle.style.cssText = 'font-family:var(--font-ui);font-size:9px;color:var(--text3);margin-bottom:4px;letter-spacing:.3px';
+      _wlockSubtitle.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-bottom:4px;letter-spacing:.3px';
       title?.parentNode?.insertBefore(_wlockSubtitle, title.nextSibling);
     }
     const wEntry = getAllClasses().find(e => e.class?.toLowerCase() === 'warlock');
@@ -22104,7 +22104,7 @@ function renderKnownSpells() {
     msOptions.forEach(opt => {
       const btn = document.createElement('button');
       btn.className = 'tbtn';
-      btn.style.cssText = 'font-size:9px;padding:2px 8px;color:var(--accent)';
+      btn.style.cssText = 'font-size:max(9px,var(--fmin,0px));padding:2px 8px;color:var(--accent)';
       const chosen = currentChar.spells?.featSpells?.[opt.id] || [];
       btn.textContent = `✦ ${opt.label} (${chosen.length}/${opt.maxCount})`;
       btn.onclick = () => openMagicalSecrets(opt.id, opt.label, opt.sourceLists, opt.maxCount, opt.desc, opt.cantripOnly, opt.ritualOnly, opt.levelFilter);
@@ -22135,7 +22135,7 @@ function renderKnownSpells() {
   if (cantripCount) cantripCount.textContent = cantripMax ? `${cantripCur}/${cantripMax} cantrips` : '';
 
   if (!rows.length) {
-    body.innerHTML = '<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);text-align:center;padding:12px;letter-spacing:.5px">No spells yet - use Browse Spells below to add</div>';
+    body.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);text-align:center;padding:12px;letter-spacing:.5px">No spells yet - use Browse Spells below to add</div>';
     return;
   }
 
@@ -22146,7 +22146,7 @@ function renderKnownSpells() {
   // Mutable Form active banner
   if (typeof isEffectActive === 'function' && isEffectActive('mutable_form')) {
     const mfBanner2 = document.createElement('div');
-    mfBanner2.style.cssText = 'background:rgba(45,168,109,.1);border:1px solid var(--accent);border-radius:var(--radius);padding:7px 12px;margin-bottom:10px;font-family:var(--font-ui);font-size:11px;color:var(--accent)';
+    mfBanner2.style.cssText = 'background:rgba(45,168,109,.1);border:1px solid var(--accent);border-radius:var(--radius);padding:7px 12px;margin-bottom:10px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--accent)';
     mfBanner2.innerHTML = '◉ Mutable Form Active - Touch spells with 1-action cast time have <strong>10 ft range</strong>';
     body.appendChild(mfBanner2);
   }
@@ -22346,9 +22346,9 @@ function renderKnownSpells() {
       ${(() => {
         const src = sp.source || '';
         const lbl = sp.label || '';
-        if (lbl) return '<span class="sp-tag" style="background:rgba(255,180,50,.15);color:var(--gold);border-color:rgba(255,180,50,.3);font-size:8px">' + lbl + '</span>';
-        if (sp.pipType === 'subclass' || src === 'racial' || src === 'subclass') return '<span class="sp-tag" style="background:rgba(100,200,255,.1);color:var(--accent2);border-color:rgba(100,200,255,.2);font-size:8px">RACE/CLASS</span>';
-        if (sp.pipType === 'feat-spell' || src === 'feat') return '<span class="sp-tag" style="background:rgba(255,180,50,.1);color:var(--gold);border-color:rgba(255,180,50,.2);font-size:8px">FEAT</span>';
+        if (lbl) return '<span class="sp-tag" style="background:rgba(255,180,50,.15);color:var(--gold);border-color:rgba(255,180,50,.3);font-size:max(8px,var(--fmin,0px))">' + lbl + '</span>';
+        if (sp.pipType === 'subclass' || src === 'racial' || src === 'subclass') return '<span class="sp-tag" style="background:rgba(100,200,255,.1);color:var(--accent2);border-color:rgba(100,200,255,.2);font-size:max(8px,var(--fmin,0px))">RACE/CLASS</span>';
+        if (sp.pipType === 'feat-spell' || src === 'feat') return '<span class="sp-tag" style="background:rgba(255,180,50,.1);color:var(--gold);border-color:rgba(255,180,50,.2);font-size:max(8px,var(--fmin,0px))">FEAT</span>';
         return '<div></div>';
       })()}
       ${sp.removableGrant ? `<button class="sp-del-btn" data-key="${sp.key}" data-granted="1" title="Remove granted spell">✕</button>`
@@ -22414,7 +22414,7 @@ function renderSpellbookList() {
     countEl.style.color = (max > 0 && taggedFree > max) ? 'var(--amber)' : 'var(--text3)';
   }
   if (!book.length) {
-    list.innerHTML = '<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);text-align:center;padding:6px;letter-spacing:.5px">Spellbook is empty</div>';
+    list.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);text-align:center;padding:6px;letter-spacing:.5px">Spellbook is empty</div>';
     return;
   }
   const sorted = [...book].sort((a,b) => a.level-b.level || a.name.localeCompare(b.name));
@@ -22425,12 +22425,12 @@ function renderSpellbookList() {
     row.className = 'sp-spellbook-row';
     row.style.cursor = 'pointer';
     row.innerHTML = `
-      <span style="color:var(--text3);font-size:10px;min-width:16px">${sp.level||'C'}</span>
-      <span style="flex:1;font-family:var(--font-body);font-size:12px">${sp.name}</span>
+      <span style="color:var(--text3);font-size:max(10px,var(--fmin,0px));min-width:16px">${sp.level||'C'}</span>
+      <span style="flex:1;font-family:var(--font-body);font-size:max(12px,var(--fmin,0px))">${sp.name}</span>
       ${sp.level > 0 ? `<button onclick="toggleSpellPrepared('${sp.key}')"
-        style="font-family:var(--font-ui);font-size:9px;padding:2px 7px;border-radius:10px;border:1px solid;cursor:pointer;background:none;
+        style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));padding:2px 7px;border-radius:10px;border:1px solid;cursor:pointer;background:none;
                ${isPrepared ? 'border-color:var(--accent);color:var(--accent)' : 'border-color:var(--border2);color:var(--text3)'}"
-      >${isPrepared ? '✓ PREP' : '+ PREP'}</button>` : '<span style="font-family:var(--font-ui);font-size:9px;color:var(--text3)">CANTRIP</span>'}
+      >${isPrepared ? '✓ PREP' : '+ PREP'}</button>` : '<span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3)">CANTRIP</span>'}
       <button class="sp-del-btn" style="opacity:1" onclick="removeSpellFromSpellbook('${sp.key}')">✕</button>
     `;
     // Click the row (name/level, not the PREP or delete buttons) to open the
@@ -22461,7 +22461,7 @@ function renderSpellbookSearch() {
     const row = document.createElement('div');
     row.className = 'sp-browser-row' + (inBook ? ' already-known' : '');
     row.innerHTML = `
-      <span style="font-family:var(--font-ui);font-size:9px;color:var(--text3)">${sp.level||'C'}</span>
+      <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3)">${sp.level||'C'}</span>
       <div><div class="sp-browser-name">${sp.name}</div><div class="sp-browser-school">${sp.school}</div></div>
       <div class="sp-tags">${sp.conc?'<span class="sp-tag conc">C</span>':''}${sp.ritual?'<span class="sp-tag ritual">R</span>':''}</div>
       <button class="sp-add-btn" ${inBook?'disabled':''} onclick="addSpellToSpellbook('${sp.key}')">
@@ -22572,13 +22572,13 @@ function renderSpellBrowser() {
     if (myClassOnly && charSpellClasses.length) {
       charSpellClasses.forEach(cls => {
         const pill = document.createElement('span');
-        pill.style.cssText = 'font-family:var(--font-ui);font-size:8px;letter-spacing:.5px;padding:1px 6px;border-radius:10px;border:1px solid var(--accent);color:var(--accent);text-transform:capitalize';
+        pill.style.cssText = 'font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));letter-spacing:.5px;padding:1px 6px;border-radius:10px;border:1px solid var(--accent);color:var(--accent);text-transform:capitalize';
         pill.textContent = cls;
         pillsEl.appendChild(pill);
       });
     } else if (!myClassOnly) {
       const pill = document.createElement('span');
-      pill.style.cssText = 'font-family:var(--font-ui);font-size:8px;color:var(--text3);letter-spacing:.3px';
+      pill.style.cssText = 'font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);letter-spacing:.3px';
       pill.textContent = 'Showing all classes';
       pillsEl.appendChild(pill);
     }
@@ -22660,9 +22660,9 @@ function renderSpellBrowser() {
       ${(() => {
         const src = sp.source || '';
         const lbl = sp.label || '';
-        if (lbl) return '<span class="sp-tag" style="background:rgba(255,180,50,.15);color:var(--gold);border-color:rgba(255,180,50,.3);font-size:8px">' + lbl + '</span>';
-        if (sp.pipType === 'subclass' || src === 'racial' || src === 'subclass') return '<span class="sp-tag" style="background:rgba(100,200,255,.1);color:var(--accent2);border-color:rgba(100,200,255,.2);font-size:8px">RACE/CLASS</span>';
-        if (sp.pipType === 'feat-spell' || src === 'feat') return '<span class="sp-tag" style="background:rgba(255,180,50,.1);color:var(--gold);border-color:rgba(255,180,50,.2);font-size:8px">FEAT</span>';
+        if (lbl) return '<span class="sp-tag" style="background:rgba(255,180,50,.15);color:var(--gold);border-color:rgba(255,180,50,.3);font-size:max(8px,var(--fmin,0px))">' + lbl + '</span>';
+        if (sp.pipType === 'subclass' || src === 'racial' || src === 'subclass') return '<span class="sp-tag" style="background:rgba(100,200,255,.1);color:var(--accent2);border-color:rgba(100,200,255,.2);font-size:max(8px,var(--fmin,0px))">RACE/CLASS</span>';
+        if (sp.pipType === 'feat-spell' || src === 'feat') return '<span class="sp-tag" style="background:rgba(255,180,50,.1);color:var(--gold);border-color:rgba(255,180,50,.2);font-size:max(8px,var(--fmin,0px))">FEAT</span>';
         return '';
       })()}
       <button class="sp-add-btn" ${disabled} onclick="addSpellToKnown('${sp.key}','manual')">${addLabel}</button>
@@ -22805,7 +22805,7 @@ function renderFullClassSpellList() {
   filtered.sort((a,b) => a.level-b.level || a.name.localeCompare(b.name));
 
   if (!filtered.length) {
-    list.innerHTML = `<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);text-align:center;padding:6px;letter-spacing:.5px">No spells match</div>`;
+    list.innerHTML = `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);text-align:center;padding:6px;letter-spacing:.5px">No spells match</div>`;
     return;
   }
 
@@ -22826,12 +22826,12 @@ function renderFullClassSpellList() {
     const row = document.createElement('div');
     row.className = 'sp-spellbook-row';
     row.innerHTML = `
-      <span style="color:var(--text3);font-size:10px;min-width:16px">${sp.level}</span>
-      <span style="flex:1;font-family:var(--font-body);font-size:12px">${sp.name}</span>
+      <span style="color:var(--text3);font-size:max(10px,var(--fmin,0px));min-width:16px">${sp.level}</span>
+      <span style="flex:1;font-family:var(--font-body);font-size:max(12px,var(--fmin,0px))">${sp.name}</span>
       ${isGranted
-        ? `<span style="font-family:var(--font-ui);font-size:9px;padding:2px 7px;border-radius:10px;border:1px solid var(--accent2);color:var(--accent2)">✓ Granted</span>`
+        ? `<span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));padding:2px 7px;border-radius:10px;border:1px solid var(--accent2);color:var(--accent2)">✓ Granted</span>`
         : `<button onclick="toggleFullClassListPrep('${sp.key}')"
-            style="font-family:var(--font-ui);font-size:9px;padding:2px 7px;border-radius:10px;border:1px solid;cursor:pointer;background:none;
+            style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));padding:2px 7px;border-radius:10px;border:1px solid;cursor:pointer;background:none;
                    ${isPrepared ? 'border-color:var(--accent);color:var(--accent)' : 'border-color:var(--border2);color:var(--text3)'}"
           >${isPrepared ? '✓ PREP' : '+ PREP'}</button>`}
     `;
@@ -26374,9 +26374,9 @@ function renderScalingTableHTML(table, featuresByLevel, clsKey, currentLv, subKe
   // it's given.
   const cols = table.columns;
   return `<div style="margin:8px 0">
-    <div style="font-family:var(--font-ui);font-size:9px;color:var(--accent);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px">${table.title}</div>
-    ${table.note ? `<div style="font-family:var(--font-body);font-size:10px;color:var(--text3);margin-bottom:4px">${table.note}</div>` : ''}
-    <table style="width:100%;border-collapse:collapse;font-family:var(--font-body);font-size:11px">
+    <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--accent);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px">${table.title}</div>
+    ${table.note ? `<div style="font-family:var(--font-body);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-bottom:4px">${table.note}</div>` : ''}
+    <table style="width:100%;border-collapse:collapse;font-family:var(--font-body);font-size:max(11px,var(--fmin,0px))">
       <thead>
         <tr>
           <th style="text-align:left;padding:2px 4px;color:var(--text3);font-weight:normal;border-bottom:1px solid var(--border)">Lv</th>
@@ -26410,7 +26410,7 @@ function renderScalingTableHTML(table, featuresByLevel, clsKey, currentLv, subKe
                       const isASISlot = name === 'Ability Score Improvement' || name === 'Epic Boon';
                       const choiceText = isASISlot ? getASIFeatSlotChoiceText(clsKey, row.level) : null;
                       const choiceBadge = choiceText
-                        ? ` <span style="color:var(--accent);font-size:10px">(${choiceText.replace(/[<>&]/g, ch => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[ch]))})</span>`
+                        ? ` <span style="color:var(--accent);font-size:max(10px,var(--fmin,0px))">(${choiceText.replace(/[<>&]/g, ch => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[ch]))})</span>`
                         : '';
                       return link + choiceBadge;
                     }).join(', ')
@@ -26575,7 +26575,7 @@ function renderAttacksPanel() {
   // Mutable Form active banner: +5 ft reach note
   if (typeof isEffectActive === 'function' && isEffectActive('mutable_form')) {
     const mfBanner = document.createElement('div');
-    mfBanner.style.cssText = 'background:rgba(45,168,109,.1);border:1px solid var(--accent);border-radius:var(--radius);padding:6px 12px;margin-bottom:8px;font-family:var(--font-ui);font-size:11px;color:var(--accent)';
+    mfBanner.style.cssText = 'background:rgba(45,168,109,.1);border:1px solid var(--accent);border-radius:var(--radius);padding:6px 12px;margin-bottom:8px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--accent)';
     mfBanner.innerHTML = '◉ Mutable Form Active - Melee weapon attacks have <strong>+5 ft reach</strong>';
     body.appendChild(mfBanner);
   }
@@ -26657,13 +26657,13 @@ function renderAttacksPanel() {
     </div>`;
 
     const dmgDiv = `<div style="text-align:center" title="${dmgBreakdown.replace(/"/g,'&quot;')}">
-      <div class="attack-stat" style="font-size:11px;cursor:help">${calc.dmgStr}</div>
+      <div class="attack-stat" style="font-size:max(11px,var(--fmin,0px));cursor:help">${calc.dmgStr}</div>
       <div class="attack-stat-label">Damage</div>
     </div>`;
 
     // Controls: versatile toggle, equip toggle, edit, remove
     const versatileBtn = calc.isVersatile
-      ? `<button class="tbtn" style="font-size:9px;padding:1px 5px;${entry.versatileMode?'border-color:var(--accent);color:var(--accent)':''}"
+      ? `<button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:1px 5px;${entry.versatileMode?'border-color:var(--accent);color:var(--accent)':''}"
           onclick="event.stopPropagation();toggleWeaponVersatile(${idx})" title="Toggle 2-hand grip">${entry.versatileMode?'2H':'1H'}</button>`
       : '';
 
@@ -26672,7 +26672,7 @@ function renderAttacksPanel() {
     ctrlDiv.innerHTML = `
       <div style="display:flex;gap:3px">
         ${versatileBtn}
-        <button class="tbtn" style="font-size:9px;padding:1px 5px" onclick="event.stopPropagation();openWeaponEdit(${idx})" title="Edit weapon">✎</button>
+        <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:1px 5px" onclick="event.stopPropagation();openWeaponEdit(${idx})" title="Edit weapon">✎</button>
         <button class="sp-del-btn" style="opacity:1" onclick="event.stopPropagation();removeWeapon(${idx})" title="Remove">✕</button>
       </div>
     `;
@@ -26688,10 +26688,10 @@ function renderAttacksPanel() {
       pamRow.style.cssText = 'background:var(--bg3);border:1px dashed var(--border);border-radius:var(--radius);display:grid;grid-template-columns:minmax(120px,auto) 1fr auto auto auto;gap:0 8px;align-items:center;padding:4px 8px;margin-top:3px;opacity:.85';
       const pamDmg = `1d4${calc.abilMod >= 0 ? '+' : ''}${calc.abilMod} ${phb.damage.type}`;
       pamRow.innerHTML = `
-        <div><div class="attack-name" style="font-size:11px">${entry.name||phb.name} (Polearm Master)</div>
+        <div><div class="attack-name" style="font-size:max(11px,var(--fmin,0px))">${entry.name||phb.name} (Polearm Master)</div>
         <div class="attack-sub">Bonus Action · Butt end</div></div>
         <div style="text-align:center"><div class="attack-stat">${atkStr}</div><div class="attack-stat-label">To Hit</div></div>
-        <div style="text-align:center"><div class="attack-stat" style="font-size:11px">${pamDmg}</div><div class="attack-stat-label">Damage</div></div>
+        <div style="text-align:center"><div class="attack-stat" style="font-size:max(11px,var(--fmin,0px))">${pamDmg}</div><div class="attack-stat-label">Damage</div></div>
         <div></div>`;
       rowEl.appendChild(pamRow);
     }
@@ -26716,11 +26716,11 @@ function renderAttacksPanel() {
       const offAtkStr = (offCalc.atkBonus >= 0 ? '+' : '') + offCalc.atkBonus;
       offRow.innerHTML = `
         <div>
-          <div class="attack-name" style="font-size:11px">${entry.name||phb?.name||'?'} (Off-hand)</div>
+          <div class="attack-name" style="font-size:max(11px,var(--fmin,0px))">${entry.name||phb?.name||'?'} (Off-hand)</div>
           <div class="attack-sub">Bonus Action · ${offCalc.abilityKey.toUpperCase()}${hasFightingStyle('two-weapon') ? ' · TWF +mod' : ' · No mod'}</div>
         </div>
         <div style="text-align:center"><div class="attack-stat">${offAtkStr}</div><div class="attack-stat-label">To Hit</div></div>
-        <div style="text-align:center"><div class="attack-stat" style="font-size:11px">${offCalc.dmgStr}</div><div class="attack-stat-label">Damage</div></div>`;
+        <div style="text-align:center"><div class="attack-stat" style="font-size:max(11px,var(--fmin,0px))">${offCalc.dmgStr}</div><div class="attack-stat-label">Damage</div></div>`;
       rowEl.appendChild(offRow);
     }
 
@@ -26731,14 +26731,14 @@ function renderAttacksPanel() {
       const ammoType = phb.ammo;
       const ammoCount = currentChar.ammo[ammoType] || 0;
       const ammoRow = document.createElement('div');
-      ammoRow.style.cssText = 'display:flex;align-items:center;gap:8px;padding:2px 8px 4px;font-family:var(--font-ui);font-size:10px;color:var(--text3)';
+      ammoRow.style.cssText = 'display:flex;align-items:center;gap:8px;padding:2px 8px 4px;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3)';
       ammoRow.innerHTML = `
-        <span style="min-width:80px;font-family:var(--font-ui);font-size:11px;color:var(--text2)">${AMMO_TYPES[ammoType].icon} ${AMMO_TYPES[ammoType].label}</span>
-        <button class="tbtn" style="font-size:11px;padding:1px 6px;min-width:24px" onclick="adjustAmmo('${ammoType}',-1)" title="Use 1">−</button>
-        <input type="number" min="0" value="${ammoCount}" style="width:52px;text-align:center;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:2px 4px;font-size:13px;font-weight:700;color:${ammoCount<=5?'var(--red)':'var(--text)'}"
+        <span style="min-width:80px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text2)">${AMMO_TYPES[ammoType].icon} ${AMMO_TYPES[ammoType].label}</span>
+        <button class="tbtn" style="font-size:max(11px,var(--fmin,0px));padding:1px 6px;min-width:24px" onclick="adjustAmmo('${ammoType}',-1)" title="Use 1">−</button>
+        <input type="number" min="0" value="${ammoCount}" style="width:52px;text-align:center;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:2px 4px;font-size:max(13px,var(--fmin,0px));font-weight:700;color:${ammoCount<=5?'var(--red)':'var(--text)'}"
           oninput="setAmmo('${ammoType}',parseInt(this.value)||0)"/>
-        <button class="tbtn" style="font-size:11px;padding:1px 6px;min-width:24px" onclick="adjustAmmo('${ammoType}',1)" title="Add 1">+</button>
-        <button class="tbtn" style="font-size:9px;padding:1px 5px;color:var(--text3);margin-left:4px" onclick="setAmmoMax('${ammoType}')" title="Reset to max">↺</button>
+        <button class="tbtn" style="font-size:max(11px,var(--fmin,0px));padding:1px 6px;min-width:24px" onclick="adjustAmmo('${ammoType}',1)" title="Add 1">+</button>
+        <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:1px 5px;color:var(--text3);margin-left:4px" onclick="setAmmoMax('${ammoType}')" title="Reset to max">↺</button>
       `;
       body.appendChild(ammoRow);
     }
@@ -26777,7 +26777,7 @@ function renderAttacksPanel() {
 
     if (hasAnyAttack) {
       const sep = document.createElement('div');
-      sep.style.cssText = 'font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:2px';
+      sep.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:2px';
       sep.textContent = 'Monk - Bonus Action';
       body.appendChild(sep);
     }
@@ -26797,9 +26797,9 @@ function renderAttacksPanel() {
         <div class="attack-name">Flurry of Blows</div>
         <div class="attack-sub">Bonus Action · 1 ${_fp} · 2× Unarmed · DEX or STR</div>
       </div>
-      <div style="font-family:var(--font-body);font-size:11px;color:var(--text2);padding:0 8px"><strong>Flurry of Blows.</strong> You can expend 1 ${_fp} to make <span style="color:var(--accent);font-weight:600">${fobStrikeCount}</span> Unarmed Strikes as a Bonus Action. <span style="text-decoration:underline;cursor:pointer" onclick="event.stopPropagation();openInventoryItemDetailModal({weaponKey:'unarmed_strike'},'weapon')">See full Unarmed Strike rules →</span></div>
+      <div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text2);padding:0 8px"><strong>Flurry of Blows.</strong> You can expend 1 ${_fp} to make <span style="color:var(--accent);font-weight:600">${fobStrikeCount}</span> Unarmed Strikes as a Bonus Action. <span style="text-decoration:underline;cursor:pointer" onclick="event.stopPropagation();openInventoryItemDetailModal({weaponKey:'unarmed_strike'},'weapon')">See full Unarmed Strike rules →</span></div>
       <div style="text-align:center" title="${monkAtkBreakdown.replace(/"/g,'&quot;')}"><div class="attack-stat" style="cursor:help">${atkStr}</div><div class="attack-stat-label">To Hit</div></div>
-      <div style="text-align:center" title="${monkDmgBreakdown.replace(/"/g,'&quot;')}"><div class="attack-stat" style="font-size:11px;cursor:help">1d${monkDieSize}${dmgBonus} Bludg.</div><div class="attack-stat-label">× 2 Damage</div></div>
+      <div style="text-align:center" title="${monkDmgBreakdown.replace(/"/g,'&quot;')}"><div class="attack-stat" style="font-size:max(11px,var(--fmin,0px));cursor:help">1d${monkDieSize}${dmgBonus} Bludg.</div><div class="attack-stat-label">× 2 Damage</div></div>
     `;
     body.appendChild(fobRow);
 
@@ -26814,9 +26814,9 @@ function renderAttacksPanel() {
         <div class="attack-name">Unarmed Strike (BA)</div>
         <div class="attack-sub">Bonus Action · Martial Arts · DEX or STR</div>
       </div>
-      <div style="font-family:var(--font-body);font-size:11px;color:var(--text2);padding:0 8px"><strong>Bonus Unarmed Strike.</strong> You can make an Unarmed Strike as a Bonus Action. <span style="text-decoration:underline;cursor:pointer" onclick="event.stopPropagation();openInventoryItemDetailModal({weaponKey:'unarmed_strike'},'weapon')">See full Unarmed Strike rules →</span></div>
+      <div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text2);padding:0 8px"><strong>Bonus Unarmed Strike.</strong> You can make an Unarmed Strike as a Bonus Action. <span style="text-decoration:underline;cursor:pointer" onclick="event.stopPropagation();openInventoryItemDetailModal({weaponKey:'unarmed_strike'},'weapon')">See full Unarmed Strike rules →</span></div>
       <div style="text-align:center" title="${monkAtkBreakdown.replace(/"/g,'&quot;')}"><div class="attack-stat" style="cursor:help">${atkStr}</div><div class="attack-stat-label">To Hit</div></div>
-      <div style="text-align:center" title="${monkDmgBreakdown.replace(/"/g,'&quot;')}"><div class="attack-stat" style="font-size:11px;cursor:help">1d${monkDieSize}${dmgBonus} Bludg.</div><div class="attack-stat-label">Damage</div></div>
+      <div style="text-align:center" title="${monkDmgBreakdown.replace(/"/g,'&quot;')}"><div class="attack-stat" style="font-size:max(11px,var(--fmin,0px));cursor:help">1d${monkDieSize}${dmgBonus} Bludg.</div><div class="attack-stat-label">Damage</div></div>
     `;
     body.appendChild(baRow);
   }
@@ -26844,7 +26844,7 @@ function renderAttacksPanel() {
       if (familiar?.attacks?.length) {
         if (hasAnyAttack) {
           const sep = document.createElement('div');
-          sep.style.cssText = 'font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:2px';
+          sep.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:2px';
           sep.textContent = `Familiar - ${familiar.name}`;
           body.appendChild(sep);
         }
@@ -26857,7 +26857,7 @@ function renderAttacksPanel() {
           : 'Forgo one of your attacks - familiar attacks with its Reaction';
 
         const noteRow = document.createElement('div');
-        noteRow.style.cssText = 'font-family:var(--font-body);font-size:10px;color:var(--text3);margin-bottom:6px;font-style:italic';
+        noteRow.style.cssText = 'font-family:var(--font-body);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-bottom:6px;font-style:italic';
         noteRow.textContent = actionNote;
         body.appendChild(noteRow);
 
@@ -26876,7 +26876,7 @@ function renderAttacksPanel() {
             <div class="attack-name">${atk.name}</div>
             <div class="attack-sub">${familiar.name} · ${atk.range}${hasIotCM?' · BA':' · Reaction'}</div>
           </div>`;
-          const descDiv = `<div class="attack-row-desc" style="font-family:var(--font-body);font-size:11px;color:var(--text2);padding:2px 8px;line-height:1.5">${atk.notes || ''}${dcNote}</div>`;
+          const descDiv = `<div class="attack-row-desc" style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text2);padding:2px 8px;line-height:1.5">${atk.notes || ''}${dcNote}</div>`;
           // Unlike weapon/spell attacks, a familiar's numbers come straight
           // from its own Monster Manual stat block - its own ability scores
           // and proficiency, not the character's - so the breakdown here
@@ -26884,7 +26884,7 @@ function renderAttacksPanel() {
           const atkBreakdown = `${familiar.name}'s own attack bonus (its stat block), not derived from your ability scores`;
           const dmgBreakdown = `${familiar.name}'s own ${atk.name} damage (its stat block)${atk.notes ? ' - ' + atk.notes : ''}`;
           const atkDiv = `<div style="text-align:center" title="${atkBreakdown.replace(/"/g,'&quot;')}"><div class="attack-stat" style="cursor:help">${atkStr}</div><div class="attack-stat-label">To Hit</div></div>`;
-          const dmgDiv = `<div style="text-align:center" title="${dmgBreakdown.replace(/"/g,'&quot;')}"><div class="attack-stat" style="font-size:11px;cursor:help">${atk.dmg} ${atk.dmgType}</div><div class="attack-stat-label">Damage</div></div>`;
+          const dmgDiv = `<div style="text-align:center" title="${dmgBreakdown.replace(/"/g,'&quot;')}"><div class="attack-stat" style="font-size:max(11px,var(--fmin,0px));cursor:help">${atk.dmg} ${atk.dmgType}</div><div class="attack-stat-label">Damage</div></div>`;
 
           row.innerHTML = nameDiv + descDiv + atkDiv + dmgDiv;
           body.appendChild(row);
@@ -26917,13 +26917,13 @@ function renderAttacksPanel() {
   if (dmgCantrips.length) {
     if (hasAnyAttack) {
       const div = document.createElement('div');
-      div.style.cssText = 'font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:2px';
+      div.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:2px';
       div.textContent = 'Cantrip Attacks';
       body.appendChild(div);
     }
     if (typeof isEffectActive === 'function' && isEffectActive('mutable_form')) {
       const touchBanner = document.createElement('div');
-      touchBanner.style.cssText = 'background:rgba(45,168,109,.1);border:1px solid var(--accent);border-radius:var(--radius);padding:6px 12px;margin-bottom:6px;font-family:var(--font-ui);font-size:11px;color:var(--accent)';
+      touchBanner.style.cssText = 'background:rgba(45,168,109,.1);border:1px solid var(--accent);border-radius:var(--radius);padding:6px 12px;margin-bottom:6px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--accent)';
       touchBanner.innerHTML = '◉ Mutable Form Active - Touch spells with 1-action cast time have <strong>10 ft range</strong>';
       body.appendChild(touchBanner);
     }
@@ -26999,9 +26999,9 @@ function renderAttacksPanel() {
 
       // Build invocation badges
       const invocBadges = [
-        hasAgonizing ? `<span style="font-size:9px;font-family:var(--font-ui);color:var(--gold);border:1px solid rgba(192,57,107,.4);background:rgba(192,57,107,.1);border-radius:3px;padding:1px 5px">+CHA</span>` : '',
-        hasRepelling ? `<span style="font-size:9px;font-family:var(--font-ui);color:var(--accent);border:1px solid rgba(45,168,109,.4);background:rgba(45,168,109,.1);border-radius:3px;padding:1px 5px">PUSH 10ft</span>` : '',
-        hasSpear && spearRange ? `<span style="font-size:9px;font-family:var(--font-ui);color:var(--purple);border:1px solid rgba(155,89,182,.4);background:rgba(155,89,182,.1);border-radius:3px;padding:1px 5px">${spearRange}</span>` : '',
+        hasAgonizing ? `<span style="font-size:max(9px,var(--fmin,0px));font-family:var(--font-ui);color:var(--gold);border:1px solid rgba(192,57,107,.4);background:rgba(192,57,107,.1);border-radius:3px;padding:1px 5px">+CHA</span>` : '',
+        hasRepelling ? `<span style="font-size:max(9px,var(--fmin,0px));font-family:var(--font-ui);color:var(--accent);border:1px solid rgba(45,168,109,.4);background:rgba(45,168,109,.1);border-radius:3px;padding:1px 5px">PUSH 10ft</span>` : '',
+        hasSpear && spearRange ? `<span style="font-size:max(9px,var(--fmin,0px));font-family:var(--font-ui);color:var(--purple);border:1px solid rgba(155,89,182,.4);background:rgba(155,89,182,.1);border-radius:3px;padding:1px 5px">${spearRange}</span>` : '',
       ].filter(Boolean).join(' ');
       const isAtkRoll = data.atkType==='spell'||data.atkType==='melee';
       const atkStr = spellAtk!==null
@@ -27016,7 +27016,7 @@ function renderAttacksPanel() {
       const _schoolName = phb?.school || '';
       const _schoolColor = getSpellSchoolColor(_schoolName);
       const _schoolAbbr = SPELL_SCHOOL_ABBR[_schoolName] || '';
-      const schoolBadge = _schoolAbbr ? `<span style="display:flex;align-items:center;gap:3px;font-size:8px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:${_schoolColor}" title="${_schoolName}">${typeof schoolSigilSVG === 'function' && schoolSigilSVG(_schoolName, 11) || `<span style="width:6px;height:6px;border-radius:50%;background:${_schoolColor};display:inline-block;flex-shrink:0"></span>`}${_schoolAbbr}</span>` : '';
+      const schoolBadge = _schoolAbbr ? `<span style="display:flex;align-items:center;gap:3px;font-size:max(8px,var(--fmin,0px));font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:${_schoolColor}" title="${_schoolName}">${typeof schoolSigilSVG === 'function' && schoolSigilSVG(_schoolName, 11) || `<span style="width:6px;height:6px;border-radius:50%;background:${_schoolColor};display:inline-block;flex-shrink:0"></span>`}${_schoolAbbr}</span>` : '';
 
       const row = document.createElement('div');
       row.className = 'attack-row';
@@ -27028,14 +27028,17 @@ function renderAttacksPanel() {
           <div class="attack-name">${name}</div>
           <div class="attack-sub">${data.atkType==='melee'?'Melee Spell Attack':data.atkType==='spell'?'Ranged Spell Attack':saveLabel}</div>
         </div>
-        <div style="font-family:var(--font-body);font-size:11px;color:var(--text2);padding:0 12px;line-height:1.4;align-self:center">${phb?.desc ? phb.desc.slice(0,110)+(phb.desc.length>110?'…':'') : ''}${invocBadges ? `<div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap">${invocBadges}</div>` : ''}</div>
+        <div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text2);padding:0 12px;line-height:1.4;align-self:center">${phb?.desc ? phb.desc.slice(0,110)+(phb.desc.length>110?'…':'') : ''}${invocBadges ? `<div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap">${invocBadges}</div>` : ''}</div>
         <div style="text-align:center" title="${(isAtkRoll?spellAtkBreakdown:spellDCBreakdown).replace(/"/g,'&quot;')}">
           <div class="attack-stat" style="cursor:help">${isAtkRoll?atkStr:dcStr}</div>
           <div class="attack-stat-label">${isAtkRoll?'To Hit':'DC'}</div>
         </div>
         <div style="text-align:center" title="${dmgBreakdown.replace(/"/g,'&quot;')}">
-          <div class="attack-stat" style="font-size:11px;cursor:help">${dmgStr}</div>
-          <div class="attack-stat-label">Damage</div>
+          ${data.altDie ? `<div class="attack-stat" style="font-size:max(11px,var(--fmin,0px));cursor:help">${dmgStr.replace(data.die, data.altDie)}</div>
+          <div class="attack-stat-label" title="The target has all its Hit Points">Damage, unhurt</div>
+          <div class="attack-stat" style="font-size:max(11px,var(--fmin,0px));cursor:help;margin-top:4px">${dmgStr}</div>
+          <div class="attack-stat-label" title="The target is missing any of its Hit Points">Damage, hurt</div>` : `<div class="attack-stat" style="font-size:max(11px,var(--fmin,0px));cursor:help">${dmgStr}</div>
+          <div class="attack-stat-label">Damage</div>`}
         </div>
         <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px">
           <span class="attack-type-badge cantrip">CANTRIP</span>
@@ -27054,7 +27057,7 @@ function renderAttacksPanel() {
 
       if (hasAnyAttack) {
         const sep = document.createElement('div');
-        sep.style.cssText = 'font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:2px';
+        sep.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:2px';
         sep.textContent = 'Ranger - Bonus Action';
         body.appendChild(sep);
       }
@@ -27074,12 +27077,12 @@ function renderAttacksPanel() {
         <div>
           <div class="attack-name">Hunter's Mark</div>
           <div class="attack-sub" style="display:flex;align-items:center;gap:5px">Bonus Action · 1st level · Concentration · Favored Enemy
-            ${_hmAbbr ? `<span style="display:flex;align-items:center;gap:3px;font-size:8px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:${_hmColor}" title="${_hmSchool}"><span style="width:6px;height:6px;border-radius:50%;background:${_hmColor};display:inline-block;flex-shrink:0"></span>${_hmAbbr}</span>` : ''}
+            ${_hmAbbr ? `<span style="display:flex;align-items:center;gap:3px;font-size:max(8px,var(--fmin,0px));font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:${_hmColor}" title="${_hmSchool}"><span style="width:6px;height:6px;border-radius:50%;background:${_hmColor};display:inline-block;flex-shrink:0"></span>${_hmAbbr}</span>` : ''}
           </div>
         </div>
-        <div style="font-family:var(--font-body);font-size:11px;color:var(--text2);padding:0 8px"><strong>Hunter's Mark.</strong> Mark one creature within 90 ft. Your weapon attacks against it deal extra Force damage until the mark ends.</div>
+        <div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text2);padding:0 8px"><strong>Hunter's Mark.</strong> Mark one creature within 90 ft. Your weapon attacks against it deal extra Force damage until the mark ends.</div>
         <div style="text-align:center"><div class="attack-stat">90 ft</div><div class="attack-stat-label">Range</div></div>
-        <div style="text-align:center"><div class="attack-stat" style="font-size:11px">${hmDie} Force</div><div class="attack-stat-label">Bonus Dmg</div></div>
+        <div style="text-align:center"><div class="attack-stat" style="font-size:max(11px,var(--fmin,0px))">${hmDie} Force</div><div class="attack-stat-label">Bonus Dmg</div></div>
       `;
       body.appendChild(hmRow);
     }
@@ -27111,7 +27114,7 @@ function renderAttacksPanel() {
     if (activeSmites.length) {
       if (hasAnyAttack) {
         const sep = document.createElement('div');
-        sep.style.cssText = 'font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:2px';
+        sep.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:2px';
         sep.textContent = 'Paladin - Smite (Bonus Action)';
         body.appendChild(sep);
       }
@@ -27130,12 +27133,12 @@ function renderAttacksPanel() {
           <div>
             <div class="attack-name">${sp.name}</div>
             <div class="attack-sub" style="display:flex;align-items:center;gap:5px">Bonus Action · Lv ${sp.level}
-              ${schoolAbbr ? `<span style="display:flex;align-items:center;gap:3px;font-size:8px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:${schoolColor}" title="${phb?.school||''}">${typeof schoolSigilSVG === 'function' && schoolSigilSVG(phb?.school || '', 11) || `<span style="width:6px;height:6px;border-radius:50%;background:${schoolColor};display:inline-block;flex-shrink:0"></span>`}${schoolAbbr}</span>` : ''}
+              ${schoolAbbr ? `<span style="display:flex;align-items:center;gap:3px;font-size:max(8px,var(--fmin,0px));font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:${schoolColor}" title="${phb?.school||''}">${typeof schoolSigilSVG === 'function' && schoolSigilSVG(phb?.school || '', 11) || `<span style="width:6px;height:6px;border-radius:50%;background:${schoolColor};display:inline-block;flex-shrink:0"></span>`}${schoolAbbr}</span>` : ''}
             </div>
           </div>
-          <div style="font-family:var(--font-body);font-size:11px;color:var(--text2);padding:0 8px"><strong>${sp.name}.</strong> ${ref.effect}</div>
+          <div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text2);padding:0 8px"><strong>${sp.name}.</strong> ${ref.effect}</div>
           <div style="text-align:center"><div class="attack-stat">Self</div><div class="attack-stat-label">Range</div></div>
-          <div style="text-align:center"><div class="attack-stat" style="font-size:11px">${ref.dmg}</div><div class="attack-stat-label">at Lv ${sp.level}</div></div>
+          <div style="text-align:center"><div class="attack-stat" style="font-size:max(11px,var(--fmin,0px))">${ref.dmg}</div><div class="attack-stat-label">at Lv ${sp.level}</div></div>
         `;
         body.appendChild(row);
       });
@@ -27149,7 +27152,7 @@ function renderAttacksPanel() {
   if (typeof isEffectActive === 'function' && isEffectActive('starry_form') && currentChar._starryForm?.constellation === 'archer') {
     if (hasAnyAttack) {
       const div = document.createElement('div');
-      div.style.cssText = 'font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:2px';
+      div.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:2px';
       div.textContent = 'Starry Form';
       body.appendChild(div);
     }
@@ -27170,13 +27173,13 @@ function renderAttacksPanel() {
         <div class="attack-name">Luminous Arrow</div>
         <div class="attack-sub">Ranged Spell Attack · 60 ft · Bonus Action</div>
       </div>
-      <div style="font-family:var(--font-body);font-size:11px;color:var(--text2);padding:0 12px;line-height:1.4;align-self:center">Archer constellation - hurl a luminous arrow of starlight.</div>
+      <div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text2);padding:0 12px;line-height:1.4;align-self:center">Archer constellation - hurl a luminous arrow of starlight.</div>
       <div style="text-align:center" title="${spellAtkBreakdown.replace(/"/g,'&quot;')}">
         <div class="attack-stat" style="cursor:help">${atkStr}</div>
         <div class="attack-stat-label">To Hit</div>
       </div>
       <div style="text-align:center" title="${dmgBreakdown.replace(/"/g,'&quot;')}">
-        <div class="attack-stat" style="font-size:11px;cursor:help">${dmgStr}</div>
+        <div class="attack-stat" style="font-size:max(11px,var(--fmin,0px));cursor:help">${dmgStr}</div>
         <div class="attack-stat-label">Damage</div>
       </div>
       <div><span class="attack-type-badge cantrip" style="background:var(--accent);color:#000">STARRY</span></div>`;
@@ -27184,7 +27187,7 @@ function renderAttacksPanel() {
   }
 
   if (!hasAnyAttack) {
-    body.innerHTML = '<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);padding:8px 0;text-align:center;letter-spacing:.5px">No weapons equipped. Add weapons using the button below.</div>';
+    body.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);padding:8px 0;text-align:center;letter-spacing:.5px">No weapons equipped. Add weapons using the button below.</div>';
   }
 
   // Add weapon button
@@ -27255,7 +27258,7 @@ function renderAmmoOverview(container) {
 
   const div = document.createElement('div');
   div.style.cssText = 'margin-top:8px;padding:6px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius)';
-  div.innerHTML = '<div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">Ammunition</div>';
+  div.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">Ammunition</div>';
 
   let anyRowShown = false;
   Object.entries(allAmmoTypes).forEach(([key, info]) => {
@@ -27267,29 +27270,29 @@ function renderAmmoOverview(container) {
     const row = document.createElement('div');
     row.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:3px';
     row.innerHTML = `
-      <span style="font-family:var(--font-body);font-size:12px;color:var(--text2);min-width:110px">${info.label}${bonus?` <span style="color:var(--gold);font-family:var(--font-ui);font-size:10px">+${bonus}</span>`:''}</span>
-      <button class="sp-del-btn" style="opacity:1;font-size:14px" onclick="adjustAmmo('${key}',-1)">−</button>
-      <span style="font-family:var(--font-ui);font-size:12px;font-weight:700;color:${count<=5?'var(--red)':'var(--text)'};min-width:28px;text-align:center">${count}</span>
-      <button class="sp-del-btn" style="opacity:1;font-size:14px" onclick="adjustAmmo('${key}',1)">+</button>
-      <input type="number" min="0" value="${count}" style="width:52px;text-align:center;background:var(--bg2);border:1px solid var(--border);border-radius:3px;padding:2px 4px;font-size:11px;color:var(--text)"
+      <span style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);min-width:110px">${info.label}${bonus?` <span style="color:var(--gold);font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px))">+${bonus}</span>`:''}</span>
+      <button class="sp-del-btn" style="opacity:1;font-size:max(14px,var(--fmin,0px))" onclick="adjustAmmo('${key}',-1)">−</button>
+      <span style="font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px));font-weight:700;color:${count<=5?'var(--red)':'var(--text)'};min-width:28px;text-align:center">${count}</span>
+      <button class="sp-del-btn" style="opacity:1;font-size:max(14px,var(--fmin,0px))" onclick="adjustAmmo('${key}',1)">+</button>
+      <input type="number" min="0" value="${count}" style="width:52px;text-align:center;background:var(--bg2);border:1px solid var(--border);border-radius:3px;padding:2px 4px;font-size:max(11px,var(--fmin,0px));color:var(--text)"
         oninput="setAmmo('${key}',parseInt(this.value)||0)"/>
       ${isCustom
-        ? `<button class="sp-del-btn" style="opacity:1;font-size:11px;padding:2px 6px" title="Remove this ammo type entirely" onclick="removeCustomAmmoType('${key}')">Remove</button>`
-        : `<span style="cursor:pointer;color:var(--text3);font-size:13px;line-height:1;padding:0 2px" title="${usedTypes.has(key) ? 'Clear count (an equipped weapon still uses this type, so it will stay tracked)' : 'Remove from list'}" onclick="clearAmmoType('${key}')">×</span>`}
+        ? `<button class="sp-del-btn" style="opacity:1;font-size:max(11px,var(--fmin,0px));padding:2px 6px" title="Remove this ammo type entirely" onclick="removeCustomAmmoType('${key}')">Remove</button>`
+        : `<span style="cursor:pointer;color:var(--text3);font-size:max(13px,var(--fmin,0px));line-height:1;padding:0 2px" title="${usedTypes.has(key) ? 'Clear count (an equipped weapon still uses this type, so it will stay tracked)' : 'Remove from list'}" onclick="clearAmmoType('${key}')">×</span>`}
     `;
     div.appendChild(row);
   });
 
   if (!anyRowShown) {
     const empty = document.createElement('div');
-    empty.style.cssText = 'font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-bottom:6px';
+    empty.style.cssText = 'font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-bottom:6px';
     empty.textContent = 'No ammunition tracked yet';
     div.appendChild(empty);
   }
 
   const addBtn = document.createElement('button');
   addBtn.className = 'tbtn';
-  addBtn.style.cssText = 'font-size:10px;padding:4px 10px;margin-top:4px';
+  addBtn.style.cssText = 'font-size:max(10px,var(--fmin,0px));padding:4px 10px;margin-top:4px';
   addBtn.textContent = '+ Add Ammunition';
   addBtn.onclick = openAddAmmoModal;
   div.appendChild(addBtn);
@@ -27401,18 +27404,18 @@ function renderWeaponDamageLinesEditor() {
   if (!body) return;
   body.innerHTML = _wmDamageLines.map((line, i) => `
     <div style="display:flex;gap:5px;align-items:center">
-      <input type="number" min="1" value="${line.count ?? 1}" placeholder="Qty" style="width:44px;text-align:center;background:var(--bg2);border:1px solid var(--border);border-radius:3px;padding:4px;color:var(--text);font-size:11px"
+      <input type="number" min="1" value="${line.count ?? 1}" placeholder="Qty" style="width:44px;text-align:center;background:var(--bg2);border:1px solid var(--border);border-radius:3px;padding:4px;color:var(--text);font-size:max(11px,var(--fmin,0px))"
         onchange="updateWeaponDamageLine(${i},'count',this.value)"/>
-      <span style="font-family:var(--font-ui);font-size:11px;color:var(--text3)">d</span>
-      <select style="width:56px;background:var(--bg2);border:1px solid var(--border);border-radius:3px;padding:4px;color:var(--text);font-size:11px" onchange="updateWeaponDamageLine(${i},'die',this.value)">
+      <span style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3)">d</span>
+      <select style="width:56px;background:var(--bg2);border:1px solid var(--border);border-radius:3px;padding:4px;color:var(--text);font-size:max(11px,var(--fmin,0px))" onchange="updateWeaponDamageLine(${i},'die',this.value)">
         ${[4,6,8,10,12,20].map(d => `<option value="${d}" ${(line.die||8)==d?'selected':''}>d${d}</option>`).join('')}
       </select>
-      <input type="number" value="${line.bonus || 0}" placeholder="±0" style="width:52px;text-align:center;background:var(--bg2);border:1px solid var(--border);border-radius:3px;padding:4px;color:var(--text);font-size:11px"
+      <input type="number" value="${line.bonus || 0}" placeholder="±0" style="width:52px;text-align:center;background:var(--bg2);border:1px solid var(--border);border-radius:3px;padding:4px;color:var(--text);font-size:max(11px,var(--fmin,0px))"
         onchange="updateWeaponDamageLine(${i},'bonus',this.value)"/>
-      <select style="flex:1;background:var(--bg2);border:1px solid var(--border);border-radius:3px;padding:4px;color:var(--text);font-size:11px" onchange="updateWeaponDamageLine(${i},'type',this.value)">
+      <select style="flex:1;background:var(--bg2);border:1px solid var(--border);border-radius:3px;padding:4px;color:var(--text);font-size:max(11px,var(--fmin,0px))" onchange="updateWeaponDamageLine(${i},'type',this.value)">
         ${WEAPON_DAMAGE_TYPES.map(t => `<option value="${t}" ${(line.type||'')===t?'selected':''}>${t[0].toUpperCase()+t.slice(1)}</option>`).join('')}
       </select>
-      <span onclick="removeWeaponDamageLine(${i})" style="cursor:pointer;color:var(--red);font-size:14px;padding:0 4px" title="Remove this damage line">✕</span>
+      <span onclick="removeWeaponDamageLine(${i})" style="cursor:pointer;color:var(--red);font-size:max(14px,var(--fmin,0px));padding:0 4px" title="Remove this damage line">✕</span>
     </div>`).join('');
   updateWeaponModalPreview();
 }
@@ -27556,17 +27559,17 @@ function openWeaponDetail(idx) {
   let bodyHtml = '';
   if (masteryDesc) {
     const masteryName = phb.mastery.charAt(0).toUpperCase() + phb.mastery.slice(1);
-    bodyHtml += `<div style="margin-bottom:10px;font-family:var(--font-body);font-size:13px;color:var(--text2);line-height:1.6"><strong style="color:var(--gold)">${masteryName}.</strong> ${masteryDesc}</div>`;
+    bodyHtml += `<div style="margin-bottom:10px;font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text2);line-height:1.6"><strong style="color:var(--gold)">${masteryName}.</strong> ${masteryDesc}</div>`;
   }
   const descSrc = phb?.desc || entry.desc || '';
   if (descSrc) {
-    bodyHtml += `<div style="font-family:var(--font-body);font-size:13px;color:var(--text2);line-height:1.6">${renderItemMarkdown(descSrc)}</div>`;
+    bodyHtml += `<div style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text2);line-height:1.6">${renderItemMarkdown(descSrc)}</div>`;
   }
   if (linkedItem?.desc) {
     const liveDesc = getEffectiveItemDesc(linkedItem);
     bodyHtml += `<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
-      <div style="font-family:var(--font-ui);font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:4px">Magic Item - ${(linkedItem.customName || linkedItem.name || '').replace(/</g,'&lt;')}</div>
-      <div style="font-family:var(--font-body);font-size:13px;color:var(--text2);line-height:1.6">${renderItemMarkdown(liveDesc)}</div>
+      <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:4px">Magic Item - ${(linkedItem.customName || linkedItem.name || '').replace(/</g,'&lt;')}</div>
+      <div style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text2);line-height:1.6">${renderItemMarkdown(liveDesc)}</div>
     </div>`;
   }
   const finalBodyHtml = bodyHtml || '<em style="color:var(--text3)">No description available.</em>';
@@ -27904,13 +27907,13 @@ function openArmorDetail(idx) {
   let bodyHtml = '';
   const descSrc = phb?.desc || entry.desc || entry.notes || '';
   if (descSrc) {
-    bodyHtml += `<div style="font-family:var(--font-body);font-size:13px;color:var(--text2);line-height:1.6">${descSrc.replace(/\n/g, '<br>')}</div>`;
+    bodyHtml += `<div style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text2);line-height:1.6">${descSrc.replace(/\n/g, '<br>')}</div>`;
   }
   if (linkedItem?.desc) {
     const liveDesc = getEffectiveItemDesc(linkedItem);
     bodyHtml += `<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
-      <div style="font-family:var(--font-ui);font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:4px">Magic Item - ${(linkedItem.customName || linkedItem.name || '').replace(/</g,'&lt;')}</div>
-      <div style="font-family:var(--font-body);font-size:13px;color:var(--text2);line-height:1.6">${liveDesc.replace(/\n/g, '<br>')}</div>
+      <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:4px">Magic Item - ${(linkedItem.customName || linkedItem.name || '').replace(/</g,'&lt;')}</div>
+      <div style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text2);line-height:1.6">${liveDesc.replace(/\n/g, '<br>')}</div>
     </div>`;
   }
   const finalBodyHtml = bodyHtml || '<em style="color:var(--text3)">No description available.</em>';
@@ -28329,7 +28332,7 @@ function renderUnifiedInventory() {
     ).join('');
     return `<select onclick="event.stopPropagation()" onchange="updateRowContainer('${kind}',${idx},this.value)"
         title="Store in a container - its weight then no longer counts toward your carrying capacity"
-        style="font-family:var(--font-ui);font-size:9px;background:var(--bg3);color:${currentUid?'var(--accent)':'var(--text3)'};border:1px solid var(--border);border-radius:3px;padding:1px 2px;flex-shrink:0;max-width:64px">
+        style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));background:var(--bg3);color:${currentUid?'var(--accent)':'var(--text3)'};border:1px solid var(--border);border-radius:3px;padding:1px 2px;flex-shrink:0;max-width:64px">
       <option value=""${currentUid?'':' selected'}>Carried</option>
       ${opts}
     </select>`;
@@ -28416,8 +28419,8 @@ function renderUnifiedInventory() {
 
   if (!totalCount) {
     list.innerHTML = `
-      <div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);padding:8px 0;text-align:center;letter-spacing:.5px">No items yet - use + Add Item above</div>
-      <button class="tbtn" style="width:100%;font-size:10px;margin-top:4px" onclick="quickAddGearRow()">+ Quick-add Gear Line</button>
+      <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);padding:8px 0;text-align:center;letter-spacing:.5px">No items yet - use + Add Item above</div>
+      <button class="tbtn" style="width:100%;font-size:max(10px,var(--fmin,0px));margin-top:4px" onclick="quickAddGearRow()">+ Quick-add Gear Line</button>
     `;
     return;
   }
@@ -28428,9 +28431,9 @@ function renderUnifiedInventory() {
   // Gear rows are the one exception - real inputs instead of a click target.
   list.innerHTML = groups.map((group, gi) => `
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:${gi>0?'8px':'0'};padding:0 2px">
-      <span style="font-family:var(--font-ui);font-size:9px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--text3)">${group.label}</span>
+      <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--text3)">${group.label}</span>
       ${group.rows.length > 1 ? `
-      <select class="choice-select" style="font-size:9px;padding:1px 4px;max-width:120px" title="Sort ${group.label}"
+      <select class="choice-select" style="font-size:max(9px,var(--fmin,0px));padding:1px 4px;max-width:120px" title="Sort ${group.label}"
         onchange="if(this.value)sortInventoryGroup('${group.kind}',this.value);this.value=''">
         <option value="">Sort…</option>
         <option value="name">Name (A→Z)</option>
@@ -28449,57 +28452,57 @@ function renderUnifiedInventory() {
     ${group.rows.map(r => (r.isGear && r.item && r.item.key && !r.item.custom && typeof _gearRowHtml === 'function') ? _gearRowHtml(r, containerPicker) : r.isGear ? `
     <div class="inv-row" data-kind="gear" data-idx="${r.idx}" style="display:flex;align-items:center;gap:6px;padding:5px 8px;background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:var(--radius);cursor:pointer"
       onclick="openGearEditModal(${r.idx})" onmouseover="this.style.background='rgba(255,255,255,.06)'" onmouseout="this.style.background='rgba(255,255,255,.02)'">
-      <span onpointerdown="startInventoryDrag(event,'gear',${r.idx})" onclick="event.stopPropagation()" style="cursor:grab;color:var(--text3);font-size:14px;flex-shrink:0;padding:0 2px;touch-action:none" title="Drag to reorder">⠿</span>
-      <span style="font-family:var(--font-ui);font-size:8px;font-weight:700;color:var(--text3);border:1px solid var(--text3);border-radius:3px;padding:1px 4px;flex-shrink:0;letter-spacing:.3px">GEAR</span>
-      <input type="number" min="1" value="${r.item.qty||1}" onclick="event.stopPropagation()" style="width:34px;text-align:center;background:var(--bg2);border:1px solid var(--border);border-radius:3px;padding:2px;color:var(--text);font-size:11px;flex-shrink:0"
+      <span onpointerdown="startInventoryDrag(event,'gear',${r.idx})" onclick="event.stopPropagation()" style="cursor:grab;color:var(--text3);font-size:max(14px,var(--fmin,0px));flex-shrink:0;padding:0 2px;touch-action:none" title="Drag to reorder">⠿</span>
+      <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));font-weight:700;color:var(--text3);border:1px solid var(--text3);border-radius:3px;padding:1px 4px;flex-shrink:0;letter-spacing:.3px">GEAR</span>
+      <input type="number" min="1" value="${r.item.qty||1}" onclick="event.stopPropagation()" style="width:34px;text-align:center;background:var(--bg2);border:1px solid var(--border);border-radius:3px;padding:2px;color:var(--text);font-size:max(11px,var(--fmin,0px));flex-shrink:0"
         oninput="currentChar.equipment[${r.idx}].qty=parseInt(this.value)||1;debouncedSave()" onchange="renderUnifiedInventory()"/>
       <div class="inv-row-name" style="flex:1;min-width:0;display:flex;align-items:center;gap:4px">
         <div style="flex:1;min-width:0">
-          <input type="text" value="${(r.item.name||'').replace(/"/g,'&quot;')}" placeholder="Item name…" class="inv-gear-name-input" data-idx="${r.idx}" onclick="event.stopPropagation()" style="width:100%;box-sizing:border-box;background:var(--bg2);border:1px solid var(--border);border-radius:3px;padding:3px 6px;color:var(--text);font-size:12px"
+          <input type="text" value="${(r.item.name||'').replace(/"/g,'&quot;')}" placeholder="Item name…" class="inv-gear-name-input" data-idx="${r.idx}" onclick="event.stopPropagation()" style="width:100%;box-sizing:border-box;background:var(--bg2);border:1px solid var(--border);border-radius:3px;padding:3px 6px;color:var(--text);font-size:max(12px,var(--fmin,0px))"
             oninput="currentChar.equipment[${r.idx}].name=this.value;debouncedSave()" onchange="if(typeof renderToolLanguageProfsBlock==='function')renderToolLanguageProfsBlock()"/>
-          ${(r.item.desc || r.containerUid) ? `<div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${[r.item.desc ? '📝 ' + r.item.desc.slice(0,60).replace(/</g,'&lt;') + (r.item.desc.length>60?'…':'') : '', containerBadge(r.containerUid)].filter(Boolean).join(' · ')}</div>` : ''}
+          ${(r.item.desc || r.containerUid) ? `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${[r.item.desc ? '📝 ' + r.item.desc.slice(0,60).replace(/</g,'&lt;') + (r.item.desc.length>60?'…':'') : '', containerBadge(r.containerUid)].filter(Boolean).join(' · ')}</div>` : ''}
         </div>
-        <button class="tbtn" style="font-size:10px;padding:3px 6px;flex-shrink:0" onclick="event.stopPropagation();openGearBrowser(${r.idx})" title="Search the gear catalog to replace this with a real item">🔍</button>
+        <button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:3px 6px;flex-shrink:0" onclick="event.stopPropagation();openGearBrowser(${r.idx})" title="Search the gear catalog to replace this with a real item">🔍</button>
       </div>
-      <input type="number" min="0" step="0.1" value="${parseWeightLb(r.item.weight) || ''}" placeholder="wt" onclick="event.stopPropagation()" style="width:44px;text-align:center;background:var(--bg2);border:1px solid var(--border);border-radius:3px;padding:2px;color:var(--text);font-size:11px;flex-shrink:0"
+      <input type="number" min="0" step="0.1" value="${parseWeightLb(r.item.weight) || ''}" placeholder="wt" onclick="event.stopPropagation()" style="width:44px;text-align:center;background:var(--bg2);border:1px solid var(--border);border-radius:3px;padding:2px;color:var(--text);font-size:max(11px,var(--fmin,0px));flex-shrink:0"
         oninput="currentChar.equipment[${r.idx}].weight=(parseFloat(this.value)||0)?parseFloat(this.value)+' lb':'';debouncedSave()" onchange="renderUnifiedInventory()"/>
       <span onclick="event.stopPropagation()">${containerPicker('gear', r.idx, r.containerUid)}</span>
-      <button class="tbtn" style="font-size:9px;padding:1px 5px;flex-shrink:0" onclick="event.stopPropagation();openGiveItemModal('equipment',${r.idx})" title="Give to a party member">🎁</button>
+      <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:1px 5px;flex-shrink:0" onclick="event.stopPropagation();openGiveItemModal('equipment',${r.idx})" title="Give to a party member">🎁</button>
       <button class="sp-del-btn" style="opacity:1;flex-shrink:0" onclick="event.stopPropagation();removeEquipItem(${r.idx})">✕</button>
     </div>` : `
     <div class="inv-row" data-kind="${r.kind}" data-idx="${r.rowIdx}" style="display:flex;align-items:center;gap:8px;padding:5px 8px;background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:var(--radius);cursor:${r.onClick ? 'pointer' : 'default'}"
       onclick="${r.onClick}" onmouseover="this.style.background='rgba(255,255,255,.06)'" onmouseout="this.style.background='rgba(255,255,255,.02)'">
-      <span onpointerdown="startInventoryDrag(event,'${r.kind}',${r.rowIdx})" onclick="event.stopPropagation()" style="cursor:grab;color:var(--text3);font-size:14px;flex-shrink:0;padding:0 2px;touch-action:none" title="Drag to reorder">⠿</span>
+      <span onpointerdown="startInventoryDrag(event,'${r.kind}',${r.rowIdx})" onclick="event.stopPropagation()" style="cursor:grab;color:var(--text3);font-size:max(14px,var(--fmin,0px));flex-shrink:0;padding:0 2px;touch-action:none" title="Drag to reorder">⠿</span>
       ${itemThumbImg(r.itemImgKey, 30)}
-      <span style="font-family:var(--font-ui);font-size:8px;font-weight:700;color:${r.badgeColor};border:1px solid ${r.badgeColor};border-radius:3px;padding:1px 4px;flex-shrink:0;letter-spacing:.3px">${r.badge}</span>
+      <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));font-weight:700;color:${r.badgeColor};border:1px solid ${r.badgeColor};border-radius:3px;padding:1px 4px;flex-shrink:0;letter-spacing:.3px">${r.badge}</span>
       ${r.equipToggle ? `<input type="checkbox" ${r.equipped?'checked':''} onclick="event.stopPropagation()" onchange="${r.equipToggle}" title="${r.equipLabel}" style="accent-color:${r.badgeColor};flex-shrink:0;cursor:pointer"/>` : ''}
       <div class="inv-row-name" style="flex:1;min-width:0;overflow:hidden">
-        <div style="font-family:var(--font-body);font-size:12px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.name}</div>
-        ${(r.sub || r.containerUid || r.equipToggle) ? `<div style="font-family:var(--font-ui);font-size:9px;color:${r.equipped?'var(--accent)':'var(--text3)'}">${[r.equipToggle ? (r.equipped ? r.equipLabel.toUpperCase() : '') : '', r.sub, containerBadge(r.containerUid)].filter(Boolean).join(' · ')}</div>` : ''}
+        <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.name}</div>
+        ${(r.sub || r.containerUid || r.equipToggle) ? `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:${r.equipped?'var(--accent)':'var(--text3)'}">${[r.equipToggle ? (r.equipped ? r.equipLabel.toUpperCase() : '') : '', r.sub, containerBadge(r.containerUid)].filter(Boolean).join(' · ')}</div>` : ''}
       </div>
       ${r.isValuable
         ? `<input type="text" value="${(r.valueEach||'').replace(/"/g,'&quot;')}" placeholder="worth" onclick="event.stopPropagation()" title="Worth per item - edit to override the catalog default (e.g. this diamond is worth 300 GP, not the usual 5,000)"
-            style="width:70px;text-align:center;background:var(--bg2);border:1px solid var(--border);border-radius:3px;padding:2px;color:var(--text);font-size:10px;flex-shrink:0"
+            style="width:70px;text-align:center;background:var(--bg2);border:1px solid var(--border);border-radius:3px;padding:2px;color:var(--text);font-size:max(10px,var(--fmin,0px));flex-shrink:0"
             onchange="updateValuableValue(${r.rowIdx},this.value)"/>`
         : ''}
       ${r.weightEditable
         ? `<input type="number" min="0" step="0.1" value="${parseWeightLb(r.weight) || ''}" placeholder="wt" onclick="event.stopPropagation()"
-            style="width:44px;text-align:center;background:var(--bg2);border:1px solid var(--border);border-radius:3px;padding:2px;color:var(--text);font-size:10px;flex-shrink:0"
+            style="width:44px;text-align:center;background:var(--bg2);border:1px solid var(--border);border-radius:3px;padding:2px;color:var(--text);font-size:max(10px,var(--fmin,0px));flex-shrink:0"
             oninput="updateRowWeight('${r.kind}',${r.rowIdx},this.value)" onchange="renderUnifiedInventory()"/>`
-        : r.weight ? `<span style="font-family:var(--font-ui);font-size:9px;color:var(--text3);flex-shrink:0" title="Weight is set by the linked base item">${r.weight}</span>` : ''}
+        : r.weight ? `<span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);flex-shrink:0" title="Weight is set by the linked base item">${r.weight}</span>` : ''}
       ${(!r.isContainer && !r.noContainer) ? `<span onclick="event.stopPropagation()">${containerPicker(r.kind, r.rowIdx, r.containerUid)}</span>` : ''}
       ${!r.noQty ? `
       <div style="display:flex;align-items:center;gap:3px;flex-shrink:0" onclick="event.stopPropagation()">
-        <button class="sp-del-btn" style="opacity:1;font-size:10px;padding:0 4px" onclick="adjustRowQty('${r.kind}',${r.rowIdx},-1)" title="Decrease quantity">−</button>
-        <span style="font-family:var(--font-ui);font-size:10px;color:var(--text2);min-width:12px;text-align:center">${r.qty || 1}</span>
-        <button class="sp-del-btn" style="opacity:1;font-size:10px;padding:0 4px" onclick="adjustRowQty('${r.kind}',${r.rowIdx},1)" title="Increase quantity">+</button>
+        <button class="sp-del-btn" style="opacity:1;font-size:max(10px,var(--fmin,0px));padding:0 4px" onclick="adjustRowQty('${r.kind}',${r.rowIdx},-1)" title="Decrease quantity">−</button>
+        <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);min-width:12px;text-align:center">${r.qty || 1}</span>
+        <button class="sp-del-btn" style="opacity:1;font-size:max(10px,var(--fmin,0px));padding:0 4px" onclick="adjustRowQty('${r.kind}',${r.rowIdx},1)" title="Increase quantity">+</button>
       </div>` : ''}
-      ${r.onEditClick ? `<button class="tbtn" style="font-size:9px;padding:1px 5px;flex-shrink:0" onclick="event.stopPropagation();${r.onEditClick}" title="Edit">✎</button>` : ''}
-      ${GIVE_ITEM_KIND_SOURCE[r.kind] ? `<button class="tbtn" style="font-size:9px;padding:1px 5px;flex-shrink:0" onclick="event.stopPropagation();openGiveItemModal('${GIVE_ITEM_KIND_SOURCE[r.kind]}',${r.rowIdx})" title="Give to a party member">🎁</button>` : ''}
+      ${r.onEditClick ? `<button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:1px 5px;flex-shrink:0" onclick="event.stopPropagation();${r.onEditClick}" title="Edit">✎</button>` : ''}
+      ${GIVE_ITEM_KIND_SOURCE[r.kind] ? `<button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:1px 5px;flex-shrink:0" onclick="event.stopPropagation();openGiveItemModal('${GIVE_ITEM_KIND_SOURCE[r.kind]}',${r.rowIdx})" title="Give to a party member">🎁</button>` : ''}
       <button class="sp-del-btn" style="opacity:1;flex-shrink:0" onclick="event.stopPropagation();${r.onRemove}">✕</button>
     </div>`).join('')}
   `).join('') + `
-    <button class="tbtn" style="width:100%;font-size:10px;margin-top:6px" onclick="quickAddGearRow()">+ Quick-add Gear Line</button>
+    <button class="tbtn" style="width:100%;font-size:max(10px,var(--fmin,0px));margin-top:6px" onclick="quickAddGearRow()">+ Quick-add Gear Line</button>
   `;
 }
 window.renderUnifiedInventory = renderUnifiedInventory;
@@ -28619,8 +28622,8 @@ function renderBoonsCurses() {
         onclick="openBoonCurseEditModal(${idx})" onmouseover="this.style.background='rgba(255,255,255,.06)'" onmouseout="this.style.background='rgba(255,255,255,.02)'">
         <span style="flex-shrink:0">${icon}</span>
         <div style="flex:1;min-width:0">
-          <div style="font-family:var(--font-body);font-size:12px;color:${color}">${bc.name}</div>
-          <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${preview}</div>
+          <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:${color}">${bc.name}</div>
+          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${preview}</div>
         </div>
       </div>`;
   }).join('');
@@ -28700,7 +28703,7 @@ function renderValuablesBrowser() {
   if (!body) return;
   const term = (document.getElementById('valuables-search')?.value || '').trim().toLowerCase();
   if (!term) {
-    body.innerHTML = '<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);padding:4px 2px;font-style:italic">Type to search 125 gemstones, art objects, and trade goods…</div>';
+    body.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);padding:4px 2px;font-style:italic">Type to search 125 gemstones, art objects, and trade goods…</div>';
     return;
   }
   const filtered = VALUABLES_CATALOG.filter(v => v.name.toLowerCase().includes(term) && (typeof vaultOk !== 'function' || vaultOk('val', v.key, v.source)))
@@ -28708,10 +28711,10 @@ function renderValuablesBrowser() {
   body.innerHTML = filtered.map(v => `
     <div style="display:flex;align-items:center;gap:8px;padding:5px 8px;background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:var(--radius)" title="${(v.desc||'').replace(/"/g,'&quot;')}">
       <div style="flex:1;min-width:0">
-        <span style="font-family:var(--font-body);font-size:12px;color:var(--text)">${v.name}</span>
-        <span style="font-family:var(--font-ui);font-size:9px;color:var(--text3);margin-left:6px">${v.category} · ${v.value}${v.weight ? ' · ' + v.weight : ''}</span>
+        <span style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text)">${v.name}</span>
+        <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-left:6px">${v.category} · ${v.value}${v.weight ? ' · ' + v.weight : ''}</span>
       </div>
-      <button class="tbtn" style="font-size:9px;padding:3px 8px;color:var(--accent);border-color:var(--accent);flex-shrink:0" onclick="addValuable('${v.key.replace(/'/g,"\\'")}')">+ Add</button>
+      <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:3px 8px;color:var(--accent);border-color:var(--accent);flex-shrink:0" onclick="addValuable('${v.key.replace(/'/g,"\\'")}')">+ Add</button>
     </div>`).join('');
 }
 window.renderValuablesBrowser = renderValuablesBrowser;
@@ -28795,7 +28798,7 @@ function renderValuablesOwnedList() {
   if (!body || !currentChar) return;
   const owned = currentChar.valuables || [];
   if (!owned.length) {
-    body.innerHTML = '<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);padding:4px 0;text-align:center">None yet</div>';
+    body.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);padding:4px 0;text-align:center">None yet</div>';
     return;
   }
   const ownedContainers = typeof getOwnedContainers === 'function' ? getOwnedContainers(currentChar) : [];
@@ -28809,13 +28812,13 @@ function renderValuablesOwnedList() {
       <div style="display:flex;align-items:center;gap:6px;padding:4px 6px;background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:var(--radius);cursor:pointer"
         onclick="openTreasureDetailModal('${v.key.replace(/'/g,"\\'")}','valuable')" onmouseover="this.style.background='rgba(255,255,255,.06)'" onmouseout="this.style.background='rgba(255,255,255,.02)'">
         <div style="flex:1;min-width:0">
-          <span style="font-family:var(--font-body);font-size:12px;color:var(--text)">${def.name}</span>
-          <span style="font-family:var(--font-ui);font-size:9px;color:var(--text3);margin-left:6px">${def.category} · ${value} each${containerName ? ' · 📦 ' + containerName : ''}</span>
+          <span style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text)">${def.name}</span>
+          <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-left:6px">${def.category} · ${value} each${containerName ? ' · 📦 ' + containerName : ''}</span>
         </div>
         <div style="display:flex;align-items:center;gap:3px;flex-shrink:0" onclick="event.stopPropagation()">
-          <button class="sp-del-btn" style="opacity:1;font-size:10px;padding:0 4px" onclick="adjustValuableQty(${idx},-1)" title="Decrease quantity">−</button>
-          <span style="font-family:var(--font-ui);font-size:10px;color:var(--text2);min-width:14px;text-align:center">${qty}</span>
-          <button class="sp-del-btn" style="opacity:1;font-size:10px;padding:0 4px" onclick="adjustValuableQty(${idx},1)" title="Increase quantity">+</button>
+          <button class="sp-del-btn" style="opacity:1;font-size:max(10px,var(--fmin,0px));padding:0 4px" onclick="adjustValuableQty(${idx},-1)" title="Decrease quantity">−</button>
+          <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);min-width:14px;text-align:center">${qty}</span>
+          <button class="sp-del-btn" style="opacity:1;font-size:max(10px,var(--fmin,0px));padding:0 4px" onclick="adjustValuableQty(${idx},1)" title="Increase quantity">+</button>
         </div>
         <button class="sp-del-btn" style="opacity:1;flex-shrink:0" onclick="event.stopPropagation();removeValuable(${idx})">✕</button>
       </div>`;
@@ -28839,7 +28842,7 @@ function renderMountsBrowser() {
   if (!body) return;
   const term = (document.getElementById('mounts-search')?.value || '').trim().toLowerCase();
   if (!term) {
-    body.innerHTML = '<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);padding:4px 2px;font-style:italic">Type to search 47 mounts and vehicles…</div>';
+    body.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);padding:4px 2px;font-style:italic">Type to search 47 mounts and vehicles…</div>';
     return;
   }
   const filtered = MOUNTS_VEHICLES_CATALOG.filter(v => v.name.toLowerCase().includes(term) && (typeof vaultOk !== 'function' || vaultOk('mnt', v.key, v.source)))
@@ -28847,10 +28850,10 @@ function renderMountsBrowser() {
   body.innerHTML = filtered.map(v => `
     <div style="display:flex;align-items:center;gap:8px;padding:5px 8px;background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:var(--radius)" title="${(v.desc||'').replace(/"/g,'&quot;')}">
       <div style="flex:1;min-width:0">
-        <span style="font-family:var(--font-body);font-size:12px;color:var(--text)">${v.name}</span>
-        <span style="font-family:var(--font-ui);font-size:9px;color:var(--text3);margin-left:6px">${v.category} · ${v.value}</span>
+        <span style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text)">${v.name}</span>
+        <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-left:6px">${v.category} · ${v.value}</span>
       </div>
-      <button class="tbtn" style="font-size:9px;padding:3px 8px;color:var(--accent);border-color:var(--accent);flex-shrink:0" onclick="addMountVehicle('${v.key.replace(/'/g,"\\'")}')">+ Add</button>
+      <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:3px 8px;color:var(--accent);border-color:var(--accent);flex-shrink:0" onclick="addMountVehicle('${v.key.replace(/'/g,"\\'")}')">+ Add</button>
     </div>`).join('');
 }
 window.renderMountsBrowser = renderMountsBrowser;
@@ -28890,7 +28893,7 @@ function renderMountsOwnedList() {
   if (!body || !currentChar) return;
   const owned = currentChar.mountsVehicles || [];
   if (!owned.length) {
-    body.innerHTML = '<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);padding:4px 0;text-align:center">None yet</div>';
+    body.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);padding:4px 0;text-align:center">None yet</div>';
     return;
   }
   body.innerHTML = owned.map((m, idx) => {
@@ -28900,8 +28903,8 @@ function renderMountsOwnedList() {
       <div style="display:flex;align-items:center;gap:6px;padding:4px 6px;background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:var(--radius);cursor:pointer"
         onclick="openTreasureDetailModal('${m.key.replace(/'/g,"\\'")}','mount')" onmouseover="this.style.background='rgba(255,255,255,.06)'" onmouseout="this.style.background='rgba(255,255,255,.02)'">
         <div style="flex:1;min-width:0">
-          <span style="font-family:var(--font-body);font-size:12px;color:var(--text)">${def.name}</span>
-          <span style="font-family:var(--font-ui);font-size:9px;color:var(--text3);margin-left:6px">${def.category} · ${def.value}</span>
+          <span style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text)">${def.name}</span>
+          <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-left:6px">${def.category} · ${def.value}</span>
         </div>
         <button class="sp-del-btn" style="opacity:1;flex-shrink:0" onclick="event.stopPropagation();removeMountVehicle(${idx})">✕</button>
       </div>`;
@@ -29206,18 +29209,18 @@ function renderEncumbranceTracker(totalWeight, carryCap) {
 
   el.innerHTML = `
     <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:3px">
-      <span style="font-family:var(--font-ui);font-size:9px;font-weight:600;letter-spacing:.5px;color:var(--text3);text-transform:uppercase">Carrying Capacity</span>
-      <span style="font-family:var(--font-ui);font-size:10px;color:${overCarry ? 'var(--red)' : 'var(--text2)'}">${wtDisp} / ${carryCap} lb${overCarry ? ' ⚠' : ''}</span>
+      <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:.5px;color:var(--text3);text-transform:uppercase">Carrying Capacity</span>
+      <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:${overCarry ? 'var(--red)' : 'var(--text2)'}">${wtDisp} / ${carryCap} lb${overCarry ? ' ⚠' : ''}</span>
     </div>
     <div style="height:6px;border-radius:3px;background:var(--bg3);border:1px solid var(--border);overflow:hidden">
       <div style="height:100%;width:${pct}%;background:${barColor};transition:width .15s"></div>
     </div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:3px">
-      <span style="font-family:var(--font-ui);font-size:9px;color:var(--text3)">
+      <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3)">
         ${size} size${curOverride ? ' (temporary)' : ''} · Drag/Lift/Push up to ${dragCap} lb${overCarry ? ' - Speed no more than 5 ft while doing so' : ''}
       </span>
       <select id="cur-size-override" onchange="onCurrentSizeOverrideChange()" title="Temporary size - e.g. Enlarge/Reduce, Polymorph - without changing your character's real size"
-        style="font-family:var(--font-ui);font-size:9px;background:var(--bg3);color:${curOverride ? 'var(--accent)' : 'var(--text3)'};border:1px solid var(--border);border-radius:3px;padding:1px 3px;flex-shrink:0">
+        style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));background:var(--bg3);color:${curOverride ? 'var(--accent)' : 'var(--text3)'};border:1px solid var(--border);border-radius:3px;padding:1px 3px;flex-shrink:0">
         <option value=""${curOverride?'':' selected'}>Same as character (${baseSize})</option>
         ${sizeOptions}
       </select>
@@ -29384,9 +29387,9 @@ function renderMSBrowser() {
       ${(() => {
         const src = sp.source || '';
         const lbl = sp.label || '';
-        if (lbl) return '<span class="sp-tag" style="background:rgba(255,180,50,.15);color:var(--gold);border-color:rgba(255,180,50,.3);font-size:8px">' + lbl + '</span>';
-        if (sp.pipType === 'subclass' || src === 'racial' || src === 'subclass') return '<span class="sp-tag" style="background:rgba(100,200,255,.1);color:var(--accent2);border-color:rgba(100,200,255,.2);font-size:8px">RACE/CLASS</span>';
-        if (sp.pipType === 'feat-spell' || src === 'feat') return '<span class="sp-tag" style="background:rgba(255,180,50,.1);color:var(--gold);border-color:rgba(255,180,50,.2);font-size:8px">FEAT</span>';
+        if (lbl) return '<span class="sp-tag" style="background:rgba(255,180,50,.15);color:var(--gold);border-color:rgba(255,180,50,.3);font-size:max(8px,var(--fmin,0px))">' + lbl + '</span>';
+        if (sp.pipType === 'subclass' || src === 'racial' || src === 'subclass') return '<span class="sp-tag" style="background:rgba(100,200,255,.1);color:var(--accent2);border-color:rgba(100,200,255,.2);font-size:max(8px,var(--fmin,0px))">RACE/CLASS</span>';
+        if (sp.pipType === 'feat-spell' || src === 'feat') return '<span class="sp-tag" style="background:rgba(255,180,50,.1);color:var(--gold);border-color:rgba(255,180,50,.2);font-size:max(8px,var(--fmin,0px))">FEAT</span>';
         return '';
       })()}
       <button class="sp-add-btn" style="${isSelected?'background:var(--red)':''}" ${disabled?'disabled':''}
@@ -29808,11 +29811,11 @@ function renderAntimagicBanner() {
   const on = isAntimagicActive();
   host.innerHTML = on ? `
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(180,60,60,.15);border:1px solid var(--red);border-radius:var(--radius);padding:8px 12px;margin-bottom:10px">
-      <span style="font-family:var(--font-ui);font-size:11px;font-weight:700;color:var(--red);letter-spacing:.3px">🚫 ANTIMAGIC FIELD - magic items are suppressed</span>
-      <button class="tbtn" style="font-size:10px;padding:4px 12px;border-color:var(--red);color:var(--red)" onclick="toggleAntimagicField()">Restore Magic</button>
+      <span style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--red);letter-spacing:.3px">🚫 ANTIMAGIC FIELD - magic items are suppressed</span>
+      <button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:4px 12px;border-color:var(--red);color:var(--red)" onclick="toggleAntimagicField()">Restore Magic</button>
     </div>` : `
     <div style="display:flex;justify-content:flex-end;margin-bottom:8px">
-      <button class="tbtn" style="font-size:10px;padding:4px 12px;color:var(--text3)" title="Simulate this character's magic items temporarily ceasing to function (e.g. standing in an antimagic field)" onclick="toggleAntimagicField()">🚫 Antimagic Field</button>
+      <button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:4px 12px;color:var(--text3)" title="Simulate this character's magic items temporarily ceasing to function (e.g. standing in an antimagic field)" onclick="toggleAntimagicField()">🚫 Antimagic Field</button>
     </div>`;
 }
 window.renderAntimagicBanner = renderAntimagicBanner;
@@ -30342,13 +30345,13 @@ function renderMagicItemsPanel() {
       tracker.appendChild(pip);
     }
     const label = document.createElement('span');
-    label.style.cssText = 'font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:.5px;margin-left:4px';
+    label.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;margin-left:4px';
     label.textContent = `${attuned}/${maxSlots} attuned`;
     tracker.appendChild(label);
   }
 
   if (!items.length) {
-    body.innerHTML = '<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);padding:10px 0;text-align:center;letter-spacing:.5px">No magic items. Use Browse to add items.</div>';
+    body.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);padding:10px 0;text-align:center;letter-spacing:.5px">No magic items. Use Browse to add items.</div>';
     renderAddCustomItemButton(body);
     return;
   }
@@ -30455,14 +30458,14 @@ function renderMagicItemsPanel() {
         }).join('');
         weaponLinkRow = `
           <div style="display:flex;align-items:center;gap:6px;margin-top:4px;flex-wrap:wrap">
-            <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-family:var(--font-ui);font-size:9px;color:var(--text2);letter-spacing:.5px">
+            <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text2);letter-spacing:.5px">
               <input type="checkbox" ${item.equipped?'checked':''} onchange="toggleMagicWeaponEquipped(${idx},this.checked)" style="accent-color:var(--accent)"/> EQUIP
             </label>
             ${compatKeys.length > 1
-              ? `<select onchange="setMagicWeaponForm(${idx},this.value)" style="font-family:var(--font-ui);font-size:10px;background:var(--bg2);border:1px solid var(--border);border-radius:3px;color:var(--text);padding:1px 3px">
+              ? `<select onchange="setMagicWeaponForm(${idx},this.value)" style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));background:var(--bg2);border:1px solid var(--border);border-radius:3px;color:var(--text);padding:1px 3px">
                    <option value="">- choose form -</option>${formOptions}
                  </select>`
-              : (item.weaponKey ? `<span style="font-family:var(--font-ui);font-size:9px;color:var(--text3)">${SRD_WEAPONS.find(w=>w.key===item.weaponKey)?.name||''}</span>` : '')}
+              : (item.weaponKey ? `<span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3)">${SRD_WEAPONS.find(w=>w.key===item.weaponKey)?.name||''}</span>` : '')}
           </div>
         `;
       }
@@ -30477,14 +30480,14 @@ function renderMagicItemsPanel() {
         }).join('');
         armourLinkRow = `
           <div style="display:flex;align-items:center;gap:6px;margin-top:4px;flex-wrap:wrap">
-            <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-family:var(--font-ui);font-size:9px;color:var(--text2);letter-spacing:.5px">
+            <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text2);letter-spacing:.5px">
               <input type="checkbox" ${item.equipped?'checked':''} onchange="toggleMagicArmorEquipped(${idx},this.checked)" style="accent-color:var(--accent)"/> EQUIP
             </label>
             ${compatAKeys.length > 1
-              ? `<select onchange="setMagicArmorForm(${idx},this.value)" style="font-family:var(--font-ui);font-size:10px;background:var(--bg2);border:1px solid var(--border);border-radius:3px;color:var(--text);padding:1px 3px">
+              ? `<select onchange="setMagicArmorForm(${idx},this.value)" style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));background:var(--bg2);border:1px solid var(--border);border-radius:3px;color:var(--text);padding:1px 3px">
                    <option value="">- choose base armor -</option>${formOptions}
                  </select>`
-              : (item.armourKey ? `<span style="font-family:var(--font-ui);font-size:9px;color:var(--text3)">${SRD_ARMOUR.find(a=>a.key===item.armourKey)?.name||''}</span>` : '')}
+              : (item.armourKey ? `<span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3)">${SRD_ARMOUR.find(a=>a.key===item.armourKey)?.name||''}</span>` : '')}
           </div>
         `;
       }
@@ -30494,7 +30497,7 @@ function renderMagicItemsPanel() {
       if (item.isArmour && isShieldItemType(item.type)) {
         shieldLinkRow = `
           <div style="display:flex;align-items:center;gap:6px;margin-top:4px;flex-wrap:wrap">
-            <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-family:var(--font-ui);font-size:9px;color:var(--text2);letter-spacing:.5px">
+            <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text2);letter-spacing:.5px">
               <input type="checkbox" ${item.equipped?'checked':''} onchange="toggleMagicShieldEquipped(${idx},this.checked)" style="accent-color:var(--accent)"/> EQUIP
             </label>
           </div>
@@ -30511,8 +30514,8 @@ function renderMagicItemsPanel() {
         ).join('');
         ammoLinkRow = `
           <div style="display:flex;align-items:center;gap:6px;margin-top:4px;flex-wrap:wrap">
-            <label style="font-family:var(--font-ui);font-size:9px;color:var(--text2);letter-spacing:.5px">AMMO TYPE</label>
-            <select onchange="setMagicAmmoType(${idx},this.value)" style="font-family:var(--font-ui);font-size:10px;background:var(--bg2);border:1px solid var(--border);border-radius:3px;color:var(--text);padding:1px 3px">
+            <label style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text2);letter-spacing:.5px">AMMO TYPE</label>
+            <select onchange="setMagicAmmoType(${idx},this.value)" style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));background:var(--bg2);border:1px solid var(--border);border-radius:3px;color:var(--text);padding:1px 3px">
               <option value="">- choose -</option>${ammoOptions}
             </select>
           </div>
@@ -30525,16 +30528,16 @@ function renderMagicItemsPanel() {
           onclick="toggleAttunement(${idx})" ${over&&!isAttuned?'disabled':''}>
           <span class="attune-dot"></span>${isAttuned?'Attuned':'Attune'}
         </button>
-      ` : (item.attunement ? `<span style="font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:.5px">Requires Attunement</span>` : '');
+      ` : (item.attunement ? `<span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px">Requires Attunement</span>` : '');
 
       row.innerHTML = `
         <div style="display:flex;align-items:flex-start;gap:8px">
           ${itemThumbImg(item.key, 48)}
           <div style="flex:1;min-width:0">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-              <span style="font-family:var(--font-body);font-size:13px;color:var(--text);font-weight:500">${getItemDisplayName(item)}</span>
-              ${item.isCustom ? `<span style="font-family:var(--font-ui);font-size:8px;color:var(--text3);letter-spacing:.5px;border:1px solid var(--border2);padding:1px 4px;border-radius:3px">CUSTOM</span>` : ''}
-              ${item.rarity === 'primeval vestige' ? `<span style="font-family:var(--font-ui);font-size:8px;color:#20b8c4;letter-spacing:.5px;border:1px solid #20b8c4;padding:1px 4px;border-radius:3px">VESTIGE ✎</span>` : ''}
+              <span style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text);font-weight:500">${getItemDisplayName(item)}</span>
+              ${item.isCustom ? `<span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;border:1px solid var(--border2);padding:1px 4px;border-radius:3px">CUSTOM</span>` : ''}
+              ${item.rarity === 'primeval vestige' ? `<span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:#20b8c4;letter-spacing:.5px;border:1px solid #20b8c4;padding:1px 4px;border-radius:3px">VESTIGE ✎</span>` : ''}
               ${attuneControl}
               ${item._resourceId ? (() => {
                 const res = (currentChar.customResources || []).find(r => r.id === item._resourceId);
@@ -30546,8 +30549,8 @@ function renderMagicItemsPanel() {
               })() : ''}
               ${effectBadges.join('')}
             </div>
-            <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);margin-top:1px;text-transform:capitalize">${item.type||''}</div>
-            ${item.notes ? `<div style="font-family:var(--font-body);font-size:11px;color:var(--text2);margin-top:2px">${item.notes}</div>` : ''}
+            <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-top:1px;text-transform:capitalize">${item.type||''}</div>
+            ${item.notes ? `<div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text2);margin-top:2px">${item.notes}</div>` : ''}
             ${weaponLinkRow}
             ${armourLinkRow}
             ${shieldLinkRow}
@@ -30555,14 +30558,14 @@ function renderMagicItemsPanel() {
           </div>
           <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0">
             <div style="display:flex;gap:3px">
-              <button class="tbtn magic-item-edit-btn" style="font-size:9px;padding:1px 5px" onclick="openMagicItemDetailModal(currentChar.magicItems[${idx}])" title="View item">👁</button>
-              <button class="tbtn magic-item-gift-btn" style="font-size:9px;padding:1px 5px" onclick="event.stopPropagation();openGiveItemModal('magicItems',${idx})" title="Give to a party member">🎁</button>
+              <button class="tbtn magic-item-edit-btn" style="font-size:max(9px,var(--fmin,0px));padding:1px 5px" onclick="openMagicItemDetailModal(currentChar.magicItems[${idx}])" title="View item">👁</button>
+              <button class="tbtn magic-item-gift-btn" style="font-size:max(9px,var(--fmin,0px));padding:1px 5px" onclick="event.stopPropagation();openGiveItemModal('magicItems',${idx})" title="Give to a party member">🎁</button>
               <button class="sp-del-btn" style="opacity:1" onclick="removeMagicItem(${idx})" title="Remove">✕</button>
             </div>
             <div style="display:flex;align-items:center;gap:4px">
-              <button class="sp-del-btn" style="opacity:1;font-size:11px;padding:0 5px" onclick="adjustItemQuantity(${idx},-1)" title="Decrease quantity">−</button>
-              <span style="font-family:var(--font-ui);font-size:11px;color:var(--text2);min-width:14px;text-align:center">${item.quantity || 1}</span>
-              <button class="sp-del-btn" style="opacity:1;font-size:11px;padding:0 5px" onclick="adjustItemQuantity(${idx},1)" title="Increase quantity">+</button>
+              <button class="sp-del-btn" style="opacity:1;font-size:max(11px,var(--fmin,0px));padding:0 5px" onclick="adjustItemQuantity(${idx},-1)" title="Decrease quantity">−</button>
+              <span style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text2);min-width:14px;text-align:center">${item.quantity || 1}</span>
+              <button class="sp-del-btn" style="opacity:1;font-size:max(11px,var(--fmin,0px));padding:0 5px" onclick="adjustItemQuantity(${idx},1)" title="Increase quantity">+</button>
             </div>
           </div>
         </div>
@@ -30585,7 +30588,7 @@ function renderMagicItemsPanel() {
 function renderAddCustomItemButton(body) {
   const wrap = document.createElement('div');
   wrap.style.cssText = 'margin-top:10px;text-align:center';
-  wrap.innerHTML = `<button class="tbtn" style="font-size:10px;padding:6px 14px" onclick="openCustomItemModal()">+ Add Custom Item</button>`;
+  wrap.innerHTML = `<button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:6px 14px" onclick="openCustomItemModal()">+ Add Custom Item</button>`;
   body.appendChild(wrap);
 }
 
@@ -30731,12 +30734,12 @@ async function openGiveItemModal(source, idx) {
   _giveItemSource = { source, idx, uid: item._uid || null };
   document.getElementById('give-item-name').textContent = getGiveItemDisplayName(source, item);
   const recipEl = document.getElementById('give-item-recipients');
-  recipEl.innerHTML = '<div style="font-family:var(--font-ui);font-size:11px;color:var(--text3)">Loading party…</div>';
+  recipEl.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3)">Loading party…</div>';
   document.getElementById('give-item-status').textContent = '';
   openModal('give-item-modal');
 
   if (!currentChar._campaign) {
-    recipEl.innerHTML = '<div style="font-family:var(--font-ui);font-size:11px;color:var(--text3)">You\'re not assigned to a party yet - ask your DM to set one from the DM Panel.</div>';
+    recipEl.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3)">You\'re not assigned to a party yet - ask your DM to set one from the DM Panel.</div>';
     return;
   }
 
@@ -30746,17 +30749,17 @@ async function openGiveItemModal(source, idx) {
       id !== currentChar.id && char._campaign === currentChar._campaign
     );
     if (!partyMates.length) {
-      recipEl.innerHTML = '<div style="font-family:var(--font-ui);font-size:11px;color:var(--text3)">No one else is in your party yet.</div>';
+      recipEl.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3)">No one else is in your party yet.</div>';
       return;
     }
     recipEl.innerHTML = partyMates.map(({ id, char }) => `
-      <button class="tbtn" style="justify-content:flex-start;font-size:12px;padding:8px 10px" onclick="confirmGiveItem('${id}')">
+      <button class="tbtn" style="justify-content:flex-start;font-size:max(12px,var(--fmin,0px));padding:8px 10px" onclick="confirmGiveItem('${id}')">
         ${char.charName || id}
-        <span style="margin-left:auto;color:var(--text3);font-size:10px">${capFirst(char.class)||''}${char.level?` · Lvl ${char.level}`:''}</span>
+        <span style="margin-left:auto;color:var(--text3);font-size:max(10px,var(--fmin,0px))">${capFirst(char.class)||''}${char.level?` · Lvl ${char.level}`:''}</span>
       </button>
     `).join('');
   } catch(e) {
-    recipEl.innerHTML = `<div style="color:var(--red);font-family:var(--font-ui);font-size:11px">${e.message}</div>`;
+    recipEl.innerHTML = `<div style="color:var(--red);font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px))">${e.message}</div>`;
   }
 }
 window.openGiveItemModal = openGiveItemModal;
@@ -30903,12 +30906,12 @@ async function openGiveCurrencyModal() {
   const maxEl = document.getElementById('give-cur-max');
   if (maxEl) maxEl.textContent = `You have ${cur.cp||0} cp, ${cur.sp||0} sp, ${cur.gp||0} gp, ${cur.pp||0} pp.`;
   const recipEl = document.getElementById('give-currency-recipients');
-  recipEl.innerHTML = '<div style="font-family:var(--font-ui);font-size:11px;color:var(--text3)">Loading party…</div>';
+  recipEl.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3)">Loading party…</div>';
   document.getElementById('give-currency-status').textContent = '';
   openModal('give-currency-modal');
 
   if (!currentChar._campaign) {
-    recipEl.innerHTML = '<div style="font-family:var(--font-ui);font-size:11px;color:var(--text3)">You\'re not assigned to a party yet - ask your DM to set one from the DM Panel.</div>';
+    recipEl.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3)">You\'re not assigned to a party yet - ask your DM to set one from the DM Panel.</div>';
     return;
   }
 
@@ -30918,17 +30921,17 @@ async function openGiveCurrencyModal() {
       id !== currentChar.id && char._campaign === currentChar._campaign
     );
     if (!partyMates.length) {
-      recipEl.innerHTML = '<div style="font-family:var(--font-ui);font-size:11px;color:var(--text3)">No one else is in your party yet.</div>';
+      recipEl.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3)">No one else is in your party yet.</div>';
       return;
     }
     recipEl.innerHTML = partyMates.map(({ id, char }) => `
-      <button class="tbtn" style="justify-content:flex-start;font-size:12px;padding:8px 10px" onclick="confirmGiveCurrency('${id}')">
+      <button class="tbtn" style="justify-content:flex-start;font-size:max(12px,var(--fmin,0px));padding:8px 10px" onclick="confirmGiveCurrency('${id}')">
         ${char.charName || id}
-        <span style="margin-left:auto;color:var(--text3);font-size:10px">${capFirst(char.class)||''}${char.level?` · Lvl ${char.level}`:''}</span>
+        <span style="margin-left:auto;color:var(--text3);font-size:max(10px,var(--fmin,0px))">${capFirst(char.class)||''}${char.level?` · Lvl ${char.level}`:''}</span>
       </button>
     `).join('');
   } catch(e) {
-    recipEl.innerHTML = `<div style="color:var(--red);font-family:var(--font-ui);font-size:11px">${e.message}</div>`;
+    recipEl.innerHTML = `<div style="color:var(--red);font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px))">${e.message}</div>`;
   }
 }
 window.openGiveCurrencyModal = openGiveCurrencyModal;
@@ -31109,7 +31112,7 @@ function renderMagicItemBrowser() {
 
   if (truncated) {
     const notice = document.createElement('div');
-    notice.style.cssText = 'font-family:var(--font-ui);font-size:10px;color:var(--text3);padding:6px 8px;text-align:center;border-bottom:1px solid var(--border);margin-bottom:4px';
+    notice.style.cssText = 'font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);padding:6px 8px;text-align:center;border-bottom:1px solid var(--border);margin-bottom:4px';
     notice.textContent = `Showing first ${RENDER_CAP} of ${filtered.length} - keep typing to narrow it down`;
     list.appendChild(notice);
   }
@@ -31153,7 +31156,7 @@ function renderMagicItemBrowser() {
             <span class="sp-browser-school">${item.type}</span>
             ${tags.join('')}
           </div>
-          <div style="font-family:var(--font-body);font-size:10px;color:var(--text3);margin-top:1px;line-height:1.4">${(() => { const d = getEffectiveItemDesc(item); return d.slice(0,120) + (d.length>120?'…':''); })()}</div>
+          <div style="font-family:var(--font-body);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:1px;line-height:1.4">${(() => { const d = getEffectiveItemDesc(item); return d.slice(0,120) + (d.length>120?'…':''); })()}</div>
         </div>
         <button class="sp-add-btn magic-item-add-btn" style="margin-left:auto;white-space:nowrap" ${owned?'disabled':''} onclick="addMagicItem('${item.key}')">
           ${owned ? 'Owned' : '+ Add'}
@@ -31591,8 +31594,8 @@ function renderScrollSpellPickerList() {
   list.innerHTML = filtered.slice(0, 600).map(sp => {
     const lvlLabel = sp.level === 0 ? 'Cantrip' : `${sp.level}${sp.level===1?'st':sp.level===2?'nd':sp.level===3?'rd':'th'}`;
     return `<div class="spell-browser-row" style="cursor:pointer;display:flex;justify-content:space-between;padding:4px 6px;border-radius:3px" onclick="selectScrollSpell('${sp.key}')" onmouseover="this.style.background='var(--bg3)'" onmouseout="this.style.background=''">
-      <span style="font-family:var(--font-body);font-size:12px;color:var(--text)">${sp.name}</span>
-      <span style="font-family:var(--font-ui);font-size:9px;color:var(--text3)">${lvlLabel} · ${sp.school}</span>
+      <span style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text)">${sp.name}</span>
+      <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3)">${lvlLabel} · ${sp.school}</span>
     </div>`;
   }).join('');
 }
@@ -31875,11 +31878,11 @@ function _ciRenderMultiPickChips(fieldKey) {
   const cfg = _CI_MULTI_PICK_FIELDS[fieldKey];
   const values = _ciGrantFieldsDraft[fieldKey] || [];
   container.innerHTML = values.map((v, i) => `
-    <span style="display:inline-flex;align-items:center;gap:4px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:2px 4px 2px 8px;font-size:10px">
+    <span style="display:inline-flex;align-items:center;gap:4px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:2px 4px 2px 8px;font-size:max(10px,var(--fmin,0px))">
       ${cfg.label(v)}
       <span style="cursor:pointer;color:var(--text3);padding:0 3px" onclick="_ciRemoveMultiPickValue('${fieldKey}',${i})" title="Remove">×</span>
     </span>
-  `).join('') || `<span style="font-family:var(--font-ui);font-size:9px;color:var(--text3)">None</span>`;
+  `).join('') || `<span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3)">None</span>`;
 }
 
 function _ciAddMultiPickValue(fieldKey, value) {
@@ -31902,11 +31905,11 @@ function _ciRenderSaveBonusChips() {
   if (!container) return;
   const entries = Object.entries(_ciGrantFieldsDraft.saveBonusByAbility || {});
   container.innerHTML = entries.map(([ab, val]) => `
-    <span style="display:inline-flex;align-items:center;gap:4px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:2px 4px 2px 8px;font-size:10px">
+    <span style="display:inline-flex;align-items:center;gap:4px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:2px 4px 2px 8px;font-size:max(10px,var(--fmin,0px))">
       ${_ABILITY_KEY_TO_LABEL[ab] || ab}: ${val >= 0 ? '+' : ''}${val}
       <span style="cursor:pointer;color:var(--text3);padding:0 3px" onclick="_ciRemoveSaveBonusByAbility('${ab}')" title="Remove">×</span>
     </span>
-  `).join('') || `<span style="font-family:var(--font-ui);font-size:9px;color:var(--text3)">None</span>`;
+  `).join('') || `<span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3)">None</span>`;
 }
 function _ciAddSaveBonusByAbility() {
   const ab = document.getElementById('ci-fx-savebonus-ability').value;
@@ -32070,12 +32073,12 @@ function renderCustomItemGrantedSpells() {
   if (!list) return;
   const itemHasCharges = document.getElementById('ci-has-charges')?.checked;
   if (!_ciGrantedSpellsDraft.length) {
-    list.innerHTML = `<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);text-align:center;padding:6px 0">No granted spells yet</div>`;
+    list.innerHTML = `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);text-align:center;padding:6px 0">No granted spells yet</div>`;
     return;
   }
   list.innerHTML = _ciGrantedSpellsDraft.map((gs, idx) => `
     <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:8px;position:relative">
-      <span style="position:absolute;top:6px;right:6px;cursor:pointer;color:var(--text3);font-size:13px;line-height:1" onclick="removeCustomItemGrantedSpell(${idx})" title="Remove">×</span>
+      <span style="position:absolute;top:6px;right:6px;cursor:pointer;color:var(--text3);font-size:max(13px,var(--fmin,0px));line-height:1" onclick="removeCustomItemGrantedSpell(${idx})" title="Remove">×</span>
       <div style="display:flex;gap:8px;margin-bottom:6px">
         <div style="flex:1">
           <label class="field-label">Spell</label>
@@ -32094,7 +32097,7 @@ function renderCustomItemGrantedSpells() {
         </div>
       </div>
       ${gs.grantType === 'alwaysPrepared' ? `
-        <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);margin-bottom:6px">Always available to cast without taking up a normal prepared-spell slot - but casting it still costs a real spell slot, same as a subclass's always-prepared spells. Use "At Will" instead if it should cost no slot at all.</div>
+        <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-bottom:6px">Always available to cast without taking up a normal prepared-spell slot - but casting it still costs a real spell slot, same as a subclass's always-prepared spells. Use "At Will" instead if it should cost no slot at all.</div>
       ` : ''}
       ${gs.grantType === 'limited' ? `
         <div style="display:flex;gap:8px;margin-bottom:6px">
@@ -32115,7 +32118,7 @@ function renderCustomItemGrantedSpells() {
         </div>
         <div style="margin-bottom:6px">
           <label class="field-label">Resource Description <span style="font-weight:400;text-transform:none;color:var(--text3)">(optional - shown in the Resources tracker; leave blank to fall back on the spell's own rules text)</span></label>
-          <textarea class="sheet-textarea" style="min-height:40px;font-size:11px" oninput="updateCustomItemGrantedSpellField(${idx},'desc',this.value)" placeholder="e.g. 3/day, no slot required">${(gs.desc||'').replace(/</g,'&lt;')}</textarea>
+          <textarea class="sheet-textarea" style="min-height:40px;font-size:max(11px,var(--fmin,0px))" oninput="updateCustomItemGrantedSpellField(${idx},'desc',this.value)" placeholder="e.g. 3/day, no slot required">${(gs.desc||'').replace(/</g,'&lt;')}</textarea>
         </div>
       ` : ''}
       ${gs.grantType === 'itemCharges' ? `
@@ -32123,7 +32126,7 @@ function renderCustomItemGrantedSpells() {
           <label class="field-label">Charge Cost (per cast)</label>
           <input class="info-input" type="number" min="1" value="${gs.chargeCost||1}"
             oninput="updateCustomItemGrantedSpellField(${idx},'chargeCost',parseInt(this.value)||1)">
-          ${!itemHasCharges ? `<div style="font-family:var(--font-ui);font-size:9px;color:var(--red);margin-top:4px">⚠ This item needs "Has Limited Uses / Charges" checked below to have a pool for this to draw from.</div>` : `<div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);margin-top:4px">Draws from this item's own charge pool (set below) - useful when several spells share one pool at different costs, like a Staff of Fire.</div>`}
+          ${!itemHasCharges ? `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--red);margin-top:4px">⚠ This item needs "Has Limited Uses / Charges" checked below to have a pool for this to draw from.</div>` : `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-top:4px">Draws from this item's own charge pool (set below) - useful when several spells share one pool at different costs, like a Staff of Fire.</div>`}
         </div>
       ` : ''}
       ${['spellbook','alwaysPrepared'].includes(gs.grantType) ? '' : `
@@ -32140,7 +32143,7 @@ function renderCustomItemGrantedSpells() {
               oninput="updateCustomItemGrantedSpellField(${idx},'maxCastLevel',parseInt(this.value)||null)">
           </div>` : ''}
         </div>
-        <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);margin:-2px 0 6px">Spells cast from an item use their lowest level unless the item says otherwise. Set Cast at Level for a fixed higher version (e.g. "Cure Wounds (level 3 version)"); set Max Level when each extra charge raises the level by 1 (e.g. Wand of Fireballs: 3 to 5).</div>
+        <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin:-2px 0 6px">Spells cast from an item use their lowest level unless the item says otherwise. Set Cast at Level for a fixed higher version (e.g. "Cure Wounds (level 3 version)"); set Max Level when each extra charge raises the level by 1 (e.g. Wand of Fireballs: 3 to 5).</div>
       `}
       <div style="display:flex;gap:8px">
         <div style="flex:1">
@@ -32181,12 +32184,12 @@ function renderCustomItemGrantedResources() {
   const list = document.getElementById('ci-granted-resources-list');
   if (!list) return;
   if (!_ciGrantedResourcesDraft.length) {
-    list.innerHTML = `<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);text-align:center;padding:6px 0">No granted resources yet</div>`;
+    list.innerHTML = `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);text-align:center;padding:6px 0">No granted resources yet</div>`;
     return;
   }
   list.innerHTML = _ciGrantedResourcesDraft.map((gr, idx) => `
     <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:8px;position:relative">
-      <span style="position:absolute;top:6px;right:6px;cursor:pointer;color:var(--text3);font-size:13px;line-height:1" onclick="removeCustomItemGrantedResource(${idx})" title="Remove">×</span>
+      <span style="position:absolute;top:6px;right:6px;cursor:pointer;color:var(--text3);font-size:max(13px,var(--fmin,0px));line-height:1" onclick="removeCustomItemGrantedResource(${idx})" title="Remove">×</span>
       <div style="margin-bottom:6px">
         <label class="field-label">Name</label>
         <input class="info-input" type="text" value="${(gr.name||'').replace(/"/g,'&quot;')}"
@@ -32194,7 +32197,7 @@ function renderCustomItemGrantedResources() {
       </div>
       <div style="margin-bottom:6px">
         <label class="field-label">Description <span style="font-weight:400;text-transform:none;color:var(--text3)">(optional - leave blank to use the item's own description, if this is its only granted resource)</span></label>
-        <textarea class="sheet-textarea" style="min-height:50px;font-size:11px" oninput="updateCustomItemGrantedResourceField(${idx},'desc',this.value)" placeholder="What does using this actually do?">${(gr.desc||'').replace(/</g,'&lt;')}</textarea>
+        <textarea class="sheet-textarea" style="min-height:50px;font-size:max(11px,var(--fmin,0px))" oninput="updateCustomItemGrantedResourceField(${idx},'desc',this.value)" placeholder="What does using this actually do?">${(gr.desc||'').replace(/</g,'&lt;')}</textarea>
       </div>
       <div style="display:flex;gap:8px">
         <div style="flex:1">
@@ -32779,13 +32782,13 @@ function dmRenderItemsList() {
       <div class="sp-browser-row" style="grid-template-columns:1fr auto;align-items:center">
         <div style="min-width:0">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-            <span style="font-family:var(--font-body);font-size:13px;color:var(--text);font-weight:500">${item.name}</span>
+            <span style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text);font-weight:500">${item.name}</span>
             <span class="sp-browser-school">${type === 'weapon' ? (item.type + ' · ' + item.list) : (item.type || 'Armor')}</span>
           </div>
-          <div style="font-family:var(--font-body);font-size:10px;color:var(--text3);margin-top:1px;line-height:1.4">${item.weight ? item.weight + ' · ' : ''}${type === 'weapon' ? (item.damage ? `${item.damage.count}d${item.damage.die} ${item.damage.type}` : '') : (item.baseAC ? `AC ${item.baseAC}` : '')}</div>
+          <div style="font-family:var(--font-body);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:1px;line-height:1.4">${item.weight ? item.weight + ' · ' : ''}${type === 'weapon' ? (item.damage ? `${item.damage.count}d${item.damage.die} ${item.damage.type}` : '') : (item.baseAC ? `AC ${item.baseAC}` : '')}</div>
         </div>
         <div style="display:flex;gap:4px;flex-shrink:0">
-          <button class="tbtn" style="font-size:9px;padding:3px 8px;color:var(--accent);border-color:var(--accent)" onclick="openGrantItemModal('${item.key.replace(/'/g,"\\'")}','${type}')" title="Grant to a player">🎁</button>
+          <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:3px 8px;color:var(--accent);border-color:var(--accent)" onclick="openGrantItemModal('${item.key.replace(/'/g,"\\'")}','${type}')" title="Grant to a player">🎁</button>
         </div>
       </div>
     `).join('');
@@ -32802,13 +32805,13 @@ function dmRenderItemsList() {
       <div class="sp-browser-row" style="grid-template-columns:1fr auto;align-items:center" title="${(item.desc||'').replace(/"/g,'&quot;')}">
         <div style="min-width:0">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-            <span style="font-family:var(--font-body);font-size:13px;color:var(--text);font-weight:500">${item.name}</span>
+            <span style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text);font-weight:500">${item.name}</span>
             <span class="sp-browser-school">${item.category}</span>
           </div>
-          <div style="font-family:var(--font-body);font-size:10px;color:var(--text3);margin-top:1px;line-height:1.4">${item.value}${item.weight ? ' · ' + item.weight : ''}</div>
+          <div style="font-family:var(--font-body);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:1px;line-height:1.4">${item.value}${item.weight ? ' · ' + item.weight : ''}</div>
         </div>
         <div style="display:flex;gap:4px;flex-shrink:0">
-          <button class="tbtn" style="font-size:9px;padding:3px 8px;color:var(--accent);border-color:var(--accent)" onclick="openGrantItemModal('${item.key.replace(/'/g,"\\'")}','${type}')" title="Grant to a player">🎁</button>
+          <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:3px 8px;color:var(--accent);border-color:var(--accent)" onclick="openGrantItemModal('${item.key.replace(/'/g,"\\'")}','${type}')" title="Grant to a player">🎁</button>
         </div>
       </div>
     `).join('');
@@ -32839,7 +32842,7 @@ function dmRenderItemsList() {
   const dmItemsTruncated = filtered.length > DM_ITEM_RENDER_CAP;
   const toRenderItems = dmItemsTruncated ? filtered.slice(0, DM_ITEM_RENDER_CAP) : filtered;
   const truncationNoticeHtml = dmItemsTruncated
-    ? `<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);padding:6px 8px;text-align:center;border-bottom:1px solid var(--border);margin-bottom:4px">Showing first ${DM_ITEM_RENDER_CAP} of ${filtered.length} - keep typing to narrow it down</div>`
+    ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);padding:6px 8px;text-align:center;border-bottom:1px solid var(--border);margin-bottom:4px">Showing first ${DM_ITEM_RENDER_CAP} of ${filtered.length} - keep typing to narrow it down</div>`
     : '';
 
   list.innerHTML = truncationNoticeHtml + toRenderItems.map(item => {
@@ -32849,18 +32852,18 @@ function dmRenderItemsList() {
       <div class="sp-browser-row" style="grid-template-columns:1fr auto;align-items:center">
         <div style="min-width:0">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-            <span style="font-family:var(--font-body);font-size:13px;color:${RARITY_COLOURS[item.rarity]||'var(--text)'};font-weight:500">${item.name}</span>
+            <span style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:${RARITY_COLOURS[item.rarity]||'var(--text)'};font-weight:500">${item.name}</span>
             <span class="sp-browser-school">${item.type||''}</span>${_itBrowserTags(item)}
             ${item.dmOnly ? '<span class="sp-tag" style="color:var(--red);border-color:var(--red)" title="Hidden from players own search - only the DM can find and grant it">🔒 DM-ONLY</span>' : '<span class="sp-tag" style="color:var(--accent);border-color:var(--accent)" title="Any player can find this in their own item search">👁 VISIBLE</span>'}
             ${isNewItem ? '<span class="sp-tag" style="color:var(--accent2);border-color:var(--accent2)">DM ADDED</span>' : isDM ? '<span class="sp-tag" style="color:var(--gold);border-color:var(--gold)">DM EDITED</span>' : ''}
           </div>
-          <div style="font-family:var(--font-body);font-size:10px;color:var(--text3);margin-top:1px;line-height:1.4">${(() => { const d = getEffectiveItemDesc(item); return d.slice(0,100) + (d.length>100?'…':''); })()}</div>
+          <div style="font-family:var(--font-body);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:1px;line-height:1.4">${(() => { const d = getEffectiveItemDesc(item); return d.slice(0,100) + (d.length>100?'…':''); })()}</div>
         </div>
         <div style="display:flex;gap:4px;flex-shrink:0">
-          <button class="tbtn" style="font-size:9px;padding:3px 8px" onclick="openMagicItemDetailModal('${item.key}')" title="View">👁</button>
-          <button class="tbtn" style="font-size:9px;padding:3px 8px;color:var(--accent);border-color:var(--accent)" onclick="openGrantItemModal('${item.key.replace(/'/g,"\\'")}','magic')" title="Grant to a player">🎁</button>
-          <button class="tbtn" style="font-size:9px;padding:3px 8px" onclick="openDMCatalogItemModal('${item.key}')" title="Edit">✎</button>
-          <button class="tbtn" style="font-size:9px;padding:3px 8px;${item.dmOnly?'color:var(--accent);border-color:var(--accent)':'color:var(--red);border-color:var(--red)'}" onclick="toggleItemVisibility('${item.key.replace(/'/g,"\\'")}')" title="${item.dmOnly ? 'Make visible to players' : 'Hide from players (DM-only)'}">${item.dmOnly ? '👁 Reveal' : '🔒 Hide'}</button>
+          <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:3px 8px" onclick="openMagicItemDetailModal('${item.key}')" title="View">👁</button>
+          <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:3px 8px;color:var(--accent);border-color:var(--accent)" onclick="openGrantItemModal('${item.key.replace(/'/g,"\\'")}','magic')" title="Grant to a player">🎁</button>
+          <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:3px 8px" onclick="openDMCatalogItemModal('${item.key}')" title="Edit">✎</button>
+          <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:3px 8px;${item.dmOnly?'color:var(--accent);border-color:var(--accent)':'color:var(--red);border-color:var(--red)'}" onclick="toggleItemVisibility('${item.key.replace(/'/g,"\\'")}')" title="${item.dmOnly ? 'Make visible to players' : 'Hide from players (DM-only)'}">${item.dmOnly ? '👁 Reveal' : '🔒 Hide'}</button>
         </div>
       </div>
     `;
@@ -33140,7 +33143,7 @@ function dmRenderFeatsList() {
   const truncated = filtered.length > DM_FEATS_RENDER_CAP;
   const toRender = truncated ? filtered.slice(0, DM_FEATS_RENDER_CAP) : filtered;
   const truncationNoticeHtml = truncated
-    ? `<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);padding:6px 8px;text-align:center;border-bottom:1px solid var(--border);margin-bottom:4px">Showing first ${DM_FEATS_RENDER_CAP} of ${filtered.length} - keep typing to narrow it down</div>`
+    ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);padding:6px 8px;text-align:center;border-bottom:1px solid var(--border);margin-bottom:4px">Showing first ${DM_FEATS_RENDER_CAP} of ${filtered.length} - keep typing to narrow it down</div>`
     : '';
 
   list.innerHTML = truncationNoticeHtml + toRender.map(r => {
@@ -33161,19 +33164,19 @@ function dmRenderFeatsList() {
     let charBtn = '';
     if (currentChar && isFeatRow) {
       charBtn = charHasFeat
-        ? `<button class="tbtn" style="font-size:9px;padding:3px 8px;color:var(--red);border-color:var(--red)" onclick="dmRemoveFeatFromCharacter(${JSON.stringify(r.name).replace(/"/g,'&quot;')})" title="Remove this feat from ${((currentChar.charName||currentChar.name)||'this character').replace(/"/g,'&quot;')}">− Remove</button>`
-        : `<button class="tbtn" style="font-size:9px;padding:3px 8px" onclick="dmGrantFeatToCharacter(${JSON.stringify(r.name).replace(/"/g,'&quot;')})" title="Grant this feat to ${((currentChar.charName||currentChar.name)||'this character').replace(/"/g,'&quot;')}">+ Grant</button>`;
+        ? `<button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:3px 8px;color:var(--red);border-color:var(--red)" onclick="dmRemoveFeatFromCharacter(${JSON.stringify(r.name).replace(/"/g,'&quot;')})" title="Remove this feat from ${((currentChar.charName||currentChar.name)||'this character').replace(/"/g,'&quot;')}">− Remove</button>`
+        : `<button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:3px 8px" onclick="dmGrantFeatToCharacter(${JSON.stringify(r.name).replace(/"/g,'&quot;')})" title="Grant this feat to ${((currentChar.charName||currentChar.name)||'this character').replace(/"/g,'&quot;')}">+ Grant</button>`;
     } else if (currentChar && !isSpellRow) {
       charBtn = isHiddenForChar
-        ? `<button class="tbtn" style="font-size:9px;padding:3px 8px;color:var(--amber);border-color:var(--amber)" onclick="dmToggleFeatureHiddenForCharacter(${JSON.stringify(r.overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(r.name).replace(/"/g,'&quot;')})" title="Unhide - show this again for ${((currentChar.charName||currentChar.name)||'this character').replace(/"/g,'&quot;')}">✓ Unhide</button>`
-        : `<button class="tbtn" style="font-size:9px;padding:3px 8px" onclick="dmToggleFeatureHiddenForCharacter(${JSON.stringify(r.overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(r.name).replace(/"/g,'&quot;')})" title="Hide - broken/moot for ${((currentChar.charName||currentChar.name)||'this character').replace(/"/g,'&quot;')} specifically">🚫 Hide</button>`;
+        ? `<button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:3px 8px;color:var(--amber);border-color:var(--amber)" onclick="dmToggleFeatureHiddenForCharacter(${JSON.stringify(r.overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(r.name).replace(/"/g,'&quot;')})" title="Unhide - show this again for ${((currentChar.charName||currentChar.name)||'this character').replace(/"/g,'&quot;')}">✓ Unhide</button>`
+        : `<button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:3px 8px" onclick="dmToggleFeatureHiddenForCharacter(${JSON.stringify(r.overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(r.name).replace(/"/g,'&quot;')})" title="Hide - broken/moot for ${((currentChar.charName||currentChar.name)||'this character').replace(/"/g,'&quot;')} specifically">🚫 Hide</button>`;
     }
 
     return `
       <div class="sp-browser-row" style="grid-template-columns:1fr auto;align-items:center">
         <div style="min-width:0">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-            <span style="font-family:var(--font-body);font-size:13px;color:var(--text);font-weight:500">${r.name}</span>
+            <span style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text);font-weight:500">${r.name}</span>
             <span class="sp-browser-school">${r.source}</span>
             ${isDM ? '<span class="sp-tag" style="color:var(--gold);border-color:var(--gold)">DM EDITED</span>' : ''}
             ${hasBrokenTableSyntax ? '<span class="sp-tag" style="color:var(--red);border-color:var(--red)" title="This override has a [TABLE...] tag with no valid row separator - likely saved before Insert Table was fixed. Open Edit to check it; Reset to Default only if you want to drop it.">⚠ CHECK TABLE SYNTAX</span>' : ''}
@@ -33182,12 +33185,12 @@ function dmRenderFeatsList() {
             ${charHasFeat ? `<span class="sp-tag" style="color:var(--green);border-color:var(--green)">HAS IT${(currentChar.charName||currentChar.name) ? ' - '+(currentChar.charName||currentChar.name) : ''}</span>` : ''}
             ${isHiddenForChar ? `<span class="sp-tag" style="color:var(--amber);border-color:var(--amber)">HIDDEN${(currentChar.charName||currentChar.name) ? ' FOR '+(currentChar.charName||currentChar.name) : ''}</span>` : ''}
           </div>
-          <div style="font-family:var(--font-body);font-size:10px;color:var(--text3);margin-top:1px;line-height:1.4">${preview}</div>
+          <div style="font-family:var(--font-body);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:1px;line-height:1.4">${preview}</div>
         </div>
         <div style="display:flex;gap:4px;flex-shrink:0">
-          <button class="tbtn" style="font-size:9px;padding:3px 8px" onclick="dmEditFeatText(${JSON.stringify(r.overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(r.name + ' - ' + r.source).replace(/"/g,'&quot;')})" title="Edit RAW text">✎ Edit</button>
-          ${isSpellRow ? `<button class="tbtn" style="font-size:9px;padding:3px 8px" onclick="dmPreviewSpell(${JSON.stringify(r.overrideKey.slice('spell:'.length)).replace(/"/g,'&quot;')},${JSON.stringify(r.name).replace(/"/g,'&quot;')})" title="Preview the actual rendered spell card, the same one players see">👁 Preview</button>` : `<button class="tbtn" style="font-size:9px;padding:3px 8px;${hasGrants?'color:var(--accent2);border-color:var(--accent2)':''}" onclick="openFeatGrantsModal(${JSON.stringify(r.overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(r.name + ' - ' + r.source).replace(/"/g,'&quot;')})" title="Configure granted spells/resources">🪄 Grants</button>`}
-          ${isFeatRow && SRD_FEATS[_feKeyOf(r.name)]?._cf ? `<button class="tbtn" style="font-size:9px;padding:3px 8px;color:var(--accent);border-color:var(--accent)" onclick="cfOpenEditor('${_feKeyOf(r.name)}')" title="Change this feat you made (name, text, who can take it, what it does)">Edit feat</button>` : ''}
+          <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:3px 8px" onclick="dmEditFeatText(${JSON.stringify(r.overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(r.name + ' - ' + r.source).replace(/"/g,'&quot;')})" title="Edit RAW text">✎ Edit</button>
+          ${isSpellRow ? `<button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:3px 8px" onclick="dmPreviewSpell(${JSON.stringify(r.overrideKey.slice('spell:'.length)).replace(/"/g,'&quot;')},${JSON.stringify(r.name).replace(/"/g,'&quot;')})" title="Preview the actual rendered spell card, the same one players see">👁 Preview</button>` : `<button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:3px 8px;${hasGrants?'color:var(--accent2);border-color:var(--accent2)':''}" onclick="openFeatGrantsModal(${JSON.stringify(r.overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(r.name + ' - ' + r.source).replace(/"/g,'&quot;')})" title="Configure granted spells/resources">🪄 Grants</button>`}
+          ${isFeatRow && SRD_FEATS[_feKeyOf(r.name)]?._cf ? `<button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:3px 8px;color:var(--accent);border-color:var(--accent)" onclick="cfOpenEditor('${_feKeyOf(r.name)}')" title="Change this feat you made (name, text, who can take it, what it does)">Edit feat</button>` : ''}
           ${charBtn}
         </div>
       </div>
@@ -33384,11 +33387,11 @@ function renderItGrid() {
       </td>`).join('');
     const rowHandle = isHeader
       ? `<td style="width:20px;padding:0"></td>`
-      : `<td style="width:20px;padding:0;text-align:center"><span style="cursor:pointer;color:var(--text3);font-size:12px" title="Remove row" onclick="itGridRemoveRow(${r})">✕</span></td>`;
+      : `<td style="width:20px;padding:0;text-align:center"><span style="cursor:pointer;color:var(--text3);font-size:max(12px,var(--fmin,0px))" title="Remove row" onclick="itGridRemoveRow(${r})">✕</span></td>`;
     return `<tr>${cellsHtml}${rowHandle}</tr>`;
   }).join('');
   const colHandles = Array.from({length: numCols}, (_, c) => `
-    <td style="text-align:center;padding:2px">${numCols > 1 ? `<span style="cursor:pointer;color:var(--text3);font-size:11px" title="Remove column" onclick="itGridRemoveColumn(${c})">✕ col</span>` : ''}</td>`).join('');
+    <td style="text-align:center;padding:2px">${numCols > 1 ? `<span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px))" title="Remove column" onclick="itGridRemoveColumn(${c})">✕ col</span>` : ''}</td>`).join('');
   table.innerHTML = rowsHtml + `<tr>${colHandles}<td></td></tr>`;
 }
 
@@ -33514,12 +33517,12 @@ function _fgRenderSkillCheckboxes() {
   const profSet = new Set(existing.skills || []);
   const expSet  = new Set(existing.expertise || []);
   profWrap.innerHTML = SKILLS.map(sk => `
-    <label style="display:flex;align-items:center;gap:4px;font-family:var(--font-ui);font-size:10px;color:var(--text2);cursor:pointer">
+    <label style="display:flex;align-items:center;gap:4px;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);cursor:pointer">
       <input type="checkbox" id="fg-sk-prof-${sk.key}" ${profSet.has(sk.key)?'checked':''}> ${sk.name}
     </label>
   `).join('');
   expWrap.innerHTML = SKILLS.map(sk => `
-    <label style="display:flex;align-items:center;gap:4px;font-family:var(--font-ui);font-size:10px;color:var(--text2);cursor:pointer">
+    <label style="display:flex;align-items:center;gap:4px;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);cursor:pointer">
       <input type="checkbox" id="fg-sk-exp-${sk.key}" ${expSet.has(sk.key)?'checked':''}> ${sk.name}
     </label>
   `).join('');
@@ -33544,12 +33547,12 @@ function _fgRenderToolLanguageCheckboxes() {
   const renderGroup = (categories, cssClass, checkedSet) =>
     Object.entries(categories).map(([cat, names]) => `
       <div style="margin-bottom:6px">
-        <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">${cat}</div>
+        <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">${cat}</div>
         <div style="display:flex;flex-wrap:wrap;gap:4px 10px">
           ${names.map(n => {
             const k = toolProfKey(n);
             const safeName = n.replace(/"/g,'&quot;');
-            return `<label style="display:flex;align-items:center;gap:4px;font-family:var(--font-ui);font-size:10px;color:var(--text2);cursor:pointer">
+            return `<label style="display:flex;align-items:center;gap:4px;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);cursor:pointer">
               <input type="checkbox" class="${cssClass}" data-name="${safeName}" ${checkedSet.has(k)?'checked':''}> ${n}
             </label>`;
           }).join('')}
@@ -33653,7 +33656,7 @@ function renderFeatAdeptSpells() {
   if (!list) return;
   list.innerHTML = [1,2,3,4,5].map(lv => `
     <div style="display:flex;align-items:center;gap:8px">
-      <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);width:70px;flex-shrink:0">Lv ${lv} slot:</div>
+      <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);width:70px;flex-shrink:0">Lv ${lv} slot:</div>
       <input class="info-input" type="text" list="fg-spell-names" style="flex:1" value="${(_fgAdeptSpellsDraft[lv]||'').replace(/"/g,'&quot;')}"
         oninput="_fgUpdateAdeptSpell(${lv}, this.value)" placeholder="No spell at this level">
     </div>
@@ -33735,12 +33738,12 @@ function renderFeatGrantedSpells() {
   const list = document.getElementById('fg-granted-spells-list');
   if (!list) return;
   if (!_fgGrantedSpellsDraft.length) {
-    list.innerHTML = `<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);text-align:center;padding:6px 0">No granted spells yet</div>`;
+    list.innerHTML = `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);text-align:center;padding:6px 0">No granted spells yet</div>`;
     return;
   }
   list.innerHTML = _fgGrantedSpellsDraft.map((gs, idx) => `
     <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:8px;position:relative">
-      <span style="position:absolute;top:6px;right:6px;cursor:pointer;color:var(--text3);font-size:13px;line-height:1" onclick="removeFeatGrantedSpell(${idx})" title="Remove">×</span>
+      <span style="position:absolute;top:6px;right:6px;cursor:pointer;color:var(--text3);font-size:max(13px,var(--fmin,0px));line-height:1" onclick="removeFeatGrantedSpell(${idx})" title="Remove">×</span>
       <div style="display:flex;gap:8px;margin-bottom:6px">
         <div style="flex:1">
           <label class="field-label">Spell</label>
@@ -33757,7 +33760,7 @@ function renderFeatGrantedSpells() {
         </div>
       </div>
       ${gs.grantType === 'alwaysPrepared' ? `
-        <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);margin-bottom:6px">Always available to cast without taking up a normal prepared-spell slot - but casting it still costs a real spell slot. Use "At Will" instead if it should cost no slot at all.</div>
+        <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-bottom:6px">Always available to cast without taking up a normal prepared-spell slot - but casting it still costs a real spell slot. Use "At Will" instead if it should cost no slot at all.</div>
       ` : ''}
       ${gs.grantType === 'limited' ? `
         <div style="display:flex;gap:8px;margin-bottom:6px">
@@ -33778,7 +33781,7 @@ function renderFeatGrantedSpells() {
         </div>
         <div style="margin-bottom:6px">
           <label class="field-label">Resource Description <span style="font-weight:400;text-transform:none;color:var(--text3)">(optional - shown in the Resources tracker)</span></label>
-          <textarea class="sheet-textarea" style="min-height:40px;font-size:11px" oninput="updateFeatGrantedSpellField(${idx},'desc',this.value)" placeholder="e.g. Once per Long Rest">${(gs.desc||'').replace(/</g,'&lt;')}</textarea>
+          <textarea class="sheet-textarea" style="min-height:40px;font-size:max(11px,var(--fmin,0px))" oninput="updateFeatGrantedSpellField(${idx},'desc',this.value)" placeholder="e.g. Once per Long Rest">${(gs.desc||'').replace(/</g,'&lt;')}</textarea>
         </div>
       ` : ''}
       <div style="display:flex;gap:8px">
@@ -33821,12 +33824,12 @@ function renderFeatGrantedResources() {
   const list = document.getElementById('fg-granted-resources-list');
   if (!list) return;
   if (!_fgGrantedResourcesDraft.length) {
-    list.innerHTML = `<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);text-align:center;padding:6px 0">No granted resources yet</div>`;
+    list.innerHTML = `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);text-align:center;padding:6px 0">No granted resources yet</div>`;
     return;
   }
   list.innerHTML = _fgGrantedResourcesDraft.map((gr, idx) => `
     <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:8px;position:relative">
-      <span style="position:absolute;top:6px;right:6px;cursor:pointer;color:var(--text3);font-size:13px;line-height:1" onclick="removeFeatGrantedResource(${idx})" title="Remove">×</span>
+      <span style="position:absolute;top:6px;right:6px;cursor:pointer;color:var(--text3);font-size:max(13px,var(--fmin,0px));line-height:1" onclick="removeFeatGrantedResource(${idx})" title="Remove">×</span>
       <div style="margin-bottom:6px">
         <label class="field-label">Name</label>
         <input class="info-input" type="text" value="${(gr.name||'').replace(/"/g,'&quot;')}"
@@ -33834,7 +33837,7 @@ function renderFeatGrantedResources() {
       </div>
       <div style="margin-bottom:6px">
         <label class="field-label">Description <span style="font-weight:400;text-transform:none;color:var(--text3)">(optional)</span></label>
-        <textarea class="sheet-textarea" style="min-height:50px;font-size:11px" oninput="updateFeatGrantedResourceField(${idx},'desc',this.value)" placeholder="What does using this actually do?">${(gr.desc||'').replace(/</g,'&lt;')}</textarea>
+        <textarea class="sheet-textarea" style="min-height:50px;font-size:max(11px,var(--fmin,0px))" oninput="updateFeatGrantedResourceField(${idx},'desc',this.value)" placeholder="What does using this actually do?">${(gr.desc||'').replace(/</g,'&lt;')}</textarea>
       </div>
       <div style="display:flex;gap:8px">
         <div style="flex:1">
@@ -34345,14 +34348,14 @@ async function dmHandleItemArtZip(file) {
     if (reportEl) {
       reportEl.innerHTML = `
         <div style="max-height:180px;overflow-y:auto;border:1px solid var(--border);border-radius:var(--radius);padding:6px;margin-bottom:6px">
-          ${matched.length ? `<div style="font-family:var(--font-ui);font-size:9px;color:var(--accent);margin-bottom:3px">✓ Matched (${matched.length} images → ${totalKeys} items)</div>` : ''}
-          ${matched.slice(0, 200).map(m => `<div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);padding:1px 0">${m.name} → <span style="color:var(--text2)">${m.keys.length > 1 ? `${m.keys.length} variants (${m.keys.join(', ')})` : m.keys[0]}</span> <span style="color:var(--text3);opacity:.6">(${m.catalog})</span></div>`).join('')}
-          ${matched.length > 200 ? `<div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);font-style:italic">…and ${matched.length - 200} more</div>` : ''}
-          ${unmatched.length ? `<div style="font-family:var(--font-ui);font-size:9px;color:var(--red);margin:6px 0 3px">✕ Unmatched (${unmatched.length}) - no catalog item found for these filenames</div>` : ''}
-          ${unmatched.slice(0, 200).map(u => `<div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);padding:1px 0">${u.name}</div>`).join('')}
-          ${unmatched.length > 200 ? `<div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);font-style:italic">…and ${unmatched.length - 200} more</div>` : ''}
+          ${matched.length ? `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--accent);margin-bottom:3px">✓ Matched (${matched.length} images → ${totalKeys} items)</div>` : ''}
+          ${matched.slice(0, 200).map(m => `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);padding:1px 0">${m.name} → <span style="color:var(--text2)">${m.keys.length > 1 ? `${m.keys.length} variants (${m.keys.join(', ')})` : m.keys[0]}</span> <span style="color:var(--text3);opacity:.6">(${m.catalog})</span></div>`).join('')}
+          ${matched.length > 200 ? `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);font-style:italic">…and ${matched.length - 200} more</div>` : ''}
+          ${unmatched.length ? `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--red);margin:6px 0 3px">✕ Unmatched (${unmatched.length}) - no catalog item found for these filenames</div>` : ''}
+          ${unmatched.slice(0, 200).map(u => `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);padding:1px 0">${u.name}</div>`).join('')}
+          ${unmatched.length > 200 ? `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);font-style:italic">…and ${unmatched.length - 200} more</div>` : ''}
         </div>
-        ${matched.length ? `<button class="tbtn" style="font-size:10px;padding:5px 12px;color:var(--accent);border-color:var(--accent)" onclick="dmUploadMatchedItemArt()">⬆ Upload Matched (${totalKeys} items)</button>` : ''}
+        ${matched.length ? `<button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:5px 12px;color:var(--accent);border-color:var(--accent)" onclick="dmUploadMatchedItemArt()">⬆ Upload Matched (${totalKeys} items)</button>` : ''}
       `;
     }
   } catch(e) {
@@ -34737,7 +34740,7 @@ function renderCombinedFeatureItemsHtml(items) {
 function renderCombinedFeatureTableHtml(groups) {
   return groups.filter(g => g.rows?.length).map(g => {
     const noteHtml = g.note
-      ? `<div style="font-family:var(--font-body);font-size:11px;color:var(--text3);margin-bottom:4px">${g.note}</div>`
+      ? `<div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text3);margin-bottom:4px">${g.note}</div>`
       : '';
     return `<div style="margin-bottom:10px">
       <div style="font-weight:700;color:var(--text);margin-bottom:2px">${g.label}</div>
@@ -34891,7 +34894,7 @@ function openVestigeDomainPreview() {
   const table = buildVestigeDomainSpellTable();
   body.innerHTML = table
     ? renderMiniTableHtml(table.headers, table.rows)
-    : '<div style="padding:12px;font-family:var(--font-ui);font-size:11px;color:var(--text3)">No spell data available.</div>';
+    : '<div style="padding:12px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3)">No spell data available.</div>';
   openModal('vestige-domain-preview-modal', true);
 }
 window.openVestigeDomainPreview = openVestigeDomainPreview;
@@ -34921,11 +34924,11 @@ function renderMiniTableHtml(headers, rows) {
     `<tr>${row.map((cell, i) => `<td style="padding:3px 8px;border-bottom:1px solid var(--border);${colStyle(i)}">${cell}</td>`).join('')}</tr>`
   ).join('');
   const headHtml = `<tr>${headers.map((h, i) =>
-    `<th style="padding:3px 8px;text-align:left;border-bottom:1px solid var(--border2);color:var(--text3);font-size:9px;text-transform:uppercase;letter-spacing:.5px;${colStyle(i)}">${h}</th>`
+    `<th style="padding:3px 8px;text-align:left;border-bottom:1px solid var(--border2);color:var(--text3);font-size:max(9px,var(--fmin,0px));text-transform:uppercase;letter-spacing:.5px;${colStyle(i)}">${h}</th>`
   ).join('')}</tr>`;
   // stat blocks have no column headings: no empty heading row; the first column (the label) in bold
-  if (!headers.some(h => h)) return `<table style="border-collapse:collapse;font-size:11px;width:100%">${rowsHtml.replace(/<tr><td style="/g, '<tr><td style="font-weight:600;vertical-align:top;')}</table>`;
-  return `<table style="border-collapse:collapse;font-size:11px;width:100%">${headHtml}${rowsHtml}</table>`;
+  if (!headers.some(h => h)) return `<table style="border-collapse:collapse;font-size:max(11px,var(--fmin,0px));width:100%">${rowsHtml.replace(/<tr><td style="/g, '<tr><td style="font-weight:600;vertical-align:top;')}</table>`;
+  return `<table style="border-collapse:collapse;font-size:max(11px,var(--fmin,0px));width:100%">${headHtml}${rowsHtml}</table>`;
 }
 
 // Post-processes already-rendered feature HTML: any "TagName [+]" text
@@ -34954,7 +34957,7 @@ function renderInlineFeatureTables(html, subKey) {
       if (!rows.length) return '';
       const [headers, ...dataRows] = rows;
       const titleHtml = title.trim()
-        ? `<div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:.5px;margin-top:4px">${title.trim()}</div>`
+        ? `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;margin-top:4px">${title.trim()}</div>`
         : '';
       return titleHtml + `<div style="margin:4px 0 6px;overflow-x:auto">${renderMiniTableHtml(headers, dataRows)}</div>`;
     });
@@ -34967,7 +34970,7 @@ function renderInlineFeatureTables(html, subKey) {
     if (!table && tagName === 'Vestige Domain Spells') table = buildVestigeDomainSpellTable();
     if (!table && /\sSpells$/.test(tagName)) table = buildSubclassSpellTable(subKey);
     if (!table) return tagName; // no data yet - just drop the marker, keep the label
-    return `<div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:.5px;margin-top:4px">${tagName}</div>` +
+    return `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;margin-top:4px">${tagName}</div>` +
       `<div style="margin:4px 0 6px;overflow-x:auto">${renderMiniTableHtml(table.headers, table.rows)}</div>`;
   });
 }
@@ -35017,7 +35020,7 @@ function renderClassFeatures() {
 
   const allClasses = getAllClasses();
   if (!allClasses.length) {
-    block.innerHTML = '<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);text-align:center;padding:8px 0;letter-spacing:.5px">Select a class to see features</div>';
+    block.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);text-align:center;padding:8px 0;letter-spacing:.5px">Select a class to see features</div>';
     return;
   }
 
@@ -35085,7 +35088,7 @@ function renderClassFeatures() {
   });
 
   if (!entries.length) {
-    block.innerHTML = '<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);text-align:center;padding:8px 0;letter-spacing:.5px">No features yet at this level</div>';
+    block.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);text-align:center;padding:8px 0;letter-spacing:.5px">No features yet at this level</div>';
     return;
   }
 
@@ -35099,16 +35102,16 @@ function renderClassFeatures() {
     let usageStr = '';
     if (e.usages) {
       const u = resolveFeatureUsage(e.usages, level);
-      usageStr = `<span class="feat-card-usage" style="font-size:9px">${u}/${e.recovery||'-'}</span>`;
+      usageStr = `<span class="feat-card-usage" style="font-size:max(9px,var(--fmin,0px))">${u}/${e.recovery||'-'}</span>`;
     } else if (e.recovery) {
-      usageStr = `<span class="feat-card-usage" style="font-size:9px">${e.recovery}</span>`;
+      usageStr = `<span class="feat-card-usage" style="font-size:max(9px,var(--fmin,0px))">${e.recovery}</span>`;
     }
 
-    const levelStr  = e.level ? `<span class="feat-card-level" style="font-size:8px">${ORDINALS[e.level]||'Lv'+e.level}</span>` : '';
-    const sourceStr = e.source ? `<span class="feat-card-source" style="font-size:8px">${e.source}</span>` : '';
-    const chosenStr = e._asiChoice ? `<span class="feat-card-usage" style="font-size:9px;color:var(--accent)">${e._asiChoice.replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}</span>` : '';
+    const levelStr  = e.level ? `<span class="feat-card-level" style="font-size:max(8px,var(--fmin,0px))">${ORDINALS[e.level]||'Lv'+e.level}</span>` : '';
+    const sourceStr = e.source ? `<span class="feat-card-source" style="font-size:max(8px,var(--fmin,0px))">${e.source}</span>` : '';
+    const chosenStr = e._asiChoice ? `<span class="feat-card-usage" style="font-size:max(9px,var(--fmin,0px));color:var(--accent)">${e._asiChoice.replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}</span>` : '';
     const descHtml  = e.desc
-      ? `<div class="feat-card-desc" style="font-size:10px;margin-top:2px">${formatFeatureDescHtml(e.desc, e.subKey)}</div>`
+      ? `<div class="feat-card-desc" style="font-size:max(10px,var(--fmin,0px));margin-top:2px">${formatFeatureDescHtml(e.desc, e.subKey)}</div>`
       : '';
 
     const safeDesc = (e.desc||'').replace(/"/g,'&quot;').replace(/\|/g,' · ').replace(/\n/g,' ');
@@ -35121,7 +35124,7 @@ function renderClassFeatures() {
       data-tt-click="${jumpFn.replace(/"/g,'&quot;')}"
       onclick="${jumpFn}">
       <div class="feat-card-header" style="gap:4px">
-        <span class="feat-card-name" style="font-size:11px">${e.name}</span>
+        <span class="feat-card-name" style="font-size:max(11px,var(--fmin,0px))">${e.name}</span>
         <div class="feat-card-meta" style="gap:3px">${levelStr}${usageStr}${chosenStr}${sourceStr}</div>
       </div>
       ${descHtml}
@@ -35351,7 +35354,7 @@ function renderClassChoices() {
 
   const classes = getAllClasses();
   if (!classes.length || !classes[0].class) {
-    body.innerHTML = '<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);text-align:center;padding:8px;letter-spacing:.5px">Select a class to see choices</div>';
+    body.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);text-align:center;padding:8px;letter-spacing:.5px">Select a class to see choices</div>';
     const summaryEl0 = document.getElementById('classchoices-profs-summary');
     if (summaryEl0) summaryEl0.textContent = 'No class selected';
     const badgeEl0 = document.getElementById('class-choices-unset-badge');
@@ -35402,7 +35405,7 @@ function renderClassChoices() {
     // Class header for multiclass
     if (isMulticlass()) {
       const hdr = document.createElement('div');
-      hdr.style.cssText = 'font-family:var(--font-ui);font-size:9px;color:var(--accent);letter-spacing:1px;text-transform:uppercase;margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:3px';
+      hdr.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--accent);letter-spacing:1px;text-transform:uppercase;margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:3px';
       hdr.textContent = eSub
         ? `${eCls.charAt(0).toUpperCase()+eCls.slice(1)} - ${eSub}`
         : eCls.charAt(0).toUpperCase()+eCls.slice(1);
@@ -35456,7 +35459,7 @@ function renderClassChoices() {
   if (featDefs.length) {
     anyChoices = true;
     const hdr = document.createElement('div');
-    hdr.style.cssText = 'font-family:var(--font-ui);font-size:9px;color:var(--accent);letter-spacing:1px;text-transform:uppercase;margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:3px';
+    hdr.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--accent);letter-spacing:1px;text-transform:uppercase;margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:3px';
     hdr.textContent = 'Feats';
     body.appendChild(hdr);
 
@@ -35491,11 +35494,11 @@ function renderClassChoices() {
             <div class="cc-summary-value">${value}</div>
           </div>
         `).join('')
-      : '<div style="color:var(--text3);font-family:var(--font-body);font-size:11px;padding:4px 0">No choices made yet</div>';
+      : '<div style="color:var(--text3);font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));padding:4px 0">No choices made yet</div>';
   }
 
   if (!anyChoices) {
-    body.innerHTML = '<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);text-align:center;padding:8px;letter-spacing:.5px">No choices available yet</div>';
+    body.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);text-align:center;padding:8px;letter-spacing:.5px">No choices available yet</div>';
   }
 
   applyChoiceEffects();
@@ -36005,7 +36008,7 @@ function renderChoiceDef(def, _choiceCls) {
   const _ccEffectiveDesc = _ccOverrideKey ? getEffectiveText(_ccOverrideKey, def.desc || '') : (def.desc || '');
   if (_ccEffectiveDesc) {
     const _ccPencil = (isDM && _ccOverrideKey)
-      ? `<span style="cursor:pointer;color:var(--text3);font-size:10px;margin-left:4px" title="Edit RAW text" onclick="event.stopPropagation();openTextOverrideModal(${JSON.stringify(_ccOverrideKey).replace(/"/g,'&quot;')},${JSON.stringify(def.label + ' - Class Choice').replace(/"/g,'&quot;')},${JSON.stringify(_ccEffectiveDesc).replace(/"/g,'&quot;')})">✎</span>`
+      ? `<span style="cursor:pointer;color:var(--text3);font-size:max(10px,var(--fmin,0px));margin-left:4px" title="Edit RAW text" onclick="event.stopPropagation();openTextOverrideModal(${JSON.stringify(_ccOverrideKey).replace(/"/g,'&quot;')},${JSON.stringify(def.label + ' - Class Choice').replace(/"/g,'&quot;')},${JSON.stringify(_ccEffectiveDesc).replace(/"/g,'&quot;')})">✎</span>`
       : '';
     inner += `<div class="choice-desc">${_ccEffectiveDesc}${_ccPencil}</div>`;
   }
@@ -36017,7 +36020,7 @@ function renderChoiceDef(def, _choiceCls) {
   // instead, sized properly, rather than crushing it into place here.
   if (def.id === 'vestige_domain' && typeof buildVestigeDomainSpellTable === 'function') {
     inner += `<div style="margin:6px 0">
-      <button class="tbtn" style="font-size:10px;padding:5px 12px" onclick="event.stopPropagation();openVestigeDomainPreview()">📊 Preview Domain Spells</button>
+      <button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:5px 12px" onclick="event.stopPropagation();openVestigeDomainPreview()">📊 Preview Domain Spells</button>
     </div>`;
   }
 
@@ -36070,7 +36073,7 @@ function renderChoiceDef(def, _choiceCls) {
     if (['fighting_style','fighting_style_paladin','fighting_style_ranger','fighting_style_champion'].includes(def.id)) {
       const featStyles = [...getKnownFightingStyles()].filter(s => s !== val);
       if (featStyles.length) {
-        inner += `<div style="font-family:var(--font-ui);font-size:9px;color:#16a085;margin-top:4px">Also known (via feat): ${featStyles.join(', ')}</div>`;
+        inner += `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:#16a085;margin-top:4px">Also known (via feat): ${featStyles.join(', ')}</div>`;
       }
     }
 
@@ -36080,9 +36083,9 @@ function renderChoiceDef(def, _choiceCls) {
     const _constLabel = {archer:'Archer', chalice:'Chalice', dragon:'Dragon'};
     inner += '<div style="display:flex;flex-direction:column;gap:6px">'
            + '<div style="display:flex;align-items:center;gap:8px">'
-           + '<button style="font-family:var(--font-ui);font-size:10px;padding:5px 12px;background:' + (_sfActive ? 'var(--accent)' : 'var(--bg3)') + ';border:1px solid var(--accent);border-radius:var(--radius);color:' + (_sfActive ? '#000' : 'var(--accent)') + ';cursor:pointer;font-weight:600" onclick="' + (def.buttonFn||'') + '">✦ ' + (_sfActive ? 'Starry Form Active' : 'Starry Form') + '</button>'
+           + '<button style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));padding:5px 12px;background:' + (_sfActive ? 'var(--accent)' : 'var(--bg3)') + ';border:1px solid var(--accent);border-radius:var(--radius);color:' + (_sfActive ? '#000' : 'var(--accent)') + ';cursor:pointer;font-weight:600" onclick="' + (def.buttonFn||'') + '">✦ ' + (_sfActive ? 'Starry Form Active' : 'Starry Form') + '</button>'
            + '</div>'
-           + (_sfActive && _sfState.constellation ? '<div style="font-family:var(--font-body);font-size:11px;color:var(--accent)">' + (_constLabel[_sfState.constellation]||_sfState.constellation) + ' constellation</div>' : '')
+           + (_sfActive && _sfState.constellation ? '<div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--accent)">' + (_constLabel[_sfState.constellation]||_sfState.constellation) + ' constellation</div>' : '')
            + '</div>';
 
   } else if (def.type === 'modal-button') {
@@ -36095,12 +36098,12 @@ function renderChoiceDef(def, _choiceCls) {
     if (_subLv >= 6  && _mfState.fleshWeaverChoice) _parts.push(_fwLabel[_mfState.fleshWeaverChoice]||'');
     if (_subLv >= 10 && _mfState.imfChoice)          _parts.push(_imfLabel[_mfState.imfChoice]||'');
     const _partsHtml = _parts.length
-      ? '<div style="font-family:var(--font-body);font-size:11px;color:var(--accent)">' + _parts.join(' · ') + '</div>'
+      ? '<div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--accent)">' + _parts.join(' · ') + '</div>'
       : '';
     inner += '<div style="display:flex;flex-direction:column;gap:6px">'
            + '<div style="display:flex;align-items:center;gap:8px">'
-           + '<button class="tbtn" style="font-size:10px;padding:5px 12px" onclick="' + (def.buttonFn||'') + '">' + (def.buttonLabel||'⚙ Configure') + '</button>'
-           + '<span style="font-family:var(--font-ui);font-size:10px;color:var(--text3)">Uses 1 Psionic Energy Die</span>'
+           + '<button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:5px 12px" onclick="' + (def.buttonFn||'') + '">' + (def.buttonLabel||'⚙ Configure') + '</button>'
+           + '<span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3)">Uses 1 Psionic Energy Die</span>'
            + '</div>'
            + _partsHtml
            + '</div>';
@@ -36115,18 +36118,18 @@ function renderChoiceDef(def, _choiceCls) {
     inner += `<div style="display:flex;flex-direction:column;gap:8px">
       <div style="display:flex;align-items:center;gap:10px">
         <span class="choice-pills-count ${over?'over':''}" style="margin:0">${selected.length} / ${actualMax} selected</span>
-        <button class="tbtn" style="font-size:10px;padding:5px 12px" onclick="openWeaponMasteryModal('${def.id}', ${actualMax})">⚔ Choose Masteries</button>
+        <button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:5px 12px" onclick="openWeaponMasteryModal('${def.id}', ${actualMax})">⚔ Choose Masteries</button>
       </div>
-      ${selected.length ? `<div style="font-family:var(--font-body);font-size:11px;color:var(--text2);line-height:1.6">${selected.map(n => {
+      ${selected.length ? `<div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text2);line-height:1.6">${selected.map(n => {
         const phb = SRD_WEAPONS.find(w => w.name === n);
         const mastery = phb?.mastery || '';
         const safeN = n.replace(/'/g,"\\'");
-        return `<span style="display:inline-flex;align-items:center;gap:4px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:2px 4px 2px 7px;margin:2px 2px 2px 0;font-size:10px">
-          <span style="cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px" onclick="openWeaponMasteryInfoModal('${safeN}')">${n}${mastery?`<span style="color:var(--gold);font-size:9px;margin-left:3px">${mastery}</span>`:''}</span>
-          <span style="cursor:pointer;color:var(--text3);font-size:11px;line-height:1;padding:0 2px" title="Remove"
+        return `<span style="display:inline-flex;align-items:center;gap:4px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:2px 4px 2px 7px;margin:2px 2px 2px 0;font-size:max(10px,var(--fmin,0px))">
+          <span style="cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px" onclick="openWeaponMasteryInfoModal('${safeN}')">${n}${mastery?`<span style="color:var(--gold);font-size:max(9px,var(--fmin,0px));margin-left:3px">${mastery}</span>`:''}</span>
+          <span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px));line-height:1;padding:0 2px" title="Remove"
             onclick="toggleWeaponMasteryPick('${def.id}', '${safeN}', ${actualMax})">×</span>
         </span>`;
-      }).join('')}</div>` : `<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3)">No weapons selected - click Choose Masteries</div>`}
+      }).join('')}</div>` : `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3)">No weapons selected - click Choose Masteries</div>`}
     </div>`;
 
   } else if (def.type === 'multi-select' || def.type === 'multi-select-named') {
@@ -36140,47 +36143,47 @@ function renderChoiceDef(def, _choiceCls) {
       inner += `<div style="display:flex;flex-direction:column;gap:8px">
         <div style="display:flex;align-items:center;gap:10px">
           <span class="choice-pills-count ${over?'over':''}" style="margin:0">${selected.length} / ${maxCount} selected</span>
-          <button class="tbtn" style="font-size:10px;padding:5px 12px" onclick="openArcaneShotModal()">⚙ Configure Arcane Shot Options</button>
+          <button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:5px 12px" onclick="openArcaneShotModal()">⚙ Configure Arcane Shot Options</button>
         </div>
-        ${selected.length ? `<div style="font-family:var(--font-body);font-size:11px;color:var(--text2);line-height:1.6">
-          ${selected.map(name => `<span style="display:inline-flex;align-items:center;gap:4px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:2px 4px 2px 7px;margin:2px;font-size:10px">
+        ${selected.length ? `<div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text2);line-height:1.6">
+          ${selected.map(name => `<span style="display:inline-flex;align-items:center;gap:4px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:2px 4px 2px 7px;margin:2px;font-size:max(10px,var(--fmin,0px))">
             ${name}
-            <span style="cursor:pointer;color:var(--text3);font-size:11px;line-height:1;padding:0 2px" title="Remove"
+            <span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px));line-height:1;padding:0 2px" title="Remove"
               onclick="toggleArcaneShotOption('${name.replace(/'/g,"\\'")}',${maxCount})">×</span>
           </span>`).join('')}
-        </div>` : `<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3)">No Arcane Shot options selected yet</div>`}
+        </div>` : `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3)">No Arcane Shot options selected yet</div>`}
       </div>`;
     } else if (def.id === 'psionic_disciplines') {
       inner += `<div style="display:flex;flex-direction:column;gap:8px">
         <div style="display:flex;align-items:center;gap:10px">
           <span class="choice-pills-count ${over?'over':''}" style="margin:0">${selected.length} / ${maxCount} selected</span>
-          <button class="tbtn" style="font-size:10px;padding:5px 12px" onclick="openDisciplinesModal()">⚙ Configure Disciplines</button>
+          <button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:5px 12px" onclick="openDisciplinesModal()">⚙ Configure Disciplines</button>
         </div>
-        ${selected.length ? `<div style="font-family:var(--font-body);font-size:11px;color:var(--text2);line-height:1.6">
-          ${selected.map(name => `<span style="display:inline-flex;align-items:center;gap:4px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:2px 4px 2px 7px;margin:2px;font-size:10px">
+        ${selected.length ? `<div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text2);line-height:1.6">
+          ${selected.map(name => `<span style="display:inline-flex;align-items:center;gap:4px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:2px 4px 2px 7px;margin:2px;font-size:max(10px,var(--fmin,0px))">
             ${name}
-            <span style="cursor:pointer;color:var(--text3);font-size:11px;line-height:1;padding:0 2px" title="Remove"
+            <span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px));line-height:1;padding:0 2px" title="Remove"
               onclick="toggleDiscipline('${name.replace(/'/g,"\\'")}',${maxCount})">×</span>
           </span>`).join('')}
-        </div>` : `<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3)">No disciplines selected yet</div>`}
+        </div>` : `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3)">No disciplines selected yet</div>`}
       </div>`;
     } else if (def.id === 'infusions_known') {
       // Replicate Magic Item: dynamic rarity-tiered picker, modal-driven (selected values are item keys)
       inner += `<div style="display:flex;flex-direction:column;gap:8px">
         <div style="display:flex;align-items:center;gap:10px">
           <span class="choice-pills-count ${over?'over':''}" style="margin:0">${selected.length} / ${maxCount} known</span>
-          <button class="tbtn" style="font-size:10px;padding:5px 12px" onclick="openReplicateMagicItemModal()">⚙ Choose Arcane Plans</button>
+          <button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:5px 12px" onclick="openReplicateMagicItemModal()">⚙ Choose Arcane Plans</button>
         </div>
-        ${selected.length ? `<div style="font-family:var(--font-body);font-size:11px;color:var(--text2);line-height:1.6">
+        ${selected.length ? `<div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text2);line-height:1.6">
           ${selected.map(key => {
             const nm = typeof artificerPlanLabel === 'function' ? artificerPlanLabel(key) : (getMagicItemDef(key)?.name || key);
-            return `<span style="display:inline-flex;align-items:center;gap:4px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:2px 4px 2px 7px;margin:2px;font-size:10px">
+            return `<span style="display:inline-flex;align-items:center;gap:4px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:2px 4px 2px 7px;margin:2px;font-size:max(10px,var(--fmin,0px))">
             ${nm}
-            <span style="cursor:pointer;color:var(--text3);font-size:11px;line-height:1;padding:0 2px" title="Remove"
+            <span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px));line-height:1;padding:0 2px" title="Remove"
               onclick="toggleArtificerPlan('${key.replace(/'/g,"\\'")}',${maxCount})">×</span>
           </span>`;
           }).join('')}
-        </div>` : `<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3)">No arcane plans known yet</div>`}
+        </div>` : `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3)">No arcane plans known yet</div>`}
       </div>`;
     } else {
       // Standard inline multi-select
@@ -36216,19 +36219,19 @@ function renderChoiceDef(def, _choiceCls) {
     inner += `<div style="display:flex;flex-direction:column;gap:8px">
       <div style="display:flex;align-items:center;gap:10px">
         <span class="choice-pills-count ${over?'over':''}" style="margin:0">${parsed.length} / ${maxCount} selected</span>
-        <button class="tbtn" style="font-size:10px;padding:5px 12px" onclick="openInvocationsModal()">⚙ Configure Invocations</button>
+        <button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:5px 12px" onclick="openInvocationsModal()">⚙ Configure Invocations</button>
       </div>
-      ${parsed.length ? `<div style="font-family:var(--font-body);font-size:11px;color:var(--text2);line-height:1.6">${parsed.map((e,i)=>{
+      ${parsed.length ? `<div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text2);line-height:1.6">${parsed.map((e,i)=>{
         const dispName = e.cantrip ? (() => { const sp = SRD_SPELL_LIST.find(s=>s.key===e.cantrip); return `${e.name} [${sp?.name||e.cantrip}]`; })() : e.name;
         const safeKey = e.cantrip ? `${e.name}|${e.cantrip}` : `__plain__|${e.name}`;
         const safeSK = safeKey.replace(/'/g,"\\'");
         const safeInvocName = e.name.replace(/'/g,"\\'");
-        return `<span style="display:inline-flex;align-items:center;gap:4px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:2px 4px 2px 7px;margin:2px 2px 2px 0;font-size:10px">
+        return `<span style="display:inline-flex;align-items:center;gap:4px;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:2px 4px 2px 7px;margin:2px 2px 2px 0;font-size:max(10px,var(--fmin,0px))">
           <span style="cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px" onclick="openInvocationInfoModal('${safeInvocName}')">${dispName}</span>
-          <span style="cursor:pointer;color:var(--text3);font-size:11px;line-height:1;padding:0 2px" title="Remove"
+          <span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px));line-height:1;padding:0 2px" title="Remove"
             onclick="removeInvocationByKey('${safeSK}')">×</span>
         </span>`;
-      }).join('')}</div>` : `<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3)">No invocations selected yet</div>`}
+      }).join('')}</div>` : `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3)">No invocations selected yet</div>`}
     </div>`;
 
   } else if (def.type === 'skill-select' || def.type === 'skill-select-expert') {
@@ -36266,7 +36269,7 @@ function renderChoiceDef(def, _choiceCls) {
     inner += `<input class="choice-select" type="text" value="${val.replace(/"/g,'&quot;')}"
       placeholder="Enter spell name…"
       oninput="onChoiceChange('${def.id}', this.value)"
-      style="font-family:var(--font-body);font-size:14px"/>`;
+      style="font-family:var(--font-body);font-size:max(14px,var(--fmin,0px))"/>`;
 
   } else if (def.type === 'magical-secrets') {
     _msDefRegistry[def.id] = def; // register so openMagicalSecretsDef can look it up
@@ -36286,10 +36289,10 @@ function renderChoiceDef(def, _choiceCls) {
     isUnfilled = chosen.length < msRequiredCount;
     const srcLabel = (def.sourceLists||[]).map(c=>c.charAt(0).toUpperCase()+c.slice(1)).join(', ');
     inner += `<div style="margin-top:4px">
-      <div style="font-family:var(--font-body);font-size:12px;color:var(--accent);margin-bottom:6px;min-height:18px">
+      <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--accent);margin-bottom:6px;min-height:18px">
         ${names.length ? names.join(', ') : '<span style="color:var(--text3)">No spells chosen yet</span>'}
       </div>
-      <button class="tbtn" style="font-size:10px" onclick="openMagicalSecretsDef('${def.id}')">
+      <button class="tbtn" style="font-size:max(10px,var(--fmin,0px))" onclick="openMagicalSecretsDef('${def.id}')">
         ✦ Choose Spells
       </button>
     </div>`;
@@ -36634,15 +36637,15 @@ function renderSpellbookSetupLevels() {
       }
       return `
         <div style="margin-top:6px">
-          ${excludedExternal.length ? `<div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);margin-bottom:3px" title="These aren't offered here since a spellbook slot would be redundant with the access you already have">Not shown - already known via other means: ${excludedExternal.map(sp=>`${sp.name} (${externalSources.get(sp.key)})`).join(', ')}</div>` : ''}
-          <div style="font-family:var(--font-ui);font-size:9px;color:${colorVar};letter-spacing:.5px;text-transform:uppercase;margin-bottom:3px">
+          ${excludedExternal.length ? `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-bottom:3px" title="These aren't offered here since a spellbook slot would be redundant with the access you already have">Not shown - already known via other means: ${excludedExternal.map(sp=>`${sp.name} (${externalSources.get(sp.key)})`).join(', ')}</div>` : ''}
+          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:${colorVar};letter-spacing:.5px;text-transform:uppercase;margin-bottom:3px">
             ${label} - level ≤${maxLevel} ${needed > 0 ? `(${needed} more needed)` : '(filled)'}
           </div>
-          ${alreadyKeys.length ? `<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-bottom:3px">Already in book: ${alreadyKeys.map(sp=>sp.name).join(', ')}</div>` : ''}
-          ${draftKeys.length ? `<div style="font-family:var(--font-ui);font-size:10px;color:var(--accent);margin-bottom:3px">Selected now: ${draftKeys.map(k=>SRD_SPELL_LIST.find(sp=>sp.key===k)?.name||k).join(', ')}</div>` : ''}
+          ${alreadyKeys.length ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-bottom:3px">Already in book: ${alreadyKeys.map(sp=>sp.name).join(', ')}</div>` : ''}
+          ${draftKeys.length ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent);margin-bottom:3px">Selected now: ${draftKeys.map(k=>SRD_SPELL_LIST.find(sp=>sp.key===k)?.name||k).join(', ')}</div>` : ''}
           ${needed > 0 ? `
-            <input type="text" placeholder="Search ${label.toLowerCase()}..." class="info-input" style="font-size:10px;padding:4px 8px;margin-bottom:4px" oninput="filterSbsSpellList(this, ${step.level}, '${which}')">
-            <div id="sbs-list-${step.level}-${which}" style="display:flex;flex-direction:column;gap:2px;max-height:420px;overflow-y:auto;border:1px solid var(--border);border-radius:var(--radius);padding:4px">${optionsHtml || `<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);text-align:center;padding:6px">No matching spells at level ≤${maxLevel}</div>`}</div>
+            <input type="text" placeholder="Search ${label.toLowerCase()}..." class="info-input" style="font-size:max(10px,var(--fmin,0px));padding:4px 8px;margin-bottom:4px" oninput="filterSbsSpellList(this, ${step.level}, '${which}')">
+            <div id="sbs-list-${step.level}-${which}" style="display:flex;flex-direction:column;gap:2px;max-height:420px;overflow-y:auto;border:1px solid var(--border);border-radius:var(--radius);padding:4px">${optionsHtml || `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);text-align:center;padding:6px">No matching spells at level ≤${maxLevel}</div>`}</div>
           ` : ''}
         </div>
       `;
@@ -36650,7 +36653,7 @@ function renderSpellbookSetupLevels() {
 
     return `
       <details ${isComplete ? '' : 'open'} style="border:1px solid var(--border);border-radius:var(--radius);padding:8px 10px;background:${isComplete?'var(--bg2)':'transparent'}">
-        <summary style="cursor:pointer;font-family:var(--font-ui);font-size:11px;color:${isComplete?'var(--accent)':'var(--text)'};font-weight:600">
+        <summary style="cursor:pointer;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:${isComplete?'var(--accent)':'var(--text)'};font-weight:600">
           Level ${step.level} ${isComplete ? '✓' : ''}
         </summary>
         ${subSection('base', baseNeeded, step.baseFilled, step.baseMaxLevel, 'Base Spells', 'var(--text3)')}
@@ -36807,7 +36810,7 @@ function filterFeatPickerList(slotId, query) {
     if (!noRes) {
       noRes = document.createElement('div');
       noRes.className = 'fp-no-results';
-      noRes.style.cssText = 'padding:8px 10px;font-family:var(--font-ui);font-size:11px;color:var(--text3)';
+      noRes.style.cssText = 'padding:8px 10px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3)';
       noRes.textContent = 'No feats match';
       list.appendChild(noRes);
     }
@@ -36885,16 +36888,16 @@ function renderDisciplinesModal() {
 
   if (!visibleNames.length) {
     body.innerHTML = `
-      <div style="font-family:var(--font-body);font-size:13px;color:var(--text3);margin-bottom:14px;line-height:1.5">
+      <div style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text3);margin-bottom:14px;line-height:1.5">
         ${def.desc || 'Choose your Psionic Disciplines. You can select one per turn.'}
       </div>
       ${searchBar}
-      <div style="font-family:var(--font-ui);font-size:11px;color:var(--text3);text-align:center;padding:16px">No disciplines match "${_disciplinesSearchQuery}".</div>`;
+      <div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3);text-align:center;padding:16px">No disciplines match "${_disciplinesSearchQuery}".</div>`;
     return;
   }
 
   body.innerHTML = `
-    <div style="font-family:var(--font-body);font-size:13px;color:var(--text3);margin-bottom:14px;line-height:1.5">
+    <div style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text3);margin-bottom:14px;line-height:1.5">
       ${def.desc || 'Choose your Psionic Disciplines. You can select one per turn.'}
     </div>
     ${searchBar}
@@ -36921,12 +36924,12 @@ function renderDisciplinesModal() {
                 display:flex;align-items:center;justify-content:center">
                 ${isSelected ? '<div style="width:7px;height:7px;border-radius:50%;background:#000"></div>' : ''}
               </div>
-              <span style="font-family:var(--font-ui);font-size:14px;font-weight:600;
+              <span style="font-family:var(--font-ui);font-size:max(14px,var(--fmin,0px));font-weight:600;
                 color:${isSelected ? 'var(--accent)' : 'var(--text)'}">
                 ${name}
               </span>
             </div>
-            ${fullDesc ? `<div style="font-family:var(--font-body);font-size:13px;color:var(--text2);
+            ${fullDesc ? `<div style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text2);
               line-height:1.6;padding-left:28px">${descHtml}</div>` : ''}
           </div>`;
       }).join('')}
@@ -36979,7 +36982,7 @@ function renderArcaneShotModal() {
   const allNames = def.options || [];
 
   body.innerHTML = `
-    <div style="font-family:var(--font-body);font-size:12px;color:var(--text3);margin-bottom:14px;line-height:1.5">
+    <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3);margin-bottom:14px;line-height:1.5">
       ${def.desc || 'Choose your Arcane Shot options.'}
     </div>
     <div style="display:flex;flex-direction:column;gap:8px">
@@ -36999,12 +37002,12 @@ function renderArcaneShotModal() {
                 display:flex;align-items:center;justify-content:center">
                 ${isSelected ? '<div style="width:6px;height:6px;border-radius:50%;background:#000"></div>' : ''}
               </div>
-              <span style="font-family:var(--font-ui);font-size:12px;font-weight:600;
+              <span style="font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px));font-weight:600;
                 color:${isSelected ? 'var(--accent)' : 'var(--text)'}">
                 ${name}
               </span>
             </div>
-            ${fullDesc ? `<div style="font-family:var(--font-body);font-size:11px;color:var(--text2);
+            ${fullDesc ? `<div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text2);
               line-height:1.5;padding-left:24px">${fullDesc}</div>` : ''}
           </div>`;
       }).join('')}
@@ -37134,7 +37137,7 @@ function renderReplicateMagicItemModal() {
   let rows = '';
   for (const { it, tier, label, pid, group, groupLabel } of eligible) {
     if (group !== lastTier) {
-      rows += `<div style="font-family:var(--font-ui);font-size:10px;font-weight:700;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin:${lastTier===null?'0':'12px'} 0 6px">${tierLabel[tier]}${groupLabel ? ' \u00b7 ' + groupLabel : ''}</div>`;
+      rows += `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));font-weight:700;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin:${lastTier===null?'0':'12px'} 0 6px">${tierLabel[tier]}${groupLabel ? ' \u00b7 ' + groupLabel : ''}</div>`;
       lastTier = group;
     }
     const isSelected = chosen.has(pid) || (chosen.has(it.key) && pid.startsWith(it.key + '@1'));
@@ -37150,19 +37153,19 @@ function renderReplicateMagicItemModal() {
           border:2px solid ${isSelected ? 'var(--accent)' : 'var(--border2)'};
           background:${isSelected ? 'var(--accent)' : 'transparent'};
           display:flex;align-items:center;justify-content:center">
-          ${isSelected ? '<span style="color:#000;font-size:10px;font-weight:700">✓</span>' : ''}
+          ${isSelected ? '<span style="color:#000;font-size:max(10px,var(--fmin,0px));font-weight:700">✓</span>' : ''}
         </div>
         <div style="flex:1">
-          <span style="font-family:var(--font-ui);font-size:12px;font-weight:600;color:${isSelected ? 'var(--accent)' : 'var(--text)'}">${label}</span>
-          <span style="font-family:var(--font-ui);font-size:9px;color:var(--text3);margin-left:6px;text-transform:capitalize">${it.rarity} ${it.type}</span>
+          <span style="font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px));font-weight:600;color:${isSelected ? 'var(--accent)' : 'var(--text)'}">${label}</span>
+          <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-left:6px;text-transform:capitalize">${it.rarity} ${it.type}</span>
         </div>
-        ${isSelected ? `<button class="tbtn" style="font-size:9px;padding:3px 8px" onclick="event.stopPropagation();replicateArtificerPlan('${pid.replace(/'/g,"\\'")}')">+ Add to Inventory</button>` : ''}
+        ${isSelected ? `<button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:3px 8px" onclick="event.stopPropagation();replicateArtificerPlan('${pid.replace(/'/g,"\\'")}')">+ Add to Inventory</button>` : ''}
       </div>`;
   }
-  if (!rows) rows = '<div style="font-family:var(--font-ui);font-size:11px;color:var(--text3);padding:20px;text-align:center">No eligible items match your search.</div>';
+  if (!rows) rows = '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3);padding:20px;text-align:center">No eligible items match your search.</div>';
 
   body.innerHTML = `
-    <div style="font-family:var(--font-body);font-size:12px;color:var(--text3);margin-bottom:12px;line-height:1.5">
+    <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3);margin-bottom:12px;line-height:1.5">
       Choose arcane plans to know (Replicate Magic Item). Selecting a plan doesn't create the item yet -
       click <strong>+ Add to Inventory</strong> on a known plan to replicate &amp; attune it (respects your Replicated Items cap and attunement slots).
     </div>
@@ -37373,16 +37376,16 @@ function renderInvocationsModal() {
       // the Feats & ASI panel (one slot per instance, wired in getFeatSlots()).
       const canAdd2 = ok && !isFull;
       return `<div style="background:var(--bg3);border:1px solid ${instances.length?'var(--accent)':'var(--border)'};border-radius:var(--radius);padding:12px 14px;margin-bottom:8px;${ok?'':'opacity:.5'}">
-        <div style="font-family:var(--font-title);font-size:13px;font-weight:600;color:${instances.length?'var(--accent)':'var(--text)'};margin-bottom:3px">${inv.clean} <span style="font-size:9px;color:var(--text3);font-family:var(--font-ui);font-weight:400;letter-spacing:.5px">REPEATABLE</span></div>
-        ${prereqTxt ? `<div style="font-family:var(--font-ui);font-size:10px;color:var(--accent);opacity:.7;margin-bottom:5px">Prerequisite: ${prereqTxt}</div>` : ''}
-        ${!ok ? `<div style="font-family:var(--font-ui);font-size:10px;color:var(--red);margin-bottom:5px">🔒 ${inv.minLevel > warlockLv ? `Requires Warlock level ${inv.minLevel}` : 'Prerequisites not met'}</div>` : ''}
-        <div style="font-family:var(--font-body);font-size:12px;color:var(--text2);line-height:1.6;margin-bottom:8px">${fullDesc}</div>
+        <div style="font-family:var(--font-title);font-size:max(13px,var(--fmin,0px));font-weight:600;color:${instances.length?'var(--accent)':'var(--text)'};margin-bottom:3px">${inv.clean} <span style="font-size:max(9px,var(--fmin,0px));color:var(--text3);font-family:var(--font-ui);font-weight:400;letter-spacing:.5px">REPEATABLE</span></div>
+        ${prereqTxt ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent);opacity:.7;margin-bottom:5px">Prerequisite: ${prereqTxt}</div>` : ''}
+        ${!ok ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--red);margin-bottom:5px">🔒 ${inv.minLevel > warlockLv ? `Requires Warlock level ${inv.minLevel}` : 'Prerequisites not met'}</div>` : ''}
+        <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);line-height:1.6;margin-bottom:8px">${fullDesc}</div>
         <div style="display:flex;align-items:center;gap:8px">
-          <span style="font-family:var(--font-ui);font-size:11px;color:var(--text2)">Taken ${instances.length}×</span>
-          ${canAdd2 ? `<button class="tbtn" style="font-size:10px;padding:4px 10px;background:var(--bg);border:1px solid var(--border)" onclick="addRepeatableInvocation('${inv.clean.replace(/'/g,"\\'")}',null)">+ Add another</button>` : (isFull && !instances.length ? `<span style="font-family:var(--font-ui);font-size:10px;color:var(--text3)">Invocation slots full.</span>` : '')}
-          ${instances.length ? `<button class="tbtn" style="font-size:10px;padding:4px 10px;background:var(--red-dim,#3a1515);color:var(--red)" onclick="removeInvocationByKey('${inv.clean.replace(/'/g,"\\'")}|')">Remove one</button>` : ''}
+          <span style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text2)">Taken ${instances.length}×</span>
+          ${canAdd2 ? `<button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:4px 10px;background:var(--bg);border:1px solid var(--border)" onclick="addRepeatableInvocation('${inv.clean.replace(/'/g,"\\'")}',null)">+ Add another</button>` : (isFull && !instances.length ? `<span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3)">Invocation slots full.</span>` : '')}
+          ${instances.length ? `<button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:4px 10px;background:var(--red-dim,#3a1515);color:var(--red)" onclick="removeInvocationByKey('${inv.clean.replace(/'/g,"\\'")}|')">Remove one</button>` : ''}
         </div>
-        ${instances.length ? `<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-top:6px">Pick each Origin feat in the Feats &amp; ASI panel - one slot per instance.</div>` : ''}
+        ${instances.length ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:6px">Pick each Origin feat in the Feats &amp; ASI panel - one slot per instance.</div>` : ''}
       </div>`;
     }
 
@@ -37395,8 +37398,8 @@ function renderInvocationsModal() {
         const sp = SRD_SPELL_LIST.find(s => s.key === entry.cantrip);
         const safe = (inv.clean + '|' + (entry.cantrip||'')).replace(/'/g,"\\'");
         return `<div style="display:flex;align-items:center;gap:8px;margin-top:6px;padding:6px 10px;background:var(--bg);border:1px solid var(--accent);border-radius:4px">
-          <span style="font-size:11px;color:var(--accent);font-weight:600;flex:1">${sp?.name || entry.cantrip || '(no cantrip selected)'}</span>
-          <button class="tbtn" style="font-size:10px;padding:3px 8px;background:var(--red-dim,#3a1515);color:var(--red)" onclick="removeInvocationByKey('${safe}')">Remove</button>
+          <span style="font-size:max(11px,var(--fmin,0px));color:var(--accent);font-weight:600;flex:1">${sp?.name || entry.cantrip || '(no cantrip selected)'}</span>
+          <button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:3px 8px;background:var(--red-dim,#3a1515);color:var(--red)" onclick="removeInvocationByKey('${safe}')">Remove</button>
         </div>`;
       }).join('');
 
@@ -37405,27 +37408,27 @@ function renderInvocationsModal() {
       const canAdd = ok && !isFull && available.length > 0;
       const addSection = canAdd ? `
         <div style="margin-top:8px">
-          <div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-bottom:4px;letter-spacing:.3px">ADD ANOTHER - Choose cantrip:</div>
+          <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-bottom:4px;letter-spacing:.3px">ADD ANOTHER - Choose cantrip:</div>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
-            ${available.map(sp => `<button class="tbtn" style="font-size:10px;padding:4px 10px;background:var(--bg);border:1px solid var(--border)" onclick="addRepeatableInvocation('${inv.clean.replace(/'/g,"\\'")}','${sp.key}')">+ ${sp.name}</button>`).join('')}
+            ${available.map(sp => `<button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:4px 10px;background:var(--bg);border:1px solid var(--border)" onclick="addRepeatableInvocation('${inv.clean.replace(/'/g,"\\'")}','${sp.key}')">+ ${sp.name}</button>`).join('')}
           </div>
-        </div>` : (isFull && !instances.length ? `<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-top:6px">Invocation slots full.</div>` :
-          !available.length && ok && instances.length ? `<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-top:6px">All eligible cantrips already chosen.</div>` :
-          !ok ? '' : `<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-top:6px">No eligible cantrips known.</div>`);
+        </div>` : (isFull && !instances.length ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:6px">Invocation slots full.</div>` :
+          !available.length && ok && instances.length ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:6px">All eligible cantrips already chosen.</div>` :
+          !ok ? '' : `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:6px">No eligible cantrips known.</div>`);
 
       const initBtn = !instances.length && ok && !isFull && available.length ? `
         <div style="margin-top:8px">
-          <div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-bottom:4px;letter-spacing:.3px">CHOOSE CANTRIP:</div>
+          <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-bottom:4px;letter-spacing:.3px">CHOOSE CANTRIP:</div>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
-            ${available.map(sp => `<button class="tbtn" style="font-size:10px;padding:4px 10px;background:var(--bg);border:1px solid var(--border)" onclick="addRepeatableInvocation('${inv.clean.replace(/'/g,"\\'")}','${sp.key}')">+ ${sp.name}</button>`).join('')}
+            ${available.map(sp => `<button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:4px 10px;background:var(--bg);border:1px solid var(--border)" onclick="addRepeatableInvocation('${inv.clean.replace(/'/g,"\\'")}','${sp.key}')">+ ${sp.name}</button>`).join('')}
           </div>
         </div>` : '';
 
       return `<div style="background:var(--bg3);border:1px solid ${instances.length?'var(--accent)':'var(--border)'};border-radius:var(--radius);padding:12px 14px;margin-bottom:8px;${ok?'':'opacity:.5'}">
-        <div style="font-family:var(--font-title);font-size:13px;font-weight:600;color:${instances.length?'var(--accent)':'var(--text)'};margin-bottom:3px">${inv.clean} <span style="font-size:9px;color:var(--text3);font-family:var(--font-ui);font-weight:400;letter-spacing:.5px">REPEATABLE</span></div>
-        ${prereqTxt ? `<div style="font-family:var(--font-ui);font-size:10px;color:var(--accent);opacity:.7;margin-bottom:5px">Prerequisite: ${prereqTxt}</div>` : ''}
-        ${!ok ? `<div style="font-family:var(--font-ui);font-size:10px;color:var(--red);margin-bottom:5px">🔒 ${inv.minLevel > warlockLv ? `Requires Warlock level ${inv.minLevel}` : 'Prerequisites not met'}</div>` : ''}
-        <div style="font-family:var(--font-body);font-size:12px;color:var(--text2);line-height:1.6;margin-bottom:${instances.length||canAdd?'6px':'0'}">${fullDesc}</div>
+        <div style="font-family:var(--font-title);font-size:max(13px,var(--fmin,0px));font-weight:600;color:${instances.length?'var(--accent)':'var(--text)'};margin-bottom:3px">${inv.clean} <span style="font-size:max(9px,var(--fmin,0px));color:var(--text3);font-family:var(--font-ui);font-weight:400;letter-spacing:.5px">REPEATABLE</span></div>
+        ${prereqTxt ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent);opacity:.7;margin-bottom:5px">Prerequisite: ${prereqTxt}</div>` : ''}
+        ${!ok ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--red);margin-bottom:5px">🔒 ${inv.minLevel > warlockLv ? `Requires Warlock level ${inv.minLevel}` : 'Prerequisites not met'}</div>` : ''}
+        <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);line-height:1.6;margin-bottom:${instances.length||canAdd?'6px':'0'}">${fullDesc}</div>
         ${instancesHtml}
         ${instances.length ? addSection : initBtn}
       </div>`;
@@ -37445,10 +37448,10 @@ function renderInvocationsModal() {
     return `<div style="background:var(--bg3);border:1px solid ${isSel?'var(--accent)':'var(--border)'};border-radius:var(--radius);padding:12px 14px;margin-bottom:8px;opacity:${locked?'.5':'1'}">
       <div style="display:flex;align-items:flex-start;gap:10px">
         <div style="flex:1;min-width:0">
-          <div style="font-family:var(--font-title);font-size:13px;font-weight:600;color:${isSel?'var(--accent)':'var(--text)'};margin-bottom:${prereqTxt?'3px':'4px'}">${inv.clean}</div>
-          ${prereqTxt ? `<div style="font-family:var(--font-ui);font-size:10px;color:var(--accent);opacity:.7;margin-bottom:5px">Prerequisite: ${prereqTxt}</div>` : ''}
-          ${locked ? `<div style="font-family:var(--font-ui);font-size:10px;color:var(--red);margin-bottom:5px">🔒 ${reasons.join(' · ')}</div>` : ''}
-          <div style="font-family:var(--font-body);font-size:12px;color:var(--text2);line-height:1.6">${fullDesc}</div>
+          <div style="font-family:var(--font-title);font-size:max(13px,var(--fmin,0px));font-weight:600;color:${isSel?'var(--accent)':'var(--text)'};margin-bottom:${prereqTxt?'3px':'4px'}">${inv.clean}</div>
+          ${prereqTxt ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent);opacity:.7;margin-bottom:5px">Prerequisite: ${prereqTxt}</div>` : ''}
+          ${locked ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--red);margin-bottom:5px">🔒 ${reasons.join(' · ')}</div>` : ''}
+          <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);line-height:1.6">${fullDesc}</div>
         </div>
         <button class="tbtn" style="flex-shrink:0;min-width:80px;${isSel?'background:var(--accent);color:#000;font-weight:700':locked||isFull&&!isSel?'opacity:.4;cursor:not-allowed;background:var(--bg3);color:var(--text3)':'background:var(--bg3);color:var(--text2)'}"
           ${canClick?`onclick="toggleInvocation('${safe}')"`:''}>${isSel?'✓ Selected':'Select'}</button>
@@ -37462,7 +37465,7 @@ function renderInvocationsModal() {
     const entries = SRD_INVOCATIONS.filter(i => !assigned.has(i.clean) && group.filter(i));
     if (!entries.length) continue;
     entries.forEach(i => assigned.add(i.clean));
-    html += `<div style="font-family:var(--font-label);font-size:11px;font-weight:700;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin:${html?'18px':'0'} 0 8px">${group.label}</div>`;
+    html += `<div style="font-family:var(--font-label);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin:${html?'18px':'0'} 0 8px">${group.label}</div>`;
     html += entries.map(makeCard).join('');
   }
   body.innerHTML = html;
@@ -38520,7 +38523,7 @@ function renderResourceTracker() {
   });
 
   if (!allDefs.length) {
-    body.innerHTML = '<div style="font-family:var(--font-label);font-size:12px;color:var(--text3);text-align:center;padding:12px">Select a class or race to see resources</div>';
+    body.innerHTML = '<div style="font-family:var(--font-label);font-size:max(12px,var(--fmin,0px));color:var(--text3);text-align:center;padding:12px">Select a class or race to see resources</div>';
     renderAddResourceButton(body);
     return;
   }
@@ -38599,9 +38602,9 @@ function renderDMHiddenResourcesFooter(body) {
   if (!entries.length) return;
   const wrap = document.createElement('div');
   wrap.style.cssText = 'margin-top:10px;padding-top:10px;border-top:1px solid var(--border)';
-  wrap.innerHTML = `<div style="font-family:var(--font-ui);font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:6px">Hidden by DM</div>
+  wrap.innerHTML = `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:6px">Hidden by DM</div>
     <div style="display:flex;flex-wrap:wrap;gap:6px">
-      ${entries.map(([id, name]) => `<span style="display:inline-flex;align-items:center;gap:5px;font-family:var(--font-ui);font-size:10px;color:var(--text3);border:1px solid var(--border);border-radius:10px;padding:2px 8px">
+      ${entries.map(([id, name]) => `<span style="display:inline-flex;align-items:center;gap:5px;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);border:1px solid var(--border);border-radius:10px;padding:2px 8px">
         ${(name||id).replace(/</g,'&lt;')}
         <span style="cursor:pointer;color:var(--accent)" title="Restore this resource" onclick="dmRestoreResource('${id.replace(/'/g,"\\'")}')">↺</span>
       </span>`).join('')}
@@ -38666,8 +38669,8 @@ function _renderDiceSlotRow(dice, max, onSet, onRoll, onToggle) {
           style="width:44px;text-align:center;font-family:var(--font-ui);font-size:16px;font-weight:700;background:transparent;border:none;color:var(--text)"
           onchange="${onSet}(${i}, this.value)" ${die.used ? 'disabled' : ''}/>
         <div style="display:flex;gap:4px;margin-top:4px;justify-content:center">
-          <button class="btn-sm" style="font-size:9px;padding:2px 6px" onclick="${onRoll}(${i})" ${die.used ? 'disabled' : ''} title="Roll digitally instead">🎲</button>
-          <button class="btn-sm" style="font-size:9px;padding:2px 6px" onclick="${onToggle}(${i})" ${filled ? '' : 'disabled'}>${die.used ? 'Reset' : 'Use'}</button>
+          <button class="btn-sm" style="font-size:max(9px,var(--fmin,0px));padding:2px 6px" onclick="${onRoll}(${i})" ${die.used ? 'disabled' : ''} title="Roll digitally instead">🎲</button>
+          <button class="btn-sm" style="font-size:max(9px,var(--fmin,0px));padding:2px 6px" onclick="${onToggle}(${i})" ${filled ? '' : 'disabled'}>${die.used ? 'Reset' : 'Use'}</button>
         </div>
       </div>
     `;
@@ -38695,7 +38698,7 @@ function renderStoredRolls() {
   if (portentCount) {
     const p = currentChar._storedRolls.portent;
     while (p.length < portentCount) p.push({ value: null, used: false });
-    html += `<div style="font-family:var(--font-ui);font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:6px">Portent</div>`;
+    html += `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:6px">Portent</div>`;
     html += `<div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">`;
     html += _renderDiceSlotRow(p.slice(0, portentCount), 20, 'setPortentValue', 'rollPortentDie', 'togglePortentUsed');
     html += `</div>`;
@@ -38704,7 +38707,7 @@ function renderStoredRolls() {
   if (showDivinersDice) {
     const d = currentChar._storedRolls.divinersDice;
     while (d.length < 3) d.push({ value: null, used: false });
-    html += `<div style="font-family:var(--font-ui);font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:6px">Diviner's Dice <span style="text-transform:none;color:var(--text3)">(±roll, resets at dawn)</span></div>`;
+    html += `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:6px">Diviner's Dice <span style="text-transform:none;color:var(--text3)">(±roll, resets at dawn)</span></div>`;
     html += `<div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">`;
     html += _renderDiceSlotRow(d.slice(0, 3), 6, 'setDivinersDiceValue', 'rollDivinersDie', 'toggleDivinersDiceUsed');
     html += `</div>`;
@@ -38712,12 +38715,12 @@ function renderStoredRolls() {
 
   if (showOmen) {
     const omen = currentChar._storedRolls.omen; // null | 'weal' | 'woe'
-    html += `<div style="font-family:var(--font-ui);font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:6px">Cosmic Omen</div>`;
+    html += `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin-bottom:6px">Cosmic Omen</div>`;
     html += `
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-        <button class="btn-sm" style="font-size:10px;padding:4px 10px;${omen==='weal' ? 'background:var(--accent);color:#000' : ''}" onclick="setOmenManual('weal')">Weal (+1d6)</button>
-        <button class="btn-sm" style="font-size:10px;padding:4px 10px;${omen==='woe' ? 'background:var(--red);color:#000' : ''}" onclick="setOmenManual('woe')">Woe (\u22121d6)</button>
-        <button class="btn-sm" style="font-size:10px;padding:4px 8px" onclick="rollCosmicOmen()" title="Roll digitally instead">🎲</button>
+        <button class="btn-sm" style="font-size:max(10px,var(--fmin,0px));padding:4px 10px;${omen==='weal' ? 'background:var(--accent);color:#000' : ''}" onclick="setOmenManual('weal')">Weal (+1d6)</button>
+        <button class="btn-sm" style="font-size:max(10px,var(--fmin,0px));padding:4px 10px;${omen==='woe' ? 'background:var(--red);color:#000' : ''}" onclick="setOmenManual('woe')">Woe (\u22121d6)</button>
+        <button class="btn-sm" style="font-size:max(10px,var(--fmin,0px));padding:4px 8px" onclick="rollCosmicOmen()" title="Roll digitally instead">🎲</button>
       </div>
     `;
   }
@@ -38801,7 +38804,7 @@ window.rollCosmicOmen         = rollCosmicOmen;
 function renderAddResourceButton(body) {
   const btnWrap = document.createElement('div');
   btnWrap.style.cssText = 'margin-top:10px;text-align:center';
-  btnWrap.innerHTML = `<button class="tbtn" style="font-size:10px;padding:6px 14px" onclick="openAddResourceModal()">+ Add Custom Resource</button>`;
+  btnWrap.innerHTML = `<button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:6px 14px" onclick="openAddResourceModal()">+ Add Custom Resource</button>`;
   body.appendChild(btnWrap);
 }
 
@@ -38943,7 +38946,7 @@ function renderResourceEntry(def, level, prof) {
         abilityMod(getAbilities().int), abilityMod(getAbilities().wis), abilityMod(getAbilities().cha));
       if (_dieVal) {
         const _dieStr = typeof _dieVal === 'string' ? _dieVal : `d${_dieVal}`;
-        _dieBadge = ` <span style="font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:.3px">(${_dieStr})</span>`;
+        _dieBadge = ` <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.3px">(${_dieStr})</span>`;
       }
     } catch(e) {}
   }
@@ -38961,14 +38964,14 @@ function renderResourceEntry(def, level, prof) {
       onclick="openResourceDetail(${_escAttr(def.name||def.label||'')}, ${_escAttr(resolveResourceFeatureDesc(def) ?? def.desc ?? '')}, ${_escAttr(_ttMeta)}, ${def.isCustom ? `'${def.id}'` : 'null'}, ${(!def.isCustom && !def._spellKey) ? `'${_ttJumpName}'` : 'null'}, ${def._spellKey ? `'${def._spellKey}'` : 'null'}, ${def._overrideKey ? _escAttr(def._overrideKey) : 'null'})">${def.name||def.label}${_dieBadge}</span>
     <span style="display:flex;align-items:center;gap:5px">
       <span class="resource-recovery ${recovery}">${recLabel}</span>
-      ${(def.isCustom && !def._builtin && (!def._autoManaged || isDM)) ? `<span style="cursor:pointer;color:var(--text3);font-size:12px;line-height:1;padding:0 2px" title="${def._autoManaged ? 'DM override - normally auto-managed by the item/feat that grants it' : 'Edit this resource'}" onclick="event.stopPropagation();openEditCustomResource('${def.id}')">&#9998;</span>` : ''}
-      ${(def.isCustom && !def._builtin && (!def._autoManaged || isDM)) ? `<span style="cursor:pointer;color:var(--text3);font-size:13px;line-height:1;padding:0 2px" title="${def._autoManaged ? 'DM override - remove this manually (it will reappear if the item/feat still grants it, unless removed there too)' : 'Remove this resource'}" onclick="event.stopPropagation();removeCustomResource('${def.id}')">×</span>` : ''}
-      ${(!def.isCustom && isDM) ? `<span style="cursor:pointer;color:var(--text3);font-size:13px;line-height:1;padding:0 2px" title="Hide this resource (DM only) - doesn't touch the underlying feat/class/race grant, just removes it from view here" onclick="event.stopPropagation();dmHideResource('${def.id}', ${_escAttr(def.name||def.label||'')})">×</span>` : ''}
-      ${(def._autoManaged && !isDM) ? `<span style="color:var(--text3);font-size:9px;font-family:var(--font-ui)" title="Managed automatically by the item/feat that grants it - add or remove the source instead">🔒</span>` : ''}
+      ${(def.isCustom && !def._builtin && (!def._autoManaged || isDM)) ? `<span style="cursor:pointer;color:var(--text3);font-size:max(12px,var(--fmin,0px));line-height:1;padding:0 2px" title="${def._autoManaged ? 'DM override - normally auto-managed by the item/feat that grants it' : 'Edit this resource'}" onclick="event.stopPropagation();openEditCustomResource('${def.id}')">&#9998;</span>` : ''}
+      ${(def.isCustom && !def._builtin && (!def._autoManaged || isDM)) ? `<span style="cursor:pointer;color:var(--text3);font-size:max(13px,var(--fmin,0px));line-height:1;padding:0 2px" title="${def._autoManaged ? 'DM override - remove this manually (it will reappear if the item/feat still grants it, unless removed there too)' : 'Remove this resource'}" onclick="event.stopPropagation();removeCustomResource('${def.id}')">×</span>` : ''}
+      ${(!def.isCustom && isDM) ? `<span style="cursor:pointer;color:var(--text3);font-size:max(13px,var(--fmin,0px));line-height:1;padding:0 2px" title="Hide this resource (DM only) - doesn't touch the underlying feat/class/race grant, just removes it from view here" onclick="event.stopPropagation();dmHideResource('${def.id}', ${_escAttr(def.name||def.label||'')})">×</span>` : ''}
+      ${(def._autoManaged && !isDM) ? `<span style="color:var(--text3);font-size:max(9px,var(--fmin,0px));font-family:var(--font-ui)" title="Managed automatically by the item/feat that grants it - add or remove the source instead">🔒</span>` : ''}
     </span>
   </div>`;
   if (def.recoveryNote) {
-    html += `<div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);line-height:1.4;margin:2px 0 4px">${def.recoveryNote.replace(/"/g,'&quot;')}</div>`;
+    html += `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);line-height:1.4;margin:2px 0 4px">${def.recoveryNote.replace(/"/g,'&quot;')}</div>`;
   }
 
   if (isModalBtn) {
@@ -38980,11 +38983,11 @@ function renderResourceEntry(def, level, prof) {
       const label = notAttuned ? 'Not attuned' : used ? 'Already used this rest' : '✦ Regain a Pact Magic Slot';
       html += `<div style="display:flex;flex-direction:column;gap:6px">
         <div style="display:flex;align-items:center;gap:8px">
-          <button class="tbtn" style="font-size:10px;padding:5px 12px" ${disabled ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''} onclick="useRodOfPactKeeperFromResource()">
+          <button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:5px 12px" ${disabled ? 'disabled style="opacity:.4;cursor:not-allowed"' : ''} onclick="useRodOfPactKeeperFromResource()">
             ${label}
           </button>
         </div>
-        <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3)">As an action, once per long rest while attuned to and holding the rod.</div>
+        <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3)">As an action, once per long rest while attuned to and holding the rod.</div>
       </div>`;
     } else if (def.id === 'mutable_form_config') {
       // Mutable Form specific summary
@@ -38997,17 +39000,17 @@ function renderResourceEntry(def, level, prof) {
       if (_subLv >= 10 && _mfState.imfChoice)        _parts.push(_imfLabel[_mfState.imfChoice]||'');
       html += `<div style="display:flex;flex-direction:column;gap:6px">
         <div style="display:flex;align-items:center;gap:8px">
-          ${_isMFActive ? '<span style="font-family:var(--font-ui);font-size:9px;color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:1px 6px">◉ ACTIVE</span>' : ''}
-          <button class="tbtn" style="font-size:10px;padding:5px 12px" onclick="${def.buttonFn}">${def.buttonLabel||'⚙ Configure'}</button>
+          ${_isMFActive ? '<span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:1px 6px">◉ ACTIVE</span>' : ''}
+          <button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:5px 12px" onclick="${def.buttonFn}">${def.buttonLabel||'⚙ Configure'}</button>
         </div>
-        ${_isMFActive ? `<div style="font-family:var(--font-body);font-size:10px;color:var(--accent)">${_mfState.tempHP||0} temp HP · +5ft reach/speed${_parts.length?' · '+_parts.join(' · '):''}</div>`
-          : _parts.length ? `<div style="font-family:var(--font-body);font-size:10px;color:var(--text2)">${_parts.join(' · ')}</div>` : `<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3)">Tap to activate</div>`}
+        ${_isMFActive ? `<div style="font-family:var(--font-body);font-size:max(10px,var(--fmin,0px));color:var(--accent)">${_mfState.tempHP||0} temp HP · +5ft reach/speed${_parts.length?' · '+_parts.join(' · '):''}</div>`
+          : _parts.length ? `<div style="font-family:var(--font-body);font-size:max(10px,var(--fmin,0px));color:var(--text2)">${_parts.join(' · ')}</div>` : `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3)">Tap to activate</div>`}
       </div>`;
     } else {
       // Generic modal-button resource (e.g. Font of Magic)
       html += `<div style="display:flex;flex-direction:column;gap:6px">
-        <button class="tbtn" style="font-size:10px;padding:5px 12px;align-self:flex-start" onclick="${def.buttonFn}">${def.buttonLabel||'⚙ Configure'}</button>
-        <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3)">${def.desc||''}</div>
+        <button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:5px 12px;align-self:flex-start" onclick="${def.buttonFn}">${def.buttonLabel||'⚙ Configure'}</button>
+        <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3)">${def.desc||''}</div>
       </div>`;
     }
   } else if (isActivateRecovery) {
@@ -39015,28 +39018,28 @@ function renderResourceEntry(def, level, prof) {
     const isExhausted = used >= max;
     html += `<div style="display:flex;flex-direction:column;gap:6px">
       <div style="display:flex;align-items:center;gap:8px">
-        <span style="font-family:var(--font-ui);font-size:10px;color:${isExhausted?'var(--text3)':'var(--text2)'}">${max-used} / ${max} available</span>
-        <button class="tbtn" style="font-size:10px;padding:5px 12px;${isExhausted?'opacity:.4;cursor:not-allowed':''}"
+        <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:${isExhausted?'var(--text3)':'var(--text2)'}">${max-used} / ${max} available</span>
+        <button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:5px 12px;${isExhausted?'opacity:.4;cursor:not-allowed':''}"
           ${isExhausted?'disabled':''} onclick="${isExhausted?'':`activateRecoveryFeature('${def.id}','${def.recoveryAction}',${max})`}">
           ▶ Activate
         </button>
       </div>
-      <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3)">${def.desc||''}</div>
+      <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3)">${def.desc||''}</div>
     </div>`;
   } else if (isToggle) {
     const isOn = typeof isEffectActive === 'function' && isEffectActive(def.effectId);
     html += `<div style="display:flex;flex-direction:column;gap:6px">
       <div style="display:flex;align-items:center;gap:8px">
-        <button class="tbtn" style="font-size:10px;padding:5px 12px;${isOn?'background:var(--accent);color:#000;font-weight:700':''}"
+        <button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:5px 12px;${isOn?'background:var(--accent);color:#000;font-weight:700':''}"
           onclick="toggleActiveEffect('${def.effectId}');renderResourceTracker();">
           ${isOn ? '◉ Active' : '○ Activate'}
         </button>
-        <span style="font-family:var(--font-ui);font-size:9px;color:var(--text3)">At will</span>
+        <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3)">At will</span>
       </div>
-      <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3)">${def.desc||''}</div>
+      <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3)">${def.desc||''}</div>
     </div>`;
   } else if (isDisplay) {
-    html += `<div style="font-family:var(--font-body);font-size:12px;color:var(--text3)">${def.desc||''}</div>`;
+    html += `<div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3)">${def.desc||''}</div>`;
   } else if (isPool) {
     const _pv = parseInt(currentChar.resources[def.id]); const poolVal = Number.isFinite(_pv) ? _pv : max;
     html += `<div class="resource-pool-row">
@@ -39060,12 +39063,12 @@ function renderResourceEntry(def, level, prof) {
           <span class="resource-counter-max">${max}</span>
           <button class="resource-counter-btn" onclick="adjustResource('${def.id}', 1, ${max})" title="Restore one">+</button>
         </div>
-        <button class="tbtn" style="font-size:10px;padding:5px 12px;${rageActive?'border-color:var(--red);color:var(--red)':''}${(!rageActive&&!canEnter)?';opacity:.4;cursor:not-allowed':''}"
+        <button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:5px 12px;${rageActive?'border-color:var(--red);color:var(--red)':''}${(!rageActive&&!canEnter)?';opacity:.4;cursor:not-allowed':''}"
           ${(!rageActive&&!canEnter)?'disabled':''} onclick="toggleRageActive()">
           ${rageActive ? '⏹ End Rage' : '🔥 Enter Rage'}
         </button>
       </div>
-      ${rageActive ? `<div style="font-family:var(--font-ui);font-size:9px;color:var(--red);margin-top:4px">Raging - resistances applied</div>` : ''}
+      ${rageActive ? `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--red);margin-top:4px">Raging - resistances applied</div>` : ''}
     `;
   } else {
     // Number counter display
@@ -39086,7 +39089,7 @@ function renderResourceEntry(def, level, prof) {
     `;
   }
 
-  if (def.extraButton) html += `<button type="button" class="tbtn" style="font-size:10px;padding:5px 12px;margin-top:6px;align-self:flex-start" onclick="${def.extraButton[1]}">${def.extraButton[0]}</button>`;
+  if (def.extraButton) html += `<button type="button" class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:5px 12px;margin-top:6px;align-self:flex-start" onclick="${def.extraButton[1]}">${def.extraButton[0]}</button>`;
   entry.innerHTML = html;
   return entry;
 }
@@ -39212,8 +39215,8 @@ function renderArcaneRecoveryModal(slotInfo, budget) {
     const canRemove = picked > 0;
     return `<div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;margin-bottom:8px">
       <div>
-        <div style="font-family:var(--font-ui);font-size:13px;font-weight:700;color:var(--text)">Level ${info.lv}</div>
-        <div style="font-family:var(--font-body);font-size:11px;color:var(--text3)">${info.used} expended</div>
+        <div style="font-family:var(--font-ui);font-size:max(13px,var(--fmin,0px));font-weight:700;color:var(--text)">Level ${info.lv}</div>
+        <div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text3)">${info.used} expended</div>
       </div>
       <div style="display:flex;align-items:center;gap:10px">
         <button class="tbtn" style="padding:4px 10px;${canRemove?'':'opacity:.3;cursor:not-allowed'}" ${canRemove?'':'disabled'} onclick="adjustArcaneRecoveryPick(${info.lv},-1)">−</button>
@@ -39332,34 +39335,34 @@ function renderFontOfMagicModal() {
 
   // ── Current Sorcery Points ──────────────────────────────────
   html += '<div style="margin-bottom:16px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;display:flex;align-items:center;justify-content:space-between">'
-        + '<div style="font-family:var(--font-ui);font-size:11px;font-weight:700;color:var(--text);letter-spacing:1px;text-transform:uppercase">Sorcery Points</div>'
-        + '<div style="font-family:var(--font-title);font-size:24px;font-weight:700;color:var(--text)">' + spCurrent + ' <span style="font-size:14px;color:var(--text3)">/ ' + spMax + '</span></div>'
+        + '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--text);letter-spacing:1px;text-transform:uppercase">Sorcery Points</div>'
+        + '<div style="font-family:var(--font-title);font-size:24px;font-weight:700;color:var(--text)">' + spCurrent + ' <span style="font-size:max(14px,var(--fmin,0px));color:var(--text3)">/ ' + spMax + '</span></div>'
         + '</div>';
 
   // ── Current Spell Slots (pip display) ──────────────────────
   html += '<div style="margin-bottom:16px">'
-        + '<div style="font-family:var(--font-ui);font-size:11px;font-weight:700;color:var(--text);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Spell Slots</div>';
+        + '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--text);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Spell Slots</div>';
   if (slotInfo.length) {
     slotInfo.forEach(info => {
       html += '<div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:8px 12px;margin-bottom:6px">'
-            + '<div style="font-family:var(--font-ui);font-size:12px;font-weight:600;color:var(--text)">Level ' + info.lv + '</div>'
+            + '<div style="font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px));font-weight:600;color:var(--text)">Level ' + info.lv + '</div>'
             + _renderSlotPips(info)
             + '</div>';
     });
   } else {
-    html += '<div style="font-family:var(--font-ui);font-size:11px;color:var(--text3)">No spell slots at this level</div>';
+    html += '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3)">No spell slots at this level</div>';
   }
   html += '</div>';
 
   // ── Convert Slot → Sorcery Points ───────────────────────────
   html += '<div style="margin-bottom:16px">'
-        + '<div style="font-family:var(--font-ui);font-size:11px;font-weight:700;color:var(--text);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">Convert a Slot → Sorcery Points</div>'
-        + '<div style="font-family:var(--font-body);font-size:11px;color:var(--text3);margin-bottom:8px">1 Sorcery Point per spell slot level. Happens immediately.</div>'
+        + '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--text);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">Convert a Slot → Sorcery Points</div>'
+        + '<div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text3);margin-bottom:8px">1 Sorcery Point per spell slot level. Happens immediately.</div>'
         + '<div style="display:flex;flex-wrap:wrap;gap:6px">';
   for (let lv = 1; lv <= 5; lv++) {
     const info = slotInfo.find(s => s.lv === lv);
     const canConvert = info && info.available > 0;
-    html += '<button class="tbtn" style="font-size:11px;padding:7px 12px;' + (canConvert?'':'opacity:.35;cursor:not-allowed') + '" '
+    html += '<button class="tbtn" style="font-size:max(11px,var(--fmin,0px));padding:7px 12px;' + (canConvert?'':'opacity:.35;cursor:not-allowed') + '" '
           + (canConvert?'':'disabled') + ' onclick="convertSlotToSP(' + lv + ')">'
           + 'Lv' + lv + ' → +' + FONT_OF_MAGIC_SLOT_TO_SP[lv] + ' SP</button>';
   }
@@ -39367,13 +39370,13 @@ function renderFontOfMagicModal() {
 
   // ── Convert Sorcery Points → Slot ───────────────────────────
   html += '<div style="margin-bottom:6px">'
-        + '<div style="font-family:var(--font-ui);font-size:11px;font-weight:700;color:var(--text);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">Convert Sorcery Points → a Slot</div>'
-        + '<div style="font-family:var(--font-body);font-size:11px;color:var(--text3);margin-bottom:8px">Spend Sorcery Points to create a slot that lasts until your next Long Rest. Happens immediately.</div>'
+        + '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--text);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">Convert Sorcery Points → a Slot</div>'
+        + '<div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text3);margin-bottom:8px">Spend Sorcery Points to create a slot that lasts until your next Long Rest. Happens immediately.</div>'
         + '<div style="display:flex;flex-wrap:wrap;gap:6px">';
   for (let lv = 1; lv <= 5; lv++) {
     const cost = FONT_OF_MAGIC_SP_TO_SLOT[lv];
     const canConvert = spCurrent >= cost;
-    html += '<button class="tbtn" style="font-size:11px;padding:7px 12px;' + (canConvert?'':'opacity:.35;cursor:not-allowed') + '" '
+    html += '<button class="tbtn" style="font-size:max(11px,var(--fmin,0px));padding:7px 12px;' + (canConvert?'':'opacity:.35;cursor:not-allowed') + '" '
           + (canConvert?'':'disabled') + ' onclick="convertSPToSlot(' + lv + ')">'
           + cost + ' SP → Lv' + lv + '</button>';
   }
@@ -39524,10 +39527,10 @@ function openResourceDetail(name, desc, meta, customId, jumpName, spellKey, over
   // resolved through the same key again here just to be safe against any
   // future caller that passes raw text instead.
   const editPencil = (isDM && overrideKey)
-    ? `<div style="text-align:right;margin-bottom:6px"><span style="cursor:pointer;color:var(--text3);font-size:11px" title="Edit RAW text" onclick="openTextOverrideModal(${JSON.stringify(overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(name + ' - Resource').replace(/"/g,'&quot;')},${JSON.stringify(getEffectiveText(overrideKey, desc)).replace(/"/g,'&quot;')})">✎ Edit RAW text</span></div>`
+    ? `<div style="text-align:right;margin-bottom:6px"><span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px))" title="Edit RAW text" onclick="openTextOverrideModal(${JSON.stringify(overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(name + ' - Resource').replace(/"/g,'&quot;')},${JSON.stringify(getEffectiveText(overrideKey, desc)).replace(/"/g,'&quot;')})">✎ Edit RAW text</span></div>`
     : '';
   body.innerHTML = editPencil + (desc
-    ? `<div style="font-family:var(--font-body);font-size:13px;color:var(--text2);line-height:1.6">${formatFeatureDescHtml(desc)}</div>`
+    ? `<div style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text2);line-height:1.6">${formatFeatureDescHtml(desc)}</div>`
     : '<em style="color:var(--text3)">No description available.</em>');
   if (typeof linkifyGlossaryTerms === 'function') body.innerHTML = linkifyGlossaryTerms(body.innerHTML, name);
 
@@ -40192,7 +40195,7 @@ async function promptGiveHeroicInspiration() {
   const modal = document.getElementById('give-inspiration-modal');
   const list = document.getElementById('give-inspiration-list');
   if (!modal || !list) return;
-  list.innerHTML = '<div style="font-family:var(--font-ui);font-size:11px;color:var(--text3)">Loading party members…</div>';
+  list.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3)">Loading party members…</div>';
   openModal('give-inspiration-modal');
 
   try {
@@ -40207,16 +40210,16 @@ async function promptGiveHeroicInspiration() {
     });
 
     if (!eligible.length) {
-      list.innerHTML = '<div style="font-family:var(--font-ui);font-size:11px;color:var(--text3)">No one else in your campaign is missing Heroic Inspiration right now.</div>';
+      list.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3)">No one else in your campaign is missing Heroic Inspiration right now.</div>';
       return;
     }
     list.innerHTML = eligible.map(({ id, char }) => `
-      <button class="tbtn" style="width:100%;text-align:left;font-size:12px;padding:8px 10px" onclick="giveHeroicInspirationTo('${id}','${(char.charName||id).replace(/'/g,"\\'")}')">
+      <button class="tbtn" style="width:100%;text-align:left;font-size:max(12px,var(--fmin,0px));padding:8px 10px" onclick="giveHeroicInspirationTo('${id}','${(char.charName||id).replace(/'/g,"\\'")}')">
         ${char.charName || id}
       </button>
     `).join('');
   } catch (e) {
-    list.innerHTML = `<div style="font-family:var(--font-ui);font-size:11px;color:var(--red)">Couldn't load party members: ${e.message}</div>`;
+    list.innerHTML = `<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--red)">Couldn't load party members: ${e.message}</div>`;
   }
 }
 window.promptGiveHeroicInspiration = promptGiveHeroicInspiration;
@@ -40319,7 +40322,7 @@ function buildRaceDropdown() {
     let count = 0;
     const hint = document.createElement('div');
     hint.textContent = 'Tap a race to choose it, or \u2139 to see what it gives first.';
-    hint.style.cssText = 'padding:6px 10px;font-family:var(--font-ui);font-size:10px;color:var(--text3);border-bottom:1px solid var(--border)';
+    hint.style.cssText = 'padding:6px 10px;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);border-bottom:1px solid var(--border)';
     hint.addEventListener('mousedown', e => e.preventDefault());
     list.appendChild(hint);
     const _curRace = inp.getAttribute('data-raceval') || '';
@@ -40333,11 +40336,11 @@ function buildRaceDropdown() {
       // keeps focus and the list stays open behind the pop-up.
       const info = document.createElement('span');
       info.textContent = '\u2139'; info.title = 'See what ' + r.name + ' gives';
-      info.style.cssText = 'flex-shrink:0;min-width:34px;text-align:center;padding:6px 8px;margin:-6px -6px -6px 6px;color:var(--accent);font-size:14px;border-left:1px solid var(--border);cursor:pointer';
+      info.style.cssText = 'flex-shrink:0;min-width:34px;text-align:center;padding:6px 8px;margin:-6px -6px -6px 6px;color:var(--accent);font-size:max(14px,var(--fmin,0px));border-left:1px solid var(--border);cursor:pointer';
       info.addEventListener('mousedown', e => { e.preventDefault(); e.stopPropagation(); openRaceInfoModal(key); });
       opt.appendChild(nameEl); opt.appendChild(info);
       opt.dataset.val = key;
-      opt.style.cssText = 'display:flex;align-items:center;padding:7px 10px;font-family:var(--font-body);font-size:12px;color:var(--text2);cursor:pointer' + (key === current ? ';background:var(--bg3);color:var(--accent)' : '');
+      opt.style.cssText = 'display:flex;align-items:center;padding:7px 10px;font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);cursor:pointer' + (key === current ? ';background:var(--bg3);color:var(--accent)' : '');
       opt.addEventListener('mouseover', () => opt.style.background = 'var(--bg3)');
       opt.addEventListener('mouseout',  () => opt.style.background = key === inp.getAttribute('data-raceval') ? 'var(--bg3)' : '');
       opt.addEventListener('mousedown', e => {
@@ -40354,7 +40357,7 @@ function buildRaceDropdown() {
     if (!count) {
       const none = document.createElement('div');
       none.textContent = 'No races match';
-      none.style.cssText = 'padding:8px 10px;font-family:var(--font-ui);font-size:11px;color:var(--text3)';
+      none.style.cssText = 'padding:8px 10px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3)';
       list.appendChild(none);
     }
   }
@@ -40733,7 +40736,7 @@ function openCustomBackgroundBuilder() {
   // Ability score checkboxes
   const abilWrap = document.getElementById('cbg-abilities');
   abilWrap.innerHTML = CUSTOM_BG_ABILITIES.map(a => `
-    <label style="display:flex;align-items:center;gap:6px;font-family:var(--font-ui);font-size:11px;padding:4px 0">
+    <label style="display:flex;align-items:center;gap:6px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));padding:4px 0">
       <input type="checkbox" value="${a}" class="cbg-abil-cb" ${existing?.abilityScores?.includes(a) ? 'checked' : ''}
         onchange="enforceCbgCheckboxLimit('cbg-abilities', 'cbg-abil-cb', 3)"/> ${a}
     </label>`).join('');
@@ -40741,7 +40744,7 @@ function openCustomBackgroundBuilder() {
   // Skill checkboxes
   const skillWrap = document.getElementById('cbg-skills');
   skillWrap.innerHTML = SKILLS.map(s => `
-    <label style="display:flex;align-items:center;gap:6px;font-family:var(--font-ui);font-size:11px;padding:4px 0">
+    <label style="display:flex;align-items:center;gap:6px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));padding:4px 0">
       <input type="checkbox" value="${s.key}" data-name="${s.name}" class="cbg-skill-cb" ${existing?.skillKeys?.includes(s.key) ? 'checked' : ''}
         onchange="enforceCbgCheckboxLimit('cbg-skills', 'cbg-skill-cb', 2)"/> ${s.name}
     </label>`).join('');
@@ -40783,12 +40786,12 @@ function renderCbgEquipRows() {
   const body = document.getElementById('cbg-equip-rows');
   body.innerHTML = _customBgEquipRows.map((row, i) => `
     <div style="display:flex;gap:6px;align-items:center;margin-bottom:4px">
-      <input class="info-input" style="flex:1;font-size:11px" value="${(row.name||'').replace(/"/g,'&quot;')}"
+      <input class="info-input" style="flex:1;font-size:max(11px,var(--fmin,0px))" value="${(row.name||'').replace(/"/g,'&quot;')}"
         placeholder="Item name…" oninput="_customBgEquipRows[${i}].name=this.value"/>
-      <input class="info-input" type="number" min="1" style="width:56px;font-size:11px" value="${row.qty||1}"
+      <input class="info-input" type="number" min="1" style="width:56px;font-size:max(11px,var(--fmin,0px))" value="${row.qty||1}"
         oninput="_customBgEquipRows[${i}].qty=Math.max(1,parseInt(this.value)||1)"/>
-      <span style="cursor:pointer;color:var(--text3);font-size:14px;padding:0 4px" title="Remove" onclick="removeCbgEquipRow(${i})">×</span>
-    </div>`).join('') || '<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);padding:4px 0">No items yet - add some below, or leave empty for a gold-only package.</div>';
+      <span style="cursor:pointer;color:var(--text3);font-size:max(14px,var(--fmin,0px));padding:0 4px" title="Remove" onclick="removeCbgEquipRow(${i})">×</span>
+    </div>`).join('') || '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);padding:4px 0">No items yet - add some below, or leave empty for a gold-only package.</div>';
 }
 window.renderCbgEquipRows = renderCbgEquipRows;
 
@@ -40887,7 +40890,7 @@ function buildBackgroundDropdown() {
   const infoBtn = document.createElement('span');
   infoBtn.textContent = '\u2139';
   infoBtn.title = 'View background details';
-  infoBtn.style.cssText = 'position:absolute;right:8px;top:50%;transform:translateY(-50%);cursor:pointer;color:var(--text3);font-size:12px;z-index:2';
+  infoBtn.style.cssText = 'position:absolute;right:8px;top:50%;transform:translateY(-50%);cursor:pointer;color:var(--text3);font-size:max(12px,var(--fmin,0px));z-index:2';
   infoBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     const key = inp.getAttribute('data-bgval');
@@ -40930,7 +40933,7 @@ function openBackgroundSearchModal() {
   const pillHost = document.getElementById('bgsm-ability-pills');
   if (!pillHost.dataset.built) {
     pillHost.innerHTML = _BGSM_ABILITIES.map(a => `
-      <span class="tbtn bgsm-ability-pill" data-ability="${a}" style="font-size:9px;padding:4px 8px"
+      <span class="tbtn bgsm-ability-pill" data-ability="${a}" style="font-size:max(9px,var(--fmin,0px));padding:4px 8px"
         onclick="toggleBackgroundSearchAbility('${a}')">${a.slice(0,3).toUpperCase()}</span>
     `).join('');
     pillHost.dataset.built = '1';
@@ -40987,7 +40990,7 @@ function renderBackgroundSearchResults() {
   countEl.textContent = `${matches.length} background${matches.length === 1 ? '' : 's'}`;
 
   if (!matches.length) {
-    host.innerHTML = `<div style="padding:16px;text-align:center;font-family:var(--font-ui);font-size:11px;color:var(--text3)">No backgrounds match.</div>`;
+    host.innerHTML = `<div style="padding:16px;text-align:center;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3)">No backgrounds match.</div>`;
     return;
   }
 
@@ -41000,10 +41003,10 @@ function renderBackgroundSearchResults() {
         onmouseover="this.style.background='var(--bg3)'" onmouseout="this.style.background='${isActive ? 'var(--bg3)' : ''}'"
         onmousedown="event.preventDefault();selectBackgroundFromSearch('${key}')">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
-        <span style="font-family:var(--font-title);font-size:13px;color:${isActive ? 'var(--accent)' : 'var(--text)'}">${bg.name}${key==='custom' ? ' <span style="color:var(--text3);font-size:9px">[Custom]</span>' : ''}</span>
-        <span style="font-family:var(--font-ui);font-size:9px;color:var(--text3);white-space:nowrap">${bg.source || ''}${bg.page ? ' p.'+bg.page : ''}</span>
+        <span style="font-family:var(--font-title);font-size:max(13px,var(--fmin,0px));color:${isActive ? 'var(--accent)' : 'var(--text)'}">${bg.name}${key==='custom' ? ' <span style="color:var(--text3);font-size:max(9px,var(--fmin,0px))">[Custom]</span>' : ''}</span>
+        <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);white-space:nowrap">${bg.source || ''}${bg.page ? ' p.'+bg.page : ''}</span>
       </div>
-      <div style="font-family:var(--font-ui);font-size:10px;color:var(--text2);margin-top:3px;line-height:1.5">
+      <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);margin-top:3px;line-height:1.5">
         ${abilities ? `<span style="color:var(--accent2)">${abilities}</span>` : ''}
         ${bg.originFeat ? ` · Origin Feat: ${bg.originFeat}` : ''}
         ${skillsTxt ? `<br>Skills: ${skillsTxt}` : ''}
@@ -41223,19 +41226,19 @@ function renderBackgroundEquipmentChoice(bgKey, containerId) {
   const optionRow = (choice, label, disabled) => `
     <div class="tbtn" style="text-align:left;justify-content:flex-start;padding:8px 10px;cursor:${disabled?'default':'pointer'};${applied===choice?'border-color:var(--accent);color:var(--accent)':''}"
       ${disabled ? '' : `onclick="applyBackgroundEquipmentChoice('${normKey}','${choice}','${containerId}')"`}>
-      <span style="font-family:var(--font-ui);font-size:10px;line-height:1.5">
+      <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));line-height:1.5">
         ${_bgNoB(bg) ? '' : `<strong>(${choice})</strong> `}${label}
       </span>
       ${applied===choice ? '<span style="color:var(--accent);margin-left:6px">✓</span>' : ''}
     </div>`;
 
   container.innerHTML = `
-    <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:1px;margin-bottom:6px">BACKGROUND EQUIPMENT${_bgNoB(bg) ? '' : ' - CHOOSE A OR B'}</div>
+    <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;margin-bottom:6px">BACKGROUND EQUIPMENT${_bgNoB(bg) ? '' : ' - CHOOSE A OR B'}</div>
     <div style="display:flex;flex-direction:column;gap:6px">
       ${optionRow('A', `${itemsListA}${bg.goldA ? `, ${bg.goldA} GP` : ''}`)}
       ${_bgNoB(bg) ? '' : optionRow('B', `${bg.goldB || 50} GP`)}
     </div>
-    ${applied ? `<div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);margin-top:6px">${_bgNoB(bg) ? 'This is in your inventory and gold.' : `Option ${applied} is in your inventory/gold. Picking the other option swaps it out.`}</div>` : ''}
+    ${applied ? `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-top:6px">${_bgNoB(bg) ? 'This is in your inventory and gold.' : `Option ${applied} is in your inventory/gold. Picking the other option swaps it out.`}</div>` : ''}
   `;
 }
 window.renderBackgroundEquipmentChoice = renderBackgroundEquipmentChoice;
@@ -41427,7 +41430,7 @@ function openStartingEquipModal() {
     if (clsKey && CLASS_STARTING_EQUIPMENT[clsKey]) {
       renderClassEquipmentChoice(clsKey, 'se-modal-cls-equip-choice');
     } else {
-      clsContainer.innerHTML = '<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3)">Pick a class first to see its starting equipment.</div>';
+      clsContainer.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3)">Pick a class first to see its starting equipment.</div>';
     }
   }
   const bgContainer = document.getElementById('se-modal-bg-equip-choice');
@@ -41441,7 +41444,7 @@ function openStartingEquipModal() {
       const bgNormKey = Object.keys(SRD_BACKGROUNDS).find(k => SRD_BACKGROUNDS[k] === bg) || bgKey;
       renderBackgroundEquipmentChoice(bgNormKey, 'se-modal-bg-equip-choice');
     } else {
-      bgContainer.innerHTML = '<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3)">Pick a background first to see its starting equipment.</div>';
+      bgContainer.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3)">Pick a background first to see its starting equipment.</div>';
     }
   }
 }
@@ -41509,18 +41512,18 @@ function renderClassEquipmentChoice(clsKey, containerId) {
   const optionRow = (choice) => `
     <div class="tbtn" style="text-align:left;justify-content:flex-start;padding:8px 10px;cursor:pointer;${applied===choice.label?'border-color:var(--accent);color:var(--accent)':''}"
       onclick="applyClassEquipmentChoice('${clsKey}','${choice.label}','${containerId}')">
-      <span style="font-family:var(--font-ui);font-size:10px;line-height:1.5">
+      <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));line-height:1.5">
         <strong>(${choice.label})</strong> ${describeChoice(choice)}
       </span>
       ${applied===choice.label ? '<span style="color:var(--accent);margin-left:6px">✓</span>' : ''}
     </div>`;
 
   container.innerHTML = `
-    <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:1px;margin-bottom:6px">CLASS EQUIPMENT - CHOOSE ${letters}</div>
+    <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;margin-bottom:6px">CLASS EQUIPMENT - CHOOSE ${letters}</div>
     <div style="display:flex;flex-direction:column;gap:6px">
       ${cls.choices.map(optionRow).join('')}
     </div>
-    ${applied ? `<div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);margin-top:6px">Option ${applied} is in your inventory/gold. Picking another option swaps it out.</div>` : ''}
+    ${applied ? `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-top:6px">Option ${applied} is in your inventory/gold. Picking another option swaps it out.</div>` : ''}
   `;
 }
 window.renderClassEquipmentChoice = renderClassEquipmentChoice;
@@ -41633,7 +41636,7 @@ function renderBackgroundInfo(_bgParam) {
     'sleight_of_hand':'Sleight of Hand','stealth':'Stealth','survival':'Survival'
   };
 
-  let html = `<div style="font-family:var(--font-ui);font-size:9px;text-transform:uppercase;letter-spacing:1.5px;color:var(--text3);margin-bottom:8px">${bg.name}${bg.source && !/^SRD/.test(bg.source) ? ` <span style='font-size:9px;color:var(--text3);font-family:var(--font-ui)'>[${bg.source}]</span>` : ''} - Background Grants</div>`;
+  let html = `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));text-transform:uppercase;letter-spacing:1.5px;color:var(--text3);margin-bottom:8px">${bg.name}${bg.source && !/^SRD/.test(bg.source) ? ` <span style='font-size:max(9px,var(--fmin,0px));color:var(--text3);font-family:var(--font-ui)'>[${bg.source}]</span>` : ''} - Background Grants</div>`;
 
   html += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">';
 
@@ -41643,16 +41646,16 @@ function renderBackgroundInfo(_bgParam) {
   // Skills
   if (bgSkills.length) {
     html += `<div>
-      <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:1px;margin-bottom:3px">SKILLS</div>
-      <div style="font-family:var(--font-body);font-size:13px;color:var(--gold)">${bgSkills.join(', ')}</div>
+      <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;margin-bottom:3px">SKILLS</div>
+      <div style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--gold)">${bgSkills.join(', ')}</div>
     </div>`;
   }
 
   // Tools
   if (bgTools.length) {
     html += `<div>
-      <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:1px;margin-bottom:3px">TOOLS</div>
-      <div style="font-family:var(--font-body);font-size:13px;color:var(--text)">${_bgToolsHtml(bg)}</div>
+      <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;margin-bottom:3px">TOOLS</div>
+      <div style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text)">${_bgToolsHtml(bg)}</div>
     </div>`;
   }
 
@@ -41660,8 +41663,8 @@ function renderBackgroundInfo(_bgParam) {
   const bgScoresTxt = bg.scoresTxt || bg.scorestxt || '';
   if (bgScoresTxt) {
     html += `<div style="grid-column:1/-1">
-      <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:1px;margin-bottom:3px">ABILITY SCORES</div>
-      <div style="font-family:var(--font-body);font-size:13px;color:var(--text2)">${bgScoresTxt}</div>
+      <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;margin-bottom:3px">ABILITY SCORES</div>
+      <div style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text2)">${bgScoresTxt}</div>
     </div>`;
   }
 
@@ -41669,8 +41672,8 @@ function renderBackgroundInfo(_bgParam) {
   if ((bg.originFeat || bg.feat)) {
     const _originFeatName = (SRD_BACKGROUNDS[_bgCurKey()] === bg && _bgFeatResolved(bg.originFeat || bg.feat)) || (bg.originFeat || bg.feat);
     html += `<div style="grid-column:1/-1">
-      <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:1px;margin-bottom:3px">ORIGIN FEAT</div>
-      <div style="font-family:var(--font-body);font-size:13px;color:var(--accent3)"><span onclick="openFeatInfoModal('${_originFeatName.replace(/'/g,"\\'")}')" style="text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px;cursor:pointer" title="View ${_originFeatName.replace(/"/g,'&quot;')}">${_originFeatName}</span></div>
+      <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;margin-bottom:3px">ORIGIN FEAT</div>
+      <div style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--accent3)"><span onclick="openFeatInfoModal('${_originFeatName.replace(/'/g,"\\'")}')" style="text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px;cursor:pointer" title="View ${_originFeatName.replace(/"/g,'&quot;')}">${_originFeatName}</span></div>
     </div>`;
   }
 
@@ -41682,7 +41685,7 @@ function renderBackgroundInfo(_bgParam) {
   html += `<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
     <button class="tbtn" id="bg-equip-config-btn" style="justify-content:space-between;width:100%" onclick="openStartingEquipModal()">
       <span>🎒 Starting Equipment</span>
-      <span id="bg-equip-config-status" style="font-size:9px;color:var(--text3)"></span>
+      <span id="bg-equip-config-status" style="font-size:max(9px,var(--fmin,0px));color:var(--text3)"></span>
     </button>
   </div>`;
 
@@ -41690,10 +41693,10 @@ function renderBackgroundInfo(_bgParam) {
   const bgTraitOverrideKey = _bgKey ? `background:${_bgKey}` : null;
   const effectiveTrait = getEffectiveText(bgTraitOverrideKey, bg.trait || '');
   const bgEditPencil = (isDM && bgTraitOverrideKey)
-    ? `<span style="cursor:pointer;color:var(--text3);font-size:11px;margin-left:6px;font-style:normal" title="Edit RAW text" onclick="openTextOverrideModal(${JSON.stringify(bgTraitOverrideKey).replace(/"/g,'&quot;')},${JSON.stringify(bg.name + ' - Flavor Text').replace(/"/g,'&quot;')},${JSON.stringify(effectiveTrait).replace(/"/g,'&quot;')})">✎</span>`
+    ? `<span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px));margin-left:6px;font-style:normal" title="Edit RAW text" onclick="openTextOverrideModal(${JSON.stringify(bgTraitOverrideKey).replace(/"/g,'&quot;')},${JSON.stringify(bg.name + ' - Flavor Text').replace(/"/g,'&quot;')},${JSON.stringify(effectiveTrait).replace(/"/g,'&quot;')})">✎</span>`
     : '';
   if (effectiveTrait || bgEditPencil) {
-    html += `<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-family:var(--font-body);font-size:12px;color:var(--text3);line-height:1.6;font-style:italic">${effectiveTrait}${bgEditPencil}</div>`;
+    html += `<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3);line-height:1.6;font-style:italic">${effectiveTrait}${bgEditPencil}</div>`;
   }
 
   infoEl.innerHTML = html;
@@ -42103,7 +42106,7 @@ function renderFeatsList() {
     const phbData = phbKey ? SRD_FEATS[phbKey] : null;
     const featOverrideKey = phbData ? `feat:${phbData.name}` : null;
     const desc    = getEffectiveText(featOverrideKey, phbData?.desc || feat.desc || '');
-    const prereq  = phbData?.prereq ? renderPrereqLine(phbData.prereq, phbKey, 'font-family:var(--font-ui);font-size:9px;white-space:nowrap;') : '';
+    const prereq  = phbData?.prereq ? renderPrereqLine(phbData.prereq, phbKey, 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));white-space:nowrap;') : '';
     const featType = phbData?.type || '';
 
     const typeColour = {
@@ -42142,8 +42145,8 @@ function renderFeatsList() {
       <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px">
         ${[['all','All'],['origin','Origin'],['general','General'],['style','Fighting Style'],['path','Path'],
            ['dark gift','Dark Gift'],['dragonmark','Dragonmark'],['epic','Epic (Boon)']]
-          .map(([t,label]) => `<button class="tbtn" style="font-size:9px;padding:1px 7px;${activeFlFilter===t?'border-color:var(--accent);color:var(--accent);font-weight:600':''}" onclick="setFlPickerFilter(${realIdx},'${t}')">${label}</button>`).join('')}
-        <select class="tbtn" style="font-size:9px;padding:1px 4px" onchange="setFlPickerSourceFilter(${realIdx},this.value)">
+          .map(([t,label]) => `<button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:1px 7px;${activeFlFilter===t?'border-color:var(--accent);color:var(--accent);font-weight:600':''}" onclick="setFlPickerFilter(${realIdx},'${t}')">${label}</button>`).join('')}
+        <select class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:1px 4px" onchange="setFlPickerSourceFilter(${realIdx},this.value)">
           <option value="">All Sources</option>
           ${flSourceOptions.map(src => `<option value="${src.replace(/"/g,'&quot;')}" ${activeFlSource===src?'selected':''}>${featSourceAbbrev(src)}</option>`).join('')}
         </select>
@@ -42163,11 +42166,11 @@ function renderFeatsList() {
               const fk = Object.keys(SRD_FEATS).find(k => SRD_FEATS[k].name === n);
               const fdata = fk ? SRD_FEATS[fk] : null;
               const isOrigin = fdata?.type === 'origin' || n.includes('[Origin]');
-              const badge = isOrigin ? `<span style="font-size:9px;color:var(--accent3);margin-left:6px">[Origin]</span>` : '';
+              const badge = isOrigin ? `<span style="font-size:max(9px,var(--fmin,0px));color:var(--accent3);margin-left:6px">[Origin]</span>` : '';
               const isSel = feat.name === n;
               return `<div class="fl-opt" data-idx="${realIdx}" data-val="${n.replace(/"/g,'&quot;')}"
                 onmousedown="selectFeatListOpt(${realIdx},'${n.replace(/'/g,"\\'")}')"
-                style="padding:7px 10px;font-family:var(--font-body);font-size:12px;color:${isSel?'var(--accent)':'var(--text2)'};cursor:pointer;background:${isSel?'var(--bg3)':'transparent'};display:flex;align-items:center"
+                style="padding:7px 10px;font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:${isSel?'var(--accent)':'var(--text2)'};cursor:pointer;background:${isSel?'var(--bg3)':'transparent'};display:flex;align-items:center"
                 onmouseover="this.style.background='var(--bg3)'" onmouseout="this.style.background='${isSel?'var(--bg3)':'transparent'}'">
                 ${featOptionLabelForDropdown(n)}${badge}${featPrereqWarningMarker(n)}
               </div>`;
@@ -42175,12 +42178,12 @@ function renderFeatsList() {
           </div>
         </div>
         ${prereq}
-        ${({'dark gift':'<span style="font-size:8px;color:#9b59b6;background:rgba(155,89,182,.15);border:1px solid rgba(155,89,182,.4);border-radius:3px;padding:1px 5px;white-space:nowrap;font-family:var(--font-ui)">Dark Gift</span>','path':'<span style="font-size:8px;color:var(--gold);background:rgba(192,57,107,.15);border:1px solid rgba(192,57,107,.4);border-radius:3px;padding:1px 5px;white-space:nowrap;font-family:var(--font-ui)">Path</span>','epic':'<span style="font-size:8px;color:#e67e22;background:rgba(230,126,34,.12);border:1px solid rgba(230,126,34,.4);border-radius:3px;padding:1px 5px;white-space:nowrap;font-family:var(--font-ui)">Epic</span>','dragonmark':'<span style="font-size:8px;color:#3498db;background:rgba(52,152,219,.12);border:1px solid rgba(52,152,219,.4);border-radius:3px;padding:1px 5px;white-space:nowrap;font-family:var(--font-ui)">Dragonmark</span>','origin':'<span style="font-size:8px;color:var(--accent3);background:rgba(46,168,110,.1);border:1px solid rgba(46,168,110,.3);border-radius:3px;padding:1px 5px;white-space:nowrap;font-family:var(--font-ui)">Origin</span>','style':'<span style="font-size:8px;color:#16a085;background:rgba(22,160,133,.12);border:1px solid rgba(22,160,133,.4);border-radius:3px;padding:1px 5px;white-space:nowrap;font-family:var(--font-ui)">Fighting Style</span>'})[featType] || ''}
-        ${featNeedsModal(feat.name) ? `<button class="tbtn" style="font-size:9px;padding:2px 8px;margin-right:4px;${currentChar.featSlots?.['feat_'+realIdx]?.featDetail||currentChar.spells?.featSpells?.['feat_'+realIdx]?'border-color:var(--gold);color:var(--gold)':''}" onclick="openFeatListModal(${realIdx})">&#9881; Configure</button>` : ''}
-        ${feat.name ? `<button class="tbtn" style="font-size:9px;padding:2px 8px;margin-right:4px" title="View full feat details" onclick="openFeatInfoModal('${feat.name.replace(/'/g,"\\'")}')">&#8505; Info</button>` : ''}
+        ${({'dark gift':'<span style="font-size:max(8px,var(--fmin,0px));color:#9b59b6;background:rgba(155,89,182,.15);border:1px solid rgba(155,89,182,.4);border-radius:3px;padding:1px 5px;white-space:nowrap;font-family:var(--font-ui)">Dark Gift</span>','path':'<span style="font-size:max(8px,var(--fmin,0px));color:var(--gold);background:rgba(192,57,107,.15);border:1px solid rgba(192,57,107,.4);border-radius:3px;padding:1px 5px;white-space:nowrap;font-family:var(--font-ui)">Path</span>','epic':'<span style="font-size:max(8px,var(--fmin,0px));color:#e67e22;background:rgba(230,126,34,.12);border:1px solid rgba(230,126,34,.4);border-radius:3px;padding:1px 5px;white-space:nowrap;font-family:var(--font-ui)">Epic</span>','dragonmark':'<span style="font-size:max(8px,var(--fmin,0px));color:#3498db;background:rgba(52,152,219,.12);border:1px solid rgba(52,152,219,.4);border-radius:3px;padding:1px 5px;white-space:nowrap;font-family:var(--font-ui)">Dragonmark</span>','origin':'<span style="font-size:max(8px,var(--fmin,0px));color:var(--accent3);background:rgba(46,168,110,.1);border:1px solid rgba(46,168,110,.3);border-radius:3px;padding:1px 5px;white-space:nowrap;font-family:var(--font-ui)">Origin</span>','style':'<span style="font-size:max(8px,var(--fmin,0px));color:#16a085;background:rgba(22,160,133,.12);border:1px solid rgba(22,160,133,.4);border-radius:3px;padding:1px 5px;white-space:nowrap;font-family:var(--font-ui)">Fighting Style</span>'})[featType] || ''}
+        ${featNeedsModal(feat.name) ? `<button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:2px 8px;margin-right:4px;${currentChar.featSlots?.['feat_'+realIdx]?.featDetail||currentChar.spells?.featSpells?.['feat_'+realIdx]?'border-color:var(--gold);color:var(--gold)':''}" onclick="openFeatListModal(${realIdx})">&#9881; Configure</button>` : ''}
+        ${feat.name ? `<button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:2px 8px;margin-right:4px" title="View full feat details" onclick="openFeatInfoModal('${feat.name.replace(/'/g,"\\'")}')">&#8505; Info</button>` : ''}
         <button class="row-del-btn" onclick="removeFeat(${realIdx})">✕</button>
       </div>
-      ${desc ? `<div style="font-family:var(--font-body);font-size:12px;color:var(--text3);margin-top:5px;line-height:1.5;padding-top:5px;border-top:1px solid var(--border)">${formatFeatDescHtml(desc)}${(isDM && featOverrideKey) ? `<span style="cursor:pointer;color:var(--text3);font-size:11px;margin-left:6px" title="Edit RAW text" onclick="event.stopPropagation();openTextOverrideModal(${JSON.stringify(featOverrideKey).replace(/"/g,'&quot;')},${JSON.stringify(phbData.name + ' - Feat').replace(/"/g,'&quot;')},${JSON.stringify(desc).replace(/"/g,'&quot;')})">✎</span>` : ''}${(isDM && featOverrideKey) ? `<span style="cursor:pointer;color:var(--text3);font-size:11px;margin-left:6px" title="Configure granted spells/resources/proficiencies" onclick="event.stopPropagation();openFeatGrantsModal(${JSON.stringify(featOverrideKey).replace(/"/g,'&quot;')},${JSON.stringify(phbData.name + ' - Feat').replace(/"/g,'&quot;')})">🪄</span>` : ''}</div>` : ''}
+      ${desc ? `<div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3);margin-top:5px;line-height:1.5;padding-top:5px;border-top:1px solid var(--border)">${formatFeatDescHtml(desc)}${(isDM && featOverrideKey) ? `<span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px));margin-left:6px" title="Edit RAW text" onclick="event.stopPropagation();openTextOverrideModal(${JSON.stringify(featOverrideKey).replace(/"/g,'&quot;')},${JSON.stringify(phbData.name + ' - Feat').replace(/"/g,'&quot;')},${JSON.stringify(desc).replace(/"/g,'&quot;')})">✎</span>` : ''}${(isDM && featOverrideKey) ? `<span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px));margin-left:6px" title="Configure granted spells/resources/proficiencies" onclick="event.stopPropagation();openFeatGrantsModal(${JSON.stringify(featOverrideKey).replace(/"/g,'&quot;')},${JSON.stringify(phbData.name + ' - Feat').replace(/"/g,'&quot;')})">🪄</span>` : ''}</div>` : ''}
     `;
     list.appendChild(div);
   });
@@ -42336,7 +42339,7 @@ function renderBGASIAssigns() {
   const AB_FULL   = { str:'Strength',dex:'Dexterity',con:'Constitution',int:'Intelligence',wis:'Wisdom',cha:'Charisma' };
 
   if (!bgAbilities.length) {
-    container.innerHTML = '<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3)">No suggested abilities found.</div>';
+    container.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3)">No suggested abilities found.</div>';
     return;
   }
 
@@ -42351,7 +42354,7 @@ function renderBGASIAssigns() {
 
     // Bonus badge
     const badge = document.createElement('div');
-    badge.style.cssText = 'font-family:var(--font-ui);font-size:14px;font-weight:700;color:var(--gold);min-width:28px;text-align:center';
+    badge.style.cssText = 'font-family:var(--font-ui);font-size:max(14px,var(--fmin,0px));font-weight:700;color:var(--gold);min-width:28px;text-align:center';
     badge.textContent = `+${slot.bonus}`;
 
     // Ability dropdown: the background's own three, minus those already
@@ -42362,7 +42365,7 @@ function renderBGASIAssigns() {
       .filter(Boolean);
 
     const sel = document.createElement('select');
-    sel.style.cssText = 'flex:1;padding:5px 8px;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);font-family:var(--font-ui);font-size:11px;outline:none;appearance:none;cursor:pointer';
+    sel.style.cssText = 'flex:1;padding:5px 8px;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));outline:none;appearance:none;cursor:pointer';
     sel.innerHTML = '<option value="">- Choose ability -</option>';
 
     ABILITIES.forEach(ab => {
@@ -42382,7 +42385,7 @@ function renderBGASIAssigns() {
 
     // Current value preview
     const preview = document.createElement('div');
-    preview.style.cssText = 'font-family:var(--font-ui);font-size:11px;color:var(--text3);min-width:60px;text-align:right';
+    preview.style.cssText = 'font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3);min-width:60px;text-align:right';
     ensureLayers();
     const curScore = (parseInt(currentChar?.abilityLayers?.base?.[slot.ability])||10)
                    + (parseInt(currentChar?.abilityLayers?.featSlots?.[slot.ability])||0)
@@ -42402,7 +42405,7 @@ function renderBGASIAssigns() {
   const violation = getBgAsiRuleViolation();
   if (violation) {
     const warn = document.createElement('div');
-    warn.style.cssText = 'font-family:var(--font-ui);font-size:10px;color:var(--red);margin-top:6px;letter-spacing:.3px';
+    warn.style.cssText = 'font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--red);margin-top:6px;letter-spacing:.3px';
     warn.textContent = '⚠ ' + violation;
     container.appendChild(warn);
   }
@@ -42768,7 +42771,7 @@ function renderFeatSlotsPanel() {
   // ── Slot rows ──────────────────────────────────────────
   listEl.innerHTML = '';
   if (!slots.length) {
-    listEl.innerHTML = '<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);text-align:center;padding:10px;letter-spacing:.5px">Select a class to see feat/ASI slots</div>';
+    listEl.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);text-align:center;padding:10px;letter-spacing:.5px">Select a class to see feat/ASI slots</div>';
     return;
   }
 
@@ -42802,7 +42805,7 @@ function renderFeatSlotsPanel() {
         const _opts = slot.locked.split(' or ');
         content += `
           <div style="margin-bottom:4px">
-            <span style="font-family:var(--font-ui);font-size:9px;color:var(--text3)">CHOOSE ONE ORIGIN FEAT:</span>
+            <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3)">CHOOSE ONE ORIGIN FEAT:</span>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
             ${_bgFeatChoiceButtons(slot)}
@@ -42814,15 +42817,15 @@ function renderFeatSlotsPanel() {
         const _lockedFeatNameEsc = (_activeLockedFeat || slot.locked).replace(/'/g,"\\'");
         content += `
           <div style="margin-top:6px">
-            <div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg3);border:1px solid var(--accent3);border-radius:var(--radius);padding:8px 10px;margin-bottom:${_lockedDesc?'6px':'0'}">
-              <span style="font-family:var(--font-body);font-size:13px;color:var(--accent3);font-weight:600">${_activeLockedFeat || slot.locked}</span>
-              <span style="font-family:var(--font-ui);font-size:9px;color:var(--text3);margin-left:8px">from background${_isDual?' · ':''}</span>
-              ${_isDual ? `<button style="font-size:9px;color:var(--text3);background:none;border:none;cursor:pointer;padding:0" onclick="chooseDualOriginFeat('${slot.id}',null,'${slot.locked.replace(/'/g,"\\'")}')">↩ change</button>` : ''}
-              ${lockedNeedsConfig ? `<button class="tbtn" style="font-size:9px;padding:2px 8px;margin-left:auto;${lockedHasConfig?'border-color:var(--gold);color:var(--gold)':''}" onclick="openFeatDetailForBackground('${slot.id}','${_lockedFeatNameEsc}')">&#9881; ${lockedHasConfig?'Edit':'Configure'}</button>` : ''}
-              <button class="tbtn" style="font-size:9px;padding:2px 8px;${lockedNeedsConfig?'':'margin-left:auto'}" title="View full feat details" onclick="openFeatInfoModal('${_lockedFeatNameEsc}')">&#8505; Info</button>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;background:var(--bg3);border:1px solid var(--accent3);border-radius:var(--radius);padding:8px 10px;margin-bottom:${_lockedDesc?'6px':'0'}">
+              <span style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--accent3);font-weight:600">${_activeLockedFeat || slot.locked}</span>
+              <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-left:8px">from background${_isDual?' · ':''}</span>
+              ${_isDual ? `<button style="font-size:max(9px,var(--fmin,0px));color:var(--text3);background:none;border:none;cursor:pointer;padding:0" onclick="chooseDualOriginFeat('${slot.id}',null,'${slot.locked.replace(/'/g,"\\'")}')">↩ change</button>` : ''}
+              ${lockedNeedsConfig ? `<button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:2px 8px;margin-left:auto;${lockedHasConfig?'border-color:var(--gold);color:var(--gold)':''}" onclick="openFeatDetailForBackground('${slot.id}','${_lockedFeatNameEsc}')">&#9881; ${lockedHasConfig?'Edit':'Configure'}</button>` : ''}
+              <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:2px 8px;${lockedNeedsConfig?'':'margin-left:auto'}" title="View full feat details" onclick="openFeatInfoModal('${_lockedFeatNameEsc}')">&#8505; Info</button>
             </div>
-            ${_lockedPrereq ? `<div style="font-family:var(--font-ui);font-size:10px;color:var(--accent);margin-bottom:4px">Prereq: ${_lockedPrereq}</div>` : ''}
-            ${_lockedDesc ? `<div style="font-family:var(--font-body);font-size:12px;color:var(--text3);line-height:1.5">${formatFeatDescHtml(_lockedDesc)}</div>` : ''}
+            ${_lockedPrereq ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent);margin-bottom:4px">Prereq: ${_lockedPrereq}</div>` : ''}
+            ${_lockedDesc ? `<div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3);line-height:1.5">${formatFeatDescHtml(_lockedDesc)}</div>` : ''}
           </div>`;
       }
     } else if (slot.type === 'featonly') {
@@ -42906,7 +42909,7 @@ function renderOriginFeatPicker(slot, dec, pfx = '') {
   return `
     <div style="margin-top:6px">
       <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px">
-        <select class="tbtn" style="font-size:9px;padding:1px 4px" onchange="setFeatPickerSourceFilter('${slot.id}',this.value,'${domId}')">
+        <select class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:1px 4px" onchange="setFeatPickerSourceFilter('${slot.id}',this.value,'${domId}')">
           <option value="">All Sources</option>
           ${sourceOptions.map(src => `<option value="${src.replace(/"/g,'&quot;')}" ${activeSource===src?'selected':''}>${featSourceAbbrev(src)}</option>`).join('')}
         </select>
@@ -42924,17 +42927,17 @@ function renderOriginFeatPicker(slot, dec, pfx = '') {
           <div id="fp-list-${domId}" style="display:none;position:absolute;top:100%;left:0;right:0;max-height:220px;overflow-y:auto;background:var(--bg2);border:1px solid var(--accent);border-top:none;border-radius:0 0 var(--radius) var(--radius);z-index:999;box-shadow:0 4px 16px rgba(0,0,0,.4)">
             ${ORIGIN_OPTS.map(n => `<div class="fp-opt" data-slot="${domId}" data-val="${n.replace(/"/g,'&quot;')}"
               onmousedown="selectFeatPickerOpt('${domId}','${slot.id}','${n.replace(/'/g,"\\'")}')"
-              style="padding:7px 10px;font-family:var(--font-body);font-size:12px;color:var(--text2);cursor:pointer;${val===n?'background:var(--bg3);color:var(--accent);':''}"
+              style="padding:7px 10px;font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);cursor:pointer;${val===n?'background:var(--bg3);color:var(--accent);':''}"
               onmouseover="this.style.background='var(--bg3)'" onmouseout="this.style.background='${val===n?'var(--bg3)':'transparent'}'">
               ${featOptionLabelForDropdown(n)}${featPrereqWarningMarker(n)}</div>`).join('')}
           </div>
         </div>
-        ${needsCfg ? `<button class="tbtn" style="font-size:9px;padding:2px 8px;${hasCfg?'border-color:var(--gold);color:var(--gold)':''}" onclick="openFeatConfigModal('${slot.id}','${val.replace(/'/g,"\\'")}')" title="${hasCfg?'Edit feat options':'Configure feat options'}">&#9881; ${hasCfg?'Edit':'Config'}</button>` : ''}
-        ${val ? `<button class="tbtn" style="font-size:9px;padding:2px 8px" title="View full feat details" onclick="openFeatInfoModal('${val.replace(/'/g,"\\'")}')">&#8505; Info</button>` : ''}
+        ${needsCfg ? `<button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:2px 8px;${hasCfg?'border-color:var(--gold);color:var(--gold)':''}" onclick="openFeatConfigModal('${slot.id}','${val.replace(/'/g,"\\'")}')" title="${hasCfg?'Edit feat options':'Configure feat options'}">&#9881; ${hasCfg?'Edit':'Config'}</button>` : ''}
+        ${val ? `<button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:2px 8px" title="View full feat details" onclick="openFeatInfoModal('${val.replace(/'/g,"\\'")}')">&#8505; Info</button>` : ''}
       </div>
-      ${prereq ? `<div style="font-family:var(--font-ui);font-size:10px;margin-bottom:4px">${renderPrereqLine(prereq, valKey)}</div>` : ''}
-      ${needsCfg && !hasCfg ? `<div style="font-family:var(--font-ui);font-size:10px;color:var(--red);margin-bottom:4px;letter-spacing:.5px">&#9888; Click Config to set ability score &amp; options</div>` : ''}
-      ${phb?.desc ? `<div style="font-family:var(--font-body);font-size:12px;color:var(--text3);margin-top:5px;line-height:1.5">${formatFeatDescHtml(phb.desc)}</div>` : ''}
+      ${prereq ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));margin-bottom:4px">${renderPrereqLine(prereq, valKey)}</div>` : ''}
+      ${needsCfg && !hasCfg ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--red);margin-bottom:4px;letter-spacing:.5px">&#9888; Click Config to set ability score &amp; options</div>` : ''}
+      ${phb?.desc ? `<div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3);margin-top:5px;line-height:1.5">${formatFeatDescHtml(phb.desc)}</div>` : ''}
     </div>
   `;
 }
@@ -43002,8 +43005,8 @@ function renderFeatPicker(slot, dec, pfx = '') {
            isOrigin ? [['all','All'],['origin','Origin']] :
            [['all','All'],['origin','Origin'],['general','General'],['style','Fighting Style'],['path','Path'],
             ['dark gift','Dark Gift'],['dragonmark','Dragonmark']]
-          ).map(([t,label]) => `<button class="tbtn" style="font-size:9px;padding:1px 7px;${activeFilter===t?'border-color:var(--accent);color:var(--accent);font-weight:600':''}" onclick="setFeatPickerFilter('${slot.id}','${t}','${domId}')">${label}</button>`).join('')}
-        <select class="tbtn" style="font-size:9px;padding:1px 4px" onchange="setFeatPickerSourceFilter('${slot.id}',this.value,'${domId}')">
+          ).map(([t,label]) => `<button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:1px 7px;${activeFilter===t?'border-color:var(--accent);color:var(--accent);font-weight:600':''}" onclick="setFeatPickerFilter('${slot.id}','${t}','${domId}')">${label}</button>`).join('')}
+        <select class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:1px 4px" onchange="setFeatPickerSourceFilter('${slot.id}',this.value,'${domId}')">
           <option value="">All Sources</option>
           ${sourceOptions.map(src => `<option value="${src.replace(/"/g,'&quot;')}" ${activeSource===src?'selected':''}>${featSourceAbbrev(src)}</option>`).join('')}
         </select>
@@ -43021,20 +43024,20 @@ function renderFeatPicker(slot, dec, pfx = '') {
           <div id="fp-list-${domId}" style="display:none;position:absolute;top:100%;left:0;right:0;max-height:220px;overflow-y:auto;background:var(--bg2);border:1px solid var(--accent);border-top:none;border-radius:0 0 var(--radius) var(--radius);z-index:999;box-shadow:0 4px 16px rgba(0,0,0,.4)">
             ${filteredOpts.map(n => `<div class="fp-opt" data-slot="${domId}" data-val="${n.replace(/"/g,'&quot;')}"
               onmousedown="selectFeatPickerOpt('${domId}','${slot.id}','${n.replace(/'/g,"\\'").replace(/"/g,'&quot;')}')"
-              style="padding:7px 10px;font-family:var(--font-body);font-size:12px;color:var(--text2);cursor:pointer;${val===n?'background:var(--bg3);color:var(--accent);':''}"
+              style="padding:7px 10px;font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);cursor:pointer;${val===n?'background:var(--bg3);color:var(--accent);':''}"
               onmouseover="this.style.background='var(--bg3)'" onmouseout="this.style.background='${val===n?'var(--bg3)':'transparent'}'">
               ${featOptionLabelForDropdown(n)}${featPrereqWarningMarker(n)}</div>`).join('')}
           </div>
         </div>
-        ${needsCfg ? `<button class="tbtn" style="font-size:9px;padding:2px 8px;${hasCfg?'border-color:var(--gold);color:var(--gold)':''}" onclick="openFeatConfigModal('${slot.id}','${val.replace(/'/g,"\\'")}')" title="${hasCfg?'Edit feat options':'Configure feat options'}">&#9881; ${hasCfg?'Edit':'Config'}</button>` : ''}
-        ${val ? `<button class="tbtn" style="font-size:9px;padding:2px 8px" title="View full feat details" onclick="openFeatInfoModal('${val.replace(/'/g,"\\'")}')">&#8505; Info</button>` : ''}
-        <button class="tbtn" style="font-size:9px;padding:2px 7px;color:var(--text3)" onclick="chooseFeatSlot('${slot.id}', null)" title="Change to ASI">⇄ ASI</button>
+        ${needsCfg ? `<button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:2px 8px;${hasCfg?'border-color:var(--gold);color:var(--gold)':''}" onclick="openFeatConfigModal('${slot.id}','${val.replace(/'/g,"\\'")}')" title="${hasCfg?'Edit feat options':'Configure feat options'}">&#9881; ${hasCfg?'Edit':'Config'}</button>` : ''}
+        ${val ? `<button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:2px 8px" title="View full feat details" onclick="openFeatInfoModal('${val.replace(/'/g,"\\'")}')">&#8505; Info</button>` : ''}
+        <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:2px 7px;color:var(--text3)" onclick="chooseFeatSlot('${slot.id}', null)" title="Change to ASI">⇄ ASI</button>
       </div>
-      ${prereq ? `<div style="font-family:var(--font-ui);font-size:10px;margin-bottom:4px">${renderPrereqLine(prereq, valKey)}</div>` : ''}
-      ${needsCfg && !hasCfg ? `<div style="font-family:var(--font-ui);font-size:10px;color:var(--red);margin-bottom:4px;letter-spacing:.5px">&#9888; Click Config to set ability score &amp; options</div>` : ''}
-      ${phb?.desc ? `<div style="font-family:var(--font-body);font-size:12px;color:var(--text3);line-height:1.5">${formatFeatDescHtml(phb.desc)}</div>` : ''}
-      ${(val && phb?.type === 'style' && ['fighting_style','fighting_style_paladin','fighting_style_ranger','fighting_style_champion'].some(k => currentChar.class_choices?.[k] === val)) ? `<div style="font-family:var(--font-ui);font-size:10px;color:#16a085;margin-top:4px">✓ Also your class Fighting Style feature pick</div>` : ''}
-      ${hasCfg && dec.featDetail?.asiAb ? `<div style="font-family:var(--font-ui);font-size:10px;color:var(--gold);margin-top:4px;letter-spacing:.5px">+1 ${AB_FULL[dec.featDetail.asiAb]} applied</div>` : ''}
+      ${prereq ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));margin-bottom:4px">${renderPrereqLine(prereq, valKey)}</div>` : ''}
+      ${needsCfg && !hasCfg ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--red);margin-bottom:4px;letter-spacing:.5px">&#9888; Click Config to set ability score &amp; options</div>` : ''}
+      ${phb?.desc ? `<div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3);line-height:1.5">${formatFeatDescHtml(phb.desc)}</div>` : ''}
+      ${(val && phb?.type === 'style' && ['fighting_style','fighting_style_paladin','fighting_style_ranger','fighting_style_champion'].some(k => currentChar.class_choices?.[k] === val)) ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:#16a085;margin-top:4px">✓ Also your class Fighting Style feature pick</div>` : ''}
+      ${hasCfg && dec.featDetail?.asiAb ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--gold);margin-top:4px;letter-spacing:.5px">+1 ${AB_FULL[dec.featDetail.asiAb]} applied</div>` : ''}
       ${(()=>{
         if (!val) return '';
         const fk = val.toLowerCase().replace(/\s*\[.*?\]/g,'').trim();
@@ -43045,14 +43048,14 @@ function renderFeatPicker(slot, dec, pfx = '') {
         const names = existing.map(k => SRD_SPELL_LIST.find(s=>s.key===k)?.name || k);
         if (sf.noPicker) {
           return '<div style="margin-top:6px;padding:4px 6px;background:var(--bg2);border-radius:var(--radius);border:1px solid var(--border)">'
-            + '<div style="font-family:var(--font-ui);font-size:9px;color:var(--amber);letter-spacing:.5px;margin-bottom:3px">✦ SPELL GRANTS</div>'
-            + '<div style="font-family:var(--font-body);font-size:11px;color:var(--text2)">' + (sf.fixed || []).map(k => SRD_SPELL_LIST.find(s=>s.key===k)?.name || k).join(', ') + '</div>'
+            + '<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--amber);letter-spacing:.5px;margin-bottom:3px">✦ SPELL GRANTS</div>'
+            + '<div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text2)">' + (sf.fixed || []).map(k => SRD_SPELL_LIST.find(s=>s.key===k)?.name || k).join(', ') + '</div>'
             + '</div>';
         }
         return '<div style="margin-top:6px;padding:4px 6px;background:var(--bg2);border-radius:var(--radius);border:1px solid var(--border)">'
-          + '<div style="font-family:var(--font-ui);font-size:9px;color:var(--amber);letter-spacing:.5px;margin-bottom:3px">✦ SPELL GRANTS</div>'
-          + '<div style="font-family:var(--font-body);font-size:11px;color:var(--text2);margin-bottom:4px">' + (names.length ? names.join(', ') : 'No spells chosen yet') + '</div>'
-          + '<button class="tbtn" style="font-size:9px;padding:1px 8px" '
+          + '<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--amber);letter-spacing:.5px;margin-bottom:3px">✦ SPELL GRANTS</div>'
+          + '<div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text2);margin-bottom:4px">' + (names.length ? names.join(', ') : 'No spells chosen yet') + '</div>'
+          + '<button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:1px 8px" '
           + 'onclick="openFeatSpellPicker(' + "'" + slot.id + "'" + ',' + "'" + val.replace(/'/g,"\\'") + "'" + ',SPELL_FEATS[' + "'" + fk + "'" + '])">'
           + '✦ Choose Spells</button>'
           + '</div>';
@@ -43095,7 +43098,7 @@ function renderASIPicker(slot, dec) {
           onclick="setASISlotMethod('${slot.id}','double')">+2 to one</button>
         <button class="feat-choice-btn feat ${!isDouble?'active':''}" style="flex:1;padding:4px"
           onclick="setASISlotMethod('${slot.id}','split')">+1 to two</button>
-        <button class="tbtn" style="font-size:9px;padding:2px 7px;color:var(--text3)" onclick="chooseFeatSlot('${slot.id}', null)" title="Change to Feat">⇄ Feat</button>
+        <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:2px 7px;color:var(--text3)" onclick="chooseFeatSlot('${slot.id}', null)" title="Change to Feat">⇄ Feat</button>
       </div>
 
       ${isDouble ? `
@@ -43113,7 +43116,7 @@ function renderASIPicker(slot, dec) {
         </div>
       `}
 
-      ${preview ? `<div style="font-family:var(--font-ui);font-size:10px;color:var(--gold);margin-top:6px;letter-spacing:.5px">${preview}</div>` : ''}
+      ${preview ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--gold);margin-top:6px;letter-spacing:.5px">${preview}</div>` : ''}
     </div>
   `;
 }
@@ -43702,12 +43705,12 @@ function openFeatInfoModal(featName) {
     const overrideKey = `feat:${featName}`;
     const effectiveDesc = getEffectiveText(overrideKey, phb?.desc || '');
     const editPencil = isDM
-      ? `<div style="text-align:right;margin-bottom:4px"><span style="cursor:pointer;color:var(--text3);font-size:11px" title="Edit RAW text" onclick="openTextOverrideModal(${JSON.stringify(overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(featName + ' - Feat').replace(/"/g,'&quot;')},${JSON.stringify(effectiveDesc).replace(/"/g,'&quot;')})">✎ Edit RAW text</span> <span style="cursor:pointer;color:var(--text3);font-size:11px;margin-left:8px" title="Configure granted spells/resources/proficiencies" onclick="openFeatGrantsModal(${JSON.stringify(overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(featName + ' - Feat').replace(/"/g,'&quot;')})">🪄 Grants</span></div>`
+      ? `<div style="text-align:right;margin-bottom:4px"><span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px))" title="Edit RAW text" onclick="openTextOverrideModal(${JSON.stringify(overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(featName + ' - Feat').replace(/"/g,'&quot;')},${JSON.stringify(effectiveDesc).replace(/"/g,'&quot;')})">✎ Edit RAW text</span> <span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px));margin-left:8px" title="Configure granted spells/resources/proficiencies" onclick="openFeatGrantsModal(${JSON.stringify(overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(featName + ' - Feat').replace(/"/g,'&quot;')})">🪄 Grants</span></div>`
       : '';
     bodyEl.innerHTML = `
       ${editPencil}
-      ${phb?.prereq ? `<div style="font-family:var(--font-ui);font-size:10px;color:var(--accent);margin-bottom:8px">Prereq: ${phb.prereq}</div>` : ''}
-      <div style="font-family:var(--font-body);font-size:13px;color:var(--text2);line-height:1.6">${formatFeatDescHtml(effectiveDesc || 'No description available.')}</div>
+      ${phb?.prereq ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent);margin-bottom:8px">Prereq: ${phb.prereq}</div>` : ''}
+      <div style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text2);line-height:1.6">${formatFeatDescHtml(effectiveDesc || 'No description available.')}</div>
     `;
     if (typeof linkifyGlossaryTerms === 'function') bodyEl.innerHTML = linkifyGlossaryTerms(bodyEl.innerHTML, featName);
   }
@@ -43740,8 +43743,8 @@ function openInvocationInfoModal(invocName) {
       prereqBits.push(`Know ${sp?.name || inv.cantripReq}`);
     }
     bodyEl.innerHTML = `
-      ${prereqBits.length ? `<div style="font-family:var(--font-ui);font-size:10px;color:var(--accent);margin-bottom:8px">Prereq: ${prereqBits.join(', ')}</div>` : ''}
-      <div style="font-family:var(--font-body);font-size:13px;color:var(--text2);line-height:1.6">${formatFeatDescHtml(inv ? getEffectiveText(`invocation:${inv.name}`, inv.desc || '') : 'No description available.')}</div>
+      ${prereqBits.length ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent);margin-bottom:8px">Prereq: ${prereqBits.join(', ')}</div>` : ''}
+      <div style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text2);line-height:1.6">${formatFeatDescHtml(inv ? getEffectiveText(`invocation:${inv.name}`, inv.desc || '') : 'No description available.')}</div>
     `;
     if (typeof linkifyGlossaryTerms === 'function') bodyEl.innerHTML = linkifyGlossaryTerms(bodyEl.innerHTML, inv?.clean || invocName);
   }
@@ -43768,9 +43771,9 @@ function openWeaponMasteryInfoModal(weaponName) {
     const metaBits = [phb?.type, dmgStr, properties].filter(Boolean);
     const masteryDesc = phb?.mastery ? getWeaponMasteryDesc(phb.mastery, phb.mastery_desc) : '';
     bodyEl.innerHTML = `
-      ${metaBits.length ? `<div style="font-family:var(--font-ui);font-size:10px;color:var(--accent);margin-bottom:8px">${metaBits.join(' \u00b7 ')}</div>` : ''}
-      ${phb?.mastery ? `<div style="font-family:var(--font-body);font-size:12px;color:var(--gold);font-weight:600;margin-bottom:4px">Mastery: ${phb.mastery}</div>` : ''}
-      <div style="font-family:var(--font-body);font-size:13px;color:var(--text2);line-height:1.6">${formatFeatDescHtml(masteryDesc || phb?.desc || 'No description available.')}</div>
+      ${metaBits.length ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent);margin-bottom:8px">${metaBits.join(' \u00b7 ')}</div>` : ''}
+      ${phb?.mastery ? `<div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--gold);font-weight:600;margin-bottom:4px">Mastery: ${phb.mastery}</div>` : ''}
+      <div style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text2);line-height:1.6">${formatFeatDescHtml(masteryDesc || phb?.desc || 'No description available.')}</div>
     `;
     if (typeof linkifyGlossaryTerms === 'function') bodyEl.innerHTML = linkifyGlossaryTerms(bodyEl.innerHTML, weaponName);
   }
@@ -43823,13 +43826,13 @@ function buildRaceInfoHtml(raceKey, subKey) {
   const _dmB = race._dmBasics || [], _dmL = { 'Creature Type': 'type', 'Size': 'size', 'Speed': 'speed' };
   const _mk = l => (_dmB.includes(_dmL[l]) && typeof _spOvBadge === 'function') ? _spOvBadge('changed') : '';
   const summaryLine = (race._dmOverride ? `<div class="sp-dm-note">Includes your DM's changes for this character.</div>` : '') + (headLines
-    ? `<div style="font-family:var(--font-ui);font-size:11px;color:var(--text2);margin-bottom:10px;line-height:1.6">${headLines.map(([l, v]) => `<div><span style="color:var(--accent);font-weight:600">${l}:</span> ${esc(v)}${_mk(l)}</div>`).join('')}</div>`
+    ? `<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text2);margin-bottom:10px;line-height:1.6">${headLines.map(([l, v]) => `<div><span style="color:var(--accent);font-weight:600">${l}:</span> ${esc(v)}${_mk(l)}</div>`).join('')}</div>`
     : (summaryBits.length
-      ? `<div style="font-family:var(--font-ui);font-size:10px;color:var(--accent);margin-bottom:8px">${summaryBits.join(' · ')}</div>`
+      ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent);margin-bottom:8px">${summaryBits.join(' · ')}</div>`
       : ''));
   // No ability-score line: in 5.5e those come from the background.
   const asiLine = race.intro
-    ? `<div style="font-family:var(--font-body);font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:10px">${esc(race.intro)}</div>`
+    ? `<div style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text2);line-height:1.6;margin-bottom:10px">${esc(race.intro)}</div>`
     : '';
   const _fmt = d => (typeof formatFeatureDescHtml === 'function' ? formatFeatureDescHtml(d) : formatFeatDescHtml(d));
   const featuresHtml = (race.features || []).map(f =>
@@ -43842,16 +43845,16 @@ function buildRaceInfoHtml(raceKey, subKey) {
   if (subKey && race.subraces?.[subKey]) subEntries = [[subKey, race.subraces[subKey]], ...subEntries.filter(([k]) => k !== subKey)];
   const subracesHtml = subEntries.length
     ? `<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
-        <div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);letter-spacing:.5px;text-transform:uppercase;margin-bottom:8px">${subEntries.length} subrace option${subEntries.length === 1 ? '' : 's'} - you choose one after picking this race</div>
+        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;text-transform:uppercase;margin-bottom:8px">${subEntries.length} subrace option${subEntries.length === 1 ? '' : 's'} - you choose one after picking this race</div>
         ${subEntries.map(([k, sr]) => {
           const bits = [];
           if (sr.speed && sr.speed !== race.speed) bits.push(`Speed ${sr.speed} ft`);
           if (sr.darkvision && sr.darkvision !== race.darkvision) bits.push(`Darkvision ${sr.darkvision} ft`);
           if ((sr.dmgres || []).length) bits.push(`Resist ${sr.dmgres.join(', ')}`);
           return `<div style="margin-bottom:8px;padding:8px 10px;border-radius:var(--radius);background:var(--bg3);border:1px solid ${k === subKey ? 'var(--accent)' : 'var(--border)'}">
-            <div style="font-weight:600;color:${k === subKey ? 'var(--accent)' : 'var(--text-hi)'};font-size:13px">${esc(sr.name || k)}${sr._dm && typeof _spOvBadge === 'function' ? _spOvBadge(sr._dm) : ''}</div>
-            ${bits.length ? `<div style="font-family:var(--font-ui);font-size:10px;color:var(--accent);margin-top:2px">${bits.join(' · ')}</div>` : ''}
-            ${sr.trait ? `<div style="color:var(--text2);font-size:12px;line-height:1.5;margin-top:4px">${race._fromSuppliedText ? _fmt(sr.trait) : String(sr.trait).replace(/\\n|\n/g,'<br>').replace(/•/g,'&bull;')}</div>` : ''}
+            <div style="font-weight:600;color:${k === subKey ? 'var(--accent)' : 'var(--text-hi)'};font-size:max(13px,var(--fmin,0px))">${esc(sr.name || k)}${sr._dm && typeof _spOvBadge === 'function' ? _spOvBadge(sr._dm) : ''}</div>
+            ${bits.length ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent);margin-top:2px">${bits.join(' · ')}</div>` : ''}
+            ${sr.trait ? `<div style="color:var(--text2);font-size:max(12px,var(--fmin,0px));line-height:1.5;margin-top:4px">${race._fromSuppliedText ? _fmt(sr.trait) : String(sr.trait).replace(/\\n|\n/g,'<br>').replace(/•/g,'&bull;')}</div>` : ''}
           </div>`;
         }).join('')}
       </div>`
@@ -43859,7 +43862,7 @@ function buildRaceInfoHtml(raceKey, subKey) {
   return `
       ${summaryLine}
       ${asiLine}
-      <div style="font-family:var(--font-body);font-size:13px;line-height:1.6">${featuresHtml || fallbackTrait}</div>
+      <div style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));line-height:1.6">${featuresHtml || fallbackTrait}</div>
       ${subracesHtml}
       ${typeof speciesInfoExtrasHtml === 'function' ? speciesInfoExtrasHtml(race) : ''}
     `;
@@ -43898,7 +43901,7 @@ function openClassFeatureInfoModal(cls, featureName, subKey) {
     const overrideKey = isFromSubclass ? `subclass:${subKey}:${featureName}` : `class:${cls.toLowerCase()}:${featureName}`;
     const effectiveDesc = getEffectiveText(overrideKey, feature?.desc || '');
     const editPencil = isDM
-      ? `<div style="text-align:right;margin-bottom:4px"><span style="cursor:pointer;color:var(--text3);font-size:11px" title="Edit RAW text" onclick="openTextOverrideModal(${JSON.stringify(overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(featureName + ' - Class Feature').replace(/"/g,'&quot;')},${JSON.stringify(effectiveDesc).replace(/"/g,'&quot;')})">✎ Edit RAW text</span> <span style="cursor:pointer;color:var(--text3);font-size:11px;margin-left:8px" title="Configure granted spells/resources/proficiencies" onclick="openFeatGrantsModal(${JSON.stringify(overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(featureName + ' - Class Feature').replace(/"/g,'&quot;')})">🪄 Grants</span></div>`
+      ? `<div style="text-align:right;margin-bottom:4px"><span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px))" title="Edit RAW text" onclick="openTextOverrideModal(${JSON.stringify(overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(featureName + ' - Class Feature').replace(/"/g,'&quot;')},${JSON.stringify(effectiveDesc).replace(/"/g,'&quot;')})">✎ Edit RAW text</span> <span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px));margin-left:8px" title="Configure granted spells/resources/proficiencies" onclick="openFeatGrantsModal(${JSON.stringify(overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(featureName + ' - Class Feature').replace(/"/g,'&quot;')})">🪄 Grants</span></div>`
       : '';
     const usageBits = [];
     if (sourceName) usageBits.push(`${sourceName}${feature?.level ? ' ' + feature.level : ''}`);
@@ -43907,12 +43910,12 @@ function openClassFeatureInfoModal(cls, featureName, subKey) {
       usageBits.push(`Uses: ${u}${feature.recovery ? ' (recovers on ' + feature.recovery + ')' : ''}`);
     }
     const metaLine = usageBits.length
-      ? `<div style="font-family:var(--font-ui);font-size:10px;color:var(--accent);margin-bottom:8px">${usageBits.join(' · ')}</div>`
+      ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent);margin-bottom:8px">${usageBits.join(' · ')}</div>`
       : '';
     bodyEl.innerHTML = `
       ${editPencil}
       ${metaLine}
-      <div style="font-family:var(--font-body);font-size:13px;color:var(--text2);line-height:1.6">${formatFeatureDescHtml(effectiveDesc || 'No description available.', subKey)}</div>
+      <div style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text2);line-height:1.6">${formatFeatureDescHtml(effectiveDesc || 'No description available.', subKey)}</div>
     `;
     if (typeof linkifyGlossaryTerms === 'function') bodyEl.innerHTML = linkifyGlossaryTerms(bodyEl.innerHTML, featureName);
   }
@@ -43985,13 +43988,13 @@ function renderFeatDetailBody() {
     const score = parseInt(currentChar?.abilities?.[ab]) || 10;
     html += `
       <div style="margin-bottom:14px">
-        <div style="font-family:var(--font-ui);font-size:10px;color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">
+        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">
           Ability Score Increase (+1)
         </div>
         <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--gold-faint);border:1px solid var(--gold);border-radius:var(--radius)">
-          <span style="font-family:var(--font-ui);font-size:12px;color:var(--gold)">${AB_FULL[ab]}</span>
-          <span style="font-family:var(--font-ui);font-size:11px;color:var(--text2)">${score} → ${Math.min(20,score+1)}</span>
-          <span style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-left:auto">Fixed by feat</span>
+          <span style="font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px));color:var(--gold)">${AB_FULL[ab]}</span>
+          <span style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text2)">${score} → ${Math.min(20,score+1)}</span>
+          <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-left:auto">Fixed by feat</span>
         </div>
       </div>
     `;
@@ -44002,13 +44005,13 @@ function renderFeatDetailBody() {
     const score = parseInt(currentChar?.abilities?.[ab]) || 10;
     html += `
       <div style="margin-bottom:14px">
-        <div style="font-family:var(--font-ui);font-size:10px;color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">
+        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">
           Ability Score Increase (+1)
         </div>
         <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--gold-faint);border:1px solid var(--gold);border-radius:var(--radius)">
-          <span style="font-family:var(--font-ui);font-size:12px;color:var(--gold)">${AB_FULL[ab]}</span>
-          <span style="font-family:var(--font-ui);font-size:11px;color:var(--text2)">${score} → ${Math.min(20,score+1)}</span>
-          <span style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-left:auto">Fixed by feat</span>
+          <span style="font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px));color:var(--gold)">${AB_FULL[ab]}</span>
+          <span style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text2)">${score} → ${Math.min(20,score+1)}</span>
+          <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-left:auto">Fixed by feat</span>
         </div>
       </div>
     `;
@@ -44016,7 +44019,7 @@ function renderFeatDetailBody() {
     const cur = _featDetailState.asiAb || '';
     html += `
       <div style="margin-bottom:14px">
-        <div style="font-family:var(--font-ui);font-size:10px;color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">
+        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">
           Ability Score Increase (+1)
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:6px">
@@ -44033,8 +44036,8 @@ function renderFeatDetailBody() {
     const cur = _featDetailState.asiAb || '';
     html += `
       <div style="margin-bottom:14px">
-        <div style="font-family:var(--font-ui);font-size:10px;color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px">Ability Score Increase (+1)</div>
-        <div style="font-family:var(--font-body);font-size:12px;color:var(--text3);margin-bottom:8px">${phb.scoresTxt}</div>
+        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px">Ability Score Increase (+1)</div>
+        <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3);margin-bottom:8px">${phb.scoresTxt}</div>
         <select class="choice-select" onchange="setFeatDetailASI(this.value)">
           <option value="">- Choose ability -</option>
           ${AB_KEYS.map(ab => `<option value="${ab}" ${cur===ab?'selected':''}>${AB_FULL[ab]} (${parseInt(currentChar?.abilities?.[ab])||10})</option>`).join('')}
@@ -44052,8 +44055,8 @@ function renderFeatDetailBody() {
       // Redirect to skill setup modal - shows full context of existing profs
       html += `
         <div style="margin-bottom:14px">
-          <div style="font-family:var(--font-body);font-size:13px;color:var(--text2);margin-bottom:10px;line-height:1.5">${extra.desc}</div>
-          <div style="font-family:var(--font-body);font-size:12px;color:var(--text3);margin-bottom:10px">
+          <div style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text2);margin-bottom:10px;line-height:1.5">${extra.desc}</div>
+          <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3);margin-bottom:10px">
             Use the Skill Proficiency Setup to choose your skills - this shows your full list so you won't duplicate existing proficiencies.
           </div>
           <button class="btn-primary" onclick="closeModal('feat-detail-modal');openSkillSetupForFeat('${_featDetailSlotId}')">
@@ -44064,8 +44067,8 @@ function renderFeatDetailBody() {
     } else if (extra.type === 'skill_expert') {
       html += `
         <div style="margin-bottom:14px">
-          <div style="font-family:var(--font-body);font-size:13px;color:var(--text2);margin-bottom:10px;line-height:1.5">${extra.desc}</div>
-          <div style="font-family:var(--font-body);font-size:12px;color:var(--text3);margin-bottom:10px">
+          <div style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text2);margin-bottom:10px;line-height:1.5">${extra.desc}</div>
+          <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3);margin-bottom:10px">
             Use the Skill Proficiency Setup to choose your proficiency and expertise - it shows your full existing skills to avoid duplicates.
           </div>
           <button class="btn-primary" onclick="closeModal('feat-detail-modal');openSkillSetupForFeat('${_featDetailSlotId}')">
@@ -44076,8 +44079,8 @@ function renderFeatDetailBody() {
     } else if (extra.type === 'skill_prof_or_expert') {
       html += `
         <div style="margin-bottom:14px">
-          <div style="font-family:var(--font-body);font-size:13px;color:var(--text2);margin-bottom:6px;line-height:1.5">${extra.desc}</div>
-          <div style="font-family:var(--font-body);font-size:12px;color:var(--text3);margin-bottom:10px">
+          <div style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text2);margin-bottom:6px;line-height:1.5">${extra.desc}</div>
+          <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3);margin-bottom:10px">
             Pool: ${extra.pool.join(', ')}. Opens Skill Proficiency Setup to show your existing skills.
           </div>
           <button class="btn-primary" onclick="closeModal('feat-detail-modal');openSkillSetupForFeat('${_featDetailSlotId}')">
@@ -44089,8 +44092,8 @@ function renderFeatDetailBody() {
       const chosen = _featDetailState.skillExpertAny || '';
       html += `
         <div style="margin-bottom:14px">
-          <div style="font-family:var(--font-ui);font-size:10px;color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px">Skill Expertise</div>
-          <div style="font-family:var(--font-body);font-size:12px;color:var(--text3);margin-bottom:8px">${extra.desc}</div>
+          <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px">Skill Expertise</div>
+          <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3);margin-bottom:8px">${extra.desc}</div>
           <select class="choice-select" onchange="_featDetailState.skillExpertAny=this.value;renderFeatDetailBody()">
             <option value="">- Choose any skill -</option>
             ${ALL_SKILLS.map(sk => `<option value="${sk}" ${chosen===sk?'selected':''}>${sk}</option>`).join('')}
@@ -44101,8 +44104,8 @@ function renderFeatDetailBody() {
       const chosen = _featDetailState.saveProf || '';
       html += `
         <div style="margin-bottom:14px">
-          <div style="font-family:var(--font-ui);font-size:10px;color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px">Saving Throw Proficiency & +1</div>
-          <div style="font-family:var(--font-body);font-size:12px;color:var(--text3);margin-bottom:8px">${extra.desc} The chosen ability also gains +1.</div>
+          <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:4px">Saving Throw Proficiency & +1</div>
+          <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3);margin-bottom:8px">${extra.desc} The chosen ability also gains +1.</div>
           <div class="choice-pills-grid">
             ${AB_KEYS.map(ab => {
               const score = parseInt(currentChar?.abilities?.[ab])||10;
@@ -44118,14 +44121,14 @@ function renderFeatDetailBody() {
       const saved = _featDetailState.textNote || '';
       html += `
         <div style="margin-bottom:14px">
-          <div style="font-family:var(--font-ui);font-size:10px;color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">${extra.prompt || 'Notes'}</div>
+          <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">${extra.prompt || 'Notes'}</div>
           <input type="text"
             value="${saved.replace(/"/g,'&quot;')}"
             placeholder="${extra.placeholder || ''}"
-            style="width:100%;padding:6px 8px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);font-family:var(--font-body);font-size:12px;box-sizing:border-box"
+            style="width:100%;padding:6px 8px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));box-sizing:border-box"
             oninput="_featDetailState.textNote=this.value"
           />
-          <div style="font-family:var(--font-body);font-size:11px;color:var(--text3);margin-top:6px;line-height:1.5">
+          <div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text3);margin-top:6px;line-height:1.5">
             Work with your DM to choose a Dark Gift from VRGtR p.18-26. Record it here.
           </div>
         </div>`;
@@ -44134,10 +44137,10 @@ function renderFeatDetailBody() {
       const _spSkills = extra.skills || [];
       const _spBtns = _spSkills.map(sk => {
         const active = _spChosen === sk ? 'border-color:var(--accent);color:var(--accent)' : '';
-        return '<button class="tbtn" style="font-size:11px;' + active + '" onclick="_featDetailState.skillProf=\'' + sk + '\';renderFeatDetailBody()">' + sk + '</button>';
+        return '<button class="tbtn" style="font-size:max(11px,var(--fmin,0px));' + active + '" onclick="_featDetailState.skillProf=\'' + sk + '\';renderFeatDetailBody()">' + sk + '</button>';
       }).join('');
       html += '<div style="margin-bottom:14px">'
-            + '<div style="font-family:var(--font-ui);font-size:10px;color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">' + (extra.prompt || 'Choose a skill') + '</div>'
+            + '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">' + (extra.prompt || 'Choose a skill') + '</div>'
             + '<div style="display:flex;gap:6px;flex-wrap:wrap">' + _spBtns + '</div>'
             + '</div>';
     } else if (extra.type === 'fixed_spell' || extra.type === 'fixed_spell_choice' || extra.type === 'dragonmark_spells') {
@@ -44150,7 +44153,7 @@ function renderFeatDetailBody() {
         const chosenKey = _featDetailState.spellChoice || '';
         html += `
           <div style="margin-bottom:14px">
-            <div style="font-family:var(--font-ui);font-size:10px;color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Choose a Cantrip</div>
+            <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Choose a Cantrip</div>
             <div style="display:flex;flex-wrap:wrap;gap:6px">
               ${poolNames.map(sp => `
                 <div class="choice-pill ${chosenKey===sp.key?'selected':''}" onclick="_featDetailState.spellChoice='${sp.key}';renderFeatDetailBody()">${sp.name}</div>
@@ -44167,29 +44170,29 @@ function renderFeatDetailBody() {
           const sp = SRD_SPELL_LIST.find(x => x.key === s.key);
           const unlocked = _charLvForDisplay >= (s.minLevel || 1);
           return `<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:${unlocked?'var(--gold-faint)':'var(--bg3)'};border:1px solid ${unlocked?'var(--gold)':'var(--border)'};border-radius:var(--radius);margin-bottom:6px">
-            <span style="font-family:var(--font-ui);font-size:12px;color:${unlocked?'var(--gold)':'var(--text3)'}">${sp?.name || s.key}</span>
-            <span style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-left:auto">${(s.minLevel||1) > 1 ? `At character level ${s.minLevel}` : 'Granted now'}${unlocked ? '' : ' (not yet)'}</span>
+            <span style="font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px));color:${unlocked?'var(--gold)':'var(--text3)'}">${sp?.name || s.key}</span>
+            <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-left:auto">${(s.minLevel||1) > 1 ? `At character level ${s.minLevel}` : 'Granted now'}${unlocked ? '' : ' (not yet)'}</span>
           </div>`;
         }).join('');
         const cantripSp = extra.cantrip ? SRD_SPELL_LIST.find(x => x.key === extra.cantrip) : null;
         html += `
           <div style="margin-bottom:14px">
-            <div style="font-family:var(--font-ui);font-size:10px;color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Spells Granted</div>
+            <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Spells Granted</div>
             ${_dmSpellRows}
-            ${cantripSp ? `<div style="font-family:var(--font-ui);font-size:11px;color:var(--text3);margin-top:4px">Also grants the ${cantripSp.name} cantrip, always known.</div>` : ''}
-            <div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-top:6px">Each spell above can be cast once free per Long Rest, tracked on your Resource tab.</div>
+            ${cantripSp ? `<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3);margin-top:4px">Also grants the ${cantripSp.name} cantrip, always known.</div>` : ''}
+            <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:6px">Each spell above can be cast once free per Long Rest, tracked on your Resource tab.</div>
           </div>
         `;
       } else {
         const fixedSp = SRD_SPELL_LIST.find(s => s.key === extra.spellKey);
         html += `
           <div style="margin-bottom:14px">
-            <div style="font-family:var(--font-ui);font-size:10px;color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Spell Granted</div>
+            <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Spell Granted</div>
             <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--gold-faint);border:1px solid var(--gold);border-radius:var(--radius)">
-              <span style="font-family:var(--font-ui);font-size:12px;color:var(--gold)">${fixedSp?.name || extra.spellKey}</span>
-              <span style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-left:auto">Fixed by feat</span>
+              <span style="font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px));color:var(--gold)">${fixedSp?.name || extra.spellKey}</span>
+              <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-left:auto">Fixed by feat</span>
             </div>
-            ${extra.note ? `<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-top:6px;line-height:1.5">${extra.note}</div>` : ''}
+            ${extra.note ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:6px;line-height:1.5">${extra.note}</div>` : ''}
           </div>
         `;
       }
@@ -44200,7 +44203,7 @@ function renderFeatDetailBody() {
         });
         const _inheritedAb = _sourceSlotId ? currentChar.featSlots[_sourceSlotId]?.featDetail?.spellAbility : null;
         html += `
-          <div style="margin-bottom:14px;font-family:var(--font-ui);font-size:11px;color:var(--text3)">
+          <div style="margin-bottom:14px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3)">
             Spellcasting ability: ${_inheritedAb ? AB_FULL[_inheritedAb] : 'not yet chosen'} <span style="opacity:.7">(inherited from your Familiar Friend feat's Faithful Companion choice)</span>
           </div>
         `;
@@ -44208,7 +44211,7 @@ function renderFeatDetailBody() {
         const curAb = _featDetailState.spellAbility || '';
         html += `
           <div style="margin-bottom:14px">
-            <div style="font-family:var(--font-ui);font-size:10px;color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Spellcasting Ability</div>
+            <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Spellcasting Ability</div>
             <div style="display:flex;flex-wrap:wrap;gap:6px">
               ${extra.abilityPool.map(ab => `
                 <div class="choice-pill ${curAb===ab?'selected':''}" onclick="_featDetailState.spellAbility='${ab}';renderFeatDetailBody()">${AB_FULL[ab]}</div>
@@ -44225,19 +44228,19 @@ function renderFeatDetailBody() {
       const curChoice = _featDetailState[extra.field] || '';
       html += `
         <div style="margin-bottom:14px">
-          <div style="font-family:var(--font-ui);font-size:10px;color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">${extra.label}</div>
+          <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">${extra.label}</div>
           <div style="display:flex;flex-wrap:wrap;gap:6px">
             ${extra.options.map(opt => `
               <div class="choice-pill ${curChoice===opt?'selected':''}" onclick="_featDetailState['${extra.field}']='${opt}';renderFeatDetailBody()">${opt}</div>
             `).join('')}
           </div>
-          <div style="font-family:var(--font-body);font-size:11px;color:var(--text3);margin-top:6px">Applied automatically to your familiar's Resistance and bonus traits on the Companion tab.</div>
+          <div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text3);margin-top:6px">Applied automatically to your familiar's Resistance and bonus traits on the Companion tab.</div>
         </div>
       `;
     } else if (extra.type === 'feat_engine') {
       html += _feDetailHtml(featName);
     } else if (extra.type === 'display_only') {
-      html += '<div style="font-family:var(--font-body);font-size:12px;color:var(--text3);margin-bottom:10px">No additional configuration needed.</div>';
+      html += '<div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3);margin-bottom:10px">No additional configuration needed.</div>';
     } else if (extra.type === 'spell_pick') {
       // Magic Initiate - show chosen spells summary + button to open full picker modal
       const _fk = Object.keys(SRD_FEATS_FULL).find(k => SRD_FEATS_FULL[k].name === featName)
@@ -44260,11 +44263,11 @@ function renderFeatDetailBody() {
           { key: 'druid',  label: 'Primal (Druid)' },
         ];
         _classPickerHtml = '<div style="margin-bottom:8px">'
-          + '<div style="font-family:var(--font-ui);font-size:10px;color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">Spellcasting Class</div>'
+          + '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px">Spellcasting Class</div>'
           + '<div style="display:flex;gap:6px;flex-wrap:wrap">'
           + _miOptions.map(o => {
               const active = _featDetailState.miClassSource === o.key ? 'border-color:var(--accent);color:var(--accent)' : '';
-              return '<button class="tbtn" style="font-size:11px;' + active + '" onclick="_featDetailState.miClassSource=\'' + o.key + '\';renderFeatDetailBody()">' + o.label + '</button>';
+              return '<button class="tbtn" style="font-size:max(11px,var(--fmin,0px));' + active + '" onclick="_featDetailState.miClassSource=\'' + o.key + '\';renderFeatDetailBody()">' + o.label + '</button>';
             }).join('')
           + '</div></div>';
       }
@@ -44280,18 +44283,18 @@ function renderFeatDetailBody() {
       const _allChosen    = [..._cantripNames, ..._spellNames];
 
       const _btnHtml = _needsClassChoice
-        ? '<span style="font-size:11px;color:var(--text3)">Choose a spellcasting class above first</span>'
+        ? '<span style="font-size:max(11px,var(--fmin,0px));color:var(--text3)">Choose a spellcasting class above first</span>'
         : _sf
-        ? '<button class="tbtn" style="font-size:10px;padding:5px 12px"'
+        ? '<button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:5px 12px"'
           + ' onclick="openFeatSpellPicker(\'' + _slotId + '\',\'' + featName.replace(/'/g,"\\'") + '\',SPELL_FEATS[\'' + _sfKey + '\'])">'
           + '✦ Choose Spells (' + _miClassLabel + ' list)</button>'
-        : '<span style="font-size:11px;color:var(--text3)">Save feat first to choose spells</span>';
+        : '<span style="font-size:max(11px,var(--fmin,0px));color:var(--text3)">Save feat first to choose spells</span>';
 
       const _pillsHtml = _allChosen.length
         ? '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">'
-          + _allChosen.map(n => '<span style="font-size:10px;padding:2px 8px;border-radius:10px;border:1px solid var(--accent);color:var(--accent)">' + n + '</span>').join('')
+          + _allChosen.map(n => '<span style="font-size:max(10px,var(--fmin,0px));padding:2px 8px;border-radius:10px;border:1px solid var(--accent);color:var(--accent)">' + n + '</span>').join('')
           + '</div>'
-        : '<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-top:4px">No spells chosen yet - click above</div>';
+        : '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:4px">No spells chosen yet - click above</div>';
 
       html += '<div style="margin-bottom:12px">'
             + _classPickerHtml
@@ -44302,7 +44305,7 @@ function renderFeatDetailBody() {
 
   // Show description
   if (phb?.desc) {
-    html += `<div style="font-family:var(--font-body);font-size:12px;color:var(--text3);line-height:1.6;padding-top:10px;border-top:1px solid var(--border)">${formatFeatDescHtml(phb.desc)}</div>`;
+    html += `<div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3);line-height:1.6;padding-top:10px;border-top:1px solid var(--border)">${formatFeatDescHtml(phb.desc)}</div>`;
   }
 
   body.innerHTML = html;
@@ -44719,7 +44722,7 @@ function renderSkillSetupBody() {
     html += `
       <div style="margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border)">
         <div class="choice-label">${cls.charAt(0).toUpperCase()+cls.slice(1)} Skills - choose ${clsCount}</div>
-        <div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-bottom:8px">${chosen.length}/${clsCount} selected</div>
+        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-bottom:8px">${chosen.length}/${clsCount} selected</div>
         <div class="choice-pills-grid">
           ${clsPool.map(sk => {
             const isBg  = bgLocked.includes(sk) || raceLocked.includes(sk);
@@ -44733,7 +44736,7 @@ function renderSkillSetupBody() {
       </div>
     `;
   } else if (cls) {
-    html += `<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-bottom:14px">No class skill pool defined for ${cls}.</div>`;
+    html += `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-bottom:14px">No class skill pool defined for ${cls}.</div>`;
   }
 
   // ── Starting tool proficiencies (2024 PHB) ────────────────────────────
@@ -44816,7 +44819,7 @@ function renderSkillSetupBody() {
       html += racePools.count > 1 ? `
         <div style="margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border)">
           <div class="choice-label">${raceLabel} Skills - choose ${racePools.count}</div>
-          <div style="font-size:11px;color:var(--text3);margin-bottom:6px">${chosenAll.length}/${racePools.count} selected</div>
+          <div style="font-size:max(11px,var(--fmin,0px));color:var(--text3);margin-bottom:6px">${chosenAll.length}/${racePools.count} selected</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
             ${pool.map(sk => `<div class="choice-pill${chosenAll.includes(sk) ? ' selected' : ''}" onclick="_toggleRaceSkill(${JSON.stringify(sk).replace(/"/g, '&quot;')}, ${racePools.count})">${sk}</div>`).join('')}
           </div>
@@ -44874,7 +44877,7 @@ function renderSkillSetupBody() {
     html += `
       <div style="margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border)">
         <div class="choice-label">${skillExpertFeat} - Skill Choice</div>
-        <div style="font-family:var(--font-body);font-size:12px;color:var(--text3);margin-bottom:8px">${skillExpertExtra.desc}</div>
+        <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3);margin-bottom:8px">${skillExpertExtra.desc}</div>
         <div class="choice-pills-grid">
           ${pool.map(sk => {
             const key      = SKILLS.find(s=>s.name===sk)?.key;
@@ -44914,7 +44917,7 @@ function renderSkillSetupBody() {
     const toolsExpanded = !!_skillSetupState._toolsExpanded;
     const toolsSectionHtml = Object.keys(toolCats).length ? `
       <div style="margin-top:10px">
-        <div style="cursor:pointer;display:flex;align-items:center;gap:6px;font-family:var(--font-ui);font-size:10px;color:var(--accent);letter-spacing:.3px" onclick="toggleSkilledToolsExpanded()">
+        <div style="cursor:pointer;display:flex;align-items:center;gap:6px;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent);letter-spacing:.3px" onclick="toggleSkilledToolsExpanded()">
           <span style="display:inline-block;transition:transform .15s;transform:rotate(${toolsExpanded?90:0}deg)">▸</span>
           ${skilledToolsChosen.length ? `Tool Proficiencies (${skilledToolsChosen.length} selected)` : 'Or choose tool proficiencies instead'}
         </div>
@@ -44922,7 +44925,7 @@ function renderSkillSetupBody() {
           <div style="margin-top:8px;padding:10px;background:var(--bg2);border-radius:var(--radius);border:1px solid var(--border)">
             ${Object.entries(toolCats).map(([label, tools]) => `
               <div style="margin-bottom:10px">
-                <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:.5px;margin-bottom:5px">${label.toUpperCase()}</div>
+                <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;margin-bottom:5px">${label.toUpperCase()}</div>
                 <div class="choice-pills-grid">
                   ${tools.map(t => {
                     const key = toolProfKey(t);
@@ -44944,7 +44947,7 @@ function renderSkillSetupBody() {
     html += `
       <div style="margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border)">
         <div class="choice-label">Skilled Feat - choose ${skilledCount} skills or tools</div>
-        <div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-bottom:8px">${totalChosen}/${skilledCount} selected${skilledToolsChosen.length ? ` (${skilledChosen.length} skill${skilledChosen.length===1?'':'s'}, ${skilledToolsChosen.length} tool${skilledToolsChosen.length===1?'':'s'})` : ''}</div>
+        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-bottom:8px">${totalChosen}/${skilledCount} selected${skilledToolsChosen.length ? ` (${skilledChosen.length} skill${skilledChosen.length===1?'':'s'}, ${skilledToolsChosen.length} tool${skilledToolsChosen.length===1?'':'s'})` : ''}</div>
         <div class="choice-pills-grid">
           ${SKILLS.map(sk => {
             const isAlready = allCurrentProfs.has(sk.name);
@@ -45018,7 +45021,7 @@ function renderToolChoiceSection(sourceKey, label, categories, count) {
   return `
     <div style="margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border)">
       <div class="choice-label">${label} - choose ${count}</div>
-      <div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-bottom:8px">${chosen.length}/${count} selected</div>
+      <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-bottom:8px">${chosen.length}/${count} selected</div>
       <div class="choice-pills-grid">
         ${pool.map(t => {
           const isSel = chosen.includes(t);
@@ -45430,8 +45433,8 @@ function renderMutableFormModal() {
 
   if (!isActive) {
     html += '<div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:16px">'
-          + '<div style="font-family:var(--font-ui);font-size:11px;font-weight:700;color:var(--accent);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px">Base Benefits (Costs 1 Psionic Energy Die)</div>'
-          + '<div style="font-family:var(--font-body);font-size:14px;color:var(--text);line-height:2">'
+          + '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--accent);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px">Base Benefits (Costs 1 Psionic Energy Die)</div>'
+          + '<div style="font-family:var(--font-body);font-size:max(14px,var(--fmin,0px));color:var(--text);line-height:2">'
           + '• <strong>Temp HP</strong> = die roll + INT mod (min 1)<br>'
           + '• <strong>+5 ft</strong> reach &nbsp;·&nbsp; <strong>+5 ft</strong> speed<br>'
           + '• Touch spells with 1-action cast have <strong>10 ft range</strong><br>'
@@ -45441,14 +45444,14 @@ function renderMutableFormModal() {
     if (hasFW) {
       const enabled = !!state.fleshWeaverActive;
       html += '<div style="margin-bottom:16px">'
-            + '<div style="font-family:var(--font-ui);font-size:11px;font-weight:700;color:var(--text);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Flesh Weaver (lv6) - Optional Extra Die</div>'
-            + '<div style="font-family:var(--font-body);font-size:13px;color:var(--text2);margin-bottom:10px">Expend 1 additional Psionic Energy Die to gain both benefits below for the duration:</div>'
+            + '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--text);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Flesh Weaver (lv6) - Optional Extra Die</div>'
+            + '<div style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text2);margin-bottom:10px">Expend 1 additional Psionic Energy Die to gain both benefits below for the duration:</div>'
             + '<div onclick="toggleFleshWeaver()"'
             + ' style="border:2px solid ' + (enabled?'var(--accent)':'var(--border)') + ';background:' + (enabled?'rgba(45,168,109,.1)':'var(--bg3)') + ';border-radius:var(--radius);padding:12px 14px;cursor:pointer;display:flex;align-items:flex-start;gap:12px">'
-            + '<div style="width:18px;height:18px;border-radius:4px;border:2px solid ' + (enabled?'var(--accent)':'var(--border2)') + ';background:' + (enabled?'var(--accent)':'transparent') + ';flex-shrink:0;margin-top:2px;display:flex;align-items:center;justify-content:center">' + (enabled?'<span style="color:#000;font-size:13px;font-weight:700">✓</span>':'') + '</div>'
+            + '<div style="width:18px;height:18px;border-radius:4px;border:2px solid ' + (enabled?'var(--accent)':'var(--border2)') + ';background:' + (enabled?'var(--accent)':'transparent') + ';flex-shrink:0;margin-top:2px;display:flex;align-items:center;justify-content:center">' + (enabled?'<span style="color:#000;font-size:max(13px,var(--fmin,0px));font-weight:700">✓</span>':'') + '</div>'
             + '<div>'
-            + '<div style="font-family:var(--font-ui);font-size:13px;font-weight:700;color:' + (enabled?'var(--accent)':'var(--text)') + '">Spend extra die <span style="font-size:11px;color:var(--text3);font-weight:500">(+1 die)</span></div>'
-            + '<div style="font-family:var(--font-body);font-size:13px;color:var(--text2);margin-top:6px;line-height:1.8">'
+            + '<div style="font-family:var(--font-ui);font-size:max(13px,var(--fmin,0px));font-weight:700;color:' + (enabled?'var(--accent)':'var(--text)') + '">Spend extra die <span style="font-size:max(11px,var(--fmin,0px));color:var(--text3);font-weight:500">(+1 die)</span></div>'
+            + '<div style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text2);margin-top:6px;line-height:1.8">'
             + '• <strong style="color:var(--text)">Organic Defense:</strong> +2 AC for the duration<br>'
             + '• <strong style="color:var(--text)">Empowered Healing:</strong> when a spell restores HP, expend 1 die and add the roll to HP restored'
             + '</div></div></div></div>';
@@ -45462,15 +45465,15 @@ function renderMutableFormModal() {
         { id:'unnatural_flexibility', label:'Unnatural Flexibility', desc:'+1 AC; move through 1-inch spaces; spend 5 ft movement to escape Restrained or Grappled' },
       ];
       html += '<div style="margin-bottom:16px">'
-            + '<div style="font-family:var(--font-ui);font-size:11px;font-weight:700;color:var(--text);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Improved Mutable Form (lv10) - Choose One Additional Benefit</div>'
+            + '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--text);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Improved Mutable Form (lv10) - Choose One Additional Benefit</div>'
             + '<div style="display:flex;flex-direction:column;gap:8px">'
             + imfOpts.map(o => {
                 const sel = chosen === o.id;
                 return '<div onclick="setMutableFormChoice(\'imfChoice\',\'' + o.id + '\')"'
                   + ' style="border:2px solid ' + (sel?'var(--accent)':'var(--border)') + ';background:' + (sel?'rgba(45,168,109,.1)':'var(--bg3)') + ';border-radius:var(--radius);padding:10px 14px;cursor:pointer;display:flex;align-items:flex-start;gap:12px">'
                   + '<div style="width:16px;height:16px;border-radius:50%;border:2px solid ' + (sel?'var(--accent)':'var(--border2)') + ';background:' + (sel?'var(--accent)':'transparent') + ';flex-shrink:0;margin-top:2px"></div>'
-                  + '<div><div style="font-family:var(--font-ui);font-size:13px;font-weight:700;color:' + (sel?'var(--accent)':'var(--text)') + '">' + o.label + '</div>'
-                  + '<div style="font-family:var(--font-body);font-size:12px;color:var(--text2);margin-top:3px;line-height:1.5">' + o.desc + '</div></div></div>';
+                  + '<div><div style="font-family:var(--font-ui);font-size:max(13px,var(--fmin,0px));font-weight:700;color:' + (sel?'var(--accent)':'var(--text)') + '">' + o.label + '</div>'
+                  + '<div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);margin-top:3px;line-height:1.5">' + o.desc + '</div></div></div>';
               }).join('')
             + '</div></div>';
 
@@ -45479,7 +45482,7 @@ function renderMutableFormModal() {
         const dmgTypes = ['Acid','Bludgeoning','Cold','Fire','Force','Lightning','Necrotic','Piercing','Poison','Psychic','Radiant','Slashing','Thunder'];
         const curType = state.stonyEpidermisType || '';
         html += '<div style="margin-top:-6px;margin-bottom:16px;padding-left:4px">'
-              + '<label style="font-family:var(--font-ui);font-size:11px;color:var(--text2);display:block;margin-bottom:6px">Resistance damage type:</label>'
+              + '<label style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text2);display:block;margin-bottom:6px">Resistance damage type:</label>'
               + '<select class="choice-select" onchange="setMutableFormChoice(\'stonyEpidermisType\', this.value)">'
               + '<option value="">- Choose -</option>'
               + dmgTypes.map(t => `<option value="${t}" ${curType===t?'selected':''}>${t}</option>`).join('')
@@ -45500,13 +45503,13 @@ function renderMutableFormModal() {
       + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">'
       + '<div style="background:var(--bg3);border-radius:var(--radius);padding:10px;text-align:center">'
       + '<div style="font-family:var(--font-title);font-size:26px;font-weight:700;color:var(--text)">' + tempHP + '</div>'
-      + '<div style="font-family:var(--font-ui);font-size:11px;font-weight:600;color:var(--text2);letter-spacing:.5px">TEMP HP</div>'
-      + '<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-top:2px">(rolled ' + dieRoll + ' + ' + intMod + ' INT)</div></div>'
+      + '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:600;color:var(--text2);letter-spacing:.5px">TEMP HP</div>'
+      + '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:2px">(rolled ' + dieRoll + ' + ' + intMod + ' INT)</div></div>'
       + '<div style="background:var(--bg3);border-radius:var(--radius);padding:10px;text-align:center;display:flex;flex-direction:column;justify-content:center">'
       + '<div style="font-family:var(--font-title);font-size:18px;font-weight:700;color:var(--text)">+5 ft / +5 ft</div>'
-      + '<div style="font-family:var(--font-ui);font-size:11px;font-weight:600;color:var(--text2);letter-spacing:.5px">REACH / SPEED</div></div>'
+      + '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:600;color:var(--text2);letter-spacing:.5px">REACH / SPEED</div></div>'
       + '</div>'
-      + '<div style="font-family:var(--font-body);font-size:14px;color:var(--text);line-height:1.9">'
+      + '<div style="font-family:var(--font-body);font-size:max(14px,var(--fmin,0px));color:var(--text);line-height:1.9">'
       + '• Touch spells have 10 ft range<br>• Duration: <strong>' + dur + '</strong>';
 
     if (state.fleshWeaverActive) {
@@ -45525,12 +45528,12 @@ function renderMutableFormModal() {
     html += activeHtml;
 
     html += '<div style="margin-bottom:16px">'
-          + '<div style="font-family:var(--font-ui);font-size:11px;font-weight:700;color:var(--text2);margin-bottom:8px;letter-spacing:.5px;text-transform:uppercase">Adjust Temp HP</div>'
+          + '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--text2);margin-bottom:8px;letter-spacing:.5px;text-transform:uppercase">Adjust Temp HP</div>'
           + '<div style="display:flex;align-items:center;gap:10px">'
-          + '<button class="tbtn" style="font-size:14px;padding:6px 14px" onclick="adjustMutableFormTempHP(-1)">−</button>'
+          + '<button class="tbtn" style="font-size:max(14px,var(--fmin,0px));padding:6px 14px" onclick="adjustMutableFormTempHP(-1)">−</button>'
           + '<span style="font-family:var(--font-title);font-size:22px;font-weight:700;min-width:36px;text-align:center;color:var(--text)">' + tempHP + '</span>'
-          + '<button class="tbtn" style="font-size:14px;padding:6px 14px" onclick="adjustMutableFormTempHP(1)">+</button>'
-          + '<button class="tbtn" style="margin-left:auto;color:var(--red);border-color:var(--red);font-size:11px" onclick="endMutableForm()">✕ End Form</button>'
+          + '<button class="tbtn" style="font-size:max(14px,var(--fmin,0px));padding:6px 14px" onclick="adjustMutableFormTempHP(1)">+</button>'
+          + '<button class="tbtn" style="margin-left:auto;color:var(--red);border-color:var(--red);font-size:max(11px,var(--fmin,0px))" onclick="endMutableForm()">✕ End Form</button>'
           + '</div></div>';
   }
 
@@ -45706,8 +45709,8 @@ function renderStarryFormModal() {
     return `<div ${locked ? '' : `onclick="${onSelect}('${id}')"`}
       style="border:2px solid ${sel?'var(--accent)':'var(--border)'};background:${sel?'rgba(45,168,109,.1)':'var(--bg3)'};border-radius:var(--radius);padding:10px 14px;${locked?'':'cursor:pointer'};display:flex;align-items:flex-start;gap:12px;margin-bottom:8px">
       <div style="width:16px;height:16px;border-radius:50%;border:2px solid ${sel?'var(--accent)':'var(--border2)'};background:${sel?'var(--accent)':'transparent'};flex-shrink:0;margin-top:2px"></div>
-      <div><div style="font-family:var(--font-ui);font-size:13px;font-weight:700;color:${sel?'var(--accent)':'var(--text)'}">${c.label}</div>
-      <div style="font-family:var(--font-body);font-size:12px;color:var(--text2);margin-top:3px;line-height:1.5">${desc}</div></div>
+      <div><div style="font-family:var(--font-ui);font-size:max(13px,var(--fmin,0px));font-weight:700;color:${sel?'var(--accent)':'var(--text)'}">${c.label}</div>
+      <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);margin-top:3px;line-height:1.5">${desc}</div></div>
       </div>`;
   }).join('');
 
@@ -45715,14 +45718,14 @@ function renderStarryFormModal() {
 
   if (!isActive) {
     html += `<div style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:16px">
-      <div style="font-family:var(--font-ui);font-size:11px;font-weight:700;color:var(--accent);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Base Benefits</div>
-      <div style="font-family:var(--font-body);font-size:14px;color:var(--text);line-height:2">
+      <div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--accent);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Base Benefits</div>
+      <div style="font-family:var(--font-body);font-size:max(14px,var(--fmin,0px));color:var(--text);line-height:2">
         • Luminous - shed bright light 10 ft, dim light +10 ft<br>
         • Duration: <strong>10 minutes</strong><br>
         ${hasResist ? '• <strong>Full of Stars:</strong> Resistance to Bludgeoning, Piercing, Slashing<br>' : ''}
       </div></div>
       <div style="margin-bottom:6px">
-        <div style="font-family:var(--font-ui);font-size:11px;font-weight:700;color:var(--text);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Choose a Constellation</div>
+        <div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--text);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Choose a Constellation</div>
         ${constOpts(state.constellation || '', 'setStarryFormConstellation', false)}
       </div>
       <button onclick="activateStarryForm()" class="btn-primary" style="margin-top:6px" ${!state.constellation || usesLeft<=0 ? 'disabled' : ''}>
@@ -45732,7 +45735,7 @@ function renderStarryFormModal() {
     const c = STARRY_CONSTELLATIONS[state.constellation];
     html += `<div style="background:rgba(45,168,109,.1);border:2px solid var(--accent);border-radius:var(--radius);padding:16px;margin-bottom:16px">
       <div style="font-family:var(--font-title);font-size:16px;font-weight:700;color:var(--accent);margin-bottom:12px;letter-spacing:1px">◉ STARRY FORM ACTIVE</div>
-      <div style="font-family:var(--font-body);font-size:14px;color:var(--text);line-height:1.9">
+      <div style="font-family:var(--font-body);font-size:max(14px,var(--fmin,0px));color:var(--text);line-height:1.9">
         • Luminous - bright light 10 ft, dim +10 ft<br>
         • <strong>${c?.label||'-'}:</strong> ${c ? (hasResist ? c.descUp : c.descBase) : '-'}<br>
         ${hasResist ? '• <strong>Full of Stars:</strong> Resistance to Bludgeoning, Piercing, Slashing<br>' : ''}
@@ -45741,12 +45744,12 @@ function renderStarryFormModal() {
 
     if (hasUp) {
       html += `<div style="margin-bottom:16px">
-        <div style="font-family:var(--font-ui);font-size:11px;font-weight:700;color:var(--text);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Twinkling Constellations - Switch Freely</div>
+        <div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:700;color:var(--text);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Twinkling Constellations - Switch Freely</div>
         ${constOpts(state.constellation || '', 'setStarryFormConstellation', false)}
       </div>`;
     }
 
-    html += `<button class="tbtn" style="color:var(--red);border-color:var(--red);font-size:11px" onclick="endStarryForm()">✕ End Form</button>`;
+    html += `<button class="tbtn" style="color:var(--red);border-color:var(--red);font-size:max(11px,var(--fmin,0px))" onclick="endStarryForm()">✕ End Form</button>`;
   }
 
   body.innerHTML = html;
@@ -46136,10 +46139,10 @@ function renderSummonCard(key) {
   if (def.noStatBlock) {
     return `<div class="panel" style="background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px">
       <div style="display:flex;justify-content:space-between;align-items:start;gap:8px;margin-bottom:8px">
-        <div style="font-family:var(--font-heading);font-size:15px;color:var(--accent)">${def.creatureName||def.name}</div>
+        <div style="font-family:var(--font-heading);font-size:max(15px,var(--fmin,0px));color:var(--accent)">${def.creatureName||def.name}</div>
         ${removeBtn}
       </div>
-      <div style="font-family:var(--font-body);font-size:13px;color:var(--text2);line-height:1.6">${def.note||''}</div>
+      <div style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text2);line-height:1.6">${def.note||''}</div>
     </div>`;
   }
 
@@ -46178,11 +46181,11 @@ function renderSummonCard(key) {
   // real spells; omitted entirely for a fixedStatBlock entry (nothing to
   // choose - see onSummonCardSlotChange/onSummonCardFormChange).
   const slotControl = def.fixedStatBlock ? '' : `
-    <select class="field-select" style="width:110px;font-size:11px" onchange="onSummonCardSlotChange('${key}',this.value)">
+    <select class="field-select" style="width:110px;font-size:max(11px,var(--fmin,0px))" onchange="onSummonCardSlotChange('${key}',this.value)">
       ${(() => { let o=''; for (let lv=def.minSlot; lv<=9; lv++) o += `<option value="${lv}" ${lv===slotLv?'selected':''}>${['','1st','2nd','3rd','4th','5th','6th','7th','8th','9th'][lv]||lv+'th'}</option>`; return o; })()}
     </select>`;
   const formControl = def.forms?.length ? `
-    <select class="field-select" style="width:140px;font-size:11px" onchange="onSummonCardFormChange('${key}',this.value)">
+    <select class="field-select" style="width:140px;font-size:max(11px,var(--fmin,0px))" onchange="onSummonCardFormChange('${key}',this.value)">
       ${def.forms.map(f => `<option value="${f}" ${f===form?'selected':''}>${f}</option>`).join('')}
     </select>` : '';
 
@@ -46196,7 +46199,7 @@ function renderSummonCard(key) {
         <div>
           <div class="crc-name">
             ${def.creatureName||def.name}${form?' - '+form:''}
-            ${isDM ? `<span style="cursor:pointer;color:var(--text3);font-size:11px" title="${_notes ? 'Edit' : 'Add'} DM notes" onclick="openTextOverrideModal(${JSON.stringify(_notesKey).replace(/"/g,'&quot;')},${JSON.stringify(_imgLabel + ' - DM Notes').replace(/"/g,'&quot;')},${JSON.stringify(_notes).replace(/"/g,'&quot;')})">📝</span>` : ''}
+            ${isDM ? `<span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px))" title="${_notes ? 'Edit' : 'Add'} DM notes" onclick="openTextOverrideModal(${JSON.stringify(_notesKey).replace(/"/g,'&quot;')},${JSON.stringify(_imgLabel + ' - DM Notes').replace(/"/g,'&quot;')},${JSON.stringify(_notes).replace(/"/g,'&quot;')})">📝</span>` : ''}
           </div>
           <div class="crc-sub">${def.size||''} ${def.type||''}${def.fixedStatBlock ? (def.cr ? ` · CR ${def.cr}` : '') : ` · Multiattack: ${multiAtk}×`}</div>
         </div>
@@ -46218,18 +46221,18 @@ function renderSummonCard(key) {
           <div class="crc-v crc-hpv" style="color:var(--text)">${Number.isFinite(+hp) ? `${curHP} / ${hp}` : 'None'}</div>
           <div class="crc-k">HP</div>
           <div class="crc-hpctl"${Number.isFinite(+hp) ? '' : ' style="display:none"'}>
-            <button class="tbtn" style="padding:2px 8px;font-size:11px" onclick="summonHPChange('${key}',${-1})">−</button>
-            <input type="number" value="${Number.isFinite(+hp) ? curHP : ''}" min="0" max="${Number.isFinite(+hp) ? hp : ''}" style="width:50px;text-align:center;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text);font-size:11px;padding:2px 4px"
+            <button class="tbtn" style="padding:2px 8px;font-size:max(11px,var(--fmin,0px))" onclick="summonHPChange('${key}',${-1})">−</button>
+            <input type="number" value="${Number.isFinite(+hp) ? curHP : ''}" min="0" max="${Number.isFinite(+hp) ? hp : ''}" style="width:50px;text-align:center;background:var(--bg3);border:1px solid var(--border);border-radius:3px;color:var(--text);font-size:max(11px,var(--fmin,0px));padding:2px 4px"
               onchange="summonHPSet('${key}',parseInt(this.value)||0,${Number.isFinite(+hp) ? hp : 0})">
-            <button class="tbtn" style="padding:2px 8px;font-size:11px" onclick="summonHPChange('${key}',1)">+</button>
-            <button class="tbtn" style="padding:2px 6px;font-size:10px;color:var(--text3)" onclick="summonHPSet('${key}',${Number.isFinite(+hp) ? hp : 0},${Number.isFinite(+hp) ? hp : 0})">Full</button>
+            <button class="tbtn" style="padding:2px 8px;font-size:max(11px,var(--fmin,0px))" onclick="summonHPChange('${key}',1)">+</button>
+            <button class="tbtn" style="padding:2px 6px;font-size:max(10px,var(--fmin,0px));color:var(--text3)" onclick="summonHPSet('${key}',${Number.isFinite(+hp) ? hp : 0},${Number.isFinite(+hp) ? hp : 0})">Full</button>
           </div>
         </div>
       </div>
 
-      ${def.note ? `<div style="font-family:var(--font-body);font-size:11px;color:var(--text3);margin-bottom:10px">${def.note}</div>` : ''}
+      ${def.note ? `<div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text3);margin-bottom:10px">${def.note}</div>` : ''}
       ${_notes ? `<div class="crc-note">${typeof renderInlineFeatureTables === 'function' ? renderInlineFeatureTables(_notes.replace(/</g,'&lt;')) : _notes.replace(/</g,'&lt;')}</div>` : ''}
-      ${spellDescText ? `<details style="margin-bottom:10px"><summary style="cursor:pointer;font-family:var(--font-ui);font-size:10px;color:var(--text3);letter-spacing:.5px;text-transform:uppercase">Spell Description</summary><div style="font-family:var(--font-body);font-size:12px;color:var(--text2);line-height:1.6;margin-top:6px">${renderItemMarkdown(spellDescText)}</div></details>` : ''}
+      ${spellDescText ? `<details style="margin-bottom:10px"><summary style="cursor:pointer;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;text-transform:uppercase">Spell Description</summary><div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);line-height:1.6;margin-top:6px">${renderItemMarkdown(spellDescText)}</div></details>` : ''}
 
       <!-- Ability scores: score, modifier and saving throw -->
       ${(() => {
@@ -46308,7 +46311,7 @@ function renderSummonTab() {
   migrateSummonStateIfNeeded();
   const active = currentChar._activeSummons || [];
   if (!active.length) {
-    block.innerHTML = `<div style="font-family:var(--font-body);font-size:12px;color:var(--text3);padding:20px;text-align:center">No summons active. Add one above, or activate an item like Urnblade's Shadow Ally from Active Effects.</div>`;
+    block.innerHTML = `<div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3);padding:20px;text-align:center">No summons active. Add one above, or activate an item like Urnblade's Shadow Ally from Active Effects.</div>`;
     return;
   }
   block.innerHTML = active.map(key => renderSummonCard(key)).join('');
@@ -46748,7 +46751,7 @@ function renderCustomThemeEditor() {
     </div>
     ${CUSTOM_THEME_SEED_FIELDS.map(f => `
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
-        <span style="font-family:var(--font-ui);font-size:10px;color:var(--text2)">${f.label}</span>
+        <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2)">${f.label}</span>
         <input type="color" value="${seeds[f.key]}" style="width:36px;height:22px;padding:0;border:1px solid var(--border);border-radius:4px;background:none;cursor:pointer"
           onchange="updateCustomThemeSeed('${f.key}', this.value)"/>
       </div>
@@ -47216,7 +47219,7 @@ function populateFeaturesTab() {
         const _names = _bgFeatExisting.map(k => { const s = SRD_SPELL_LIST.find(x=>x.key===k); return s?s.name:k; });
         _bgFeatDesc += (_bgFeatDesc ? ' | ' : '') + 'Chosen: ' + _names.join(', ');
       } else {
-        _bgFeatDesc += (_bgFeatDesc ? ' | ' : '') + '<button class="btn-sm" style="font-size:9px;padding:2px 8px;cursor:pointer;background:var(--accent);border:none;border-radius:var(--radius);color:#000;font-weight:600" onclick="openFeatSpellPicker(\'' + _bgFeatSlotId + '\',\'' + originFeatName.replace(/'/g,"\\'") + '\',SPELL_FEATS[\'' + _bgFeatFk + '\'])">✦ Choose Spells</button>';
+        _bgFeatDesc += (_bgFeatDesc ? ' | ' : '') + '<button class="btn-sm" style="font-size:max(9px,var(--fmin,0px));padding:2px 8px;cursor:pointer;background:var(--accent);border:none;border-radius:var(--radius);color:#000;font-weight:600" onclick="openFeatSpellPicker(\'' + _bgFeatSlotId + '\',\'' + originFeatName.replace(/'/g,"\\'") + '\',SPELL_FEATS[\'' + _bgFeatFk + '\'])">✦ Choose Spells</button>';
       }
     }
     entries.push({
@@ -47263,7 +47266,7 @@ function populateFeaturesTab() {
         const _names = _featExisting.map(k => { const s = SRD_SPELL_LIST.find(x=>x.key===k); return s?s.name:k; });
         _featDesc += ' | Chosen: ' + _names.join(', ');
       } else {
-        _featDesc += ' | <button class="btn-sm" style="font-size:9px;padding:2px 8px;cursor:pointer;background:var(--accent);border:none;border-radius:var(--radius);color:#000;font-weight:600" onclick="openFeatSpellPicker(\'' + _featSlotId + '\',\'' + f.name.replace(/'/g,"\\'") + '\',SPELL_FEATS[\'' + _featFk + '\'])">✦ Choose Spells</button>';
+        _featDesc += ' | <button class="btn-sm" style="font-size:max(9px,var(--fmin,0px));padding:2px 8px;cursor:pointer;background:var(--accent);border:none;border-radius:var(--radius);color:#000;font-weight:600" onclick="openFeatSpellPicker(\'' + _featSlotId + '\',\'' + f.name.replace(/'/g,"\\'") + '\',SPELL_FEATS[\'' + _featFk + '\'])">✦ Choose Spells</button>';
       }
     }
     // an Origin feat - always granted at level 1 (from your Background, or
@@ -47361,7 +47364,7 @@ function populateFeaturesTab() {
         if (_existingNames.length) {
           _spellDesc = (desc ? desc + ' | ' : '') + 'Chosen: ' + _existingNames.join(', ');
         } else {
-          _spellDesc = (desc ? desc + ' | ' : '') + '<button class="btn-sm" style="font-size:9px;padding:2px 8px;cursor:pointer;background:var(--accent);border:none;border-radius:var(--radius);color:#000;font-weight:600" onclick="openFeatSpellPicker(\'' + _slotId + '\',\'' + displayVal.replace(/'/g,"\\'") + '\',SPELL_FEATS[\'' + _fk + '\'])">✦ Choose Spells</button>';
+          _spellDesc = (desc ? desc + ' | ' : '') + '<button class="btn-sm" style="font-size:max(9px,var(--fmin,0px));padding:2px 8px;cursor:pointer;background:var(--accent);border:none;border-radius:var(--radius);color:#000;font-weight:600" onclick="openFeatSpellPicker(\'' + _slotId + '\',\'' + displayVal.replace(/'/g,"\\'") + '\',SPELL_FEATS[\'' + _fk + '\'])">✦ Choose Spells</button>';
         }
       }
 
@@ -47475,7 +47478,7 @@ function populateFeaturesTab() {
         .map(e => makeTableFeatureCard(e.id, e.name, e.level, e.desc, e.source))
         .join('');
     } else {
-      tablesEl.innerHTML = '<div style="font-family:var(--font-label);font-size:12px;color:var(--text3);text-align:center;padding:16px">No roll tables from your current race, class, subclass, or feats.</div>';
+      tablesEl.innerHTML = '<div style="font-family:var(--font-label);font-size:max(12px,var(--fmin,0px));color:var(--text3);text-align:center;padding:16px">No roll tables from your current race, class, subclass, or feats.</div>';
     }
   }
   const tablesTab = document.getElementById('tab-tables');
@@ -47487,7 +47490,7 @@ function populateFeaturesTab() {
   }
 
   if (!entries.length) {
-    el.innerHTML = '<div style="font-family:var(--font-label);font-size:12px;color:var(--text3);text-align:center;padding:16px">Select a class and race on the Main Sheet to see features.</div>';
+    el.innerHTML = '<div style="font-family:var(--font-label);font-size:max(12px,var(--fmin,0px));color:var(--text3);text-align:center;padding:16px">Select a class and race on the Main Sheet to see features.</div>';
     return;
   }
 
@@ -47546,7 +47549,7 @@ function populateFeaturesTab() {
     const spellLinks = (e._spellKeys || []).map(k => {
       const sp = SRD_SPELL_LIST.find(s => s.key === k);
       if (!sp) return '';
-      return `<span style="color:var(--accent);cursor:pointer;font-family:var(--font-ui);font-size:10px;font-weight:600;text-decoration:underline;margin-right:8px"
+      return `<span style="color:var(--accent);cursor:pointer;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));font-weight:600;text-decoration:underline;margin-right:8px"
         onclick="event.stopPropagation();openSpellDetailModal('${k}','${sp.name.replace(/'/g,"\\'")}')">📖 ${sp.name}</span>`;
     }).join('');
 
@@ -47579,15 +47582,15 @@ function populateFeaturesTab() {
     // - keeping both was producing the table twice (once as a real table
     // from the [+] parser, once as the old appended plain-text lines).
 
-    const editPencil = (isDM && overrideKey && e._dm && e.sourceType === 'Race') ? `<span class="tov-edit-pencil" style="cursor:pointer;color:var(--amber);font-size:11px;margin-left:6px" title="Edit this character's species changes" onclick="event.stopPropagation();openSpeciesOverrideEditor(currentChar.id)">✎</span>`
-      : (isDM && overrideKey) ? `<span class="tov-edit-pencil" style="cursor:pointer;color:var(--text3);font-size:11px;margin-left:6px" title="Edit RAW text" onclick="event.stopPropagation();openTextOverrideModal(${JSON.stringify(overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(e.source + ' - ' + e.name).replace(/"/g,'&quot;')},${JSON.stringify(_descForRender||'').replace(/"/g,'&quot;')})">✎</span>` : '';
+    const editPencil = (isDM && overrideKey && e._dm && e.sourceType === 'Race') ? `<span class="tov-edit-pencil" style="cursor:pointer;color:var(--amber);font-size:max(11px,var(--fmin,0px));margin-left:6px" title="Edit this character's species changes" onclick="event.stopPropagation();openSpeciesOverrideEditor(currentChar.id)">✎</span>`
+      : (isDM && overrideKey) ? `<span class="tov-edit-pencil" style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px));margin-left:6px" title="Edit RAW text" onclick="event.stopPropagation();openTextOverrideModal(${JSON.stringify(overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(e.source + ' - ' + e.name).replace(/"/g,'&quot;')},${JSON.stringify(_descForRender||'').replace(/"/g,'&quot;')})">✎</span>` : '';
     // Same Grants configuration the DM Panel's Feats & Features catalog
     // browser already offers (granted spells/resources/proficiencies,
     // native usages/recovery overrides, Adept spell table overrides) -
     // available right here too, so a DM spotting something wrong on a
     // character's own Features tab doesn't have to go find the matching
     // catalog entry in a separate tab to fix it.
-    const grantsPencil = (isDM && overrideKey && !e.isHtml && e._dm !== 'added') ? `<span style="cursor:pointer;color:var(--text3);font-size:11px;margin-left:6px" title="Configure granted spells/resources/proficiencies" onclick="event.stopPropagation();openFeatGrantsModal(${JSON.stringify(overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(e.source + ' - ' + e.name).replace(/"/g,'&quot;')})">🪄</span>` : '';
+    const grantsPencil = (isDM && overrideKey && !e.isHtml && e._dm !== 'added') ? `<span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px));margin-left:6px" title="Configure granted spells/resources/proficiencies" onclick="event.stopPropagation();openFeatGrantsModal(${JSON.stringify(overrideKey).replace(/"/g,'&quot;')},${JSON.stringify(e.source + ' - ' + e.name).replace(/"/g,'&quot;')})">🪄</span>` : '';
 
     // Feat entries (from a feat slot, a background's origin feat, or the
     // free-text Feats list) open the same full feat-info modal the Feats
@@ -47625,7 +47628,7 @@ function populateFeaturesTab() {
   if (hasClass('psion')) {
     const selectedDiscs = (currentChar.class_choices?.psionic_disciplines || []);
     if (selectedDiscs.length) {
-      html2 += `<div style="font-family:var(--font-ui);font-size:9px;text-transform:uppercase;letter-spacing:1.5px;color:var(--text3);margin:12px 0 6px;padding-top:8px;border-top:1px solid var(--border)">Psionic Disciplines</div>`;
+      html2 += `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));text-transform:uppercase;letter-spacing:1.5px;color:var(--text3);margin:12px 0 6px;padding-top:8px;border-top:1px solid var(--border)">Psionic Disciplines</div>`;
       selectedDiscs.forEach(disc => {
         // Strip the description suffix after the em-dash if present
         // Split on em-dash (-), en-dash, or the literal string \u2014
@@ -47636,7 +47639,7 @@ function populateFeaturesTab() {
         html2 += `<div class="feat-card" style="margin-bottom:6px">
           <div class="feat-card-header">
             <span class="feat-card-name">${discName.replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}</span>
-            <span style="font-family:var(--font-ui);font-size:9px;color:var(--accent2);letter-spacing:.5px">DISCIPLINE</span>
+            <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--accent2);letter-spacing:.5px">DISCIPLINE</span>
           </div>
           <div class="feat-card-desc">${safeDesc || '-'}</div>
         </div>`;
@@ -47675,11 +47678,11 @@ function populateFeaturesTab() {
       st.textContent = `.sc-intro{border:1px solid var(--border);border-radius:var(--radius,6px);background:var(--bg2);margin:0 0 12px}
 .sc-intro>summary{cursor:pointer;list-style:none;padding:9px 12px;display:flex;gap:4px 10px;align-items:baseline;flex-wrap:wrap}
 .sc-intro>summary::-webkit-details-marker{display:none}
-.sc-intro>summary::before{content:'\u25B8';color:var(--accent);font-size:10px}
+.sc-intro>summary::before{content:'\u25B8';color:var(--accent);font-size:max(10px,var(--fmin,0px))}
 .sc-intro[open]>summary::before{content:'\u25BE'}
-.sc-intro-t{font-family:var(--font-ui);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--accent)}
-.sc-intro-n{font-family:var(--font-body);font-style:italic;font-size:12px;color:var(--text2)}
-.sc-intro-b{padding:0 12px 12px;font-size:12px;line-height:1.5;color:var(--text)}`;
+.sc-intro-t{font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));letter-spacing:1.5px;text-transform:uppercase;color:var(--accent)}
+.sc-intro-n{font-family:var(--font-body);font-style:italic;font-size:max(12px,var(--fmin,0px));color:var(--text2)}
+.sc-intro-b{padding:0 12px 12px;font-size:max(12px,var(--fmin,0px));line-height:1.5;color:var(--text)}`;
       document.head.appendChild(st);
     }
     const introWrap = document.createElement('div');
@@ -47742,7 +47745,7 @@ function makeTableFeatureCard(id, name, level, desc, source) {
     // Parse entry name if present (format: "Roll - Name - Description")
     const entryParts = m[2].match(/^([^-–-]+)[-–-](.+)$/);
     const entryName = entryParts ? `<strong style="color:var(--text)">${entryParts[1].trim()}</strong> - ${entryParts[2].trim()}` : m[2];
-    return `<tr><td style="font-family:var(--font-ui);font-size:10px;color:var(--accent);white-space:nowrap;padding:2px 8px 2px 0;vertical-align:top">${m[1]}</td><td style="font-family:var(--font-body);font-size:11px;color:var(--text2);padding:2px 0;line-height:1.4">${entryName}</td></tr>`;
+    return `<tr><td style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent);white-space:nowrap;padding:2px 8px 2px 0;vertical-align:top">${m[1]}</td><td style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text2);padding:2px 0;line-height:1.4">${entryName}</td></tr>`;
   }).join('');
 
   return `
@@ -47752,9 +47755,9 @@ function makeTableFeatureCard(id, name, level, desc, source) {
         <div class="feat-card-meta">${levelStr}${sourceStr}</div>
       </div>
       <div style="margin-bottom:8px">
-        <label style="font-family:var(--font-ui);font-size:11px;color:var(--text2);display:inline-flex;align-items:center;gap:6px">Your d${dieSides} roll:
+        <label style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text2);display:inline-flex;align-items:center;gap:6px">Your d${dieSides} roll:
         <input type="number" min="1" max="${dieSides}" class="info-input" style="width:70px;display:inline-block" oninput="rollTableCard(this)"></label>
-        <div id="wms-result-${id}" style="margin-top:8px;font-family:var(--font-body);font-size:12px;color:var(--text);display:none;padding:8px 12px;background:var(--bg3);border-radius:var(--radius);border-left:3px solid var(--accent)"></div>
+        <div id="wms-result-${id}" style="margin-top:8px;font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text);display:none;padding:8px 12px;background:var(--bg3);border-radius:var(--radius);border-left:3px solid var(--accent)"></div>
       </div>
       <table style="width:100%;border-collapse:collapse">${tableRows}</table>
     </div>
@@ -48096,7 +48099,7 @@ function renderLevelPlanGrid() {
   // Header
   ['Lv','Class','Subclass'].forEach(h => {
     const el = document.createElement('div');
-    el.style.cssText = 'font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:.5px;text-transform:uppercase;padding-bottom:4px;border-bottom:1px solid var(--border)';
+    el.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;text-transform:uppercase;padding-bottom:4px;border-bottom:1px solid var(--border)';
     el.textContent = h;
     grid.appendChild(el);
   });
@@ -48435,7 +48438,7 @@ function renderQuickStartStep() {
   } else if (stepId === 'level') {
     titleEl.textContent = 'Starting Level';
     body.innerHTML = `
-      <div style="font-family:var(--font-body);font-size:12px;color:var(--text2);margin-bottom:14px;line-height:1.5">
+      <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);margin-bottom:14px;line-height:1.5">
         What level is this character starting at? This just sets the target for building out classes and levels next - most new characters start at 1st level.
       </div>
       <div style="display:flex;align-items:center;gap:14px;justify-content:center">
@@ -48446,7 +48449,7 @@ function renderQuickStartStep() {
   } else if (stepId === 'abilities') {
     titleEl.textContent = 'Ability Scores';
     body.innerHTML = `
-      <div style="font-family:var(--font-body);font-size:12px;color:var(--text2);line-height:1.6">
+      <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);line-height:1.6">
         Next opens the Ability Score Setup panel - roll, use a standard array, or enter scores manually. Come back here automatically once you're done.
       </div>`;
   } else if (stepId === 'race') {
@@ -48479,7 +48482,7 @@ function renderQuickStartStep() {
 function renderQuickStartSpellsStep(body) {
   const scClasses = getAllSpellcastingClasses();
   if (!scClasses.length) {
-    body.innerHTML = `<div style="font-family:var(--font-body);font-size:12px;color:var(--text3)">Not a spellcaster - nothing to set up here.</div>`;
+    body.innerHTML = `<div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3)">Not a spellcaster - nothing to set up here.</div>`;
     return;
   }
 
@@ -48504,8 +48507,8 @@ function renderQuickStartSpellsStep(body) {
       const book = (currentChar.spells?.spellbook || []).filter(s => s.level > 0).length;
       const cantripsKnown = _getKnownSpellsForClass('wizard', true).length;
       return `
-        <div style="font-family:var(--font-label);font-size:10px;color:var(--text3);letter-spacing:.8px;text-transform:uppercase;margin-bottom:6px">${clsName}</div>
-        <div style="font-family:var(--font-body);font-size:12px;color:var(--text2);margin-bottom:10px;line-height:1.5">
+        <div style="font-family:var(--font-label);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:.8px;text-transform:uppercase;margin-bottom:6px">${clsName}</div>
+        <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);margin-bottom:10px;line-height:1.5">
           Wizard casts from INT. Currently ${cantripsKnown} cantrip${cantripsKnown===1?'':'s'} known and ${book} spell${book===1?'':'s'} in your spellbook.
         </div>
         <button class="btn-primary" style="width:100%;margin-bottom:8px" onclick="quickStartOpenSpellModal('wizard')">Choose Cantrips</button>
@@ -48515,8 +48518,8 @@ function renderQuickStartSpellsStep(body) {
     const cantripsKnown = _getKnownSpellsForClass(sc.cls, true).length;
     const known = _getKnownSpellsForClass(sc.cls, false).length;
     return `
-      <div style="font-family:var(--font-label);font-size:10px;color:var(--text3);letter-spacing:.8px;text-transform:uppercase;margin-bottom:6px">${clsName}</div>
-      <div style="font-family:var(--font-body);font-size:12px;color:var(--text2);margin-bottom:10px;line-height:1.5">
+      <div style="font-family:var(--font-label);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:.8px;text-transform:uppercase;margin-bottom:6px">${clsName}</div>
+      <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);margin-bottom:10px;line-height:1.5">
         ${clsName} casts from ${sc.ability.toUpperCase()}. Currently ${cantripsKnown} cantrip${cantripsKnown===1?'':'s'} and ${known} spell${known===1?'':'s'} selected.
       </div>
       <button class="btn-primary" style="width:100%" onclick="quickStartOpenSpellModal('${sc.cls}')">Choose Cantrips & Spells</button>
@@ -48565,7 +48568,7 @@ function renderQuickStartItemsStep(body) {
   const currentGP = currentChar.currency?.gp || 0;
 
   body.innerHTML = `
-    <div style="font-family:var(--font-body);font-size:12px;color:var(--text2);margin-bottom:14px;line-height:1.5">
+    <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);margin-bottom:14px;line-height:1.5">
       Pick your class's starting equipment below, then your background's.
     </div>
 
@@ -48577,7 +48580,7 @@ function renderQuickStartItemsStep(body) {
       <label class="field-label">Gold (gp) - adjust freely</label>
       <input type="number" min="0" class="info-input" id="qs-gold-input" value="${currentGP}"
         onchange="setQuickStartGold(this.value)" style="width:120px;font-size:16px"/>
-      <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);margin-top:4px">Reflects the equipment choices above plus anything else you add - edit directly if your table uses different starting-wealth rules.</div>
+      <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-top:4px">Reflects the equipment choices above plus anything else you add - edit directly if your table uses different starting-wealth rules.</div>
     </div>
 
     <div style="display:flex;flex-direction:column;gap:8px">
@@ -48655,11 +48658,11 @@ function renderQuickStartFeatsStep(body) {
   const decisions = getFeatSlotDecisions();
 
   if (!slots.length) {
-    body.innerHTML = `<div style="font-family:var(--font-body);font-size:12px;color:var(--text3)">No feat or ASI choices available yet at this level/race/background combination.</div>`;
+    body.innerHTML = `<div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3)">No feat or ASI choices available yet at this level/race/background combination.</div>`;
     return;
   }
 
-  body.innerHTML = `<div style="font-family:var(--font-body);font-size:12px;color:var(--text2);margin-bottom:14px;line-height:1.5">
+  body.innerHTML = `<div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);margin-bottom:14px;line-height:1.5">
     Same feat/ASI choices as the Feats tab - anything you set here (or later) stays in sync either way.
   </div>` + slots.map(slot => {
     const dec = decisions[slot.id] || {};
@@ -48677,7 +48680,7 @@ function renderQuickStartFeatsStep(body) {
       if (isDual && !storedChoice) {
         const opts = slot.locked.split(' or ');
         content += `
-          <div style="margin-bottom:4px"><span style="font-family:var(--font-ui);font-size:9px;color:var(--text3)">CHOOSE ONE ORIGIN FEAT:</span></div>
+          <div style="margin-bottom:4px"><span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3)">CHOOSE ONE ORIGIN FEAT:</span></div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
             ${_bgFeatChoiceButtons(slot)}
           </div>`;
@@ -48697,14 +48700,14 @@ function renderQuickStartFeatsStep(body) {
         const lockedHasConfig   = !!currentChar.featSlots?.[slot.id]?.featDetail;
         content += `
           <div style="margin-top:6px">
-            <div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg3);border:1px solid var(--accent3);border-radius:var(--radius);padding:8px 10px;margin-bottom:${lockedDesc?'6px':'0'}">
-              <span onclick="event.stopPropagation();openFeatInfoModal('${lockedFeatName}')" style="font-family:var(--font-body);font-size:13px;color:var(--accent3);font-weight:600;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px;cursor:pointer" title="View ${(activeLockedFeat || slot.locked).replace(/"/g,'&quot;')}">${activeLockedFeat || slot.locked}</span>
-              <span style="font-family:var(--font-ui);font-size:9px;color:var(--text3);margin-left:8px">from background</span>
-              ${lockedNeedsConfig ? `<button class="tbtn" style="font-size:9px;padding:2px 8px;margin-left:auto;${lockedHasConfig?'border-color:var(--gold);color:var(--gold)':''}" onclick="openFeatDetailForBackground('${slot.id}','${lockedFeatName}')">&#9881; ${lockedHasConfig?'Edit':'Configure'}</button>` : ''}
-              <button class="tbtn" style="font-size:9px;padding:2px 8px;${lockedNeedsConfig?'':'margin-left:auto'}" title="View full feat details" onclick="openFeatInfoModal('${lockedFeatName}')">&#8505; Info</button>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;background:var(--bg3);border:1px solid var(--accent3);border-radius:var(--radius);padding:8px 10px;margin-bottom:${lockedDesc?'6px':'0'}">
+              <span onclick="event.stopPropagation();openFeatInfoModal('${lockedFeatName}')" style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--accent3);font-weight:600;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px;cursor:pointer" title="View ${(activeLockedFeat || slot.locked).replace(/"/g,'&quot;')}">${activeLockedFeat || slot.locked}</span>
+              <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-left:8px">from background</span>
+              ${lockedNeedsConfig ? `<button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:2px 8px;margin-left:auto;${lockedHasConfig?'border-color:var(--gold);color:var(--gold)':''}" onclick="openFeatDetailForBackground('${slot.id}','${lockedFeatName}')">&#9881; ${lockedHasConfig?'Edit':'Configure'}</button>` : ''}
+              <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:2px 8px;${lockedNeedsConfig?'':'margin-left:auto'}" title="View full feat details" onclick="openFeatInfoModal('${lockedFeatName}')">&#8505; Info</button>
             </div>
-            ${lockedPrereq ? `<div style="font-family:var(--font-ui);font-size:10px;color:var(--accent);margin-bottom:4px">Prereq: ${lockedPrereq}</div>` : ''}
-            ${lockedDesc ? `<div style="font-family:var(--font-body);font-size:12px;color:var(--text3);line-height:1.5">${formatFeatDescHtml(lockedDesc)}</div>` : ''}
+            ${lockedPrereq ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent);margin-bottom:4px">Prereq: ${lockedPrereq}</div>` : ''}
+            ${lockedDesc ? `<div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3);line-height:1.5">${formatFeatDescHtml(lockedDesc)}</div>` : ''}
           </div>`;
       }
     } else if (slot.type === 'featonly') {
@@ -48745,7 +48748,7 @@ function openBackgroundInfoModal(bgKey) {
     const originFeatName = bg.originFeat || bg.feat || '';
     const safeOriginFeat = originFeatName.replace(/'/g,"\\'");
     const grantsHtml = `
-      <div style="font-family:var(--font-body);font-size:12px;color:var(--text2);line-height:1.7">
+      <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);line-height:1.7">
         ${bg.scoresTxt ? `<div><strong style="color:var(--text-hi)">Ability scores:</strong> ${bg.scoresTxt}</div>` : ''}
         ${bg.skills?.length ? `<div><strong style="color:var(--text-hi)">Skills:</strong> ${bg.skills.join(', ')}</div>` : ''}
         ${bg.tools?.length ? `<div><strong style="color:var(--text-hi)">Tools:</strong> ${bg.tools.join(', ')}</div>` : ''}
@@ -48756,7 +48759,7 @@ function openBackgroundInfoModal(bgKey) {
       </div>
     `;
     const traitHtml = bg.trait
-      ? `<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-family:var(--font-body);font-size:12px;color:var(--text3);line-height:1.6;font-style:italic">${bg.trait}</div>`
+      ? `<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3);line-height:1.6;font-style:italic">${bg.trait}</div>`
       : '';
     bodyEl.innerHTML = grantsHtml + traitHtml;
   }
@@ -48766,7 +48769,7 @@ window.openBackgroundInfoModal = openBackgroundInfoModal;
 
 function renderQuickStartBackgroundStep(body) {
   body.innerHTML = `
-    <div style="font-family:var(--font-body);font-size:12px;color:var(--text2);margin-bottom:12px;line-height:1.5">
+    <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);margin-bottom:12px;line-height:1.5">
       Picking a background grants its skills, tools, starting gold, and equipment automatically.${ed14() ? '' : ' Next opens the ability score bonus that comes with it.'}
     </div>
     <input type="text" class="info-input" id="qs-bg-search" placeholder="Search backgrounds…" style="margin-bottom:8px;font-size:16px" oninput="renderQuickStartBackgroundGrid()"/>
@@ -48793,11 +48796,11 @@ function renderQuickStartBackgroundGrid() {
       onclick="selectQuickStartBackground('${key}')">
       <div style="display:flex;justify-content:space-between;align-items:center;width:100%">
         <span>${bg.name}</span>
-        <span onclick="event.stopPropagation();openBackgroundInfoModal('${key}')" title="View ${bg.name.replace(/"/g,'&quot;')} details" style="cursor:pointer;color:var(--accent);font-size:14px;margin:-8px -10px -8px 4px;padding:8px 10px;min-width:30px;text-align:center;flex-shrink:0;border-left:1px solid var(--border)">&#8505;</span>
+        <span onclick="event.stopPropagation();openBackgroundInfoModal('${key}')" title="View ${bg.name.replace(/"/g,'&quot;')} details" style="cursor:pointer;color:var(--accent);font-size:max(14px,var(--fmin,0px));margin:-8px -10px -8px 4px;padding:8px 10px;min-width:30px;text-align:center;flex-shrink:0;border-left:1px solid var(--border)">&#8505;</span>
       </div>
-      <span style="font-size:9px;color:var(--gold)">${bg.scoresTxt || ''}</span>
+      <span style="font-size:max(9px,var(--fmin,0px));color:var(--gold)">${bg.scoresTxt || ''}</span>
     </div>
-  `).join('') : `<div style="grid-column:1/-1;font-family:var(--font-body);font-size:12px;color:var(--text3);padding:8px">No backgrounds match "${q.replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))}".</div>`;
+  `).join('') : `<div style="grid-column:1/-1;font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3);padding:8px">No backgrounds match "${q.replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))}".</div>`;
 
   if (currentKey) renderQuickStartBackgroundDetail(currentKey);
 }
@@ -48841,8 +48844,8 @@ function renderQuickStartBackgroundDetail(key) {
   const itemsListA = (bg.equipmentA || []).map(it => it.qty > 1 ? `${it.qty}× ${it.name}` : it.name).join(', ');
   el.innerHTML = `
     <div style="padding:10px;background:var(--bg3);border:1px solid var(--accent3);border-radius:var(--radius)">
-      <div style="font-family:var(--font-ui);font-size:10px;color:var(--accent3);letter-spacing:.5px;margin-bottom:8px">${bg.name.toUpperCase()} GRANTS</div>
-      <div style="font-family:var(--font-body);font-size:11px;color:var(--text2);line-height:1.7">
+      <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent3);letter-spacing:.5px;margin-bottom:8px">${bg.name.toUpperCase()} GRANTS</div>
+      <div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text2);line-height:1.7">
         ${bg.scoresTxt ? `<div><strong style="color:var(--text)">Ability scores:</strong> ${bg.scoresTxt}</div>` : ''}
         <div><strong style="color:var(--text)">Skills:</strong> ${(bg.skills||[]).join(', ') || '-'}</div>
         ${bg.tools?.length ? `<div><strong style="color:var(--text)">Tools:</strong> ${bg.tools.join(', ')}</div>` : ''}
@@ -48862,14 +48865,14 @@ function renderQuickStartClassStep(body) {
   const classNames = (typeof vaultClassKeys === 'function' ? vaultClassKeys(currentCls) : Object.keys(SRD_CLASSES)).sort((a, b) => (SRD_CLASSES[a]?.name || a).localeCompare(SRD_CLASSES[b]?.name || b));   // VAULT
 
   body.innerHTML = `
-    <div style="font-family:var(--font-body);font-size:12px;color:var(--text2);margin-bottom:12px;line-height:1.5">
+    <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);margin-bottom:12px;line-height:1.5">
       Picks a single class for now, at your full starting level (${_qsTargetLevel}). Want to multiclass instead? Use the full Level Plan.
     </div>
-    ${(currentChar.classes || []).filter(e => e?.class).length > 1 ? `<div style="font-family:var(--font-ui);font-size:11px;color:var(--amber);margin-bottom:12px;line-height:1.5">You have a multiclass plan: ${(currentChar.classes || []).filter(e => e?.class).map(e => e.class.charAt(0).toUpperCase() + e.class.slice(1) + ' ' + (e.levels?.length || 0)).join(' / ')}. Press Next to keep it - picking a class below replaces it with a single class.</div>` : ''}
+    ${(currentChar.classes || []).filter(e => e?.class).length > 1 ? `<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--amber);margin-bottom:12px;line-height:1.5">You have a multiclass plan: ${(currentChar.classes || []).filter(e => e?.class).map(e => e.class.charAt(0).toUpperCase() + e.class.slice(1) + ' ' + (e.levels?.length || 0)).join(' / ')}. Press Next to keep it - picking a class below replaces it with a single class.</div>` : ''}
     <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;max-height:260px;overflow-y:auto;margin-bottom:12px">
       ${classNames.map(c => `
         <div class="tbtn" style="text-align:left;justify-content:flex-start;padding:8px 10px;${c===currentCls?'border-color:var(--accent);color:var(--accent)':''}"
-          onclick="selectQuickStartClass('${c}')">${(SRD_CLASSES[c]?.name || (c.charAt(0).toUpperCase()+c.slice(1))).replace(/[<>&]/g,'')}${SRD_CLASSES[c]?._5e && SRD_CLASSES[c].source ? ` <span style="margin-left:auto;padding-left:8px;font-size:11px;color:var(--text3)">${String(SRD_CLASSES[c].source).replace(/[<>&]/g,'')}</span>` : ''}</div>
+          onclick="selectQuickStartClass('${c}')">${(SRD_CLASSES[c]?.name || (c.charAt(0).toUpperCase()+c.slice(1))).replace(/[<>&]/g,'')}${SRD_CLASSES[c]?._5e && SRD_CLASSES[c].source ? ` <span style="margin-left:auto;padding-left:8px;font-size:max(11px,var(--fmin,0px));color:var(--text3)">${String(SRD_CLASSES[c].source).replace(/[<>&]/g,'')}</span>` : ''}</div>
       `).join('')}
     </div>
     <button class="tbtn" style="width:100%;justify-content:center" onclick="openQuickStartLevelPlan()">Multiclass instead - open full Level Plan</button>
@@ -48954,7 +48957,7 @@ function quickStartPendingSubclasses() {
 function renderQuickStartSubclassStep(body) {
   const pending = quickStartPendingSubclasses();
   if (!pending.length) {
-    body.innerHTML = `<div style="font-family:var(--font-body);font-size:12px;color:var(--text3)">No class has reached its subclass level yet, so there's nothing to choose here - this step will come back once one does.</div>`;
+    body.innerHTML = `<div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3)">No class has reached its subclass level yet, so there's nothing to choose here - this step will come back once one does.</div>`;
     return;
   }
   body.innerHTML = pending.map(entry => {
@@ -48962,7 +48965,7 @@ function renderQuickStartSubclassStep(body) {
     const subs = classData?.subclasses || [];
     return `
       <div style="margin-bottom:16px">
-        <div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);letter-spacing:.5px;margin-bottom:8px">${entry.class.toUpperCase()}</div>
+        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;margin-bottom:8px">${entry.class.toUpperCase()}</div>
         <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px">
           ${subs.map(s => `
             <div class="tbtn" style="text-align:left;justify-content:flex-start;padding:8px 10px;${s===entry.subclass?'border-color:var(--accent);color:var(--accent)':''}"
@@ -48994,23 +48997,23 @@ function renderQuickStartRaceStep(body) {
   const prevQuery = document.getElementById('qs-race-search')?.value || '';
 
   body.innerHTML = `
-    <div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);letter-spacing:.5px;margin-bottom:4px">RACE</div>
-    <div style="font-family:var(--font-body);font-size:12px;color:var(--text2);margin-bottom:8px;line-height:1.5">Tap a race to choose it, or <span style="color:var(--accent)">&#8505;</span> to see what it gives first.</div>
+    <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;margin-bottom:4px">RACE</div>
+    <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);margin-bottom:8px;line-height:1.5">Tap a race to choose it, or <span style="color:var(--accent)">&#8505;</span> to see what it gives first.</div>
     <input type="text" class="info-input" id="qs-race-search" placeholder="Search races…" value="${prevQuery.replace(/"/g,'&quot;')}" style="margin-bottom:8px;font-size:16px" oninput="renderQuickStartRaceGrid()"/>
     <div id="qs-race-grid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;max-height:220px;overflow-y:auto;margin-bottom:${subEntries.length ? '14px' : '0'}"></div>
     <div id="qs-subrace-section" style="${subEntries.length ? '' : 'display:none'}">
-      <div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);letter-spacing:.5px;margin-bottom:8px">SUBRACE</div>
+      <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;margin-bottom:8px">SUBRACE</div>
       <div id="qs-subrace-grid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px">
         ${subEntries.map(([key, s]) => `
           <div class="tbtn" style="display:flex;align-items:center;text-align:left;justify-content:space-between;padding:8px 10px;${key===(currentChar.subrace||'')?'border-color:var(--accent);color:var(--accent)':''}"
             onclick="selectQuickStartSubrace('${key}')"><span>${s.name}</span>
-            <span onclick="event.stopPropagation();openRaceInfoModal('${currentRace}','${key}')" title="See what ${String(s.name).replace(/"/g,'&quot;')} gives" style="cursor:pointer;color:var(--accent);font-size:14px;margin:-8px -10px -8px 4px;padding:8px 10px;min-width:30px;text-align:center;flex-shrink:0;border-left:1px solid var(--border)">&#8505;</span></div>
+            <span onclick="event.stopPropagation();openRaceInfoModal('${currentRace}','${key}')" title="See what ${String(s.name).replace(/"/g,'&quot;')} gives" style="cursor:pointer;color:var(--accent);font-size:max(14px,var(--fmin,0px));margin:-8px -10px -8px 4px;padding:8px 10px;min-width:30px;text-align:center;flex-shrink:0;border-left:1px solid var(--border)">&#8505;</span></div>
         `).join('')}
       </div>
     </div>
     ${_qsRacialAbilityHtml()}
     ${currentRace && SRD_RACES[currentRace] ? `<details open style="margin-top:14px;padding:10px;background:var(--bg3);border:1px solid var(--accent3);border-radius:var(--radius)">
-      <summary style="cursor:pointer;font-family:var(--font-ui);font-size:10px;color:var(--accent3);letter-spacing:.5px;text-transform:uppercase">${String(SRD_RACES[currentRace].name).replace(/[<>&]/g,'')} gives you</summary>
+      <summary style="cursor:pointer;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent3);letter-spacing:.5px;text-transform:uppercase">${String(SRD_RACES[currentRace].name).replace(/[<>&]/g,'')} gives you</summary>
       <div style="margin-top:8px">${buildRaceInfoHtml(currentRace, currentChar.subrace || '')}</div>
     </details>` : ''}`;
   renderQuickStartRaceGrid();
@@ -49024,8 +49027,8 @@ function _qsRacialAbilityHtml() {
   const chosen = (typeof getEffectiveRacialSpellAbility === 'function' ? getEffectiveRacialSpellAbility() : '') || '';
   const opts = [['int', 'Intelligence'], ['wis', 'Wisdom'], ['cha', 'Charisma']];
   return `<div id="qs-racial-ability-section" style="margin-top:14px">
-      <div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);letter-spacing:.5px;margin-bottom:4px">SPELLCASTING ABILITY FOR SPECIES SPELLS</div>
-      <div style="font-family:var(--font-body);font-size:12px;color:var(--text2);margin-bottom:8px;line-height:1.5">Your species gives you spells. Choose the ability they use for their save DC and attacks.</div>
+      <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;margin-bottom:4px">SPELLCASTING ABILITY FOR SPECIES SPELLS</div>
+      <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);margin-bottom:8px;line-height:1.5">Your species gives you spells. Choose the ability they use for their save DC and attacks.</div>
       <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">
         ${opts.map(([k, label]) => `<div class="tbtn" style="padding:8px 10px;text-align:center;${k === chosen ? 'border-color:var(--accent);color:var(--accent)' : ''}" onclick="selectQuickStartRacialAbility('${k}')">${label}</div>`).join('')}
       </div>
@@ -49059,9 +49062,9 @@ function renderQuickStartRaceGrid() {
     <div class="tbtn" data-race-key="${key}" style="display:flex;align-items:center;text-align:left;justify-content:space-between;padding:8px 10px;${key===currentRace?'border-color:var(--accent);color:var(--accent)':''}"
       onclick="selectQuickStartRace('${key}')">
       <span>${r.name}</span>
-      <span onclick="event.stopPropagation();openRaceInfoModal('${key}')" title="View ${r.name.replace(/"/g,'&quot;')} details" style="cursor:pointer;color:var(--accent);font-size:14px;margin:-8px -10px -8px 4px;padding:8px 10px;min-width:30px;text-align:center;flex-shrink:0;border-left:1px solid var(--border)">&#8505;</span>
+      <span onclick="event.stopPropagation();openRaceInfoModal('${key}')" title="View ${r.name.replace(/"/g,'&quot;')} details" style="cursor:pointer;color:var(--accent);font-size:max(14px,var(--fmin,0px));margin:-8px -10px -8px 4px;padding:8px 10px;min-width:30px;text-align:center;flex-shrink:0;border-left:1px solid var(--border)">&#8505;</span>
     </div>
-  `).join('') : `<div style="grid-column:1/-1;font-family:var(--font-body);font-size:12px;color:var(--text3);padding:8px">No races match "${q.replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))}".</div>`;
+  `).join('') : `<div style="grid-column:1/-1;font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text3);padding:8px">No races match "${q.replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]))}".</div>`;
 
   // If the currently-selected race is filtered out by the active search
   // (e.g. the player searched, picked one, then the search itself no
@@ -49504,7 +49507,7 @@ window.toggleCharacterDeceased = toggleCharacterDeceased;
 async function renderPartyOverview() {
   const body = document.getElementById('party-overview-body');
   if (!body) return;
-  body.innerHTML = '<div style="font-family:var(--font-label);font-size:12px;color:var(--text3);text-align:center;padding:16px">Loading…</div>';
+  body.innerHTML = '<div style="font-family:var(--font-label);font-size:max(12px,var(--fmin,0px));color:var(--text3);text-align:center;padding:16px">Loading…</div>';
 
   try {
     const [allChars, dmFileResult] = await Promise.all([
@@ -49515,7 +49518,7 @@ async function renderPartyOverview() {
     const visibleChars = allChars.filter(({ char }) => !char.hideFromPartyView);
 
     if (!visibleChars.length) {
-      body.innerHTML = '<div style="font-family:var(--font-label);font-size:12px;color:var(--text3);text-align:center;padding:16px">No characters found.</div>';
+      body.innerHTML = '<div style="font-family:var(--font-label);font-size:max(12px,var(--fmin,0px));color:var(--text3);text-align:center;padding:16px">No characters found.</div>';
       return;
     }
 
@@ -49573,7 +49576,7 @@ async function renderPartyOverview() {
         const level = c.level || 1;
         const sub   = c.subclass ? ` · ${c.subclass}` : '';
         const conditions = (c.conditions || []).map(cond =>
-          `<span style="font-size:9px;font-family:var(--font-ui);padding:2px 7px;border-radius:8px;background:var(--bg3);color:var(--text3);text-transform:uppercase;letter-spacing:.5px">${cond}</span>`
+          `<span style="font-size:max(9px,var(--fmin,0px));font-family:var(--font-ui);padding:2px 7px;border-radius:8px;background:var(--bg3);color:var(--text3);text-transform:uppercase;letter-spacing:.5px">${cond}</span>`
         ).join('');
 
         // Party Overview is read-only reference - no equip toggles, qty
@@ -49595,7 +49598,7 @@ async function renderPartyOverview() {
         const poRow = (name, sub, color, onclick, imgKey) => `
           <div style="padding:5px 0;border-top:1px solid var(--border);${onclick ? 'cursor:pointer;' : ''}display:flex;align-items:center;gap:8px" ${onclick ? `onclick="event.stopPropagation();${onclick}"` : ''}>
             ${itemThumbImg(imgKey, 36)}
-            <div style="flex:1;min-width:0;font-family:var(--font-ui);font-size:11px;font-weight:600;color:${color||'var(--text)'};${onclick ? "text-decoration:underline;text-decoration-color:transparent" : ''}" ${onclick ? `onmouseover="this.style.textDecorationColor='currentColor'" onmouseout="this.style.textDecorationColor='transparent'"` : ''}>${name}${sub ? ` <span style="font-size:9px;font-weight:400;color:var(--text3)">${sub}</span>` : ''}</div>
+            <div style="flex:1;min-width:0;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));font-weight:600;color:${color||'var(--text)'};${onclick ? "text-decoration:underline;text-decoration-color:transparent" : ''}" ${onclick ? `onmouseover="this.style.textDecorationColor='currentColor'" onmouseout="this.style.textDecorationColor='transparent'"` : ''}>${name}${sub ? ` <span style="font-size:max(9px,var(--fmin,0px));font-weight:400;color:var(--text3)">${sub}</span>` : ''}</div>
           </div>`;
 
         const magicWeaponNames = new Set(
@@ -49685,7 +49688,7 @@ async function renderPartyOverview() {
       `;
     }).join('');
   } catch(e) {
-    body.innerHTML = `<div style="color:var(--red);font-family:var(--font-ui);font-size:11px">${e.message}</div>`;
+    body.innerHTML = `<div style="color:var(--red);font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px))">${e.message}</div>`;
   }
 }
 window.renderPartyOverview = renderPartyOverview;
@@ -50165,15 +50168,15 @@ function renderBattleFamiliarPanel(subKey) {
 
   if (bf?.active) {
     panel.innerHTML = `
-      <div style="font-family:var(--font-body);font-size:11px;color:var(--text2);background:rgba(255,180,50,.08);border:1px solid var(--gold);border-radius:var(--radius);padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+      <div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text2);background:rgba(255,180,50,.08);border:1px solid var(--gold);border-radius:var(--radius);padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
         <span>⚔ <strong style="color:var(--gold)">Battle Familiar active</strong> - ${bf.form}, level ${bf.level} (lasts 1 hour or until it loses all its Temporary Hit Points)</span>
-        <button class="tbtn" style="font-size:10px;padding:4px 10px" onclick="endBattleFamiliar()">End Early</button>
+        <button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:4px 10px" onclick="endBattleFamiliar()">End Early</button>
       </div>`;
     return;
   }
 
   if (maxLv < 2) {
-    panel.innerHTML = `<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);padding:6px 2px">Battle Familiar needs an unexpended 2nd-level+ spell slot.</div>`;
+    panel.innerHTML = `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);padding:6px 2px">Battle Familiar needs an unexpended 2nd-level+ spell slot.</div>`;
     return;
   }
 
@@ -50182,13 +50185,13 @@ function renderBattleFamiliarPanel(subKey) {
   const formOptions = BATTLE_FAMILIAR_STATBLOCK.forms.map(f => `<option value="${f}">${f}</option>`).join('');
 
   panel.innerHTML = `
-    <div style="font-family:var(--font-body);font-size:11px;color:var(--text2);background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-      <span style="font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:.5px;text-transform:uppercase">Cast Battle Familiar</span>
-      <select id="bf-form-select" class="choice-select" style="font-size:10px" onchange="updateBattleFamiliarPreview()">${formOptions}</select>
-      <select id="bf-level-select" class="choice-select" style="font-size:10px" onchange="updateBattleFamiliarPreview()">${levelOptions}</select>
-      <button class="tbtn" style="font-size:10px;padding:4px 10px;color:var(--accent);border-color:var(--accent)" onclick="activateBattleFamiliar()">Cast</button>
+    <div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text2);background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;text-transform:uppercase">Cast Battle Familiar</span>
+      <select id="bf-form-select" class="choice-select" style="font-size:max(10px,var(--fmin,0px))" onchange="updateBattleFamiliarPreview()">${formOptions}</select>
+      <select id="bf-level-select" class="choice-select" style="font-size:max(10px,var(--fmin,0px))" onchange="updateBattleFamiliarPreview()">${levelOptions}</select>
+      <button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:4px 10px;color:var(--accent);border-color:var(--accent)" onclick="activateBattleFamiliar()">Cast</button>
     </div>
-    <div id="bf-preview" style="font-family:var(--font-ui);font-size:10px;color:var(--text3);padding:6px 2px"></div>`;
+    <div id="bf-preview" style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);padding:6px 2px"></div>`;
   updateBattleFamiliarPreview();
 }
 
@@ -50249,9 +50252,9 @@ function renderCompanionTab() {
       const mod = abilityMod(v) + (addProf ? prof : 0);
       const sign = mod >= 0 ? '+' : '';
       return `<div style="text-align:center">
-        <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:.5px">${n}</div>
-        <div style="font-family:var(--font-body);font-size:14px;font-weight:600;color:var(--text)">${v}</div>
-        <div style="font-family:var(--font-ui);font-size:10px;color:var(--accent)">${crChk(mod, n)}</div>
+        <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px">${n}</div>
+        <div style="font-family:var(--font-body);font-size:max(14px,var(--fmin,0px));font-weight:600;color:var(--text)">${v}</div>
+        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent)">${crChk(mod, n)}</div>
       </div>`;
     }).join('');
   }
@@ -50409,20 +50412,20 @@ function renderCompanionTab() {
     const maxHP = hp;
 
 
-    const resistStr   = resistForRender       ? `<div style="font-size:10px;color:var(--text3);margin-top:3px"><span style="color:var(--text2)">Resist:</span> ${resistForRender}</div>` : '';
-    const vulnStr     = vulnForRender   ? `<div style="font-size:10px;color:var(--text3);margin-top:3px"><span style="color:var(--red)">Vuln:</span> ${vulnForRender}</div>` : '';
-    const immuneStr   = immuneForRender        ? `<div style="font-size:10px;color:var(--text3);margin-top:3px"><span style="color:var(--accent2)">Immune:</span> ${immuneForRender}</div>` : '';
-    const condImmuneStr = condImmuneForRender ? `<div style="font-size:10px;color:var(--text3);margin-top:3px"><span style="color:var(--text2)">Cond. Immune:</span> ${condImmuneForRender}</div>` : '';
+    const resistStr   = resistForRender       ? `<div style="font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:3px"><span style="color:var(--text2)">Resist:</span> ${resistForRender}</div>` : '';
+    const vulnStr     = vulnForRender   ? `<div style="font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:3px"><span style="color:var(--red)">Vuln:</span> ${vulnForRender}</div>` : '';
+    const immuneStr   = immuneForRender        ? `<div style="font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:3px"><span style="color:var(--accent2)">Immune:</span> ${immuneForRender}</div>` : '';
+    const condImmuneStr = condImmuneForRender ? `<div style="font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:3px"><span style="color:var(--text2)">Cond. Immune:</span> ${condImmuneForRender}</div>` : '';
 
     // Only ever shows entries the statblock actually has - no blanket
     // proficiency assumed for anything not explicitly listed, matching
     // real 5e stat block conventions (and the same pattern already used
     // correctly for Wild Shape beasts).
     const skillsStr = (skillsForRender && Object.keys(skillsForRender).length)
-      ? `<div style="font-size:10px;color:var(--text3);margin-top:3px"><span style="color:var(--text2)">Skills:</span> ${Object.entries(skillsForRender).map(([sk,bonus]) => `${sk.charAt(0).toUpperCase()+sk.slice(1)} ${bonus>=0?'+':''}${bonus}`).join(', ')}</div>`
+      ? `<div style="font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:3px"><span style="color:var(--text2)">Skills:</span> ${Object.entries(skillsForRender).map(([sk,bonus]) => `${sk.charAt(0).toUpperCase()+sk.slice(1)} ${bonus>=0?'+':''}${bonus}`).join(', ')}</div>`
       : '';
     const savesStr = (savesForRender && Object.keys(savesForRender).length)
-      ? `<div style="font-size:10px;color:var(--text3);margin-top:3px"><span style="color:var(--text2)">Saves:</span> ${Object.entries(savesForRender).map(([sv,bonus]) => `${sv.charAt(0).toUpperCase()+sv.slice(1)} ${bonus>=0?'+':''}${bonus}`).join(', ')}</div>`
+      ? `<div style="font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:3px"><span style="color:var(--text2)">Saves:</span> ${Object.entries(savesForRender).map(([sv,bonus]) => `${sv.charAt(0).toUpperCase()+sv.slice(1)} ${bonus>=0?'+':''}${bonus}`).join(', ')}</div>`
       : '';
 
     const _compImgKey = `familiar::${_dmSummonSlugify(comp.name)}`;
@@ -50446,43 +50449,43 @@ function renderCompanionTab() {
       <!-- Header -->
       <div class="crc-head" style="align-items:baseline">
         <span style="display:flex;align-items:center;gap:8px">
-          <span class="crc-name">${comp.name}${bfActive ? ` <span style="font-family:var(--font-ui);font-size:9px;color:var(--gold);letter-spacing:.5px;border:1px solid var(--gold);border-radius:3px;padding:1px 5px;vertical-align:middle">⚔ BATTLE FAMILIAR</span>` : ''}</span>
-          ${isDM ? `<span style="cursor:pointer;color:var(--text3);font-size:11px" title="${_compNotes ? 'Edit' : 'Add'} DM notes" onclick="openTextOverrideModal(${JSON.stringify(_compNotesKey).replace(/"/g,'&quot;')},${JSON.stringify(comp.name + ' - DM Notes').replace(/"/g,'&quot;')},${JSON.stringify(_compNotes).replace(/"/g,'&quot;')})">📝</span>` : ''}
+          <span class="crc-name">${comp.name}${bfActive ? ` <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--gold);letter-spacing:.5px;border:1px solid var(--gold);border-radius:3px;padding:1px 5px;vertical-align:middle">⚔ BATTLE FAMILIAR</span>` : ''}</span>
+          ${isDM ? `<span style="cursor:pointer;color:var(--text3);font-size:max(11px,var(--fmin,0px))" title="${_compNotes ? 'Edit' : 'Add'} DM notes" onclick="openTextOverrideModal(${JSON.stringify(_compNotesKey).replace(/"/g,'&quot;')},${JSON.stringify(comp.name + ' - DM Notes').replace(/"/g,'&quot;')},${JSON.stringify(_compNotes).replace(/"/g,'&quot;')})">📝</span>` : ''}
         </span>
         <span class="crc-sub">${sizeForRender} ${comp.type} · ${comp.alignment}</span>
       </div>
       ${_compNotes ? `<div class="crc-note">${_compNotes.replace(/</g,'&lt;')}</div>` : ''}
-      <div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-bottom:10px">Speed: ${speedForRender} · ${sensesForRender}</div>
+      <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-bottom:10px">Speed: ${speedForRender} · ${sensesForRender}</div>
 
       <!-- AC / HP -->
       <div class="crc-vitals">
         <div class="crc-tile">
           <div style="font-family:var(--font-heading);font-size:28px;color:var(--text);line-height:1">${ac}</div>
-          <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:.5px">ARMOUR CLASS</div>
+          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px">ARMOUR CLASS</div>
         </div>
         <div class="crc-tile" title="Initiative (Dexterity modifier)">
           <div style="font-family:var(--font-heading);font-size:28px;color:var(--text);line-height:1">${crInitRoll((scores || {}).dex)}</div>
-          <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:.5px">INITIATIVE</div>
+          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px">INITIATIVE</div>
         </div>
         <div class="crc-tile" style="flex:1;align-items:stretch;text-align:left">
           <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:6px">
             <span style="font-family:var(--font-heading);font-size:28px;color:var(--text);line-height:1" id="chp-${comp.id}">${currentHP}</span>
-            <span style="font-family:var(--font-ui);font-size:13px;color:var(--text3)">/ ${maxHP}</span>
+            <span style="font-family:var(--font-ui);font-size:max(13px,var(--fmin,0px));color:var(--text3)">/ ${maxHP}</span>
           </div>
-          <div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:.5px;margin-bottom:6px">${hpLabel}</div>
+          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;margin-bottom:6px">${hpLabel}</div>
           <div style="display:flex;gap:6px;margin-bottom:6px">
-            <button class="btn-heal" style="flex:1;font-family:var(--font-ui);font-size:10px;font-weight:600;letter-spacing:.5px;padding:5px 8px;background:transparent;border:1px solid var(--border2);border-radius:var(--radius);color:var(--green);cursor:pointer"
+            <button class="btn-heal" style="flex:1;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));font-weight:600;letter-spacing:.5px;padding:5px 8px;background:transparent;border:1px solid var(--border2);border-radius:var(--radius);color:var(--green);cursor:pointer"
               onclick="openCompanionHPDelta('${comp.id}', ${maxHP}, 'heal')">+ Heal</button>
-            <button class="btn-damage" style="flex:1;font-family:var(--font-ui);font-size:10px;font-weight:600;letter-spacing:.5px;padding:5px 8px;background:transparent;border:1px solid var(--border2);border-radius:var(--radius);color:var(--accent);cursor:pointer"
+            <button class="btn-damage" style="flex:1;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));font-weight:600;letter-spacing:.5px;padding:5px 8px;background:transparent;border:1px solid var(--border2);border-radius:var(--radius);color:var(--accent);cursor:pointer"
               onclick="openCompanionHPDelta('${comp.id}', ${maxHP}, 'damage')">− Dmg</button>
-            <button style="font-family:var(--font-ui);font-size:10px;padding:5px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);color:var(--text2);cursor:pointer"
+            <button style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));padding:5px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);color:var(--text2);cursor:pointer"
               onclick="resetCompanionHP('${comp.id}', ${maxHP})">⟳</button>
           </div>
           <div style="display:flex;align-items:center;gap:6px">
-            <span style="font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:.5px;white-space:nowrap">TEMP HP</span>
+            <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;white-space:nowrap">TEMP HP</span>
             <input type="number" min="0" value="${currentChar._companionTempHP?.[comp.id] || 0}"
               id="ctmp-${comp.id}"
-              style="width:60px;font-family:var(--font-heading);font-size:14px;text-align:center;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);color:var(--amber);padding:3px 6px"
+              style="width:60px;font-family:var(--font-heading);font-size:max(14px,var(--fmin,0px));text-align:center;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);color:var(--amber);padding:3px 6px"
               onchange="setCompanionTempHP('${comp.id}', this.value)"
               oninput="setCompanionTempHP('${comp.id}', this.value)"/>
           </div>
@@ -50515,7 +50518,7 @@ function renderCompanionTab() {
         }).join('')}
 
       <!-- Languages -->
-      <div style="font-family:var(--font-body);font-size:10px;color:var(--text3);margin-top:8px">
+      <div style="font-family:var(--font-body);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:8px">
         <strong style="font-family:var(--font-ui);color:var(--text2)">Languages:</strong> ${languagesForRender || '-'}
       </div>
     </div>
@@ -50536,7 +50539,7 @@ function renderCompanionTab() {
     if (!noteBanner) {
       noteBanner = document.createElement('div');
       noteBanner.id = 'companion-note-banner';
-      noteBanner.style.cssText = 'font-family:var(--font-body);font-size:11px;color:var(--text2);background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;margin-bottom:14px;line-height:1.5';
+      noteBanner.style.cssText = 'font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text2);background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;margin-bottom:14px;line-height:1.5';
       const blocks = document.getElementById('companion-blocks');
       blocks?.parentNode?.insertBefore(noteBanner, blocks);
     }
@@ -50565,13 +50568,13 @@ function renderCompanionTab() {
         if (c._pillGroup && c._pillGroup !== curPillGroup) {
           curPillGroup = c._pillGroup;
           const header = document.createElement('div');
-          header.style.cssText = 'width:100%;font-family:var(--font-ui);font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--text3);margin-top:6px';
+          header.style.cssText = 'width:100%;font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));letter-spacing:1px;text-transform:uppercase;color:var(--text3);margin-top:6px';
           header.textContent = curPillGroup;
           choiceBtns.appendChild(header);
         }
         const btn = document.createElement('button');
         btn.className = 'btn-sm';
-        btn.style.cssText = `font-family:var(--font-ui);font-size:10px;padding:5px 12px;border-radius:var(--radius);cursor:pointer;border:1px solid var(--border);transition:all .15s;${saved===c.id ? 'background:var(--accent);color:#000;border-color:var(--accent);font-weight:600' : 'background:var(--bg3);color:var(--text2)'}`;
+        btn.style.cssText = `font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));padding:5px 12px;border-radius:var(--radius);cursor:pointer;border:1px solid var(--border);transition:all .15s;${saved===c.id ? 'background:var(--accent);color:#000;border-color:var(--accent);font-weight:600' : 'background:var(--bg3);color:var(--text2)'}`;
         btn.textContent = c.name;
         btn.onclick = () => {
           if (!currentChar._companionChoice) currentChar._companionChoice = {};
@@ -50599,7 +50602,7 @@ function renderCompanionTab() {
     try {
       blocks.innerHTML = def.companions.map(renderCompanionBlock).join('');
     } catch(e) {
-      blocks.innerHTML = `<div style="color:var(--accent);padding:16px;font-family:monospace;font-size:11px">Error: ${e.message}</div>`;
+      blocks.innerHTML = `<div style="color:var(--accent);padding:16px;font-family:monospace;font-size:max(11px,var(--fmin,0px))">Error: ${e.message}</div>`;
       console.error('[companion] error:', e);
     }
   }
@@ -50834,7 +50837,7 @@ function renderFormsTab() {
   if (!body || !currentChar) return;
   const entries = getOwnedFormItems();
   if (!entries.length) {
-    body.innerHTML = '<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);padding:8px 0;text-align:center">No form-granting items owned (or not yet attuned).</div>';
+    body.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);padding:8px 0;text-align:center">No form-granting items owned (or not yet attuned).</div>';
     return;
   }
   body.innerHTML = entries.map(({ item, form }) => {
@@ -50864,17 +50867,17 @@ function renderFormsTab() {
     const scoreRow = (label, val, abKey) => {
       const isRetained = retainedAbilities.has(abKey);
       const retainedVal = isRetained ? retainedScoreFor(abKey) : null;
-      return `<div style="text-align:center"><div style="font-family:var(--font-ui);font-size:8px;color:var(--text3);letter-spacing:.5px">${label}</div><div style="font-family:var(--font-ui);font-size:12px;color:${isRetained?'var(--accent)':'var(--text)'};font-weight:600">${retainedVal || val}${retainedVal ? ` <span style="font-size:9px;color:var(--text3);font-weight:400">(${val})</span>` : ''}</div></div>`;
+      return `<div style="text-align:center"><div style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px">${label}</div><div style="font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px));color:${isRetained?'var(--accent)':'var(--text)'};font-weight:600">${retainedVal || val}${retainedVal ? ` <span style="font-size:max(9px,var(--fmin,0px));color:var(--text3);font-weight:400">(${val})</span>` : ''}</div></div>`;
     };
     return `
       <div class="panel" style="margin:0">
         <div class="panel-title" style="display:flex;align-items:center;justify-content:space-between">
-          <span>${form.creature} <span style="font-size:9px;color:var(--text3);font-weight:400;text-transform:none">via ${getItemDisplayName(item)}</span></span>
-          ${res ? `<span style="font-size:10px;color:${usesLeft>0?'var(--accent)':'var(--text3)'};font-weight:400;text-transform:none">${usesLeft}/${res.max} use${res.max!==1?'s':''} · recovers ${res.recovery === 'dawn' ? 'at dawn' : res.recovery === 'dusk' ? 'at dusk' : res.recovery === 'short' ? 'on Short Rest' : res.recovery === 'long' ? 'on Long Rest' : 'manually'}</span>` : ''}
+          <span>${form.creature} <span style="font-size:max(9px,var(--fmin,0px));color:var(--text3);font-weight:400;text-transform:none">via ${getItemDisplayName(item)}</span></span>
+          ${res ? `<span style="font-size:max(10px,var(--fmin,0px));color:${usesLeft>0?'var(--accent)':'var(--text3)'};font-weight:400;text-transform:none">${usesLeft}/${res.max} use${res.max!==1?'s':''} · recovers ${res.recovery === 'dawn' ? 'at dawn' : res.recovery === 'dusk' ? 'at dusk' : res.recovery === 'short' ? 'on Short Rest' : res.recovery === 'long' ? 'on Long Rest' : 'manually'}</span>` : ''}
         </div>
-        <div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-bottom:8px">Retains: <strong style="color:var(--accent)">${(form.retain||[]).join(', ') || 'nothing - full replacement'}</strong><span style="color:var(--text3)"> - shown in accent below, creature's own score in parentheses</span></div>
+        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-bottom:8px">Retains: <strong style="color:var(--accent)">${(form.retain||[]).join(', ') || 'nothing - full replacement'}</strong><span style="color:var(--text3)"> - shown in accent below, creature's own score in parentheses</span></div>
         ${sb.ac != null ? `
-        <div style="display:flex;gap:14px;margin-bottom:8px;font-family:var(--font-ui);font-size:10px;color:var(--text2)">
+        <div style="display:flex;gap:14px;margin-bottom:8px;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2)">
           <span>AC <strong style="color:var(--text)">${sb.ac}</strong></span>
           <span>HP <strong style="color:var(--text)">${sb.hp}</strong></span>
           <span>Speed <strong style="color:var(--text)">${sb.speed}</strong></span>
@@ -50882,8 +50885,8 @@ function renderFormsTab() {
         <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-bottom:8px;padding:6px;background:var(--bg3);border-radius:var(--radius)">
           ${scoreRow('STR', sb.str, 'str')}${scoreRow('DEX', sb.dex, 'dex')}${scoreRow('CON', sb.con, 'con')}${scoreRow('INT', sb.int, 'int')}${scoreRow('WIS', sb.wis, 'wis')}${scoreRow('CHA', sb.cha, 'cha')}
         </div>
-        ${sb.traits ? `<div style="font-family:var(--font-ui);font-size:10px;color:var(--text2);margin-bottom:6px;line-height:1.6">${sb.traits.map(t=>`<strong style="color:var(--text)">${t.name}.</strong> ${t.desc}`).join('<br>')}</div>` : ''}
-        ${sb.actions ? `<div style="font-family:var(--font-ui);font-size:10px;color:var(--text2);line-height:1.6">${sb.actions.map(a=>`<strong style="color:var(--text)">${a.name}.</strong> ${a.desc}`).join('<br>')}</div>` : ''}
+        ${sb.traits ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);margin-bottom:6px;line-height:1.6">${sb.traits.map(t=>`<strong style="color:var(--text)">${t.name}.</strong> ${t.desc}`).join('<br>')}</div>` : ''}
+        ${sb.actions ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);line-height:1.6">${sb.actions.map(a=>`<strong style="color:var(--text)">${a.name}.</strong> ${a.desc}`).join('<br>')}</div>` : ''}
         ` : ''}
       </div>`;
   }).join('');
@@ -50922,21 +50925,21 @@ function renderWildShapeList() {
   if (usesEl) {
     usesEl.innerHTML = `
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-        <span style="font-family:var(--font-ui);font-size:10px">
+        <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px))">
           <span style="color:var(--text3)">Uses: </span>
-          <span style="color:var(--accent);font-size:13px;font-weight:700">${usesLeft}</span>
+          <span style="color:var(--accent);font-size:max(13px,var(--fmin,0px));font-weight:700">${usesLeft}</span>
           <span style="color:var(--text3)"> / ${usesMax}</span>
         </span>
-        <button onclick="useWildShape()" style="font-family:var(--font-ui);font-size:9px;padding:3px 8px;background:var(--accent);border:none;border-radius:var(--radius);color:#000;cursor:pointer;font-weight:600">Use</button>
-        <button onclick="resetWildShapeUses()" style="font-family:var(--font-ui);font-size:9px;padding:3px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);color:var(--text2);cursor:pointer">⟳ SR</button>
-        ${(getClassLevelCount('druid') || 0) >= 5 ? '<button onclick="openWildTrade()" style="font-family:var(--font-ui);font-size:9px;padding:3px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);color:var(--text2);cursor:pointer">⇄ Trade with spell slots</button>' : ''}
-        <span style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-left:6px">
+        <button onclick="useWildShape()" style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));padding:3px 8px;background:var(--accent);border:none;border-radius:var(--radius);color:#000;cursor:pointer;font-weight:600">Use</button>
+        <button onclick="resetWildShapeUses()" style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));padding:3px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);color:var(--text2);cursor:pointer">⟳ SR</button>
+        ${(getClassLevelCount('druid') || 0) >= 5 ? '<button onclick="openWildTrade()" style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));padding:3px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);color:var(--text2);cursor:pointer">⇄ Trade with spell slots</button>' : ''}
+        <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-left:6px">
           Known: <span style="color:${knownForms.length >= knownMax ? 'var(--accent)' : 'var(--text)'};font-weight:600">${knownForms.length}</span> / ${knownMax}
         </span>
-        ${!flyAllowed ? '<span style="font-family:var(--font-ui);font-size:9px;color:var(--text3);background:var(--bg3);border-radius:3px;padding:2px 5px">No fly (lv 8+)</span>' : ''}
-        ${isMoonDruid() ? '<span style="font-family:var(--font-ui);font-size:9px;color:var(--amber);background:var(--bg3);border-radius:3px;padding:2px 5px">Circle of the Moon · CR ' + maxCR + '</span>' : ''}
-        ${isTitanDruid() ? '<span style="font-family:var(--font-ui);font-size:9px;color:var(--accent);background:var(--bg3);border-radius:3px;padding:2px 5px">Circle of the Titan</span>' : ''}
-        ${getCircleOfStarsLevel() >= 3 ? `<button onclick="openStarryFormModal()" style="font-family:var(--font-ui);font-size:9px;padding:3px 8px;background:${currentChar._starryForm?.active ? 'var(--accent)' : 'var(--bg3)'};border:1px solid var(--accent);border-radius:var(--radius);color:${currentChar._starryForm?.active ? '#000' : 'var(--accent)'};cursor:pointer;font-weight:600">✦ ${currentChar._starryForm?.active ? 'Starry Form Active' : 'Starry Form'}</button>` : ''}
+        ${!flyAllowed ? '<span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);background:var(--bg3);border-radius:3px;padding:2px 5px">No fly (lv 8+)</span>' : ''}
+        ${isMoonDruid() ? '<span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--amber);background:var(--bg3);border-radius:3px;padding:2px 5px">Circle of the Moon · CR ' + maxCR + '</span>' : ''}
+        ${isTitanDruid() ? '<span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--accent);background:var(--bg3);border-radius:3px;padding:2px 5px">Circle of the Titan</span>' : ''}
+        ${getCircleOfStarsLevel() >= 3 ? `<button onclick="openStarryFormModal()" style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));padding:3px 8px;background:${currentChar._starryForm?.active ? 'var(--accent)' : 'var(--bg3)'};border:1px solid var(--accent);border-radius:var(--radius);color:${currentChar._starryForm?.active ? '#000' : 'var(--accent)'};cursor:pointer;font-weight:600">✦ ${currentChar._starryForm?.active ? 'Starry Form Active' : 'Starry Form'}</button>` : ''}
       </div>
     `;
   }
@@ -50972,12 +50975,12 @@ function renderWildShapeList() {
   const titanForms = getTitanFormCards();
   const titanHtml = titanForms.length ? `
     <div style="margin-bottom:8px">
-      <div style="font-family:var(--font-ui);font-size:9px;color:var(--accent);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Titan Forms \u00b7 Circle of the Titan (uses the same Wild Shape uses above)</div>
+      <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--accent);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Titan Forms \u00b7 Circle of the Titan (uses the same Wild Shape uses above)</div>
       <div style="display:grid;gap:6px">${titanForms.map(renderTitanFormCard).join('')}</div>
     </div>` : '';
 
   if (!beasts.length) {
-    container.innerHTML = titanHtml || '<div style="color:var(--text3);font-family:var(--font-ui);font-size:11px;padding:20px;text-align:center">No beasts match filters.</div>';
+    container.innerHTML = titanHtml || '<div style="color:var(--text3);font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));padding:20px;text-align:center">No beasts match filters.</div>';
     return;
   }
 
@@ -50996,9 +50999,9 @@ function renderWildShapeCard(b, maxCR, showKnownCheckbox = true) {
 
   const statsHtml = statNames.map((s,i) => `
     <div style="text-align:center">
-      <div style="font-family:var(--font-ui);font-size:7px;color:var(--text3)">${s}</div>
-      <div style="font-family:var(--font-body);font-size:11px;font-weight:600;color:var(--text)">${scores[i]}</div>
-      <div style="font-family:var(--font-ui);font-size:9px;color:var(--accent)">${modStr(scores[i])}</div>
+      <div style="font-family:var(--font-ui);font-size:max(7px,var(--fmin,0px));color:var(--text3)">${s}</div>
+      <div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));font-weight:600;color:var(--text)">${scores[i]}</div>
+      <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--accent)">${modStr(scores[i])}</div>
     </div>`).join('');
 
   const prof = b.proficiencyBonus || 2;
@@ -51017,28 +51020,28 @@ function renderWildShapeCard(b, maxCR, showKnownCheckbox = true) {
     }
     return `<div style="display:grid;grid-template-columns:1fr auto auto;gap:4px;align-items:start;padding:2px 0;border-bottom:1px solid var(--border)">
       <div>
-        <span style="font-family:var(--font-ui);font-size:9px;font-weight:600;color:var(--text)">${a.name}</span>
-        <span style="font-family:var(--font-ui);font-size:8px;color:var(--text3);margin-left:3px">${a.range||''}</span>
-        ${a.desc ? `<div style="font-family:var(--font-body);font-size:8px;color:var(--text3);margin-top:1px;line-height:1.3">${a.desc}</div>` : ''}
+        <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;color:var(--text)">${a.name}</span>
+        <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);margin-left:3px">${a.range||''}</span>
+        ${a.desc ? `<div style="font-family:var(--font-body);font-size:max(8px,var(--fmin,0px));color:var(--text3);margin-top:1px;line-height:1.3">${a.desc}</div>` : ''}
       </div>
       <div style="text-align:center;min-width:34px">
-        <div style="font-family:var(--font-ui);font-size:7px;color:var(--text3)">ATK</div>
-        <div style="font-family:var(--font-ui);font-size:10px;color:var(--accent)">${atkStr}</div>
+        <div style="font-family:var(--font-ui);font-size:max(7px,var(--fmin,0px));color:var(--text3)">ATK</div>
+        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent)">${atkStr}</div>
       </div>
       <div style="text-align:right;min-width:60px">
-        <div style="font-family:var(--font-ui);font-size:7px;color:var(--text3)">DMG</div>
-        <div style="font-family:var(--font-body);font-size:9px;color:var(--text2)">${dmgStr}</div>
+        <div style="font-family:var(--font-ui);font-size:max(7px,var(--fmin,0px));color:var(--text3)">DMG</div>
+        <div style="font-family:var(--font-body);font-size:max(9px,var(--fmin,0px));color:var(--text2)">${dmgStr}</div>
       </div>
     </div>`;
   }).join('');
 
   const traitsHtml = [...(b.traits||[]), ...(b.actions||[])].map(t => `
-    <div style="font-family:var(--font-body);font-size:9px;color:var(--text2);margin-bottom:2px;line-height:1.35">
-      <strong style="font-family:var(--font-ui);font-size:8px;color:var(--text)">${t.name}.</strong> ${t.desc}
+    <div style="font-family:var(--font-body);font-size:max(9px,var(--fmin,0px));color:var(--text2);margin-bottom:2px;line-height:1.35">
+      <strong style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text)">${t.name}.</strong> ${t.desc}
     </div>`).join('');
 
   const skillsHtml = Object.entries(b.skills||{}).map(([sk,bonus]) =>
-    `<span style="font-family:var(--font-ui);font-size:8px;color:var(--text3)">${sk.charAt(0).toUpperCase()+sk.slice(1)} +${bonus}</span>`
+    `<span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3)">${sk.charAt(0).toUpperCase()+sk.slice(1)} +${bonus}</span>`
   ).join(' · ');
 
   const crDisplay = crFraction(b);
@@ -51061,12 +51064,12 @@ function renderWildShapeCard(b, maxCR, showKnownCheckbox = true) {
             onchange="toggleKnownWildShape('${b.key}', this.checked)"
             style="width:12px;height:12px;accent-color:var(--accent);cursor:inherit"/>
         </label>` : ''}
-        <span style="font-family:var(--font-heading);font-size:13px;color:${isKnown?'var(--accent)':'var(--text)'};letter-spacing:.3px">${b.name}</span>
-        ${flyBlocked ? '<span style="font-family:var(--font-ui);font-size:7px;color:var(--accent);background:var(--bg3);border-radius:3px;padding:1px 3px">no fly</span>' : ''}
+        <span style="font-family:var(--font-heading);font-size:max(13px,var(--fmin,0px));color:${isKnown?'var(--accent)':'var(--text)'};letter-spacing:.3px">${b.name}</span>
+        ${flyBlocked ? '<span style="font-family:var(--font-ui);font-size:max(7px,var(--fmin,0px));color:var(--accent);background:var(--bg3);border-radius:3px;padding:1px 3px">no fly</span>' : ''}
       </div>
-      <span style="font-family:var(--font-ui);font-size:8px;color:var(--text3);white-space:nowrap;margin-left:4px">${b.size} · CR ${crDisplay}</span>
+      <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);white-space:nowrap;margin-left:4px">${b.size} · CR ${crDisplay}</span>
     </div>
-    <div style="font-family:var(--font-ui);font-size:8px;color:var(--text3);margin-bottom:6px;line-height:1.4">
+    <div style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);margin-bottom:6px;line-height:1.4">
       AC ${b.ac} · HP ${b.hp} · ${typeof cmSpeedHTML === 'function' ? cmSpeedHTML(b.speed) : b.speed}${b.senses ? '<br>'+b.senses : ''}
     </div>
 
@@ -51092,9 +51095,9 @@ function renderTitanFormCard(b) {
 
   const statsHtml = statNames.map((s,i) => `
     <div style="text-align:center">
-      <div style="font-family:var(--font-ui);font-size:7px;color:var(--text3)">${s}</div>
-      <div style="font-family:var(--font-body);font-size:11px;font-weight:600;color:var(--text)">${scores[i]}</div>
-      <div style="font-family:var(--font-ui);font-size:9px;color:var(--accent)">${modStr(scores[i])}</div>
+      <div style="font-family:var(--font-ui);font-size:max(7px,var(--fmin,0px));color:var(--text3)">${s}</div>
+      <div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));font-weight:600;color:var(--text)">${scores[i]}</div>
+      <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--accent)">${modStr(scores[i])}</div>
     </div>`).join('');
 
   const attacksHtml = (b.attacks||[]).map(a => {
@@ -51103,33 +51106,33 @@ function renderTitanFormCard(b) {
     const atkStr = (atkBonus >= 0 ? '+' : '') + atkBonus;
     return `<div style="display:grid;grid-template-columns:1fr auto auto;gap:4px;align-items:start;padding:2px 0;border-bottom:1px solid var(--border)">
       <div>
-        <span style="font-family:var(--font-ui);font-size:9px;font-weight:600;color:var(--text)">${a.name}</span>
-        <span style="font-family:var(--font-ui);font-size:8px;color:var(--text3);margin-left:3px">${a.range||''}</span>
+        <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;color:var(--text)">${a.name}</span>
+        <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);margin-left:3px">${a.range||''}</span>
       </div>
       <div style="text-align:center;min-width:34px">
-        <div style="font-family:var(--font-ui);font-size:7px;color:var(--text3)">ATK</div>
-        <div style="font-family:var(--font-ui);font-size:10px;color:var(--accent)">${atkStr}</div>
+        <div style="font-family:var(--font-ui);font-size:max(7px,var(--fmin,0px));color:var(--text3)">ATK</div>
+        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent)">${atkStr}</div>
       </div>
       <div style="text-align:right;min-width:80px">
-        <div style="font-family:var(--font-ui);font-size:7px;color:var(--text3)">DMG</div>
-        <div style="font-family:var(--font-body);font-size:9px;color:var(--text2)">${a.dmg} ${abilMod>=0?'+':''}${abilMod!==0?abilMod:''}</div>
+        <div style="font-family:var(--font-ui);font-size:max(7px,var(--fmin,0px));color:var(--text3)">DMG</div>
+        <div style="font-family:var(--font-body);font-size:max(9px,var(--fmin,0px));color:var(--text2)">${a.dmg} ${abilMod>=0?'+':''}${abilMod!==0?abilMod:''}</div>
       </div>
     </div>`;
   }).join('');
 
   const sectionHtml = (label, items) => (items||[]).length ? `<div style="margin-top:4px">
-      <div style="font-family:var(--font-ui);font-size:7px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:1px">${label}</div>
-      ${items.map(t => `<div style="font-family:var(--font-body);font-size:9px;color:var(--text2);margin-bottom:2px;line-height:1.35">
-        <strong style="font-family:var(--font-ui);font-size:8px;color:var(--text)">${t.name}.</strong> ${t.desc}
+      <div style="font-family:var(--font-ui);font-size:max(7px,var(--fmin,0px));color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:1px">${label}</div>
+      ${items.map(t => `<div style="font-family:var(--font-body);font-size:max(9px,var(--fmin,0px));color:var(--text2);margin-bottom:2px;line-height:1.35">
+        <strong style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text)">${t.name}.</strong> ${t.desc}
       </div>`).join('')}
     </div>` : '';
 
   return `<div style="background:var(--bg2);border:1px solid var(--accent);border-radius:var(--radius);padding:8px;position:relative">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px">
-      <span style="font-family:var(--font-heading);font-size:13px;color:var(--accent);letter-spacing:.3px">${b.name}</span>
-      <span style="font-family:var(--font-ui);font-size:8px;color:var(--text3);white-space:nowrap;margin-left:4px">${b.size}</span>
+      <span style="font-family:var(--font-heading);font-size:max(13px,var(--fmin,0px));color:var(--accent);letter-spacing:.3px">${b.name}</span>
+      <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);white-space:nowrap;margin-left:4px">${b.size}</span>
     </div>
-    <div style="font-family:var(--font-ui);font-size:8px;color:var(--text3);margin-bottom:6px;line-height:1.4">
+    <div style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--text3);margin-bottom:6px;line-height:1.4">
       AC ${b.ac} \u00b7 ${b.hp} \u00b7 ${b.speed}${b.senses ? '<br>'+b.senses : ''}
     </div>
     <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:2px;background:var(--bg3);border-radius:var(--radius);padding:4px;margin-bottom:6px">

@@ -48,10 +48,10 @@
     bar.setAttribute('role', 'status');
     bar.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:99999;display:flex;align-items:center;gap:12px;' +
       'padding:10px 14px;background:var(--bg2,#1d1a26);color:var(--text,#ddd);border:1px solid var(--accent,#a875e8);border-radius:8px;' +
-      'box-shadow:0 6px 24px rgba(0,0,0,.45);font-family:var(--font-ui,sans-serif);font-size:12px;max-width:calc(calc(100vw / var(--zoom, 1)) - 32px)';
+      'box-shadow:0 6px 24px rgba(0,0,0,.45);font-family:var(--font-ui,sans-serif);font-size:max(12px,var(--fmin,0px));max-width:calc(calc(100vw / var(--zoom, 1)) - 32px)';
     bar.innerHTML = '<span>A newer version of the character sheet is available.</span>' +
       '<button id="update-banner-btn" class="tbtn" style="border-color:var(--accent,#a875e8);color:var(--accent,#a875e8);white-space:nowrap">Reload now</button>' +
-      '<span title="Dismiss" style="cursor:pointer;color:var(--text3,#888);font-size:14px;padding:0 2px">\u2715</span>';
+      '<span title="Dismiss" style="cursor:pointer;color:var(--text3,#888);font-size:max(14px,var(--fmin,0px));padding:0 2px">\u2715</span>';
     bar.querySelector('#update-banner-btn').onclick = () => saveThenReload(stamp);
     bar.lastElementChild.onclick = () => { bar.remove(); };     // stays dismissed until the next check finds it again
     document.body.appendChild(bar);

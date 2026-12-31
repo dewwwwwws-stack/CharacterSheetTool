@@ -14,7 +14,7 @@ A character sheet for fifth-edition tabletop RPGs (2024 rules) that runs in your
 
 Each character follows one edition, chosen in Quick Start or later under **5e / 5.5e rules** in the sheet's menu.
 
-- **5.5e** uses the 2024 rules (SRD 5.2).
+- **5.5e** uses the 2024 rules (SRD 5.2.1).
 - **5e** uses the 2014 rules (SRD 5.1): its own classes, one subclass each, races with ability score increases, 319 spells, items, 334 creatures, conditions, exhaustion, rests, and starting equipment.
 
 ## Your characters stay with you
@@ -25,7 +25,7 @@ You can also download `dist/CharacterSheet.html` and open it from your own compu
 
 ## What's in it
 
-The game content comes from the openly licensed **System Reference Documents 5.1 and 5.2**: 12 classes with one subclass each, 9 species, 4 backgrounds, 339 spells, the SRD feats, 256 magic items and 378 creatures. See [NOTICE.md](NOTICE.md) for the attribution. Content from other books is not included, but you can add your own.
+The game content comes from the openly licensed **System Reference Documents 5.1 and 5.2.1**: 12 classes with one subclass each, 9 species, 4 backgrounds, 339 spells, the SRD feats, 270 magic items and 368 creatures. See [NOTICE.md](NOTICE.md) for the attribution. Content from other books is not included, but you can add your own.
 
 Not there yet:
 

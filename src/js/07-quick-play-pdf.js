@@ -345,7 +345,7 @@ async function exportQuickPlayPdf(opts) {
       rows.forEach(r => {
         ensure(14);
         const crit = r.dc ? '-' : cmCantripCrit(r.dmg);
-        const vals = withSA ? [r.name, `cantrip \u00b7 ${r.range || r.sub}`, r.hit, `${r.dmg} ${r.type}`.trim(), '-', crit, '-'] : [r.name, `cantrip \u00b7 ${r.range || r.sub}`, r.hit, `${r.dmg} ${r.type}`.trim(), crit];
+        const vals = withSA ? [r.name, `cantrip \u00b7 ${r.range || r.sub}`, r.hit, `${r.alt ? r.alt + ' or ' : ''}${r.dmg} ${r.type}`.trim(), '-', crit, '-'] : [r.name, `cantrip \u00b7 ${r.range || r.sub}`, r.hit, `${r.alt ? r.alt + ' or ' : ''}${r.dmg} ${r.type}`.trim(), crit];
         cols.forEach(([t, dx], k) => {
           const isCrit = /CRIT/.test(t), bold = k === 0 || t === 'TO HIT';
           let v = String(vals[k] ?? ''); const maxW = (cols[k + 1] ? cols[k + 1][1] : W - 2 * M) - dx - 4;
@@ -630,7 +630,7 @@ window.exportQuickPlayPdf = exportQuickPlayPdf;
     const m = document.createElement('div'); m.id = 'pdf-choice';
     m.style.cssText = `position:fixed;z-index:10000;top:${r.bottom / (window.sheetZoom ? sheetZoom() : 1) + 6}px;left:${Math.max(8, Math.min(r.left, window.innerWidth - 230 * (window.sheetZoom ? sheetZoom() : 1)) / (window.sheetZoom ? sheetZoom() : 1))}px;width:220px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.5);padding:6px;display:flex;flex-direction:column;gap:4px`;
     const opt = (label, sub, fn) => { const b = document.createElement('button'); b.className = 'tbtn'; b.style.cssText = 'text-align:left;padding:8px 10px;line-height:1.3';
-      b.innerHTML = `${label}<div style="font-size:9px;color:var(--text3);text-transform:none;letter-spacing:0">${sub}</div>`; b.onclick = () => { m.remove(); fn(); }; return b; };
+      b.innerHTML = `${label}<div style="font-size:max(9px,var(--fmin,0px));color:var(--text3);text-transform:none;letter-spacing:0">${sub}</div>`; b.onclick = () => { m.remove(); fn(); }; return b; };
     m.appendChild(opt('Play summary', 'A4, white - best for printing, fillable', () => exportQuickPlayPdf()));
     m.appendChild(opt('Play summary - theme, light', 'A4, your theme\'s light colours, fillable', () => exportQuickPlayPdf({ theme: 'light' })));
     m.appendChild(opt('Play summary - theme, dark', 'A4, your theme\'s dark colours - for screens, uses a lot of ink', () => exportQuickPlayPdf({ theme: 'dark' })));

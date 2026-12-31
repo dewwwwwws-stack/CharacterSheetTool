@@ -23,8 +23,8 @@ body { container: sheet / inline-size; }
 .feat-row-top > div:first-child { min-width: 140px; }
 #companion-blocks { grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)) !important; }
 @container sheet (max-width: 700px) { .tab-grid-2col { grid-template-columns: minmax(0,1fr); } }
-#sheet-zoom-row { display:flex; align-items:center; gap:6px; margin-bottom:10px; padding-bottom:10px; border-bottom:1px solid var(--border); font-family:var(--font-ui); font-size:11px; color:var(--text2); }
-#sheet-zoom-row button { min-width:34px; min-height:32px; font-size:14px; }
+#sheet-zoom-row { display:flex; align-items:center; gap:6px; margin-bottom:10px; padding-bottom:10px; border-bottom:1px solid var(--border); font-family:var(--font-ui); font-size:max(11px,var(--fmin,0px)); color:var(--text2); }
+#sheet-zoom-row button { min-width:34px; min-height:32px; font-size:max(14px,var(--fmin,0px)); }
 #sheet-zoom-row #sheet-zoom-val { min-width:44px; text-align:center; font-weight:700; color:var(--text); }`;
   document.head.appendChild(st);
   let want = 1, cur = 1;
@@ -56,11 +56,11 @@ body { container: sheet / inline-size; }
   const panel = document.getElementById('theme-picker-panel');
   if (panel && !document.getElementById('sheet-zoom-row')) {
     const row = document.createElement('div'); row.id = 'sheet-zoom-row';
-    row.innerHTML = `<span style="flex:1;text-transform:uppercase;letter-spacing:.5px;font-size:10px">Size</span>
+    row.innerHTML = `<span style="flex:1;text-transform:uppercase;letter-spacing:.5px;font-size:max(10px,var(--fmin,0px))">Size</span>
       <button class="tbtn" onclick="stepSheetZoom(-1)" title="Smaller" aria-label="Smaller">&minus;</button>
       <span id="sheet-zoom-val">100%</span>
       <button class="tbtn" onclick="stepSheetZoom(1)" title="Larger" aria-label="Larger">+</button>
-      <button class="tbtn" onclick="setSheetZoom(1)" title="Back to 100%" style="font-size:10px">Reset</button>`;
+      <button class="tbtn" onclick="setSheetZoom(1)" title="Back to 100%" style="font-size:max(10px,var(--fmin,0px))">Reset</button>`;
     panel.insertBefore(row, panel.firstChild);
   }
   apply();

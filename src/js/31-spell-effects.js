@@ -367,16 +367,16 @@ function _sfxChoiceOptions(D) {
 function _sfxPicker(key, idp) {
   const D = SPELL_FX[key], sp = _sfxSpell(key); if (!D || !sp) return '';
   const p = [];
-  if (D.forms) p.push(`<select id="${idp}-form" class="info-input" style="width:auto;font-size:11px">${Object.keys(D.forms).map(x => `<option>${_sfxEsc(x)}</option>`).join('')}</select>`);
-  if (D.choose) p.push(`<select id="${idp}-choice" class="info-input" style="width:auto;font-size:11px"><option value="">${_sfxEsc(D.choose.label)}…</option>${_sfxChoiceOptions(D).map(x => `<option value="${_sfxEsc(x)}">${_sfxEsc(_SFX_AB.includes(x) ? x.toUpperCase() : x)}</option>`).join('')}</select>`);
-  if (D.weapon) p.push(`<select id="${idp}-weapon" class="info-input" style="width:auto;font-size:11px"><option value="">Which weapon…</option>${(currentChar.weapons || []).map(w => `<option value="${_sfxEsc(w.name || w.weaponKey)}">${_sfxEsc(w.name || w.weaponKey)}</option>`).join('')}</select>`);
+  if (D.forms) p.push(`<select id="${idp}-form" class="info-input" style="width:auto;font-size:max(11px,var(--fmin,0px))">${Object.keys(D.forms).map(x => `<option>${_sfxEsc(x)}</option>`).join('')}</select>`);
+  if (D.choose) p.push(`<select id="${idp}-choice" class="info-input" style="width:auto;font-size:max(11px,var(--fmin,0px))"><option value="">${_sfxEsc(D.choose.label)}…</option>${_sfxChoiceOptions(D).map(x => `<option value="${_sfxEsc(x)}">${_sfxEsc(_SFX_AB.includes(x) ? x.toUpperCase() : x)}</option>`).join('')}</select>`);
+  if (D.weapon) p.push(`<select id="${idp}-weapon" class="info-input" style="width:auto;font-size:max(11px,var(--fmin,0px))"><option value="">Which weapon…</option>${(currentChar.weapons || []).map(w => `<option value="${_sfxEsc(w.name || w.weaponKey)}">${_sfxEsc(w.name || w.weaponKey)}</option>`).join('')}</select>`);
   if (sp.level > 0) {
     // Spend the lowest slot available. The level picker only appears when the spell
     // actually does more at a higher level (it has "Using a Higher-Level Spell Slot" text).
     const lvls = _sfxSlotLevels(sp);
     const scales = !!D.up || /higher-level spell slot|slot level above/i.test(sp.descFull || '') || (typeof SPELL_UPCAST !== 'undefined' && !!SPELL_UPCAST[key]);
     const opts = lvls.length ? lvls : [sp.level];
-    if (scales && opts.length > 1) p.push(`<select id="${idp}-level" class="info-input" style="width:auto;font-size:11px">${opts.map(l => `<option value="${l}">Level ${l}</option>`).join('')}</select>`);
+    if (scales && opts.length > 1) p.push(`<select id="${idp}-level" class="info-input" style="width:auto;font-size:max(11px,var(--fmin,0px))">${opts.map(l => `<option value="${l}">Level ${l}</option>`).join('')}</select>`);
     else p.push(`<input type="hidden" id="${idp}-level" value="${opts[0]}">`);
   }
   return p.join(' ');
@@ -393,19 +393,19 @@ function _sfxPanelHtml() {
   const castable = _sfxCastable().filter(sp => !(_sfxState()[sp.key]?.on) && !(sp.key === 'mage_armor'));
   if (!A.length && !castable.length) return '';
   let h = `<div id="sfx-box" style="margin-top:8px;border-top:1px solid var(--border);padding-top:8px">
-    <div style="font-family:var(--font-ui);font-size:9px;font-weight:600;letter-spacing:.5px;color:var(--text3);text-transform:uppercase;margin-bottom:6px">Spell effects</div>`;
+    <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:.5px;color:var(--text3);text-transform:uppercase;margin-bottom:6px">Spell effects</div>`;
   A.forEach(([k, st]) => {
     const sp = _sfxSpell(k); const f = _sfxFields(k, st); if (!sp || !f) return;
     const tags = [st.level > sp.level ? `level ${st.level}` : '', st.form || '', st.choice ? (_SFX_AB.includes(st.choice) ? st.choice.toUpperCase() : st.choice) : '', st.weapon || '', st.conc ? 'Concentration' : ''].filter(Boolean).join(' · ');
     h += `<div class="sfx-card" data-sfx="${k}" style="border:1px solid var(--accent);border-radius:var(--radius);padding:6px 8px;margin-bottom:6px;background:var(--bg3)">
-      <div style="display:flex;align-items:center;gap:6px"><span style="font-family:var(--font-body);font-size:13px;color:var(--accent);font-weight:600;cursor:pointer" onclick="openSpellDetailModal('${k}','${_sfxEsc(sp.name)}')">✦ ${_sfxEsc(sp.name)}</span>
-      <span style="font-family:var(--font-ui);font-size:9px;color:var(--text3)">${_sfxEsc(tags)}</span>
-      <button class="tbtn" style="margin-left:auto;font-size:9px;padding:1px 8px;color:var(--red);border-color:var(--red)" onclick="sfxEnd('${k}')">End</button></div>
-      <div style="font-family:var(--font-body);font-size:12px;color:var(--text2);line-height:1.5;margin-top:3px">${_sfxSummary(f).map(_sfxEsc).join(' · ')}</div></div>`;
+      <div style="display:flex;align-items:center;gap:6px"><span style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--accent);font-weight:600;cursor:pointer" onclick="openSpellDetailModal('${k}','${_sfxEsc(sp.name)}')">✦ ${_sfxEsc(sp.name)}</span>
+      <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3)">${_sfxEsc(tags)}</span>
+      <button class="tbtn" style="margin-left:auto;font-size:max(9px,var(--fmin,0px));padding:1px 8px;color:var(--red);border-color:var(--red)" onclick="sfxEnd('${k}')">End</button></div>
+      <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);line-height:1.5;margin-top:3px">${_sfxSummary(f).map(_sfxEsc).join(' · ')}</div></div>`;
   });
   if (castable.length) {
     h += `<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
-      <select id="sfx-add" class="info-input" style="width:auto;font-size:11px" onchange="_sfxPickerShow(this.value)"><option value="">Activate a spell…</option>${castable.map(sp => `<option value="${sp.key}">${_sfxEsc(sp.name)}${sp.level ? ' (' + sp.level + ')' : ''}</option>`).join('')}</select>
+      <select id="sfx-add" class="info-input" style="width:auto;font-size:max(11px,var(--fmin,0px))" onchange="_sfxPickerShow(this.value)"><option value="">Activate a spell…</option>${castable.map(sp => `<option value="${sp.key}">${_sfxEsc(sp.name)}${sp.level ? ' (' + sp.level + ')' : ''}</option>`).join('')}</select>
       <span id="sfx-add-opts" style="display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center"></span></div>`;
   }
   return h + '</div>';
@@ -414,7 +414,7 @@ function _sfxPickerShow(key) {
   const el = document.getElementById('sfx-add-opts'); if (!el) return;
   if (!key) { el.innerHTML = ''; return; }
   if (key === 'mage_armor') { el.innerHTML = ''; toggleActiveEffect('mage_armor'); return; }
-  el.innerHTML = `<button type="button" class="tbtn sfx-info" title="Open the spell" aria-label="Open the spell" style="font-size:11px;padding:1px 7px;border-radius:50%;font-family:var(--font-ui);font-weight:700;font-style:italic" onclick="openSpellDetailModal('${key}',(SRD_SPELL_LIST.find(s=>s.key==='${key}')||{}).name)">i</button> ` + _sfxPicker(key, 'sfxp') + ` <button class="tbtn" style="font-size:10px;padding:2px 10px;color:var(--accent);border-color:var(--accent)" onclick="sfxActivateFrom('${key}','sfxp')">Activate</button>`;
+  el.innerHTML = `<button type="button" class="tbtn sfx-info" title="Open the spell" aria-label="Open the spell" style="font-size:max(11px,var(--fmin,0px));padding:1px 7px;border-radius:50%;font-family:var(--font-ui);font-weight:700;font-style:italic" onclick="openSpellDetailModal('${key}',(SRD_SPELL_LIST.find(s=>s.key==='${key}')||{}).name)">i</button> ` + _sfxPicker(key, 'sfxp') + ` <button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:2px 10px;color:var(--accent);border-color:var(--accent)" onclick="sfxActivateFrom('${key}','sfxp')">Activate</button>`;
 }
 window._sfxPickerShow = _sfxPickerShow;
 (function () {
@@ -446,9 +446,9 @@ window._sfxPickerShow = _sfxPickerShow;
       const box = document.createElement('div');
       box.className = 'sfx-detail';
       box.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px';
-      if (st?.on) box.innerHTML = `<span style="font-family:var(--font-ui);font-size:11px;color:var(--accent)">✦ Active on you</span><button class="tbtn" style="font-size:10px;padding:2px 10px;color:var(--red);border-color:var(--red)" onclick="sfxEnd('${sp.key}');renderSpellDetailBody(SRD_SPELL_LIST.find(s=>s.key==='${sp.key}'),${castLevel || sp.level})">End effect</button>`;
+      if (st?.on) box.innerHTML = `<span style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--accent)">✦ Active on you</span><button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:2px 10px;color:var(--red);border-color:var(--red)" onclick="sfxEnd('${sp.key}');renderSpellDetailBody(SRD_SPELL_LIST.find(s=>s.key==='${sp.key}'),${castLevel || sp.level})">End effect</button>`;
       else {
-        box.innerHTML = (sp.key === 'mage_armor' ? '' : _sfxPicker(sp.key, 'sfxd')) + ` <button class="tbtn" style="font-size:10px;padding:2px 10px;color:var(--accent);border-color:var(--accent)" onclick="${sp.key === 'mage_armor' ? "toggleActiveEffect('mage_armor')" : `sfxActivateFrom('${sp.key}','sfxd')`};renderSpellDetailBody(SRD_SPELL_LIST.find(s=>s.key==='${sp.key}'),${castLevel || sp.level})">✦ Activate on me</button>`;
+        box.innerHTML = (sp.key === 'mage_armor' ? '' : _sfxPicker(sp.key, 'sfxd')) + ` <button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:2px 10px;color:var(--accent);border-color:var(--accent)" onclick="${sp.key === 'mage_armor' ? "toggleActiveEffect('mage_armor')" : `sfxActivateFrom('${sp.key}','sfxd')`};renderSpellDetailBody(SRD_SPELL_LIST.find(s=>s.key==='${sp.key}'),${castLevel || sp.level})">✦ Activate on me</button>`;
         const lvSel = box.querySelector('#sfxd-level'); if (lvSel && lvSel.options && castLevel && [...lvSel.options].some(o => +o.value === castLevel)) lvSel.value = String(castLevel);
       }
       el.insertBefore(box, el.firstChild);

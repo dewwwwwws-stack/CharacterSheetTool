@@ -68,9 +68,9 @@ function _ssListHtml(item, opts = {}) {
   const rows = st.stored.map(s => `
     <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--border)">
       <div style="flex:1;min-width:0">
-        <span onclick="openSpellDetailModal('${_ssE(s.key)}','${_ssE(String(s.name).replace(/\\/g, '\\\\').replace(/'/g, "\\'"))}')" style="cursor:pointer;font-family:var(--font-body);font-size:13px;color:var(--text);text-decoration:underline dotted;text-underline-offset:3px">${_ssE(s.name)}</span>
-        <span style="font-family:var(--font-ui);font-size:10px;color:var(--gold);margin-left:4px">${_ssOrd(parseInt(s.level, 10) || 1)} level</span>
-        <div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);line-height:1.5">${_ssE(_ssStatLine(s))}</div>
+        <span onclick="openSpellDetailModal('${_ssE(s.key)}','${_ssE(String(s.name).replace(/\\/g, '\\\\').replace(/'/g, "\\'"))}')" style="cursor:pointer;font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text);text-decoration:underline dotted;text-underline-offset:3px">${_ssE(s.name)}</span>
+        <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--gold);margin-left:4px">${_ssOrd(parseInt(s.level, 10) || 1)} level</span>
+        <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);line-height:1.5">${_ssE(_ssStatLine(s))}</div>
       </div>
       ${ro ? '' : `<button class="tbtn" style="min-height:32px;${st.canCast ? 'color:var(--accent);border-color:var(--accent)' : 'opacity:.5;cursor:not-allowed'}" ${st.canCast ? '' : 'disabled title="Requires attunement"'} onclick="castStoredSpell('${uid}','${_ssE(s.id)}')">Cast</button>
       <button class="tbtn" style="min-height:32px;min-width:32px;color:var(--text3)" title="Remove without casting" onclick="removeStoredSpell('${uid}','${_ssE(s.id)}')">\u2715</button>`}
@@ -80,14 +80,14 @@ function _ssListHtml(item, opts = {}) {
     : 'full';
   return `
     <div class="ss-panel" data-ss-uid="${uid}" style="${opts.bare ? '' : 'margin-top:12px;padding-top:10px;border-top:1px solid var(--border)'}">
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:var(--font-ui);font-size:9px;font-weight:600;letter-spacing:.5px;color:var(--text3);text-transform:uppercase;margin-bottom:4px">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:.5px;color:var(--text3);text-transform:uppercase;margin-bottom:4px">
         <span>${opts.title ? _ssE(opts.title) + ' \u00b7 ' : ''}Stored spells \u00b7 ${st.capText}</span>${pips}
       </div>
-      ${rows || '<div style="font-family:var(--font-ui);font-size:11px;color:var(--text3);padding:4px 0">Nothing stored.</div>'}
-      ${!ro && !st.canCast && st.stored.length ? '<div style="font-family:var(--font-ui);font-size:10px;color:var(--amber);padding-top:4px">Attune to this item to cast from it.</div>' : ''}
+      ${rows || '<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3);padding:4px 0">Nothing stored.</div>'}
+      ${!ro && !st.canCast && st.stored.length ? '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--amber);padding-top:4px">Attune to this item to cast from it.</div>' : ''}
       <div style="display:${ro ? 'none' : 'flex'};align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap">
         <button class="tbtn" style="min-height:32px;${st.maxStoreLevel > 0 ? '' : 'opacity:.5;cursor:not-allowed'}" ${st.maxStoreLevel > 0 ? '' : 'disabled'} onclick="openStoreSpellModal('${uid}')">+ Store a spell</button>
-        <span style="font-family:var(--font-ui);font-size:10px;color:var(--text3)">${room}</span>
+        <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3)">${room}</span>
       </div>
     </div>`;
 }
@@ -151,8 +151,8 @@ function openStoreSpellModal(uid) {
   document.getElementById('ss-store-overlay')?.remove();
   const ov = document.createElement('div'); ov.id = 'ss-store-overlay';
   ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px';
-  ov.innerHTML = `<div style="background:var(--bg2,#1d1a26);border:1px solid var(--border,#444);border-radius:10px;max-width:460px;width:100%;max-height:calc(92vh / var(--zoom, 1));max-height:calc(92dvh / var(--zoom, 1));overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--border2,#666) transparent;padding:16px;color:var(--text,#ddd);font-family:var(--font-ui,sans-serif);font-size:12px">
-    <div style="font-family:var(--font-label);letter-spacing:1px;font-size:13px;margin-bottom:4px">STORE A SPELL</div>
+  ov.innerHTML = `<div style="background:var(--bg2,#1d1a26);border:1px solid var(--border,#444);border-radius:10px;max-width:460px;width:100%;max-height:calc(92vh / var(--zoom, 1));max-height:calc(92dvh / var(--zoom, 1));overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--border2,#666) transparent;padding:16px;color:var(--text,#ddd);font-family:var(--font-ui,sans-serif);font-size:max(12px,var(--fmin,0px))">
+    <div style="font-family:var(--font-label);letter-spacing:1px;font-size:max(13px,var(--fmin,0px));margin-bottom:4px">STORE A SPELL</div>
     <div id="ss-sub" style="color:var(--text3);margin-bottom:12px;line-height:1.5"></div>
     <label style="display:block;margin-bottom:4px">Who cast it into the ${_ssE(st.rule.word || 'item')}?</label>
     <div id="ss-who" style="display:flex;gap:6px;margin-bottom:12px"></div>
@@ -204,7 +204,7 @@ function _ssRenderStoreList() {
     .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
   if (d.key && !list.some(s => s.key === d.key)) { d.key = null; d.level = null; }
   const box = ov.querySelector('#ss-list');
-  box.innerHTML = list.length ? list.slice(0, 250).map(s => `<div data-ss-key="${_ssE(s.key)}" style="padding:8px 10px;cursor:pointer;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:8px;font-size:13px;${d.key === s.key ? 'background:var(--bg3,rgba(255,255,255,.08));color:var(--accent)' : ''}"><span>${_ssE(s.name)}</span><span style="color:var(--text3);flex-shrink:0">level ${s.level}</span></div>`).join('')
+  box.innerHTML = list.length ? list.slice(0, 250).map(s => `<div data-ss-key="${_ssE(s.key)}" style="padding:8px 10px;cursor:pointer;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:8px;font-size:max(13px,var(--fmin,0px));${d.key === s.key ? 'background:var(--bg3,rgba(255,255,255,.08));color:var(--accent)' : ''}"><span>${_ssE(s.name)}</span><span style="color:var(--text3);flex-shrink:0">level ${s.level}</span></div>`).join('')
     : `<div style="padding:10px;color:var(--text3)">No spell of level ${st.rule.minSpellLevel}${st.maxStoreLevel > st.rule.minSpellLevel ? '-' + st.maxStoreLevel : ''} matches.</div>`;
   box.querySelectorAll('[data-ss-key]').forEach(n => n.onclick = () => {
     d.key = n.dataset.ssKey; d.level = SRD_SPELL_LIST.find(s => s.key === d.key)?.level || 1; _ssRenderStoreList();
@@ -319,7 +319,7 @@ window.spellStoringPdfText = spellStoringPdfText;
     if (!n || n.key !== key) return;
     const body = document.getElementById('spell-detail-body'); if (!body) return;
     const el = document.createElement('div'); el.id = 'ss-cast-note';
-    el.style.cssText = 'margin-bottom:12px;padding:8px 10px;border:1px solid var(--accent);border-radius:8px;font-family:var(--font-ui);font-size:12px;line-height:1.5';
+    el.style.cssText = 'margin-bottom:12px;padding:8px 10px;border:1px solid var(--accent);border-radius:8px;font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px));line-height:1.5';
     el.innerHTML = `<b style="color:var(--accent);letter-spacing:1px">VIA ${_ssE(n.itemName.toUpperCase())}</b> - ${_ssOrd(n.s.level)}-level slot${_ssStatLine(n.s) ? ' \u00b7 ' + _ssE(_ssStatLine(n.s)) : ''}. It has now left the item.`;
     body.insertBefore(el, body.firstChild);
   });

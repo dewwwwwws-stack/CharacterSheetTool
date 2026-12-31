@@ -182,28 +182,28 @@ rollASI4d6 = function () { _asiRolls = _srSaved().map(r => r || { dice: [], drop
   const st = document.createElement('style');
   st.textContent = `#asi-roll-display{display:block!important}#asi-modal #asi-array-chips{display:block!important}
 .sr-ways{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:3px;background:var(--bg3);border-radius:10px}
-.sr-ways button{min-height:38px;padding:4px 6px;border:0;border-radius:8px;background:none;color:var(--text2);font:inherit;font-size:13px;cursor:pointer}
+.sr-ways button{min-height:38px;padding:4px 6px;border:0;border-radius:8px;background:none;color:var(--text2);font:inherit;font-size:max(13px,var(--fmin,0px));cursor:pointer}
 .sr-ways button[aria-pressed=true]{background:var(--bg2);color:var(--text-hi);box-shadow:0 1px 3px rgba(0,0,0,.25)}
-.sr-go{display:flex;gap:8px;margin:12px 0}.sr-go .btn-primary{flex:1;min-height:46px;font-size:15px}.sr-go .tbtn{min-height:46px;padding:0 14px;font-size:13px}
+.sr-go{display:flex;gap:8px;margin:12px 0}.sr-go .btn-primary{flex:1;min-height:46px;font-size:max(15px,var(--fmin,0px))}.sr-go .tbtn{min-height:46px;padding:0 14px;font-size:max(13px,var(--fmin,0px))}
 #sr-tray{height:230px;margin:0 0 12px;border-radius:12px;background:var(--bg);box-shadow:inset 0 2px 10px rgba(0,0,0,.35),inset 0 0 0 1px var(--border)}#sr-tray[hidden]{display:none}
 .sr-cards,.sr-tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .sr-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 4px 8px;border:1px solid var(--border2);border-radius:12px;background:var(--bg2);transition:opacity .15s}
 #asi-array-chips .sr-card{padding-bottom:0}
 .sr-score{display:flex;flex-direction:column;align-items:center;width:100%;min-height:58px;justify-content:center;padding:8px 0 0;border:0;background:none;color:var(--text-hi);font:inherit;cursor:pointer}
-.sr-card b{font-size:26px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}.sr-score small{margin-top:4px;font-size:12px;color:var(--text2)}
+.sr-card b{font-size:26px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}.sr-score small{margin-top:4px;font-size:max(12px,var(--fmin,0px));color:var(--text2)}
 .sr-none{color:var(--text3);min-height:58px;justify-content:center;border-style:dashed;padding-bottom:0}.sr-air b{animation:srWait .7s ease-in-out infinite alternate}
 .sr-used{background:var(--bg3);border-color:var(--border)}.sr-used .sr-score{color:var(--text2)}.sr-used .sr-score small{color:var(--accent);font-weight:600}
 .sr-card.sr-held,.sr-tile.sr-held{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent);background:var(--accent-bg)}
-.sr-dice{display:flex;gap:3px;min-height:18px;align-items:center}.sr-dice em{font-size:11px;font-style:normal;color:var(--text3)}
+.sr-dice{display:flex;gap:3px;min-height:18px;align-items:center}.sr-dice em{font-size:max(11px,var(--fmin,0px));font-style:normal;color:var(--text3)}
 .sr-die{width:18px;height:18px}.sr-die rect{fill:var(--text);stroke:none}.sr-die circle{fill:var(--bg2)}.sr-die.off{opacity:.3}
-.sr-again{width:100%;min-height:26px;border:0;border-radius:8px;background:none;color:var(--text3);font-size:15px;line-height:1;cursor:pointer}.sr-again:hover{color:var(--accent);background:var(--bg3)}
+.sr-again{width:100%;min-height:26px;border:0;border-radius:8px;background:none;color:var(--text3);font-size:max(15px,var(--fmin,0px));line-height:1;cursor:pointer}.sr-again:hover{color:var(--accent);background:var(--bg3)}
 .sr-in{animation:srPop .26s cubic-bezier(.2,.9,.3,1.2)}.sr-type{width:calc(100% - 4px);margin-top:8px;min-height:44px;text-align:center;font-size:20px!important;font-weight:700}
-.sr-sum{margin:10px 0 0;font-size:13.5px;color:var(--text2)}.sr-sum b{color:var(--text-hi)}
-.sr-log{margin-top:8px;font-size:13px;color:var(--text2)}.sr-log summary{cursor:pointer;padding:8px 0;color:var(--text2)}.sr-log div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--border)}.sr-log em{font-style:normal;color:var(--text3);margin-left:6px}.sr-log .tbtn{min-height:34px;flex-shrink:0}
-.sr-say{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0 10px;font-size:13.5px;color:var(--text)}.sr-quick{display:flex;gap:6px;flex-wrap:wrap}.sr-quick .tbtn{min-height:34px;font-size:12.5px}
+.sr-sum{margin:10px 0 0;font-size:max(13.5px,var(--fmin,0px));color:var(--text2)}.sr-sum b{color:var(--text-hi)}
+.sr-log{margin-top:8px;font-size:max(13px,var(--fmin,0px));color:var(--text2)}.sr-log summary{cursor:pointer;padding:8px 0;color:var(--text2)}.sr-log div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--border)}.sr-log em{font-style:normal;color:var(--text3);margin-left:6px}.sr-log .tbtn{min-height:34px;flex-shrink:0}
+.sr-say{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0 10px;font-size:max(13.5px,var(--fmin,0px));color:var(--text)}.sr-quick{display:flex;gap:6px;flex-wrap:wrap}.sr-quick .tbtn{min-height:34px;font-size:max(12.5px,var(--fmin,0px))}
 .sr-tile{display:flex;flex-direction:column;align-items:center;gap:5px;min-height:104px;padding:10px 4px;border:1px dashed var(--border2);border-radius:12px;background:none;color:var(--text);font:inherit;cursor:pointer}
 div.sr-tile{cursor:default}.sr-tile:disabled{opacity:.55;cursor:default}.sr-tile.sr-has{border-style:solid;background:var(--bg3)}button.sr-tile:not(:disabled):hover,.sr-tile.sr-over{border-color:var(--accent)}.sr-tile.sr-over{background:var(--accent-bg)}
-.sr-ab{font-size:12.5px;color:var(--text2)}.sr-tile b{font-size:24px;line-height:1.1;color:var(--text-hi)}.sr-tile .sr-blank{color:var(--text3)}.sr-val{font-size:14px;color:var(--text2);text-align:center}.sr-val small{display:block;font-size:11px;color:var(--text3)}
+.sr-ab{font-size:max(12.5px,var(--fmin,0px));color:var(--text2)}.sr-tile b{font-size:24px;line-height:1.1;color:var(--text-hi)}.sr-tile .sr-blank{color:var(--text3)}.sr-val{font-size:max(14px,var(--fmin,0px));color:var(--text2);text-align:center}.sr-val small{display:block;font-size:max(11px,var(--fmin,0px));color:var(--text3)}
 .sr-step{display:flex;gap:4px;margin-top:2px}.sr-step button{width:38px;height:36px;border:1px solid var(--border2);border-radius:8px;background:var(--bg2);color:var(--text);font-size:18px;cursor:pointer}.sr-step button:disabled{opacity:.35;cursor:default}
 #asi-modal :is(.sr-ways button,.sr-score,.sr-tile,.sr-again,.sr-step button):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @keyframes srPop{from{transform:scale(.8);opacity:.2}}@keyframes srWait{from{opacity:.25}}

@@ -518,7 +518,7 @@ function _feDetailHtml(featName) {
   const key = _feKeyOf(featName); const d = key && FEAT_ENGINE[key];
   if (!d) return '';
   const st = _featDetailState;
-  const lab = t => `<div style="font-family:var(--font-ui);font-size:10px;color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">${t}</div>`;
+  const lab = t => `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">${t}</div>`;
   let h = '';
   if ((d.spells || []).length) {
     const lv = getLevel();
@@ -526,8 +526,8 @@ function _feDetailHtml(featName) {
     h += `<div style="margin-bottom:14px">${lab('Spells Granted')}` + d.spells.map(s => {
       const sp = SRD_SPELL_LIST.find(x => x.key === s.k); const ok = lv >= (s.lv || 1);
       return `<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:${ok ? 'var(--gold-faint)' : 'var(--bg3)'};border:1px solid ${ok ? 'var(--gold)' : 'var(--border)'};border-radius:var(--radius);margin-bottom:6px">
-        <span style="font-family:var(--font-ui);font-size:12px;color:${ok ? 'var(--gold)' : 'var(--text3)'}">${sp?.name || s.k}</span>
-        <span style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin-left:auto">${(s.lv || 1) > 1 ? `At character level ${s.lv}${ok ? '' : ' (not yet)'} · ` : ''}${how[s.how] || ''}</span></div>`;
+        <span style="font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px));color:${ok ? 'var(--gold)' : 'var(--text3)'}">${sp?.name || s.k}</span>
+        <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-left:auto">${(s.lv || 1) > 1 ? `At character level ${s.lv}${ok ? '' : ' (not yet)'} · ` : ''}${how[s.how] || ''}</span></div>`;
     }).join('') + `</div>`;
   }
   if (d.sab === 'choice') {
@@ -540,7 +540,7 @@ function _feDetailHtml(featName) {
     const n = _fePickCount(p);
     const opts = _feChoiceOptions(p, st);
     h += `<div style="margin-bottom:14px">${lab(p.label + (n > 1 ? ` (choose ${n})` : '') + (p.optional ? ' · optional' : ''))}`;
-    if (!opts) { h += `<div style="font-family:var(--font-ui);font-size:11px;color:var(--text3)">Choose the option above first.</div></div>`; return; }
+    if (!opts) { h += `<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3)">Choose the option above first.</div></div>`; return; }
     for (let i = 0; i < n; i++) {
       const v = picks[i] || '';
       h += `<select class="info-input" style="width:100%;margin-bottom:6px" onchange="_feSetPick('${p.id}',${i},this.value)"><option value="">- Choose -</option>` +

@@ -39,7 +39,7 @@ function _bgFeatResolved(raw) {
 function _bgFeatChoiceButtons(slot) {
   const o = _bgFeatOpts(slot.locked) || [];
   const esc = s => String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-  return o.map(n => `<button class="tbtn" style="font-size:11px;padding:4px 10px" onclick="chooseDualOriginFeat('${slot.id}','${esc(n)}','${esc(slot.locked)}')"><span style="color:var(--gold)">${n}</span>${n === o._rec ? '<span style="font-size:9px;color:var(--text3);margin-left:4px">(recommended)</span>' : ''}</button>`).join('');
+  return o.map(n => `<button class="tbtn" style="font-size:max(11px,var(--fmin,0px));padding:4px 10px" onclick="chooseDualOriginFeat('${slot.id}','${esc(n)}','${esc(slot.locked)}')"><span style="color:var(--gold)">${n}</span>${n === o._rec ? '<span style="font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-left:4px">(recommended)</span>' : ''}</button>`).join('');
 }
 // A stored pick that isn't one of the options (left over from before) is cleared.
 function _bgFeatSanitise() {
@@ -182,7 +182,7 @@ function _bgToolSelect(text) {
   const opts = getToolProfCategories()[cat] || [];
   const cur = _bgToolPicks()[text] || '';
   const esc = s => String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
-  return `<span>${text}: <select class="choice-input" style="font-size:11px;padding:1px 4px;width:auto;max-width:100%;display:inline-block" onchange="_bgChooseTool('${esc(text)}',this.value)">`
+  return `<span>${text}: <select class="choice-input" style="font-size:max(11px,var(--fmin,0px));padding:1px 4px;width:auto;max-width:100%;display:inline-block" onchange="_bgChooseTool('${esc(text)}',this.value)">`
     + `<option value="">- choose -</option>` + opts.map(o => `<option value="${o.replace(/"/g, '&quot;')}" ${o === cur ? 'selected' : ''}>${o}</option>`).join('') + `</select></span>`;
 }
 // Tools line of the Background panel.
@@ -195,7 +195,7 @@ function _bgPendingToolHtml() {
   const pend = currentChar._pendingToolChoices || [];
   if (!pend.length) return '';
   const parts = pend.map(p => (p._fromBg && _bgToolCat(p.text)) ? _bgToolSelect(p.text) : p.text);
-  return `<div style="color:var(--gold);padding:4px 0;font-family:var(--font-ui);font-size:10px">⚠ Pending choice: ${parts.join(', ')}</div>`;
+  return `<div style="color:var(--gold);padding:4px 0;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px))">⚠ Pending choice: ${parts.join(', ')}</div>`;
 }
 (function () {
   const _orig = applyBackgroundDefaults;

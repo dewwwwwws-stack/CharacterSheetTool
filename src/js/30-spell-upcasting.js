@@ -115,7 +115,7 @@ function _suDetailLine(sp, lv) {
   if (m?.heal) { const _mt = m.heal.mod ? ' + your spellcasting modifier' : ''; parts.push(`heals ${typeof srdHealText === 'function' ? srdHealText(m.heal, _mt) : m.heal.n + 'd' + m.heal.die + _mt}`); }
   _suNotes(sp, lv).forEach(n => parts.push(n));
   if (!parts.length) return '';
-  return `<div class="su-cast-line" style="background:var(--bg3);border:1px solid var(--accent);border-radius:var(--radius);padding:6px 10px;margin-bottom:10px;font-family:var(--font-body);font-size:13px;color:var(--text)"><b style="color:var(--accent)">Cast at level ${lv}:</b> ${parts.join(' · ').replace(/</g, '&lt;')}</div>`;
+  return `<div class="su-cast-line" style="background:var(--bg3);border:1px solid var(--accent);border-radius:var(--radius);padding:6px 10px;margin-bottom:10px;font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text)"><b style="color:var(--accent)">Cast at level ${lv}:</b> ${parts.join(' · ').replace(/</g, '&lt;')}</div>`;
 }
 (function () {
   if (typeof renderSpellDetailBody !== 'function') return;

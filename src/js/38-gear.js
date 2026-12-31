@@ -179,18 +179,18 @@ function _gearRowHtml(r, containerPicker) {
   return `
     <div class="inv-row" data-kind="gear" data-idx="${i}" style="display:flex;align-items:center;gap:6px;padding:5px 8px;background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:var(--radius);cursor:pointer"
       onclick="openGearWindow(${i})" onmouseover="this.style.background='rgba(255,255,255,.06)'" onmouseout="this.style.background='rgba(255,255,255,.02)'">
-      <span onpointerdown="startInventoryDrag(event,'gear',${i})" onclick="event.stopPropagation()" style="cursor:grab;color:var(--text3);font-size:14px;flex-shrink:0;padding:0 2px;touch-action:none" title="Drag to reorder">⠿</span>
+      <span onpointerdown="startInventoryDrag(event,'gear',${i})" onclick="event.stopPropagation()" style="cursor:grab;color:var(--text3);font-size:max(14px,var(--fmin,0px));flex-shrink:0;padding:0 2px;touch-action:none" title="Drag to reorder">⠿</span>
       ${typeof itemThumbImg === 'function' ? itemThumbImg(row.key, 30) : ''}
-      <span style="font-family:var(--font-ui);font-size:8px;font-weight:700;color:var(--text3);border:1px solid var(--text3);border-radius:3px;padding:1px 4px;flex-shrink:0;letter-spacing:.3px">GEAR</span>
-      <input type="number" min="1" value="${row.qty || 1}" onclick="event.stopPropagation()" style="width:34px;text-align:center;background:var(--bg2);border:1px solid var(--border);border-radius:3px;padding:2px;color:var(--text);font-size:11px;flex-shrink:0"
+      <span style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));font-weight:700;color:var(--text3);border:1px solid var(--text3);border-radius:3px;padding:1px 4px;flex-shrink:0;letter-spacing:.3px">GEAR</span>
+      <input type="number" min="1" value="${row.qty || 1}" onclick="event.stopPropagation()" style="width:34px;text-align:center;background:var(--bg2);border:1px solid var(--border);border-radius:3px;padding:2px;color:var(--text);font-size:max(11px,var(--fmin,0px));flex-shrink:0"
         oninput="currentChar.equipment[${i}].qty=parseInt(this.value)||1;debouncedSave()" onchange="renderUnifiedInventory()"/>
       <div class="inv-row-name" style="flex:1;min-width:0;overflow:hidden">
-        <div style="font-family:var(--font-body);font-size:12px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${_gE(gearRowName(row))}</div>
-        ${sub.length || r.containerUid ? `<div style="font-family:var(--font-ui);font-size:9px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${[...sub.map(_gE), r.containerUid && typeof containerBadge === 'function' ? containerBadge(r.containerUid) : ''].filter(Boolean).join(' · ')}</div>` : ''}
+        <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${_gE(gearRowName(row))}</div>
+        ${sub.length || r.containerUid ? `<div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${[...sub.map(_gE), r.containerUid && typeof containerBadge === 'function' ? containerBadge(r.containerUid) : ''].filter(Boolean).join(' · ')}</div>` : ''}
       </div>
-      ${row.weight ? `<span style="font-family:var(--font-ui);font-size:9px;color:var(--text3);flex-shrink:0" title="Weight of one">${_gE(row.weight)}</span>` : ''}
+      ${row.weight ? `<span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);flex-shrink:0" title="Weight of one">${_gE(row.weight)}</span>` : ''}
       <span onclick="event.stopPropagation()">${containerPicker ? containerPicker('gear', i, r.containerUid) : ''}</span>
-      <button class="tbtn" style="font-size:9px;padding:1px 5px;flex-shrink:0" onclick="event.stopPropagation();openGiveItemModal('equipment',${i})" title="Give to a party member">🎁</button>
+      <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:1px 5px;flex-shrink:0" onclick="event.stopPropagation();openGiveItemModal('equipment',${i})" title="Give to a party member">🎁</button>
       <button class="sp-del-btn" style="opacity:1;flex-shrink:0" onclick="event.stopPropagation();removeEquipItem(${i})">✕</button>
     </div>`;
 }
@@ -221,12 +221,12 @@ function _gearWindowHtml(g, row, idx) {
   const fx = gearFx(g.key), parts = [];
   if (fx.acts?.length || fx.uses || fx.use || fx.notes?.length || row) {
     parts.push(`<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border)"><div class="field-label" style="margin-bottom:4px">On the sheet</div>`);
-    (fx.acts || []).forEach(a => parts.push(`<div style="font-family:var(--font-ui);font-size:11px;color:var(--text2);line-height:1.6">${_gE([a.time === 'Attack' ? 'Attack (in place of one attack)' : a.time, a.range, a.area].filter(Boolean).join(' · '))}: ${_gE(gearActText(a))}</div>`));
-    if (fx.acts?.length) parts.push(`<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3)">Shown on the Attacks panel while you carry it.</div>`);
-    if (fx.uses) parts.push(`<div style="font-family:var(--font-ui);font-size:11px;color:var(--text2);margin-top:4px">${fx.uses.max} uses each, tracked on the Resources panel</div>`);
-    if (fx.notes?.length) parts.push(`<div style="font-family:var(--font-ui);font-size:11px;color:var(--text2);line-height:1.5;margin-top:6px"><span style="color:var(--text3)">Not automatic:</span><ul style="margin:2px 0 0 16px;padding:0">${fx.notes.map(n => `<li>${_gE(n)}</li>`).join('')}</ul></div>`);
+    (fx.acts || []).forEach(a => parts.push(`<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text2);line-height:1.6">${_gE([a.time === 'Attack' ? 'Attack (in place of one attack)' : a.time, a.range, a.area].filter(Boolean).join(' · '))}: ${_gE(gearActText(a))}</div>`));
+    if (fx.acts?.length) parts.push(`<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3)">Shown on the Attacks panel while you carry it.</div>`);
+    if (fx.uses) parts.push(`<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text2);margin-top:4px">${fx.uses.max} uses each, tracked on the Resources panel</div>`);
+    if (fx.notes?.length) parts.push(`<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text2);line-height:1.5;margin-top:6px"><span style="color:var(--text3)">Not automatic:</span><ul style="margin:2px 0 0 16px;padding:0">${fx.notes.map(n => `<li>${_gE(n)}</li>`).join('')}</ul></div>`);
     if (row && idx != null) {
-      if (fx.use) parts.push(`<button class="tbtn" style="margin-top:6px;font-size:11px;color:var(--accent);border-color:var(--accent)" onclick="useGear(${idx})">✦ Use one (${row.qty || 1} left)</button>`);
+      if (fx.use) parts.push(`<button class="tbtn" style="margin-top:6px;font-size:max(11px,var(--fmin,0px));color:var(--accent);border-color:var(--accent)" onclick="useGear(${idx})">✦ Use one (${row.qty || 1} left)</button>`);
       parts.push(`<div style="display:flex;flex-direction:column;gap:6px;margin-top:10px">
         <label class="field-label" style="margin:0">Your name for it <span style="color:var(--text3);text-transform:none;letter-spacing:0">(optional)</span></label>
         <input class="info-input" id="gear-win-name" value="${_gE(row.customName || '')}" placeholder="${_gE(g.name)}" onchange="setGearCustom(${idx},'customName',this.value)"/>
@@ -354,7 +354,7 @@ if (typeof renderAttacksPanel === 'function') {
       });
       if (!rows.length) return r;
       const sep = document.createElement('div');
-      sep.style.cssText = 'font-family:var(--font-ui);font-size:9px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:2px';
+      sep.style.cssText = 'font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin:10px 0 4px;border-bottom:1px solid var(--border);padding-bottom:2px';
       sep.textContent = 'Gear';
       body.appendChild(sep);
       rows.forEach(({ row, idx, a }) => {
@@ -367,12 +367,12 @@ if (typeof renderAttacksPanel === 'function') {
         el.title = 'Click for the item';
         el.addEventListener('click', () => openGearWindow(idx));
         el.innerHTML = `
-          <div><div class="attack-name">${_gE(gearRowName(row))}${(row.qty || 1) > 1 ? ` <span style="color:var(--text3);font-size:10px">×${row.qty}</span>` : ''}</div>
+          <div><div class="attack-name">${_gE(gearRowName(row))}${(row.qty || 1) > 1 ? ` <span style="color:var(--text3);font-size:max(10px,var(--fmin,0px))">×${row.qty}</span>` : ''}</div>
             <div class="attack-sub">${_gE([a.time === 'Attack' ? 'Attack (replaces one)' : a.time, a.range, a.area].filter(Boolean).join(' · '))}</div></div>
-          <div style="font-family:var(--font-body);font-size:11px;color:var(--text2);padding:0 12px;line-height:1.4">${_gE([a.cond?.join(', '), a.half ? 'half on a success' : '', a.note].filter(Boolean).join(' · '))}</div>
+          <div style="font-family:var(--font-body);font-size:max(11px,var(--fmin,0px));color:var(--text2);padding:0 12px;line-height:1.4">${_gE([a.cond?.join(', '), a.half ? 'half on a success' : '', a.note].filter(Boolean).join(' · '))}</div>
           <div style="text-align:center"><div class="attack-stat">${stat}</div><div class="attack-stat-label">${lab || '&nbsp;'}</div></div>
-          <div style="text-align:center"><div class="attack-stat" style="font-size:11px">${_gE(a.dmg || '-')}</div><div class="attack-stat-label">Damage</div></div>
-          <div>${fx.use ? `<button class="tbtn" style="font-size:9px;padding:2px 6px" onclick="event.stopPropagation();useGear(${idx})" title="Use one">Use</button>` : ''}</div>`;
+          <div style="text-align:center"><div class="attack-stat" style="font-size:max(11px,var(--fmin,0px))">${_gE(a.dmg || '-')}</div><div class="attack-stat-label">Damage</div></div>
+          <div>${fx.use ? `<button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:2px 6px" onclick="event.stopPropagation();useGear(${idx})" title="Use one">Use</button>` : ''}</div>`;
         body.appendChild(el);
       });
     } catch (e) { console.warn('[gear] attacks', e); }
@@ -404,11 +404,11 @@ function dmOpenGearEditor(key) {
       </div>
       <label class="field-label">Text</label><textarea class="info-input" id="dge-desc" rows="7">${_gE(d.desc || '')}</textarea>
       <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-        <label style="font-family:var(--font-ui);font-size:11px"><input type="checkbox" id="dge-use" ${d.use ? 'checked' : ''}/> Used up when used (Use button takes one off)</label>
-        <label style="font-family:var(--font-ui);font-size:11px">Uses each <input class="info-input" id="dge-uses" type="number" min="0" style="width:60px;display:inline-block" value="${d.uses?.max || ''}"/></label>
+        <label style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px))"><input type="checkbox" id="dge-use" ${d.use ? 'checked' : ''}/> Used up when used (Use button takes one off)</label>
+        <label style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px))">Uses each <input class="info-input" id="dge-uses" type="number" min="0" style="width:60px;display:inline-block" value="${d.uses?.max || ''}"/></label>
       </div>
       <label class="field-label">Not automatic (one per line)</label><textarea class="info-input" id="dge-notes" rows="3">${_gE((d.notes || []).join('\n'))}</textarea>
-      <div id="dge-status" style="font-family:var(--font-ui);font-size:11px;color:var(--text3)"></div>
+      <div id="dge-status" style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3)"></div>
       <div style="display:flex;gap:8px;justify-content:flex-end">
         ${g && _dmGear[key] ? `<button class="tbtn" style="color:var(--red);border-color:var(--red)" onclick="dmDeleteGear('${_gE(key)}')">${_gearBook[key] ? 'Revert to book' : 'Delete'}</button>` : ''}
         <button class="tbtn" style="color:var(--accent);border-color:var(--accent)" onclick="dmSaveGear(${g ? `'${_gE(key)}'` : 'null'})">Save</button>
@@ -450,13 +450,13 @@ if (typeof renderGearBrowser === 'function') {
     try {
       const top = document.getElementById('gear-browser-custom-btn');
       let nb = document.getElementById('gear-browser-dm-new');
-      if (isDM && top && !nb) top.insertAdjacentHTML('afterend', `<button id="gear-browser-dm-new" class="tbtn" style="font-size:11px;padding:6px 10px;margin-left:6px;color:var(--accent);border-color:var(--accent)" onclick="dmOpenGearEditor()">＋ New gear (DM)</button>`);
+      if (isDM && top && !nb) top.insertAdjacentHTML('afterend', `<button id="gear-browser-dm-new" class="tbtn" style="font-size:max(11px,var(--fmin,0px));padding:6px 10px;margin-left:6px;color:var(--accent);border-color:var(--accent)" onclick="dmOpenGearEditor()">＋ New gear (DM)</button>`);
       if (!isDM && nb) nb.remove();
       if (isDM) document.querySelectorAll('#gear-browser-list > div').forEach(el => {
         if (el.querySelector('.gear-dm-edit')) return;
         const m = /addGearFromCatalog\('([^']+)'\)|replaceGearRowFromCatalog\('([^']+)'\)/.exec(el.innerHTML); const k = m && (m[1] || m[2]); if (!k) return;
-        el.insertAdjacentHTML('beforeend', `<span class="gear-dm-edit" style="font-size:12px;color:var(--text3);cursor:pointer;padding:2px 6px" title="Edit (DM)" onclick="event.stopPropagation();dmOpenGearEditor('${k}')">✎</span>`);
-        if (gearDef(k)?._dmGear) el.querySelector('div').insertAdjacentHTML('beforeend', '<div style="font-family:var(--font-ui);font-size:8px;color:var(--accent)">DM</div>');
+        el.insertAdjacentHTML('beforeend', `<span class="gear-dm-edit" style="font-size:max(12px,var(--fmin,0px));color:var(--text3);cursor:pointer;padding:2px 6px" title="Edit (DM)" onclick="event.stopPropagation();dmOpenGearEditor('${k}')">✎</span>`);
+        if (gearDef(k)?._dmGear) el.querySelector('div').insertAdjacentHTML('beforeend', '<div style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:var(--accent)">DM</div>');
       });
     } catch (e) {}
     return r;

@@ -99,19 +99,19 @@ if (typeof renderActiveEffects === 'function') {
       const rows = T.map(d => {
         const on = !!S[d.key]?.on, f = d.f();
         return `<div style="border:1px solid ${on ? 'var(--accent)' : 'var(--border)'};border-radius:var(--radius);padding:6px 8px;margin-bottom:6px;background:var(--bg3)">
-          <div style="display:flex;align-items:center;gap:6px"><span style="font-family:var(--font-body);font-size:13px;color:${on ? 'var(--accent)' : 'var(--text)'};font-weight:600">${E(d.name)}</span>
-          <span style="font-family:var(--font-ui);font-size:10px;color:var(--text3)">${E(d.cost || '')}</span>
-          <button class="tbtn" style="margin-left:auto;font-size:9px;padding:1px 8px${on ? ';color:var(--red);border-color:var(--red)' : ''}" onclick="setFeatureEffect('${d.key}', ${!on})">${on ? 'End' : 'Activate'}</button></div>
-          <div style="font-family:var(--font-body);font-size:12px;color:var(--text2);line-height:1.5;margin-top:3px">${(f.lines || []).map(E).join(' · ')}</div></div>`;
+          <div style="display:flex;align-items:center;gap:6px"><span style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:${on ? 'var(--accent)' : 'var(--text)'};font-weight:600">${E(d.name)}</span>
+          <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3)">${E(d.cost || '')}</span>
+          <button class="tbtn" style="margin-left:auto;font-size:max(9px,var(--fmin,0px));padding:1px 8px${on ? ';color:var(--red);border-color:var(--red)' : ''}" onclick="setFeatureEffect('${d.key}', ${!on})">${on ? 'End' : 'Activate'}</button></div>
+          <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);line-height:1.5;margin-top:3px">${(f.lines || []).map(E).join(' · ')}</div></div>`;
       });
       if (_sfeHasBlessing()) rows.push(`<div style="border:1px solid var(--border);border-radius:var(--radius);padding:6px 8px;margin-bottom:6px;background:var(--bg3)">
-          <div style="display:flex;align-items:center;gap:6px"><span style="font-family:var(--font-body);font-size:13px;color:var(--text);font-weight:600">Dark One's Blessing</span>
-          <span style="font-family:var(--font-ui);font-size:10px;color:var(--text3)">when an enemy drops to 0 HP</span>
-          <button class="tbtn" style="margin-left:auto;font-size:9px;padding:1px 8px" onclick="useDarkOnesBlessing()">+${darkOnesBlessingAmount()} Temp HP</button></div></div>`);
-      I.forEach(d => rows.push(`<div style="padding:4px 2px;font-family:var(--font-body);font-size:12px;color:var(--text2);line-height:1.5"><b style="color:var(--text)">${E(d.name)}</b> · ${E(d.text())}</div>`));
+          <div style="display:flex;align-items:center;gap:6px"><span style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text);font-weight:600">Dark One's Blessing</span>
+          <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3)">when an enemy drops to 0 HP</span>
+          <button class="tbtn" style="margin-left:auto;font-size:max(9px,var(--fmin,0px));padding:1px 8px" onclick="useDarkOnesBlessing()">+${darkOnesBlessingAmount()} Temp HP</button></div></div>`);
+      I.forEach(d => rows.push(`<div style="padding:4px 2px;font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2);line-height:1.5"><b style="color:var(--text)">${E(d.name)}</b> · ${E(d.text())}</div>`));
       panel.style.display = '';
       (document.getElementById('sfx-box') || strip).insertAdjacentHTML('afterend', `<div id="sfe-box" style="margin-top:8px;border-top:1px solid var(--border);padding-top:8px">
-        <div style="font-family:var(--font-ui);font-size:9px;font-weight:600;letter-spacing:.5px;color:var(--text3);text-transform:uppercase;margin-bottom:6px">Class features</div>${rows.join('')}</div>`);
+        <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:.5px;color:var(--text3);text-transform:uppercase;margin-bottom:6px">Class features</div>${rows.join('')}</div>`);
     } catch (e) {}
     return r;
   };

@@ -97,13 +97,13 @@ function openScrollScribe(uid, mode = 'save', opts = {}) {
   document.getElementById('sc-overlay')?.remove();
   const ov = document.createElement('div'); ov.id = 'sc-overlay';
   ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px';
-  ov.innerHTML = `<div style="background:var(--bg2,#1d1a26);border:1px solid var(--border,#444);border-radius:10px;max-width:480px;width:100%;max-height:calc(92vh / var(--zoom, 1));max-height:calc(92dvh / var(--zoom, 1));overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;padding:16px;color:var(--text,#ddd);font-family:var(--font-ui,sans-serif);font-size:12px">
-    <div style="font-family:var(--font-label);letter-spacing:1px;font-size:13px;margin-bottom:4px">WHICH SPELL IS ON THIS SCROLL?</div>
+  ov.innerHTML = `<div style="background:var(--bg2,#1d1a26);border:1px solid var(--border,#444);border-radius:10px;max-width:480px;width:100%;max-height:calc(92vh / var(--zoom, 1));max-height:calc(92dvh / var(--zoom, 1));overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;padding:16px;color:var(--text,#ddd);font-family:var(--font-ui,sans-serif);font-size:max(12px,var(--fmin,0px))">
+    <div style="font-family:var(--font-label);letter-spacing:1px;font-size:max(13px,var(--fmin,0px));margin-bottom:4px">WHICH SPELL IS ON THIS SCROLL?</div>
     <div id="sc-sub" style="color:var(--text3);margin-bottom:12px;line-height:1.5"></div>
     <input id="sc-q" class="info-input" placeholder="Search spells..." autocomplete="off" style="width:100%;font-size:16px;margin-bottom:6px"/>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px">
       <label id="sc-mine-row" style="display:${casts ? 'flex' : 'none'};align-items:center;gap:6px;color:var(--text2)"><input type="checkbox" id="sc-mine" style="width:18px;height:18px"/> Only spells on ${who ? _scE(who) + '’s' : 'my'} class lists</label>
-      <select id="sc-lvf" class="info-input" style="margin-left:auto;font-size:14px;padding:4px 8px;${fixed != null ? 'display:none' : ''}"><option value="">Any level</option><option value="0">Cantrips</option>${[1,2,3,4,5,6,7,8,9].map(l => `<option value="${l}">Level ${l}</option>`).join('')}</select>
+      <select id="sc-lvf" class="info-input" style="margin-left:auto;font-size:max(14px,var(--fmin,0px));padding:4px 8px;${fixed != null ? 'display:none' : ''}"><option value="">Any level</option><option value="0">Cantrips</option>${[1,2,3,4,5,6,7,8,9].map(l => `<option value="${l}">Level ${l}</option>`).join('')}</select>
     </div>
     <div id="sc-list" style="max-height:200px;overflow-y:auto;overflow-x:hidden;border:1px solid var(--border);border-radius:6px;margin-bottom:12px;scrollbar-width:thin"></div>
     <div id="sc-detail"></div>
@@ -138,7 +138,7 @@ function _scRenderList() {
       && (!q || s.name.toLowerCase().includes(q)))
     .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
   const box = ov.querySelector('#sc-list');
-  box.innerHTML = list.length ? list.slice(0, 700).map(s => `<div data-sc-key="${_scE(s.key)}" style="padding:8px 10px;cursor:pointer;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:8px;font-size:13px;${d.key === s.key ? 'background:var(--bg3);color:var(--accent)' : ''}"><span>${_scE(s.name)}</span><span style="color:var(--text3);flex-shrink:0">${s.level === 0 ? 'cantrip' : 'level ' + s.level} · ${_scE(s.school || '')}</span></div>`).join('')
+  box.innerHTML = list.length ? list.slice(0, 700).map(s => `<div data-sc-key="${_scE(s.key)}" style="padding:8px 10px;cursor:pointer;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:8px;font-size:max(13px,var(--fmin,0px));${d.key === s.key ? 'background:var(--bg3);color:var(--accent)' : ''}"><span>${_scE(s.name)}</span><span style="color:var(--text3);flex-shrink:0">${s.level === 0 ? 'cantrip' : 'level ' + s.level} · ${_scE(s.school || '')}</span></div>`).join('')
     : '<div style="padding:10px;color:var(--text3)">No spell matches.</div>';
   box.querySelectorAll('[data-sc-key]').forEach(n => n.onclick = () => {
     d.key = n.dataset.scKey; const sp = SRD_SPELL_LIST.find(s => s.key === d.key);
@@ -164,7 +164,7 @@ function _scRenderDetail() {
     ${levels.length > 1 ? `<label style="display:block;margin-bottom:4px">Scroll level</label>
       <select id="sc-level" class="info-input" style="width:100%;font-size:16px;margin-bottom:10px">${levels.map(l => `<option value="${l}" ${l === d.level ? 'selected' : ''}>${_scOrd(l)} level${l > sp.level ? ' (cast at a higher level)' : ''}</option>`).join('')}</select>` : ''}
     <div style="padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg3);line-height:1.6">
-      <div style="font-size:14px;font-weight:700;color:${(typeof RARITY_COLOURS !== 'undefined' && RARITY_COLOURS[rar]) || 'var(--text)'}">${_scE(nm)}</div>
+      <div style="font-size:max(14px,var(--fmin,0px));font-weight:700;color:${(typeof RARITY_COLOURS !== 'undefined' && RARITY_COLOURS[rar]) || 'var(--text)'}">${_scE(nm)}</div>
       <div style="color:var(--text2)">${_scE(rar)}${n.dc != null ? ` · save DC <b>${n.dc}</b> · <b>+${n.atk}</b> to hit` : ''}</div>
       ${onList === false ? `<div style="color:var(--amber)">Not on ${d.who ? _scE(d.who) + '’s' : 'your'} class spell lists - ${d.who ? 'they' : 'you'} can’t read it without a feature that allows it.</div>` : ''}
       ${onList !== false && tooHigh && n.checkDc ? `<div style="color:var(--amber)">Higher than you can cast: reading it needs a DC ${n.checkDc} spellcasting ability check.</div>` : ''}
@@ -250,8 +250,8 @@ function openScrollCopy(uid) {
   document.getElementById('sc-copy-overlay')?.remove();
   const ov = document.createElement('div'); ov.id = 'sc-copy-overlay';
   ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:12px';
-  ov.innerHTML = `<div style="background:var(--bg2,#1d1a26);border:1px solid var(--border,#444);border-radius:10px;max-width:440px;width:100%;max-height:calc(92dvh / var(--zoom, 1));overflow-y:auto;padding:16px;color:var(--text,#ddd);font-family:var(--font-ui,sans-serif);font-size:13px;line-height:1.55">
-    <div style="font-family:var(--font-label);letter-spacing:1px;font-size:13px;margin-bottom:8px">COPY INTO YOUR SPELLBOOK</div>
+  ov.innerHTML = `<div style="background:var(--bg2,#1d1a26);border:1px solid var(--border,#444);border-radius:10px;max-width:440px;width:100%;max-height:calc(92dvh / var(--zoom, 1));overflow-y:auto;padding:16px;color:var(--text,#ddd);font-family:var(--font-ui,sans-serif);font-size:max(13px,var(--fmin,0px));line-height:1.55">
+    <div style="font-family:var(--font-label);letter-spacing:1px;font-size:max(13px,var(--fmin,0px));margin-bottom:8px">COPY INTO YOUR SPELLBOOK</div>
     <div style="margin-bottom:10px"><b>${_scE(i.spell.name)}</b> <span style="color:var(--text3)">· level ${i.spell.level} Wizard spell</span></div>
     <div style="padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg3);margin-bottom:10px">
       <div>Transcription: <b>${ci.hours} hours</b> and <b>${ci.gp} GP</b>.</div>
@@ -293,15 +293,15 @@ window.openScrollCopy = openScrollCopy;
 // ── shared markup ──────────────────────────────────────────────────────
 function _scRowHtml(i, opts = {}) {
   const ro = !!window._previewMode, uid = _scJs(i.item._uid);
-  const warn = i.onList === false ? '<div style="font-size:10px;color:var(--amber)">Not on your class spell lists</div>'
-    : (i.tooHigh && i.checkDc ? `<div style="font-size:10px;color:var(--amber)">Higher than you can cast · DC ${i.checkDc} check to read</div>` : '');
+  const warn = i.onList === false ? '<div style="font-size:max(10px,var(--fmin,0px));color:var(--amber)">Not on your class spell lists</div>'
+    : (i.tooHigh && i.checkDc ? `<div style="font-size:max(10px,var(--fmin,0px));color:var(--amber)">Higher than you can cast · DC ${i.checkDc} check to read</div>` : '');
   return `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;${opts.first ? '' : 'border-top:1px solid var(--border)'}">
     <div style="flex:1;min-width:0;font-family:var(--font-ui)">
-      <span onclick="openSpellDetailModal('${_scJs(i.spell.key)}','${_scJs(i.spell.name)}')" style="cursor:pointer;font-family:var(--font-body);font-size:13px;color:var(--text);text-decoration:underline dotted;text-underline-offset:3px">${_scE(i.spell.name)}</span>
-      <span style="font-size:10px;color:var(--gold);margin-left:4px">${_scLvLabel(i.level)}${i.qty > 1 ? ' · ×' + i.qty : ''}</span>
-      <div style="font-size:10px;color:var(--text3);line-height:1.5">${_scE(_scStat(i))}${i.spell.time ? ' · ' + _scE(_scTime(i.spell.time)) : ''}</div>${warn}
+      <span onclick="openSpellDetailModal('${_scJs(i.spell.key)}','${_scJs(i.spell.name)}')" style="cursor:pointer;font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text);text-decoration:underline dotted;text-underline-offset:3px">${_scE(i.spell.name)}</span>
+      <span style="font-size:max(10px,var(--fmin,0px));color:var(--gold);margin-left:4px">${_scLvLabel(i.level)}${i.qty > 1 ? ' · ×' + i.qty : ''}</span>
+      <div style="font-size:max(10px,var(--fmin,0px));color:var(--text3);line-height:1.5">${_scE(_scStat(i))}${i.spell.time ? ' · ' + _scE(_scTime(i.spell.time)) : ''}</div>${warn}
     </div>
-    ${ro ? '' : (() => { const ci = scrollCopyInfo(i); return ci && !ci.inBook ? `<button class="tbtn" style="min-height:32px;${ci.canPrepare ? '' : 'opacity:.5'}" title="${ci.canPrepare ? 'Copy this spell into your spellbook' : 'You can\u2019t prepare spells of this level yet'}" onclick="openScrollCopy('${uid}')">Copy to book</button>` : ci && ci.inBook ? '<span style="font-family:var(--font-ui);font-size:10px;color:var(--text3)">in your spellbook</span>' : ''; })()}
+    ${ro ? '' : (() => { const ci = scrollCopyInfo(i); return ci && !ci.inBook ? `<button class="tbtn" style="min-height:32px;${ci.canPrepare ? '' : 'opacity:.5'}" title="${ci.canPrepare ? 'Copy this spell into your spellbook' : 'You can\u2019t prepare spells of this level yet'}" onclick="openScrollCopy('${uid}')">Copy to book</button>` : ci && ci.inBook ? '<span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3)">in your spellbook</span>' : ''; })()}
     ${ro ? '' : `<button class="tbtn" style="min-height:32px;color:var(--accent);border-color:var(--accent)" onclick="readSpellScroll('${uid}')">Read</button>`}
   </div>`;
 }
@@ -322,7 +322,7 @@ function renderScrollsSpellPanel() {
     anchor.insertAdjacentElement('afterend', el);
   }
   list.sort((a, b) => a.level - b.level || a.spell.name.localeCompare(b.spell.name));
-  el.innerHTML = `<div style="font-family:var(--font-label);letter-spacing:1px;font-size:11px;margin-bottom:4px">Spell Scrolls <span style="color:var(--text3);letter-spacing:0;font-family:var(--font-ui)">· the scroll's own save DC and attack bonus · used up when read</span></div>`
+  el.innerHTML = `<div style="font-family:var(--font-label);letter-spacing:1px;font-size:max(11px,var(--fmin,0px));margin-bottom:4px">Spell Scrolls <span style="color:var(--text3);letter-spacing:0;font-family:var(--font-ui)">· the scroll's own save DC and attack bonus · used up when read</span></div>`
     + list.map((i, n) => _scRowHtml(i, { first: n === 0 })).join('');
 }
 window.renderScrollsSpellPanel = renderScrollsSpellPanel;
@@ -344,7 +344,7 @@ window.renderScrollsSpellPanel = renderScrollsSpellPanel;
         const body = document.getElementById('mi-detail-body');
         body?.querySelectorAll('.sc-panel').forEach(n => n.remove());
         const i = it && it._uid && (currentChar?.magicItems || []).includes(it) ? getScrollInfo(it) : null;
-        if (body && i) body.insertAdjacentHTML('afterbegin', `<div class="sc-panel" style="margin-bottom:12px;padding:8px 12px;border:1px solid var(--accent);border-radius:8px">${_scRowHtml(i, { first: true })}${window._previewMode ? '' : `<div style="margin-top:4px"><span onclick="openScrollScribe('${_scJs(it._uid)}')" style="cursor:pointer;font-family:var(--font-ui);font-size:11px;color:var(--text3);text-decoration:underline dotted">Change the spell</span></div>`}</div>`);
+        if (body && i) body.insertAdjacentHTML('afterbegin', `<div class="sc-panel" style="margin-bottom:12px;padding:8px 12px;border:1px solid var(--accent);border-radius:8px">${_scRowHtml(i, { first: true })}${window._previewMode ? '' : `<div style="margin-top:4px"><span onclick="openScrollScribe('${_scJs(it._uid)}')" style="cursor:pointer;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3);text-decoration:underline dotted">Change the spell</span></div>`}</div>`);
       } catch (e) {}
       return r;
     };
@@ -408,7 +408,7 @@ window.renderScrollsSpellPanel = renderScrollsSpellPanel;
     if (!n || n.key !== key) return;
     const body = document.getElementById('spell-detail-body'); if (!body) return;
     const el = document.createElement('div'); el.id = 'sc-cast-note';
-    el.style.cssText = 'margin-bottom:12px;padding:8px 10px;border:1px solid var(--accent);border-radius:8px;font-family:var(--font-ui);font-size:12px;line-height:1.5';
+    el.style.cssText = 'margin-bottom:12px;padding:8px 10px;border:1px solid var(--accent);border-radius:8px;font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px));line-height:1.5';
     el.innerHTML = `<b style="color:var(--accent);letter-spacing:1px">VIA SPELL SCROLL</b> - ${_scLvLabel(n.i.level)}${_scStat(n.i) ? ' · ' + _scE(_scStat(n.i)) + ' (the scroll’s numbers)' : ''}. No Material components. The scroll has crumbled to dust.`;
     body.insertBefore(el, body.firstChild);
   });

@@ -23,7 +23,7 @@ function mdInline(s, esc) {
     .replace(/\*([^*\n]+)\*/g, '<em>$1</em>')
     .replace(/(^|[^A-Za-z0-9_])_([^_\n]+)_(?![A-Za-z0-9_])/g, '$1<em>$2</em>')
     .replace(/~~([^~\n]+)~~/g, '<s>$1</s>');
-  return t.replace(/\u0002(\d+)\u0002/g, (m, i) => `<code style="font-family:monospace;font-size:.92em;background:var(--bg3);padding:0 3px;border-radius:3px">${codes[+i]}</code>`);
+  return t.replace(/\u0002(\d+)\u0002/g, (m, i) => `<code style="font-family:monospace;font-size:max(.92em,var(--fmin,0px));background:var(--bg3);padding:0 3px;border-radius:3px">${codes[+i]}</code>`);
 }
 const _mdIsTableLine = l => /^\s*\|/.test(l);
 const _mdIsSep = l => /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/.test(l) && l.includes('-');
@@ -48,8 +48,8 @@ function mdTableHtml(lines, inl) {
   const plain = s => (s || '').replace(/[*_`~]/g, '');
   const short = i => (!head || plain(head[i]).length <= 14) && body.every(r => plain(r[i]).length <= 10);
   const st = i => `text-align:${align[i] || 'left'};${short(i) ? 'white-space:nowrap;width:1%;' : ''}`;
-  return `<div class="md-table-wrap" style="overflow-x:auto;margin:8px 0"><table style="width:100%;border-collapse:collapse;font-size:12px">`
-    + (head ? `<thead><tr>${pad(head).map((h, i) => `<th style="${st(i)}padding:4px 8px;border-bottom:1px solid var(--border);color:var(--text3);font-family:var(--font-ui);font-size:10px;text-transform:uppercase;letter-spacing:.4px;vertical-align:bottom">${inl(h)}</th>`).join('')}</tr></thead>` : '')
+  return `<div class="md-table-wrap" style="overflow-x:auto;margin:8px 0"><table style="width:100%;border-collapse:collapse;font-size:max(12px,var(--fmin,0px))">`
+    + (head ? `<thead><tr>${pad(head).map((h, i) => `<th style="${st(i)}padding:4px 8px;border-bottom:1px solid var(--border);color:var(--text3);font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));text-transform:uppercase;letter-spacing:.4px;vertical-align:bottom">${inl(h)}</th>`).join('')}</tr></thead>` : '')
     + `<tbody>${body.map(r => `<tr>${pad(r).map((c, i) => `<td style="${st(i)}padding:4px 8px;border-bottom:1px solid var(--border2);vertical-align:top">${inl(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 function mdHeadingHtml(n, text, inl) {

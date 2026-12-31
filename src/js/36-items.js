@@ -161,7 +161,7 @@ function _itcEl() {
   el.innerHTML = `
   <div class="modal-box" style="max-width:480px;width:calc(100vw - 32px)">
     <div class="modal-title"><span id="itc-title">Choose version</span><span class="modal-close" onclick="itemChoiceCancel()">✕</span></div>
-    <div id="itc-intro" style="font-family:var(--font-ui);font-size:11px;color:var(--text3);margin-bottom:8px;line-height:1.5"></div>
+    <div id="itc-intro" style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text3);margin-bottom:8px;line-height:1.5"></div>
     <div id="itc-versions-wrap">
       <div class="field-label" style="margin-bottom:4px">Version</div>
       <div id="itc-versions" style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px;max-height:180px;overflow-y:auto"></div>
@@ -171,7 +171,7 @@ function _itcEl() {
       <input id="itc-base-filter" class="spell-search-input" placeholder="Filter…" oninput="_itcRenderBases()" style="width:100%;margin-bottom:4px;box-sizing:border-box"/>
       <select id="itc-base" class="choice-select" size="8" onchange="_itcPickBase(this.value)" style="width:100%;box-sizing:border-box"></select>
     </div>
-    <div id="itc-preview" style="margin-top:10px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg3);font-family:var(--font-ui);font-size:12px;min-height:34px"></div>
+    <div id="itc-preview" style="margin-top:10px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg3);font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px));min-height:34px"></div>
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
       <button class="tbtn" onclick="itemChoiceCancel()">Cancel</button>
       <button class="tbtn" id="itc-ok" style="color:var(--accent);border-color:var(--accent)" onclick="itemChoiceConfirm()">Add</button>
@@ -211,8 +211,8 @@ function _itcRenderVersions() {
     const col = RARITY_COLOURS[r] || 'var(--text2)';
     const on = String(v.id) === String(s.version);
     return `<button class="tbtn" type="button" onclick="_itcPickVersion('${_itE(String(v.id)).replace(/\\/g, '\\\\').replace(/&#39;/g, "\\'")}')"
-      style="font-size:11px;padding:4px 9px;${on ? `background:${col}22;border-color:${col};color:var(--text)` : ''}">
-      ${_itE(v.label || v.name)} <span style="color:${col};font-size:9px;text-transform:capitalize;margin-left:3px">${_itE(rarityLabel(r))}</span></button>`;
+      style="font-size:max(11px,var(--fmin,0px));padding:4px 9px;${on ? `background:${col}22;border-color:${col};color:var(--text)` : ''}">
+      ${_itE(v.label || v.name)} <span style="color:${col};font-size:max(9px,var(--fmin,0px));text-transform:capitalize;margin-left:3px">${_itE(rarityLabel(r))}</span></button>`;
   }).join('');
 }
 function _itcPickVersion(id) { if (!_itcState) return; _itcState.version = String(id); _itcRenderVersions(); _itcPreview(); }
@@ -254,7 +254,7 @@ function _itcPreview() {
   const r = itemChoiceInfo(s.def, s.version, s.base);
   const col = RARITY_COLOURS[r.rarity] || 'var(--text2)';
   el.innerHTML = `<div style="font-weight:600;color:${col}">${_itE(r.name)}</div>
-    <div style="font-size:10px;color:var(--text3);margin-top:2px;text-transform:capitalize">${_itE(rarityLabel(r.rarity))}${r.attunement ? ' · requires attunement' + (r.attunementNote ? ' ' + _itE(r.attunementNote.replace(/^by/i, 'by')) : '') : ''}</div>`;
+    <div style="font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-top:2px;text-transform:capitalize">${_itE(rarityLabel(r.rarity))}${r.attunement ? ' · requires attunement' + (r.attunementNote ? ' ' + _itE(r.attunementNote.replace(/^by/i, 'by')) : '') : ''}</div>`;
 }
 window._itcPreview = _itcPreview;
 function itemChoiceConfirm() {
@@ -426,7 +426,7 @@ function _itDecorateDetail(item) {
     else if (def.source) extra += `<span class="meta-pill" style="color:var(--text3)">${_itE(_itSourceLabel(def))}</span>`;
     if (item._uid && itemNeedsChoice(def)) {
       const idx = (currentChar?.magicItems || []).indexOf(item);
-      if (idx !== -1) extra += `<button class="tbtn" style="font-size:10px;padding:2px 8px" onclick="closeModal('magic-item-detail-modal');changeOwnedItemChoice(${idx})">Change version…</button>`;
+      if (idx !== -1) extra += `<button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:2px 8px" onclick="closeModal('magic-item-detail-modal');changeOwnedItemChoice(${idx})">Change version…</button>`;
     }
     metaEl.insertAdjacentHTML('beforeend', extra);
   }
@@ -434,11 +434,11 @@ function _itDecorateDetail(item) {
     let html = '';
     if (def.versions?.length > 1) {
       html += `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border)"><div class="field-label" style="margin-bottom:4px">Versions</div>` +
-        def.versions.map(v => { const col = RARITY_COLOURS[v.rarity] || 'var(--text2)'; return `<div style="font-family:var(--font-ui);font-size:11px;padding:2px 0">${_itE(v.name)} <span style="color:${col};text-transform:capitalize;font-size:10px">· ${_itE(rarityLabel(v.rarity))}</span></div>`; }).join('') + '</div>';
+        def.versions.map(v => { const col = RARITY_COLOURS[v.rarity] || 'var(--text2)'; return `<div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));padding:2px 0">${_itE(v.name)} <span style="color:${col};text-transform:capitalize;font-size:max(10px,var(--fmin,0px))">· ${_itE(rarityLabel(v.rarity))}</span></div>`; }).join('') + '</div>';
     }
     if (def.bases?.length > 1) {
       html += `<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border)"><div class="field-label" style="margin-bottom:4px">Can be made from (${def.bases.length})</div>
-        <div style="font-family:var(--font-ui);font-size:11px;color:var(--text2);line-height:1.6">${def.bases.map(_itE).join(' · ')}</div></div>`;
+        <div style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text2);line-height:1.6">${def.bases.map(_itE).join(' · ')}</div></div>`;
     }
     if (html) bodyEl.insertAdjacentHTML('beforeend', html);
   }
@@ -480,8 +480,8 @@ function _itDecorateDetail(item) {
         btn.style.display = '';
         const info = itemChoiceInfo(def, item.itemVersion, item.itemBase);
         btn.innerHTML = `<div class="field-label">Version</div><div style="display:flex;align-items:center;gap:8px">
-          <span style="font-family:var(--font-ui);font-size:12px;color:${RARITY_COLOURS[info.rarity] || 'var(--text)'}">${_itE(info.name)}</span>
-          <button class="tbtn" type="button" style="font-size:10px;padding:2px 8px" onclick="closeModal('mi-edit-modal');changeOwnedItemChoice(${idx})">Change…</button></div>`;
+          <span style="font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px));color:${RARITY_COLOURS[info.rarity] || 'var(--text)'}">${_itE(info.name)}</span>
+          <button class="tbtn" type="button" style="font-size:max(10px,var(--fmin,0px));padding:2px 8px" onclick="closeModal('mi-edit-modal');changeOwnedItemChoice(${idx})">Change…</button></div>`;
       }
     } catch (e) { console.error('item edit', e); }
     return r;

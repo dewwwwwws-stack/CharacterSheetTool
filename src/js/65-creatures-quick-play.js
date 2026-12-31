@@ -160,12 +160,12 @@ function cmCantripRows() {
   body.querySelectorAll('.attack-row').forEach(r => {
     if (!r.querySelector('.attack-type-badge.cantrip')) return;
     const name = _cmTxt(r.querySelector('.attack-name')), sub = _cmTxt(r.querySelector('.attack-sub'));
-    let hit = '', dmg = '';
+    let hit = '', dmg = '', alt = '';
     r.querySelectorAll('.attack-stat').forEach(st => { const lab = _cmTxt(st.nextElementSibling).toUpperCase(), v = _cmTxt(st);
-      if (/TO HIT|^DC$/.test(lab)) hit = v; else if (/DAMAGE|EFFECT|HEAL/.test(lab)) dmg = v; });
+      if (/TO HIT|^DC$/.test(lab)) hit = v; else if (/UNHURT/.test(lab)) alt = v.replace(/\s+[A-Za-z]+$/, ''); else if (/DAMAGE|EFFECT|HEAL/.test(lab)) dmg = v; });
     const sp = SRD_SPELL_LIST.find(x => x.name === name) || {};
     const dm = /^(.*?)\s+([A-Z][a-z]+(?:\/[A-Z][a-z]+)*)$/.exec(dmg);
-    rows.push({ name, key: sp.key || '', sub, range: sp.range || '', hit, dc: /^DC/.test(hit), dmg: dm ? dm[1] : dmg, type: dm ? dm[2] : '', desc: sp.desc || '' });
+    rows.push({ name, key: sp.key || '', sub, range: sp.range || '', hit, dc: /^DC/.test(hit), dmg: dm ? dm[1] : dmg, alt, type: dm ? dm[2] : '', desc: sp.desc || '' });
   });
   return rows;
 }
@@ -384,7 +384,7 @@ function _cmQpCantrips(body) {
   const tr = rows.map(r => `<tr class="cm-cantrip">
       <td><b class="qp-feat" onclick="openSpellDetailModal('${_cmE(r.key)}','${_cmE(r.name).replace(/'/g, "\\'")}')">${_cmE(r.name)}</b><div class="qp-dim">cantrip \u00b7 ${_cmE(r.sub)}${r.range ? ' \u00b7 ' + _cmE(r.range) : ''}</div></td>
       <td data-label="To hit"><span class="qp-num">${_cmE(r.hit)}</span></td>
-      <td data-label="Damage"><span class="qp-num">${_cmE(r.dmg)}</span><div class="qp-dim">${_cmE(r.type)}</div></td>
+      <td data-label="Damage">${r.alt ? `<span class="qp-num">${_cmE(r.alt)}</span><div class="qp-dim">unhurt target</div>` : ''}<span class="qp-num">${_cmE(r.dmg)}</span><div class="qp-dim">${_cmE(r.type)}${r.alt ? ', hurt target' : ''}</div></td>
       <td data-label="Crit"><span class="qp-num qp-critlink">${r.dc ? '-' : _cmE(cmCantripCrit(r.dmg))}</span></td></tr>`).join('');
   let tbl = card.querySelector('table.qp-table');
   if (tbl) tbl.insertAdjacentHTML('beforeend', tr);
@@ -437,15 +437,15 @@ function _cmRefresh(now) {
 .cm-qp .crc-art{display:none!important}.cm-qp .crc-addimg{display:none}
 .cm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:10px}
 .cm-wrap .crc{margin-top:2px}
-.cm-tag{font-family:var(--font-label);font-size:10px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--text3)}
-.cm-sub{font-family:var(--font-label);font-size:10px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--text3);margin:12px 0 4px}
+.cm-tag{font-family:var(--font-label);font-size:max(10px,var(--fmin,0px));font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--text3)}
+.cm-sub{font-family:var(--font-label);font-size:max(10px,var(--fmin,0px));font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--text3);margin:12px 0 4px}
 .cm-form{border:1px solid var(--border);border-radius:var(--radius);margin:4px 0;background:var(--bg2)}
-.cm-form>summary{cursor:pointer;padding:7px 10px;font-size:12.5px;list-style:none}
+.cm-form>summary{cursor:pointer;padding:7px 10px;font-size:max(12.5px,var(--fmin,0px));list-style:none}
 .cm-form>summary::-webkit-details-marker{display:none}
 .cm-form>summary::before{content:'▸ ';color:var(--text3)}.cm-form[open]>summary::before{content:'▾ '}
 .cm-form>.crc{margin:0 6px 6px}
 .cm-boost{color:var(--accent);font-weight:600;text-decoration:underline dotted;cursor:help}
-.cm-wsp{margin-bottom:14px}.cm-pick{display:flex;gap:8px;align-items:flex-start}.cm-pick>.cm-form{flex:1;min-width:0}.cm-pick>.btn-primary{flex:none;width:auto;margin:4px 0;padding:7px 12px;font-size:12px}.cm-pick>.btn-primary:disabled{opacity:.45}
+.cm-wsp{margin-bottom:14px}.cm-pick{display:flex;gap:8px;align-items:flex-start}.cm-pick>.cm-form{flex:1;min-width:0}.cm-pick>.btn-primary{flex:none;width:auto;margin:4px 0;padding:7px 12px;font-size:max(12px,var(--fmin,0px))}.cm-pick>.btn-primary:disabled{opacity:.45}
 .cm-rules{margin:2px 0 0;padding-left:18px}.cm-rules li{margin:2px 0}
 `; document.head.appendChild(st); })();
 
@@ -540,15 +540,15 @@ function wildTradeMagician(n) {
 function wildTradeUndo() { if (!currentChar || !_wtLast) return; const o = JSON.parse(_wtLast); _wtLast = null; _wtKeys.forEach(k => { if (o[k] === undefined) delete currentChar[k]; else currentChar[k] = o[k]; }); _wtDone('Undone'); }
 function wildTradeDraw() {
   const el = document.getElementById('wild-trade-body'); if (!el || !currentChar) return; const S = _wtState();
-  const btn = (t, f, off) => `<button type="button" class="tbtn" style="font-size:13px;min-height:40px;padding:6px 12px${off ? ';opacity:.4;cursor:not-allowed' : ''}" ${off ? 'disabled' : `onclick="${f}"`}>${t}</button>`;
-  const part = (title, limit, note, inner) => `<section style="padding:12px 0;border-top:1px solid var(--border)"><div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap"><b style="font-size:15px;color:var(--text)">${title}</b><span style="font-size:12px;color:var(--text2)">${limit}</span></div><p style="font-size:13px;line-height:1.45;color:var(--text2);margin:4px 0 8px">${note}</p><div style="display:flex;flex-wrap:wrap;gap:6px">${inner}</div></section>`;
+  const btn = (t, f, off) => `<button type="button" class="tbtn" style="font-size:max(13px,var(--fmin,0px));min-height:40px;padding:6px 12px${off ? ';opacity:.4;cursor:not-allowed' : ''}" ${off ? 'disabled' : `onclick="${f}"`}>${t}</button>`;
+  const part = (title, limit, note, inner) => `<section style="padding:12px 0;border-top:1px solid var(--border)"><div style="display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap"><b style="font-size:max(15px,var(--fmin,0px));color:var(--text)">${title}</b><span style="font-size:max(12px,var(--fmin,0px));color:var(--text2)">${limit}</span></div><p style="font-size:max(13px,var(--fmin,0px));line-height:1.45;color:var(--text2);margin:4px 0 8px">${note}</p><div style="display:flex;flex-wrap:wrap;gap:6px">${inner}</div></section>`;
   const have = S.slots.filter(l => l.left > 0);
-  el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:12px"><span style="font-size:15px;color:var(--text)">Wild Shape uses: <b>${S.left}</b> of ${S.max}</span>${_wtLast ? btn('Undo last', 'wildTradeUndo()') : ''}</div>`
+  el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:12px"><span style="font-size:max(15px,var(--fmin,0px));color:var(--text)">Wild Shape uses: <b>${S.left}</b> of ${S.max}</span>${_wtLast ? btn('Undo last', 'wildTradeUndo()') : ''}</div>`
     + part('Slot → Wild Shape use', 'Once on each of your turns', S.left ? 'Wild Resurgence. Only when you have no uses left: spend those first.' : 'Wild Resurgence. A slot of any level gives one use, so spend your lowest.',
-      have.length ? have.map(l => btn(`${l.pact ? 'Pact slot, level' : 'Level'} ${l.level} (${l.left} left)`, `wildTradeSlotToUse(${l.level},${l.pact})`, S.left > 0)).join('') : '<span style="font-size:13px;color:var(--text2)">No spell slots left.</span>')
+      have.length ? have.map(l => btn(`${l.pact ? 'Pact slot, level' : 'Level'} ${l.level} (${l.left} left)`, `wildTradeSlotToUse(${l.level},${l.pact})`, S.left > 0)).join('') : '<span style="font-size:max(13px,var(--fmin,0px));color:var(--text2)">No spell slots left.</span>')
     + part('Wild Shape use → level 1 slot', S.usedWR ? 'Used until a Long Rest' : 'Once per Long Rest', 'Wild Resurgence.', btn('Spend 1 use, gain a level 1 slot', 'wildTradeUseToSlot()', S.usedWR || !S.left))
     + (S.lv >= 20 ? part('Wild Shape uses → one bigger slot', S.usedNM ? 'Used until a Long Rest' : 'Once per Long Rest', 'Nature Magician. Each use adds two spell levels.', [1, 2, 3, 4].filter(n => n <= S.max).map(n => btn(`${n} use${n > 1 ? 's' : ''} → level ${n * 2}`, `wildTradeMagician(${n})`, S.usedNM || n > S.left)).join('')) : '')
-    + '<p style="font-size:12px;color:var(--text2);margin:4px 0 0">No action needed for any of these. Slots you gain beyond your normal number last until a Long Rest.</p>';
+    + '<p style="font-size:max(12px,var(--fmin,0px));color:var(--text2);margin:4px 0 0">No action needed for any of these. Slots you gain beyond your normal number last until a Long Rest.</p>';
 }
 function openWildTrade() { if (!currentChar || (getClassLevelCount('druid') || 0) < 5) return; _wtLast = null; wildTradeDraw(); openModal('wild-trade-modal'); }
 Object.assign(window, { openWildTrade, wildTradeDraw, wildTradeSlotToUse, wildTradeUseToSlot, wildTradeMagician, wildTradeUndo });

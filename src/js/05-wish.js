@@ -29,7 +29,7 @@ function _wishHtmlEsc(s) { return String(s ?? '').replace(/[&<>"]/g, ch => ({ '&
 function renderWishPanel(body) {
   let el = document.getElementById('wish-panel');
   if (!el) { el = document.createElement('div'); el.id = 'wish-panel'; body.appendChild(el); }
-  el.style.cssText = 'margin-top:14px;padding:12px;border:1px solid var(--accent);border-radius:8px;font-family:var(--font-ui);font-size:12px';
+  el.style.cssText = 'margin-top:14px;padding:12px;border:1px solid var(--accent);border-radius:8px;font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px))';
   const st = currentChar?._wishStress;
   const banned = st?.lostWish;
   el.innerHTML = `
@@ -64,7 +64,7 @@ function renderWishPanel(body) {
         <div class="wish-row" data-key="${s.key}" style="display:flex;gap:8px;align-items:baseline;padding:5px 8px;cursor:pointer;border-bottom:1px solid var(--border)">
           <span style="color:var(--text3);min-width:18px">${s.level || 'C'}</span>
           <span style="min-width:150px">${_wishHtmlEsc(s.name)}</span>
-          <span style="color:var(--text3);font-size:11px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${_wishHtmlEsc(s.desc || '')}</span>
+          <span style="color:var(--text3);font-size:max(11px,var(--fmin,0px));flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${_wishHtmlEsc(s.desc || '')}</span>
         </div>`).join('') + (list.length > 300 ? `<div style="padding:6px;color:var(--text3)">${list.length - 300} more - refine the search</div>` : '')
         : '<div style="padding:8px;color:var(--text3)">No matching spells</div>';
       box.querySelectorAll('.wish-row').forEach(r => r.onclick = () => openWishDuplicate(r.dataset.key));
@@ -116,7 +116,7 @@ function _wishMarkDuplicate(body, key) {
   const sp = SRD_SPELL_LIST.find(s => s.key === key);
   const old = document.getElementById('wish-dup-note'); if (old) old.remove();
   const n = document.createElement('div'); n.id = 'wish-dup-note';
-  n.style.cssText = 'margin-bottom:12px;padding:8px 10px;border:1px solid var(--accent);border-radius:8px;font-family:var(--font-ui);font-size:12px;line-height:1.5';
+  n.style.cssText = 'margin-bottom:12px;padding:8px 10px;border:1px solid var(--accent);border-radius:8px;font-family:var(--font-ui);font-size:max(12px,var(--fmin,0px));line-height:1.5';
   n.innerHTML = `<b style="color:var(--accent);letter-spacing:1px">VIA WISH</b> - duplicating ${_wishHtmlEsc(sp?.name)} with your 9th-level Wish. You don't need to meet any of its requirements, including costly components: the spell simply takes effect. No Wish stress.
     <div style="margin-top:6px"><a href="#" id="wish-back" style="color:var(--accent)">\u2190 Back to Wish</a></div>`;
   body.insertBefore(n, body.firstChild);
@@ -165,7 +165,7 @@ function renderWishStressBanner() {
     if (s.lostWish) lines.push(`You can never cast Wish again (d100 roll ${s.lostWishRoll} \u2264 33).${isDM ? ' <a href="#" onclick="clearWishBan();return false" style="color:var(--accent)">Clear (DM)</a>' : ''}`);
     if (!lines.length) return;
     const b = document.createElement('div'); b.className = 'wish-stress-banner';
-    b.style.cssText = 'margin:0 0 10px;padding:8px 12px;border:1px solid var(--red);border-radius:8px;font-family:var(--font-ui);font-size:11px;line-height:1.6';
+    b.style.cssText = 'margin:0 0 10px;padding:8px 12px;border:1px solid var(--red);border-radius:8px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));line-height:1.6';
     b.innerHTML = `<b style="color:var(--red);letter-spacing:1px">WISH STRESS</b> (${_wishHtmlEsc(s.effect)})<br>` + lines.join('<br>');
     page.insertBefore(b, page.firstChild);
   });

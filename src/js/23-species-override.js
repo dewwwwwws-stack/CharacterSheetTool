@@ -23,19 +23,19 @@
 (function () {
   const st = document.createElement('style');
   st.textContent = `
-.sp-dm-badge{display:inline-block;font-family:var(--font-ui);font-size:8px;letter-spacing:.5px;text-transform:uppercase;color:var(--amber);border:1px solid color-mix(in srgb,var(--amber) 45%,transparent);background:color-mix(in srgb,var(--amber) 10%,transparent);border-radius:3px;padding:1px 4px;margin-left:6px;vertical-align:middle;white-space:nowrap;font-weight:600}
-.sp-dm-note{font-family:var(--font-ui);font-size:10px;color:var(--amber);margin-bottom:8px}
+.sp-dm-badge{display:inline-block;font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));letter-spacing:.5px;text-transform:uppercase;color:var(--amber);border:1px solid color-mix(in srgb,var(--amber) 45%,transparent);background:color-mix(in srgb,var(--amber) 10%,transparent);border-radius:3px;padding:1px 4px;margin-left:6px;vertical-align:middle;white-space:nowrap;font-weight:600}
+.sp-dm-note{font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--amber);margin-bottom:8px}
 #species-ov-modal .spo-sec{border-top:1px solid var(--border);padding-top:10px;margin-top:12px}
-#species-ov-modal .spo-h{font-family:var(--font-ui);font-size:10px;color:var(--gold,var(--accent));letter-spacing:1px;text-transform:uppercase;margin-bottom:6px}
-#species-ov-modal .spo-hint{font-family:var(--font-ui);font-size:9px;color:var(--text3);line-height:1.4;margin-bottom:6px}
+#species-ov-modal .spo-h{font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--gold,var(--accent));letter-spacing:1px;text-transform:uppercase;margin-bottom:6px}
+#species-ov-modal .spo-hint{font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);line-height:1.4;margin-bottom:6px}
 #species-ov-modal .spo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
-#species-ov-modal .spo-grid label,#species-ov-modal .spo-lab{display:block;font-family:var(--font-ui);font-size:9px;color:var(--text3);margin-bottom:2px}
+#species-ov-modal .spo-grid label,#species-ov-modal .spo-lab{display:block;font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);margin-bottom:2px}
 #species-ov-modal .spo-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 8px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg3);margin-bottom:6px}
-#species-ov-modal .spo-row .spo-name{font-weight:600;color:var(--text-hi);font-size:13px;flex:1;min-width:120px}
+#species-ov-modal .spo-row .spo-name{font-weight:600;color:var(--text-hi);font-size:max(13px,var(--fmin,0px));flex:1;min-width:120px}
 #species-ov-modal .spo-off .spo-name{text-decoration:line-through;color:var(--text3)}
-#species-ov-modal textarea{width:100%;box-sizing:border-box;min-height:70px;font-family:var(--font-body);font-size:12px;resize:vertical}
-#species-ov-modal .spo-chk{display:flex;align-items:center;gap:4px;font-family:var(--font-ui);font-size:10px;color:var(--text2);cursor:pointer;min-height:28px}
-#species-ov-modal .spo-small{font-size:10px;padding:3px 9px}
+#species-ov-modal textarea{width:100%;box-sizing:border-box;min-height:70px;font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));resize:vertical}
+#species-ov-modal .spo-chk{display:flex;align-items:center;gap:4px;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text2);cursor:pointer;min-height:28px}
+#species-ov-modal .spo-small{font-size:max(10px,var(--fmin,0px));padding:3px 9px}
 #species-ov-modal .spo-hb{padding:8px;border:1px solid color-mix(in srgb,var(--amber) 40%,var(--border));border-radius:var(--radius);background:var(--bg3);margin-bottom:8px}
 #species-ov-modal .spo-hb .spo-grid{margin-top:6px}
 `;
@@ -205,7 +205,7 @@ window._spUsesDef = _spUsesDef;
 const _spUsesLabel = v => v === 'prof_bonus' ? 'Proficiency Bonus' : /_mod$/.test(String(v)) ? String(v).slice(0, 3).toUpperCase() + ' modifier' : String(v);
 function _spUsesSelect(attr, cur, fromText) {
   const o = (v, t) => `<option value="${v}"${String(cur ?? '') === String(v) ? ' selected' : ''}>${t}</option>`;
-  return `<select class="choice-select spo-uses" ${attr} title="How many uses" style="width:auto;display:inline-block;font-size:10px;padding:1px 4px">${o('', fromText != null ? `Uses: from the changed text (${_spUsesLabel(fromText)})` : 'Uses: as written')}${o('prof_bonus', 'Uses: Proficiency Bonus')}`
+  return `<select class="choice-select spo-uses" ${attr} title="How many uses" style="width:auto;display:inline-block;font-size:max(10px,var(--fmin,0px));padding:1px 4px">${o('', fromText != null ? `Uses: from the changed text (${_spUsesLabel(fromText)})` : 'Uses: as written')}${o('prof_bonus', 'Uses: Proficiency Bonus')}`
     + ['str', 'dex', 'con', 'int', 'wis', 'cha'].map(a => o(a + '_mod', `Uses: ${a.toUpperCase()} modifier`)).join('')
     + [1, 2, 3, 4, 5, 6].map(n => o(n, `Uses: ${n}`)).join('') + `</select>`;
 }
@@ -339,7 +339,7 @@ function _spEnsureModal() {
       <button class="modal-close" onclick="closeSpeciesOverrideEditor()">×</button></div>
     <div id="spo-body" style="padding:14px 18px;overflow-y:auto;flex:1"></div>
     <div style="flex-shrink:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 18px;border-top:1px solid var(--border)">
-      <span id="spo-status" style="font-family:var(--font-ui);font-size:10px;color:var(--text3);flex:1;min-width:120px"></span>
+      <span id="spo-status" style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);flex:1;min-width:120px"></span>
       <button class="tbtn" id="spo-clear" onclick="spoClearAll()" style="border-color:var(--red);color:var(--red)">Remove all changes</button>
       <button class="tbtn" onclick="closeSpeciesOverrideEditor()">Cancel</button>
       <button class="tbtn" id="spo-save" onclick="spoSave()" style="border-color:var(--accent);color:var(--accent)">Save</button>
@@ -435,7 +435,7 @@ window.closeSpeciesOverrideEditor = closeSpeciesOverrideEditor;
 function spoRender() {
   const body = document.getElementById('spo-body'); if (!body || !_spEd) return;
   const { char, base, draft: d } = _spEd;
-  if (!base) { body.innerHTML = `<div class="spo-hint" style="font-size:11px">${_spEsc(char.charName || 'This character')} has no species chosen yet. Pick one on the sheet first.</div>`; return; }
+  if (!base) { body.innerHTML = `<div class="spo-hint" style="font-size:max(11px,var(--fmin,0px))">${_spEsc(char.charName || 'This character')} has no species chosen yet. Pick one on the sheet first.</div>`; return; }
   const sk = _spLc(char.subrace), sub = sk && base.subraces ? base.subraces[sk] : null;
   const scrollTop = body.scrollTop;
   const opt = (v, label, cur) => `<option value="${_spEsc(v)}"${String(cur ?? '') === String(v) ? ' selected' : ''}>${_spEsc(label)}</option>`;
@@ -446,7 +446,7 @@ function spoRender() {
   const baseRes = ((sub?.dmgres || []).length ? sub.dmgres : (base.dmgres || [])).map(_spLc);
   let h = '';
   if (_spEd.stale) h += `<div class="sp-dm-note">This character's species changed since the last changes were made, so those no longer apply. Saving starts fresh for ${_spEsc(base.name)}.</div>`;
-  h += `<div class="spo-hint" style="font-size:10px">Changes apply to <b>${_spEsc(char.charName || _spEd.id)}</b> only (${_spEsc(base.name)}${sub ? ' – ' + _spEsc(sub.name) : ''}). Anything left blank stays as the species has it. The player sees a "DM change" mark on what you change, not the original.</div>`;
+  h += `<div class="spo-hint" style="font-size:max(10px,var(--fmin,0px))">Changes apply to <b>${_spEsc(char.charName || _spEd.id)}</b> only (${_spEsc(base.name)}${sub ? ' – ' + _spEsc(sub.name) : ''}). Anything left blank stays as the species has it. The player sees a "DM change" mark on what you change, not the original.</div>`;
   h += `<label class="spo-lab">Why (only you see this)</label><textarea class="info-input" data-f="note" style="min-height:44px" placeholder="e.g. Cheated death in session 12">${_spEsc(d.note || '')}</textarea>`;
   // basics
   h += `<div class="spo-sec"><div class="spo-h">Basics</div><div class="spo-grid">

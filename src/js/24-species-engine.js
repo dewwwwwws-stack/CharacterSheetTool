@@ -374,14 +374,14 @@ function speciesInfoExtrasHtml(race) {
   if (!race) return '';
   const esc = v => String(v ?? '').replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]));
   let h = '';
-  if ((race.sizeOptions || []).length > 1) h += `<div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);margin:6px 0">You choose your size when you select this species: ${race.sizeOptions.join(' or ')}.</div>`;
+  if ((race.sizeOptions || []).length > 1) h += `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin:6px 0">You choose your size when you select this species: ${race.sizeOptions.join(' or ')}.</div>`;
   if ((race.flavour || []).length) {
-    h += `<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)"><div style="font-family:var(--font-ui);font-size:10px;color:var(--text3);letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px">About</div>`
-      + race.flavour.map(f => `<div style="margin-bottom:6px;font-size:12px;line-height:1.5"><span style="font-weight:600;color:var(--text-hi)">${esc(f.name)}.</span> <span style="color:var(--text2);font-style:italic">${esc(f.text)}</span></div>`).join('') + '</div>';
+    h += `<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)"><div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px">About</div>`
+      + race.flavour.map(f => `<div style="margin-bottom:6px;font-size:max(12px,var(--fmin,0px));line-height:1.5"><span style="font-weight:600;color:var(--text-hi)">${esc(f.name)}.</span> <span style="color:var(--text2);font-style:italic">${esc(f.text)}</span></div>`).join('') + '</div>';
   }
   (race.sidebars || []).forEach(sb => {
-    h += `<div style="margin-top:10px;padding:8px 10px;border-radius:var(--radius);background:var(--bg3);border:1px solid var(--border)"><div style="font-weight:600;color:var(--text-hi);font-size:12px;margin-bottom:4px">${esc(sb.title)}</div>`
-      + `<div style="color:var(--text2);font-size:12px;line-height:1.5">${esc(sb.text).replace(/\n/g, '<br>')}</div></div>`;
+    h += `<div style="margin-top:10px;padding:8px 10px;border-radius:var(--radius);background:var(--bg3);border:1px solid var(--border)"><div style="font-weight:600;color:var(--text-hi);font-size:max(12px,var(--fmin,0px));margin-bottom:4px">${esc(sb.title)}</div>`
+      + `<div style="color:var(--text2);font-size:max(12px,var(--fmin,0px));line-height:1.5">${esc(sb.text).replace(/\n/g, '<br>')}</div></div>`;
   });
   return h;
 }

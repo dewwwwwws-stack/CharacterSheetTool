@@ -74,7 +74,7 @@ function openChoiceOptionInfo(defId, opt) {
   if (i.open) { i.open(); return; }
   const t = document.getElementById('feat-info-title'), b = document.getElementById('feat-info-body'); if (!t || !b) return;
   t.textContent = i.title;
-  b.innerHTML = `${i.meta ? `<div style="font-family:var(--font-ui);font-size:10px;color:var(--accent);margin-bottom:8px">${_ccEsc(i.meta)}</div>` : ''}<div style="font-family:var(--font-body);font-size:13px;color:var(--text2);line-height:1.6">${typeof formatFeatureDescHtml === 'function' ? formatFeatureDescHtml(i.text) : _ccEsc(i.text)}</div>`;
+  b.innerHTML = `${i.meta ? `<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent);margin-bottom:8px">${_ccEsc(i.meta)}</div>` : ''}<div style="font-family:var(--font-body);font-size:max(13px,var(--fmin,0px));color:var(--text2);line-height:1.6">${typeof formatFeatureDescHtml === 'function' ? formatFeatureDescHtml(i.text) : _ccEsc(i.text)}</div>`;
   if (typeof linkifyGlossaryTerms === 'function') { try { b.innerHTML = linkifyGlossaryTerms(b.innerHTML, i.title); } catch (e) {} }
   openModal('feat-info-modal', true);
 }
@@ -108,15 +108,15 @@ function _ccDecorate(el, def) {
   }
 }
 { const _r = renderChoiceDef; renderChoiceDef = function (def) { const el = _r.apply(this, arguments); try { _ccDecorate(el, def); } catch (e) { console.warn('[class choice info]', e); } return el; }; window.renderChoiceDef = renderChoiceDef; }
-{ const st = document.createElement('style'); st.textContent = `.cc-i{display:inline-block;margin-left:5px;font-size:11px;line-height:1;color:var(--accent);cursor:pointer;opacity:.85;pointer-events:auto}
+{ const st = document.createElement('style'); st.textContent = `.cc-i{display:inline-block;margin-left:5px;font-size:max(11px,var(--fmin,0px));line-height:1;color:var(--accent);cursor:pointer;opacity:.85;pointer-events:auto}
 .cc-i:hover{opacity:1;transform:scale(1.15)}.choice-pill.disabled .cc-i{pointer-events:auto;opacity:1}
-.cc-opts{margin-top:6px;font-family:var(--font-body);font-size:12px;color:var(--text2)}.cc-opts summary{cursor:pointer;font-family:var(--font-ui);font-size:10px;color:var(--accent);letter-spacing:.3px}
+.cc-opts{margin-top:6px;font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:var(--text2)}.cc-opts summary{cursor:pointer;font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--accent);letter-spacing:.3px}
 .cc-opt{padding:5px 0;border-bottom:1px solid var(--border);line-height:1.45}.cc-opt.on b{color:var(--accent)}.cc-opt a{color:var(--accent);cursor:pointer;text-decoration:underline}
 .qp-abil{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:8px}@media (max-width:520px){.qp-abil{grid-template-columns:repeat(3,1fr)}}
 .qp-abt{border:1px solid var(--border);border-radius:8px;padding:6px 4px;text-align:center;background:var(--bg3)}.qp-abt.prof{border-color:var(--accent)}
-.qp-abt .qp-abn{font-family:var(--font-ui);font-size:9px;letter-spacing:.8px;color:var(--text3)}.qp-abt .qp-abs{font-size:20px;font-weight:700;color:var(--text-hi,var(--text));line-height:1.15}
-.qp-abt .qp-abm{font-size:12px;font-weight:600;color:var(--accent)}.qp-abt .qp-abv{font-size:10px;color:var(--text3)}
-.qp-kv{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:12px;line-height:1.4}.qp-kv dt{color:var(--text3);font-family:var(--font-ui);font-size:10px;letter-spacing:.4px;text-transform:uppercase;padding-top:2px}.qp-kv dd{margin:0;color:var(--text)}`; document.head.appendChild(st); }
+.qp-abt .qp-abn{font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));letter-spacing:.8px;color:var(--text3)}.qp-abt .qp-abs{font-size:20px;font-weight:700;color:var(--text-hi,var(--text));line-height:1.15}
+.qp-abt .qp-abm{font-size:max(12px,var(--fmin,0px));font-weight:600;color:var(--accent)}.qp-abt .qp-abv{font-size:max(10px,var(--fmin,0px));color:var(--text3)}
+.qp-kv{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:max(12px,var(--fmin,0px));line-height:1.4}.qp-kv dt{color:var(--text3);font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));letter-spacing:.4px;text-transform:uppercase;padding-top:2px}.qp-kv dd{margin:0;color:var(--text)}`; document.head.appendChild(st); }
 Object.assign(window, { ccOptionInfo, openChoiceOptionInfo });
 
 // ── 2. Quick Play: abilities & key stats ───────────────────────────────

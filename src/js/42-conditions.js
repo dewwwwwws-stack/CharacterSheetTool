@@ -157,7 +157,7 @@ if (typeof calcWeaponAttack === 'function') {
   };
   window.calcWeaponAttack = calcWeaponAttack;
 }
-function _cxBadge(txt, colour, title) { return `<span class="cx-badge" title="${_cxE(title)}" style="font-family:var(--font-ui);font-size:8px;color:${colour};border:1px solid ${colour};border-radius:3px;padding:0 4px;margin-left:4px;white-space:nowrap">${txt}</span>`; }
+function _cxBadge(txt, colour, title) { return `<span class="cx-badge" title="${_cxE(title)}" style="font-family:var(--font-ui);font-size:max(8px,var(--fmin,0px));color:${colour};border:1px solid ${colour};border-radius:3px;padding:0 4px;margin-left:4px;white-space:nowrap">${txt}</span>`; }
 if (typeof renderAttacksPanel === 'function') {
   const _o = renderAttacksPanel;
   renderAttacksPanel = function () {
@@ -171,7 +171,7 @@ if (typeof renderAttacksPanel === 'function') {
       Object.entries(A.byAb).forEach(([ab, ns]) => lines.push(`${_CX_AB[ab]} attack rolls have <b>Disadvantage</b>: ${ns.map(_cxE).join(', ')}`));
       A.notes.forEach(n => lines.push(_cxE(n)));
       if (!lines.length) return r;
-      body.insertAdjacentHTML('afterbegin', `<div id="cx-atk-banner" style="border:1px solid var(--amber);border-radius:var(--radius);padding:6px 10px;margin-bottom:8px;font-family:var(--font-ui);font-size:11px;color:var(--text2);line-height:1.5;background:color-mix(in srgb, var(--amber) 8%, transparent)">
+      body.insertAdjacentHTML('afterbegin', `<div id="cx-atk-banner" style="border:1px solid var(--amber);border-radius:var(--radius);padding:6px 10px;margin-bottom:8px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text2);line-height:1.5;background:color-mix(in srgb, var(--amber) 8%, transparent)">
         <span style="color:var(--amber);font-weight:600">Conditions</span> · ${lines.join('<br>')}</div>`);
       // a mark on each attack row (the conditions that apply to every attack)
       const g = A.dis.length && !A.adv.length ? _cxBadge('DISADV', 'var(--red)', A.dis.join('; ')) : A.adv.length && !A.dis.length ? _cxBadge('ADV', 'var(--accent)', A.adv.join('; ')) : A.adv.length ? _cxBadge('ADV + DISADV', 'var(--amber)', 'Advantage and Disadvantage cancel: ' + [...A.adv, ...A.dis].join('; ')) : '';
