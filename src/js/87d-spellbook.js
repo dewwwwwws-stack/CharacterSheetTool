@@ -67,3 +67,6 @@ body .sp-spellbook-row.sb-row:hover{background:var(--bg3)}.sb-sig{align-self:sta
 if (window._parkable) { _parkable(); for (const n of ['switchPage', 'mView']) { const f = window[n]; if (typeof f !== 'function') continue; window[n] = function () { const r = f.apply(this, arguments); _wakeTab(); return r; }; } if (typeof renderKnownSpells === 'function') renderKnownSpells = window.renderKnownSpells; }
 // library cards further down the list are laid out when they come near the screen
 { const st = document.createElement('style'); st.textContent = '#vault-root .vt-card{content-visibility:auto;contain-intrinsic-size:auto 150px}'; document.head.appendChild(st); }
+
+{ const st = document.createElement('style'); st.textContent = `#vault-root .vt-lrow{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:10px 0;overflow:visible}#vault-root .vt-lrow>.vt-lab{flex:1 0 100%;margin:0}#vault-root .vt-wl{display:inline-block;margin:0;white-space:normal;overflow-wrap:anywhere;line-height:1.5}
+#vault-root .vt-lrow>.vt-more{flex:none;max-width:100%}#vault-root .vt-lrow>.vt-more[open]{flex:1 0 100%}#vault-root .vt-more>summary{cursor:pointer;color:var(--text2)}#vault-root .vt-more[open]>summary{margin-bottom:6px}#vault-root .vt-more>.vt-wl{margin:0 14px 6px 0}`; document.head.appendChild(st); }

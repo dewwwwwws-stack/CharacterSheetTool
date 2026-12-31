@@ -158,7 +158,7 @@ ${N} .login-title,${N} .login-sub{text-align:left}
   }
   let tq = null;
   const turnShown = () => { const b = $('qp-body'); return !!b && !!currentChar && b.offsetParent !== null; };
-  function turn(now) { clearTimeout(tq); tq = setTimeout(() => { const a = document.activeElement; if (!turnShown() || (a && a.closest('#qp-body') && a.matches('input,select,textarea'))) return; try { renderQuickPlay(); } catch (e) { console.warn('[turn list]', e); } }, now ? 0 : 80); }
+  function turn(now) { clearTimeout(tq); tq = setTimeout(() => { if (window.Dice3D && Dice3D.busy()) { turn(); return; } const a = document.activeElement; if (!turnShown() || (a && a.closest('#qp-body') && a.matches('input,select,textarea'))) return; try { renderQuickPlay(); } catch (e) { console.warn('[turn list]', e); } }, now ? 0 : 80); }
   ['debouncedSave', 'recalcAll', 'handleRemoteCharUpdate', 'applyAtlasChange', 'doShortRest', 'doLongRest', 'doDuskReset', 'doDawnReset'].forEach(fn => { const o = window[fn]; if (typeof o === 'function') window[fn] = function () { const r = o.apply(this, arguments); if (turnShown()) turn(); after(); return r; }; });
 
   // ── Play and Character: the main sheet's own panels, in short views ──
@@ -166,7 +166,7 @@ ${N} .login-title,${N} .login-sub{text-align:left}
   // main sheet lands under Trackers rather than going missing.
   const P = { 'm-play': [['fight', 'Fight'], ['turn', 'Actions'], ['health', 'Health'], ['track', 'Trackers']], 'm-char': [['stats', 'Stats'], ['defence', 'Defence'], ['build', 'Build']] };
   const HOMES = [['fight', ['attacks-panel-body', 'active-effects-strip', '#ms-spellcasting-wrap', 'resource-tracker-body', 'stored-rolls-body', '#antimagic-banner-host']],
-    ['health', ['hp-max', 'conditions-grid', 'exh-pips', 'boons-curses-list']], ['track', ['cont-pips', 'drunk-pips', 'dc-calc-result']],
+    ['health', ['hp-max', 'conditions-grid', 'exh-pips']], ['track', ['cont-pips', 'drunk-pips', 'dc-calc-result']],
     ['stats', ['ability-block', 'saves-block', 'skills-block']], ['defence', ['disp-ac', 'qs-prof']],
     ['build', ['ci-name', 'class-choices-body', 'tool-profs-block', 'lang-profs-block', 'ci-features']]];
   const view = {}; try { Object.assign(view, JSON.parse(localStorage.getItem('m_views') || '{}')); } catch (e) {}

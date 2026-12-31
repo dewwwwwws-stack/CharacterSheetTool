@@ -57,30 +57,23 @@ function _srThrow(idx) {
   const look = typeof window.diceLook === 'function' ? window.diceLook() : null, still = matchMedia('(prefers-reduced-motion: reduce)').matches, turn = ++_srTurn;
   if (!look || !look.is3d || !window.Dice3D || still) { _srReveal(idx, still ? 0 : 70, turn); return; }
   _srHide = new Set(idx); _srRolling = turn; _srDraw();
-  const tray = document.getElementById('sr-tray'), dice = []; idx.forEach(i => s[i].dice.forEach((v, k) => dice.push({ die: 6, v, kept: k !== s[i].dropped, key: `sr${i}.${k}` })));
+  const tray = document.getElementById('sr-tray'), dice = []; idx.forEach(i => s[i].dice.forEach((v, k) => dice.push({ die: 6, v, kept: k !== s[i].dropped, key: `sr${i}.${k}`, zone: i })));
   if (!tray) { _srReveal(idx, 70, turn); return; }
   tray.hidden = false; tray.scrollIntoView({ block: 'nearest' });
   const safe = setTimeout(() => { if (_srRolling === turn) _srReveal(idx, 0, turn); }, 11000 + 3500 * Math.max(0, ...idx.flatMap(i => ones[i])));
   // rerolled 1s are thrown for real: they land as 1s, are picked up, and thrown again beside the dice that stayed, until none are left
   const left = d => { const [i, k] = d.key.slice(2).split('.').map(Number); return (ones[i] || [])[k] || 0; }, face = (d, n) => left(d) > n ? Object.assign({}, d, { v: 1, kept: true }) : Object.assign({}, d, { kept: true });
-  const settle = () => { const show = () => { clearTimeout(safe); if (_srRolling === turn) _srReveal(idx, idx.length > 1 ? 130 : 0, turn); }; try { if (!Dice3D.arrange || !Dice3D.arrange(_srSpot(tray, s), show)) show(); } catch (e) { console.warn('[stat roller]', e); show(); } };
-  const any = dice.some(left), go = n => { const now = n ? dice.filter(d => left(d) >= n) : dice; Dice3D.throw(any ? now.map(d => face(d, n)) : now, Object.assign({ tray, colour: look.colour, sound: look.sound, size: 1, onCount: () => {}, onLanded: () => { if (_srRolling !== turn) return; if (dice.some(d => left(d) > n)) { setTimeout(() => { if (_srRolling === turn) try { go(n + 1); } catch (e) { settle(); } }, 420); return; } settle(); } }, n ? { keep: true, drop: now.map(d => d.key) } : {})); };
+  const settle = () => { clearTimeout(safe); if (_srRolling !== turn) return; try { Dice3D.dim(dice.filter(d => !d.kept).map(d => d.key)); } catch (e) {} _srReveal(idx, idx.length > 1 ? 70 : 0, turn); };
+  const any = dice.some(left), go = n => { const now = n ? dice.filter(d => left(d) >= n) : dice; Dice3D.throw(any ? now.map(d => face(d, n)) : now, Object.assign({ tray, zones: [...tray.children], colour: look.colour, sound: look.sound, size: 1, onCount: () => {}, onLanded: () => { if (_srRolling !== turn) return; if (dice.some(d => left(d) > n)) { setTimeout(() => { if (_srRolling === turn) try { go(n + 1); } catch (e) { settle(); } }, 420); return; } settle(); } }, n ? { keep: true, drop: now.map(d => d.key) } : {})); };
   try { go(0); }
   catch (e) { console.warn('[stat roller]', e); clearTimeout(safe); _srReveal(idx, 0, turn); }
 }
 let _srTurn = 0;
-// where each die goes once it has landed: with the others of its score, above that score's card, the dropped one last
-function _srSpot(tray, s) {
-  const R = tray.getBoundingClientRect(), C = [...document.querySelectorAll('#asi-roll-display .sr-card')].map(e => { const r = e.getBoundingClientRect(); return { x: (r.left + r.width / 2 - R.left) / R.width, top: Math.round(r.top) }; });
-  const tops = [...new Set(C.map(c => c.top))], each = Dice3D.result(), r = each.length ? Math.max(...each.map(d => d.r)) : 12, one = new Set(each.map(d => d.key.split('.')[0])).size === 1;
-  return key => { const [i, k] = key.slice(2).split('.').map(Number), D = s[i], n = D.dice.length, order = D.dice.map((_, x) => x).filter(x => x !== D.dropped); if (D.dropped != null) order.push(D.dropped);
-    const at = order.indexOf(k), wide = n === 3 ? (at < 2 ? 2 : 1) : 2, row = Math.floor(at / 2), rows = Math.ceil(n / 2), cx = C[i].x, cy = one ? .5 : (tops.indexOf(C[i].top) + .5) / tops.length, step = r * 2.12;
-    return [cx + ((wide === 1 ? 0 : (at % 2) - .5) * step) / R.width, cy + ((row - (rows - 1) / 2) * step) / R.height]; };
-}
+// the scores appear together, in one redraw; the short stagger is only in how they fade in
 function _srReveal(idx, gap, turn) {
-  _srHide = new Set(idx); const next = k => { if (turn !== _srTurn) return; _srHide.delete(idx[k]); if (k === idx.length - 1) _srRolling = 0; _srSync(); _srDraw(); const el = document.querySelector(`#asi-roll-display [data-slot="${idx[k]}"]`); if (el && gap) el.classList.add('sr-in');
-    if (k + 1 < idx.length) { gap ? setTimeout(() => next(k + 1), gap) : next(k + 1); } else setTimeout(() => { if (turn === _srTurn) _srTrayAway(); }, 3200); };
-  _srRolling = turn; next(0);
+  if (turn !== _srTurn) return; _srHide.clear(); _srRolling = 0; _srSync(); _srDraw();
+  if (gap) idx.forEach((i, k) => { const el = document.querySelector(`#asi-roll-display [data-slot="${i}"]`); if (el) { el.style.animationDelay = k * gap + 'ms'; el.classList.add('sr-in'); } });
+  setTimeout(() => { if (turn === _srTurn) _srTrayAway(); }, 4200);
 }
 function _srTrayAway() { const t = document.getElementById('sr-tray'); if (!t || t.hidden) return; try { Dice3D.clear(); } catch (e) {} t.hidden = true; }
 function _srStop() { _srTurn++; _srRolling = 0; _srHide.clear(); _srTrayAway(); }
@@ -129,7 +122,7 @@ function _srCards(P, roll) {
 renderASIRollDisplay = function () {
   const disp = document.getElementById('asi-roll-display'); if (!disp) return; const P = _srPool(), full = _srFull(P) && !_srHide.size, any = P.some(Boolean), way = _srWay(), log = (currentChar && currentChar.statRollLog) || [], keep = document.getElementById('sr-tray');
   const sum = full ? P.reduce((t, r) => t + r.total, 0) : 0, mods = full ? P.reduce((t, r) => t + Math.floor((r.total - 10) / 2), 0) : 0, rolled = full && P.every(r => r.rolled);
-  let box = document.getElementById('sr-top'); if (!box) { disp.innerHTML = '<div id="sr-top"></div><div id="sr-tray" hidden></div><div id="sr-low"></div>'; box = document.getElementById('sr-top'); }
+  let box = document.getElementById('sr-top'); if (!box) { disp.innerHTML = `<div id="sr-top"></div><div id="sr-tray" hidden>${'<i></i>'.repeat(6)}</div><div id="sr-low"></div>`; box = document.getElementById('sr-top'); }
   box.innerHTML = `<div class="sr-ways" role="group" aria-label="How your table rolls">${Object.entries(SR_WAYS).map(([k, w]) => `<button type="button" data-way="${k}" aria-pressed="${k === way}">${w.label}</button>`).join('')}</div>
     <div class="sr-go"><button type="button" class="btn-primary" data-roll ${_srRolling ? 'disabled' : ''}>${_srRolling ? 'Rolling…' : any ? 'Roll a new set' : 'Roll my scores'}</button><button type="button" class="tbtn" data-typing aria-pressed="${_srTyping}">${_srTyping ? 'Done typing' : 'Type in table rolls'}</button></div>`;
   document.getElementById('sr-low').innerHTML = _srCards(P, true) + (full ? `<p class="sr-sum"><b>Total ${sum}</b>, modifiers ${mods >= 0 ? '+' : '−'}${Math.abs(mods)}.${rolled ? ` Better than about ${_srBeats(way, sum)}% of sets rolled this way.` : ''}</p>` : '')
@@ -190,7 +183,7 @@ rollASI4d6 = function () { _asiRolls = _srSaved().map(r => r || { dice: [], drop
 .sr-ways button{min-height:38px;padding:4px 6px;border:0;border-radius:8px;background:none;color:var(--text2);font:inherit;font-size:max(13px,var(--fmin,0px));cursor:pointer}
 .sr-ways button[aria-pressed=true]{background:var(--bg2);color:var(--text-hi);box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .sr-go{display:flex;gap:8px;margin:12px 0}.sr-go .btn-primary{flex:1;min-height:46px;font-size:max(15px,var(--fmin,0px))}.sr-go .tbtn{min-height:46px;padding:0 14px;font-size:max(13px,var(--fmin,0px))}
-#sr-tray{height:230px;margin:0 0 12px;border-radius:12px;background:var(--bg);box-shadow:inset 0 2px 10px rgba(0,0,0,.35),inset 0 0 0 1px var(--border)}#sr-tray[hidden]{display:none}
+#sr-tray{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:0 0 8px}#sr-tray i{height:128px;border-radius:12px;background:var(--bg);box-shadow:inset 0 2px 8px rgba(0,0,0,.35),inset 0 0 0 1px var(--border)}#sr-tray[hidden]{display:none}
 .sr-cards,.sr-tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .sr-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 4px 8px;border:1px solid var(--border2);border-radius:12px;background:var(--bg2);transition:opacity .15s}
 #asi-array-chips .sr-card{padding-bottom:0}
@@ -202,7 +195,7 @@ rollASI4d6 = function () { _asiRolls = _srSaved().map(r => r || { dice: [], drop
 .sr-dice{display:flex;gap:3px;min-height:18px;align-items:center}.sr-dice em{font-size:max(11px,var(--fmin,0px));font-style:normal;color:var(--text3)}
 .sr-die{width:18px;height:18px}.sr-die rect{fill:var(--text);stroke:none}.sr-die circle{fill:var(--bg2)}.sr-die.off{opacity:.3}
 .sr-again{width:100%;min-height:26px;border:0;border-radius:8px;background:none;color:var(--text3);font-size:max(15px,var(--fmin,0px));line-height:1;cursor:pointer}.sr-again:hover{color:var(--accent);background:var(--bg3)}
-.sr-in{animation:srPop .26s cubic-bezier(.2,.9,.3,1.2)}.sr-type{width:calc(100% - 4px);margin-top:8px;min-height:44px;text-align:center;font-size:20px!important;font-weight:700}
+.sr-in{animation:srPop .26s cubic-bezier(.2,.9,.3,1.2) backwards}.sr-type{width:calc(100% - 4px);margin-top:8px;min-height:44px;text-align:center;font-size:20px!important;font-weight:700}
 .sr-sum{margin:10px 0 0;font-size:max(13.5px,var(--fmin,0px));color:var(--text2)}.sr-sum b{color:var(--text-hi)}
 .sr-log{margin-top:8px;font-size:max(13px,var(--fmin,0px));color:var(--text2)}.sr-log summary{cursor:pointer;padding:8px 0;color:var(--text2)}.sr-log div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--border)}.sr-log em{font-style:normal;color:var(--text3);margin-left:6px}.sr-log .tbtn{min-height:34px;flex-shrink:0}
 .sr-say{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0 10px;font-size:max(13.5px,var(--fmin,0px));color:var(--text)}.sr-quick{display:flex;gap:6px;flex-wrap:wrap}.sr-quick .tbtn{min-height:34px;font-size:max(12.5px,var(--fmin,0px))}
@@ -212,7 +205,7 @@ div.sr-tile{cursor:default}.sr-tile:disabled{opacity:.55;cursor:default}.sr-tile
 .sr-step{display:flex;gap:4px;margin-top:2px}.sr-step button{width:38px;height:36px;border:1px solid var(--border2);border-radius:8px;background:var(--bg2);color:var(--text);font-size:18px;cursor:pointer}.sr-step button:disabled{opacity:.35;cursor:default}
 #asi-modal :is(.sr-ways button,.sr-score,.sr-tile,.sr-again,.sr-step button):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @keyframes srPop{from{transform:scale(.8);opacity:.2}}@keyframes srWait{from{opacity:.25}}
-@media (max-width:560px){.sr-cards,.sr-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.sr-ways{grid-template-columns:1fr 1fr}.sr-tile{min-height:92px}#sr-tray{height:210px}.sr-again{min-height:34px}.sr-step button{width:42px;height:40px}}
+@media (max-width:560px){.sr-cards,.sr-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.sr-ways{grid-template-columns:1fr 1fr}.sr-tile{min-height:92px}#sr-tray{grid-template-columns:repeat(3,minmax(0,1fr))}#sr-tray i{height:112px}.sr-again{min-height:34px}.sr-step button{width:42px;height:40px}}
 @media (prefers-reduced-motion:reduce){.sr-in,.sr-air b{animation:none}}`;
   document.head.appendChild(st);
 }

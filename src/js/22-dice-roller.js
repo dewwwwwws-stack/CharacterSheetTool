@@ -589,7 +589,8 @@
   let scanT = null;
   function scanSoon() {
     if (!S.on || scanT) return;
-    scanT = setTimeout(() => { scanT = null; if (!S.on) return; document.querySelectorAll(SCAN_ROOTS).forEach(r => { wrapIn(r); if (r.matches(CREATURE)) decorate(r); else r.querySelectorAll(CREATURE_IN).forEach(decorate); }); spellPill(); mo.takeRecords(); }, 120);      // what the scan itself changed is not a reason to scan again
+    scanT = setTimeout(() => { scanT = null; if (!S.on) return; if (window.Dice3D && Dice3D.busy()) { scanSoon(); return; }      // not while dice are moving
+      document.querySelectorAll(SCAN_ROOTS).forEach(r => { wrapIn(r); if (r.matches(CREATURE)) decorate(r); else r.querySelectorAll(CREATURE_IN).forEach(decorate); }); spellPill(); mo.takeRecords(); }, 120);      // what the scan itself changed is not a reason to scan again
   }
   const mo = new MutationObserver(muts => {
     if (!S.on) return;

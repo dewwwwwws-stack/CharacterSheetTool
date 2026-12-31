@@ -190,7 +190,7 @@ function _gearRowHtml(r, containerPicker) {
       </div>
       ${row.weight ? `<span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);flex-shrink:0" title="Weight of one">${_gE(row.weight)}</span>` : ''}
       <span onclick="event.stopPropagation()">${containerPicker ? containerPicker('gear', i, r.containerUid) : ''}</span>
-      <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:1px 5px;flex-shrink:0" onclick="event.stopPropagation();openGiveItemModal('equipment',${i})" title="Give to a party member">🎁</button>
+      
       <button class="sp-del-btn" style="opacity:1;flex-shrink:0" onclick="event.stopPropagation();removeEquipItem(${i})">✕</button>
     </div>`;
 }

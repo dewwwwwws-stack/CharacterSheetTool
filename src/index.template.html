@@ -120,8 +120,7 @@
         <button class="tbtn" id="tb-more-btn" onclick="tbMoreToggle(event)" title="More" aria-haspopup="true" aria-expanded="false">⋯</button>
         <div id="tb-more-menu" class="hidden" role="menu">
           <button class="tbtn" id="pdf-export-btn" role="menuitem" onclick="tbMoreClose();exportCharacterPdf()" title="Export this character as a printable (still fillable) PDF">📄 Export PDF</button>
-          <button class="tbtn" role="menuitem" onclick="tbMoreClose();openPINChange()" title="Change PIN">&#128274; Change PIN</button>
-          <button class="tbtn danger" role="menuitem" onclick="tbMoreClose();doLogout()" title="Logout">⏏ Logout</button>
+          <button class="tbtn" role="menuitem" onclick="tbMoreClose();doLogout()" title="Back to the home page">⌂ Your characters</button>
         </div>
       </div>
     </div>
@@ -212,19 +211,6 @@
             <div id="class-choices-body"></div>
             </div>
           </div>
-          <div class="panel" style="margin-top:10px">
-            <div class="panel-title">Boons &amp; Curses</div>
-            <div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);margin-bottom:8px">Story-granted effects - a fey lord's blessing, a hag's curse. These aren't feats. Click one for the full effect text.</div>
-            <div id="boons-curses-list" style="display:flex;flex-direction:column;gap:4px;margin-bottom:8px"></div>
-            <div style="display:flex;flex-direction:column;gap:6px">
-              <input class="info-input" id="boon-curse-quick-name" placeholder="Name…" style="width:100%;font-size:max(11px,var(--fmin,0px))" onkeydown="if(event.key==='Enter')quickAddBoonCurse('boon')"/>
-              <div style="display:flex;gap:6px">
-                <button class="tbtn" style="flex:1;font-size:max(10px,var(--fmin,0px));color:var(--accent);border-color:var(--accent)" onclick="quickAddBoonCurse('boon')">✨ Boon</button>
-                <button class="tbtn" style="flex:1;font-size:max(10px,var(--fmin,0px));color:var(--red);border-color:var(--red)" onclick="quickAddBoonCurse('curse')">💀 Curse</button>
-              </div>
-            </div>
-          </div>
-
           <div class="panel" style="margin-top:10px">
             <div class="panel-title">Exhaustion
               <span id="exh-level-badge" style="font-size:max(10px,var(--fmin,0px));color:var(--text2)">Level 0</span>
@@ -857,7 +843,7 @@
               <span style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3)" title="50 coins of any denomination weigh 1 lb">Weight: <span id="currency-weight">0 lb</span></span>
               <span id="currency-container-picker-wrap"></span>
             </div>
-            <button class="tbtn" style="width:100%;justify-content:center;font-size:max(10px,var(--fmin,0px));margin-top:6px" onclick="openGiveCurrencyModal()" title="Give coins to a party member">🎁 Give Currency</button>
+            
 
             <div style="border-top:1px solid var(--border);margin-top:10px;padding-top:8px">
               <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));font-weight:600;letter-spacing:calc(.5px*var(--track,1));color:var(--text3);text-transform:var(--caps,uppercase);margin-bottom:6px">Add a Valuable</div>
@@ -1549,37 +1535,6 @@
       <button class="btn-primary" onclick="saveGearEdit()">Save</button>
       <div id="gear-edit-status" style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));margin-top:6px;min-height:16px"></div>
     </div>
-  </div>
-</div>
-
-<div class="modal-overlay hidden" id="boon-curse-edit-modal">
-  <div class="modal-box" style="max-width:420px">
-    <div class="modal-title">
-      <span id="bc-edit-title">✎ Edit Boon / Curse</span>
-      <span class="modal-close" onclick="closeModal('boon-curse-edit-modal')">✕</span>
-    </div>
-    <div class="info-field">
-      <label class="field-label">Name</label>
-      <input class="info-input" id="bc-edit-name" maxlength="120" style="width:100%;box-sizing:border-box"/>
-    </div>
-    <div class="info-field">
-      <label class="field-label">Type</label>
-      <div style="display:flex;gap:8px">
-        <label style="display:flex;align-items:center;gap:5px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text2);cursor:pointer">
-          <input type="radio" name="bc-edit-type" id="bc-edit-type-boon" value="boon" style="accent-color:var(--accent)"/> ✨ Boon
-        </label>
-        <label style="display:flex;align-items:center;gap:5px;font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));color:var(--text2);cursor:pointer">
-          <input type="radio" name="bc-edit-type" id="bc-edit-type-curse" value="curse" style="accent-color:var(--red)"/> 💀 Curse
-        </label>
-      </div>
-    </div>
-    <div class="info-field">
-      <label class="field-label">Effect <span style="font-weight:400;text-transform:none;color:var(--text3)">(what it does, how it was granted, how to end it)</span></label>
-      <textarea class="sheet-textarea" id="bc-edit-desc" style="width:100%;box-sizing:border-box;min-height:100px" placeholder="What does this actually do?"></textarea>
-    </div>
-    <button class="btn-primary" onclick="saveBoonCurseEdit()">Save</button>
-    <button class="tbtn" style="margin-top:6px;color:var(--red);border-color:var(--red)" onclick="removeBoonCurseFromModal()">Remove</button>
-    <div id="bc-edit-status" style="font-family:var(--font-ui);font-size:max(11px,var(--fmin,0px));margin-top:6px;min-height:16px"></div>
   </div>
 </div>
 
@@ -3653,5 +3608,6 @@
 <script>{{INCLUDE js/87b-token-editor.js}}</script>
 <script>{{INCLUDE js/87c-smallest-text.js}}</script>
 <script>{{INCLUDE js/87d-spellbook.js}}</script>
+<script>{{INCLUDE js/87e-lists-as-tables.js}}</script>
 </body>
 </html>

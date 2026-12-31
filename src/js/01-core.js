@@ -14261,16 +14261,11 @@ function renderAbilityBlock() {
 
     row.innerHTML = `
       <span class="ability-label">${ABILITY_LABELS[ab]}</span>
-      <div style="display:flex;align-items:center;gap:4px">
-        <div class="ability-stepper">
-          <button onclick="stepAbility('${ab}',1)">&#9650;</button>
-          <button onclick="stepAbility('${ab}',-1)">&#9660;</button>
-        </div>
-        <div style="display:flex;flex-direction:column;align-items:center">
-          <input class="ability-input" id="ab-${ab}" type="number" min="1" max="30" value="${finalScore}"
-            title="${breakdown}" style="cursor:help"
-            oninput="onAbilityChange('${ab}')"/>
-        </div>
+      <div class="ability-stepper">
+        <button type="button" onclick="stepAbility('${ab}',-1)" aria-label="Lower ${ABILITY_LABELS[ab]}">&minus;</button>
+        <input class="ability-input" id="ab-${ab}" type="number" min="1" max="30" value="${finalScore}"
+          title="${breakdown}" aria-label="${ABILITY_LABELS[ab]} score" oninput="onAbilityChange('${ab}')"/>
+        <button type="button" onclick="stepAbility('${ab}',1)" aria-label="Raise ${ABILITY_LABELS[ab]}">+</button>
       </div>
       <div class="ability-mod" id="mod-${ab}" title="${breakdown}" style="cursor:help">${finalModStr}</div>${bonusTag}
     `;
@@ -19028,7 +19023,6 @@ function populateMainSheet() {
   renderAbilityBlock();
   renderDeathSaves();
   renderConditions();
-  if (typeof renderBoonsCurses === 'function') renderBoonsCurses();
   renderResistances();
   renderConditionImmunities();
   renderExhaustion();
@@ -28466,7 +28460,7 @@ function renderUnifiedInventory() {
       <input type="number" min="0" step="0.1" value="${parseWeightLb(r.item.weight) || ''}" placeholder="wt" onclick="event.stopPropagation()" style="width:44px;text-align:center;background:var(--bg2);border:1px solid var(--border);border-radius:3px;padding:2px;color:var(--text);font-size:max(11px,var(--fmin,0px));flex-shrink:0"
         oninput="currentChar.equipment[${r.idx}].weight=(parseFloat(this.value)||0)?parseFloat(this.value)+' lb':'';debouncedSave()" onchange="renderUnifiedInventory()"/>
       <span onclick="event.stopPropagation()">${containerPicker('gear', r.idx, r.containerUid)}</span>
-      <button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:1px 5px;flex-shrink:0" onclick="event.stopPropagation();openGiveItemModal('equipment',${r.idx})" title="Give to a party member">🎁</button>
+      
       <button class="sp-del-btn" style="opacity:1;flex-shrink:0" onclick="event.stopPropagation();removeEquipItem(${r.idx})">✕</button>
     </div>` : `
     <div class="inv-row" data-kind="${r.kind}" data-idx="${r.rowIdx}" style="display:flex;align-items:center;gap:8px;padding:5px 8px;background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:var(--radius);cursor:${r.onClick ? 'pointer' : 'default'}"
@@ -28497,7 +28491,7 @@ function renderUnifiedInventory() {
         <button class="sp-del-btn" style="opacity:1;font-size:max(10px,var(--fmin,0px));padding:0 4px" onclick="adjustRowQty('${r.kind}',${r.rowIdx},1)" title="Increase quantity">+</button>
       </div>` : ''}
       ${r.onEditClick ? `<button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:1px 5px;flex-shrink:0" onclick="event.stopPropagation();${r.onEditClick}" title="Edit">✎</button>` : ''}
-      ${GIVE_ITEM_KIND_SOURCE[r.kind] ? `<button class="tbtn" style="font-size:max(9px,var(--fmin,0px));padding:1px 5px;flex-shrink:0" onclick="event.stopPropagation();openGiveItemModal('${GIVE_ITEM_KIND_SOURCE[r.kind]}',${r.rowIdx})" title="Give to a party member">🎁</button>` : ''}
+      
       <button class="sp-del-btn" style="opacity:1;flex-shrink:0" onclick="event.stopPropagation();${r.onRemove}">✕</button>
     </div>`).join('')}
   `).join('') + `
@@ -28572,100 +28566,6 @@ function saveGearEdit() {
   closeModal('gear-edit-modal');
 }
 window.saveGearEdit = saveGearEdit;
-
-// ═══════════════════════════════════════════════════════════
-// BOONS & CURSES - story-granted effects (a fey lord's blessing, a hag's
-// curse), deliberately separate from Epic Boon feats, which are a normal
-// class-feature choice at level 19+ handled by the existing feat system.
-// These are freeform: a name, a type for at-a-glance color coding, and a
-// full effect description - closest in spirit to the Gear/Custom Item
-// system (name + editable long-form text), not a mechanically-computed
-// effect like Active Effects or Conditions.
-// ═══════════════════════════════════════════════════════════
-
-function ensureBoonsCurses() {
-  if (!currentChar) return;
-  if (!currentChar.boonsCurses) currentChar.boonsCurses = [];
-}
-
-function quickAddBoonCurse(type) {
-  ensureBoonsCurses();
-  const nameEl = document.getElementById('boon-curse-quick-name');
-  const name = nameEl?.value.trim();
-  if (!name) { if (typeof toast === 'function') toast('Enter a name first', 'warn'); return; }
-  currentChar.boonsCurses.push({ id: 'bc_' + Math.random().toString(36).slice(2, 10), name, type, desc: '' });
-  if (nameEl) nameEl.value = '';
-  renderBoonsCurses();
-  debouncedSave();
-  // Open straight into the editor so the effect text gets filled in right
-  // away, same flow as adding a gear item and immediately describing it.
-  openBoonCurseEditModal(currentChar.boonsCurses.length - 1);
-}
-window.quickAddBoonCurse = quickAddBoonCurse;
-
-function renderBoonsCurses() {
-  ensureBoonsCurses();
-  const body = document.getElementById('boons-curses-list');
-  if (!body) return;
-  if (!currentChar.boonsCurses.length) {
-    body.innerHTML = '';
-    return;
-  }
-  body.innerHTML = currentChar.boonsCurses.map((bc, idx) => {
-    const isCurse = bc.type === 'curse';
-    const color = isCurse ? 'var(--red)' : 'var(--accent)';
-    const icon = isCurse ? '💀' : '✨';
-    const preview = bc.desc ? bc.desc.slice(0, 70).replace(/</g,'&lt;') + (bc.desc.length>70?'…':'') : 'No effect text yet - click to add';
-    return `
-      <div style="display:flex;align-items:center;gap:8px;padding:5px 8px;background:rgba(255,255,255,.02);border:1px solid ${color};border-radius:var(--radius);cursor:pointer"
-        onclick="openBoonCurseEditModal(${idx})" onmouseover="this.style.background='rgba(255,255,255,.06)'" onmouseout="this.style.background='rgba(255,255,255,.02)'">
-        <span style="flex-shrink:0">${icon}</span>
-        <div style="flex:1;min-width:0">
-          <div style="font-family:var(--font-body);font-size:max(12px,var(--fmin,0px));color:${color}">${bc.name}</div>
-          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${preview}</div>
-        </div>
-      </div>`;
-  }).join('');
-}
-window.renderBoonsCurses = renderBoonsCurses;
-
-let _bcEditIdx = null;
-function openBoonCurseEditModal(idx) {
-  const bc = currentChar?.boonsCurses?.[idx];
-  if (!bc) return;
-  _bcEditIdx = idx;
-  document.getElementById('bc-edit-title').textContent = (bc.type === 'curse' ? '💀 Edit Curse' : '✨ Edit Boon');
-  document.getElementById('bc-edit-name').value = bc.name || '';
-  document.getElementById(bc.type === 'curse' ? 'bc-edit-type-curse' : 'bc-edit-type-boon').checked = true;
-  document.getElementById('bc-edit-desc').value = bc.desc || '';
-  document.getElementById('bc-edit-status').textContent = '';
-  openModal('boon-curse-edit-modal');
-}
-window.openBoonCurseEditModal = openBoonCurseEditModal;
-
-function saveBoonCurseEdit() {
-  if (_bcEditIdx === null || !currentChar?.boonsCurses?.[_bcEditIdx]) return;
-  const statusEl = document.getElementById('bc-edit-status');
-  const name = document.getElementById('bc-edit-name').value.trim();
-  if (!name) { statusEl.textContent = 'Name is required.'; statusEl.style.color = 'var(--red)'; return; }
-  const bc = currentChar.boonsCurses[_bcEditIdx];
-  bc.name = name;
-  bc.type = document.getElementById('bc-edit-type-curse').checked ? 'curse' : 'boon';
-  bc.desc = document.getElementById('bc-edit-desc').value.trim();
-  renderBoonsCurses();
-  debouncedSave();
-  closeModal('boon-curse-edit-modal');
-}
-window.saveBoonCurseEdit = saveBoonCurseEdit;
-
-function removeBoonCurseFromModal() {
-  if (_bcEditIdx === null || !currentChar?.boonsCurses) return;
-  currentChar.boonsCurses.splice(_bcEditIdx, 1);
-  renderBoonsCurses();
-  debouncedSave();
-  closeModal('boon-curse-edit-modal');
-}
-window.removeBoonCurseFromModal = removeBoonCurseFromModal;
 
 // ═══════════════════════════════════════════════════════════
 // VALUABLES (gemstones, art objects, trade goods)
@@ -30350,7 +30250,7 @@ function renderMagicItemsPanel() {
   }
 
   if (!items.length) {
-    body.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);padding:10px 0;text-align:center;letter-spacing:calc(.5px*var(--track,1))">No magic items. Use Browse to add items.</div>';
+    body.innerHTML = '<div style="font-family:var(--font-ui);font-size:max(10px,var(--fmin,0px));color:var(--text3);padding:10px 0;text-align:center;letter-spacing:calc(.5px*var(--track,1))">No magic items yet</div>';
     renderAddCustomItemButton(body);
     return;
   }
@@ -30558,7 +30458,7 @@ function renderMagicItemsPanel() {
           <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0">
             <div style="display:flex;gap:3px">
               <button class="tbtn magic-item-edit-btn" style="font-size:max(9px,var(--fmin,0px));padding:1px 5px" onclick="openMagicItemDetailModal(currentChar.magicItems[${idx}])" title="View item">👁</button>
-              <button class="tbtn magic-item-gift-btn" style="font-size:max(9px,var(--fmin,0px));padding:1px 5px" onclick="event.stopPropagation();openGiveItemModal('magicItems',${idx})" title="Give to a party member">🎁</button>
+              
               <button class="sp-del-btn" style="opacity:1" onclick="removeMagicItem(${idx})" title="Remove">✕</button>
             </div>
             <div style="display:flex;align-items:center;gap:4px">
@@ -30587,7 +30487,7 @@ function renderMagicItemsPanel() {
 function renderAddCustomItemButton(body) {
   const wrap = document.createElement('div');
   wrap.style.cssText = 'margin-top:10px;text-align:center';
-  wrap.innerHTML = `<button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:6px 14px" onclick="openCustomItemModal()">+ Add Custom Item</button>`;
+  wrap.innerHTML = `<button class="tbtn vt-libbtn" style="padding:8px;width:100%;justify-content:center;margin-bottom:8px" onclick="toggleMagicItemBrowser()">📚 Browse magic items</button><button class="tbtn" style="font-size:max(10px,var(--fmin,0px));padding:6px 14px" onclick="openCustomItemModal()">+ Add Custom Item</button>`;
   body.appendChild(wrap);
 }
 
@@ -40172,7 +40072,7 @@ function doLongRest() {
   setTimeout(() => { if (currentChar) renderResourceTracker(); }, 50);
 
   if (r.inspirationWasFull) {
-    setTimeout(() => promptGiveHeroicInspiration(), 100);
+    setTimeout(() => toast('You already had Heroic Inspiration. The new one is lost unless you give it to someone at your table who has none.', 'ok'), 400);
   }
 }
 
@@ -44669,6 +44569,13 @@ function getSkilledFeatCount() {
   return sources.size * 3;
 }
 
+// where each skill comes from in this window, so nothing is offered twice: skill -> 'background', 'class', 'species'... (but: the source that is asking)
+function _ssTaken(but, S, bgSkills, racePools) {
+  const m = new Map(), put = (src, L) => { if (src !== but) (L || []).forEach(k => { if (k && !m.has(k)) m.set(k, src); }); };
+  put('background', bgSkills); put('species', racePools?.fixed); put('species pick', S.raceSkills?.length ? S.raceSkills : S.raceSkill ? [S.raceSkill] : []); put('class', S.classSkills); put('Skilled feat', S.skilledSkills);
+  Object.entries(S.multiclassSkills || {}).forEach(([c, k]) => put('multiclass ' + c, [k]));
+  return m;
+}
 function renderSkillSetupBody() {
   const body = document.getElementById('skill-setup-body');
   if (!body || !currentChar) return;
@@ -44688,6 +44595,7 @@ function renderSkillSetupBody() {
 
   let html = '';
 
+  const taken = but => _ssTaken(but, _skillSetupState, bg_skills, racePools), pill = (src, sk) => ` title="Already proficient (${src})" style="cursor:default;opacity:.5"`;
   // ── Background skills (locked) ────────────────────────
   if (bg_skills.length) {
     html += `
@@ -44711,7 +44619,7 @@ function renderSkillSetupBody() {
   if (clsPool.length) {
     const chosen  = Array.isArray(_skillSetupState.classSkills) ? _skillSetupState.classSkills : [];
     const bgLocked= bg_skills;
-    const raceLocked = racePools?.fixed || [];
+    const raceLocked = racePools?.fixed || [], else1 = taken('class');
     html += `
       <div style="margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border)">
         <div class="choice-label">${cls.charAt(0).toUpperCase()+cls.slice(1)} Skills - choose ${clsCount}</div>
@@ -44720,6 +44628,7 @@ function renderSkillSetupBody() {
           ${clsPool.map(sk => {
             const isBg  = bgLocked.includes(sk) || raceLocked.includes(sk);
             const isSel = chosen.includes(sk);
+            if (!isBg && !isSel && else1.has(sk)) return `<div class="choice-pill disabled"${pill(else1.get(sk), sk)}>${sk} ✓</div>`;
             const isDis = isBg || (!isSel && chosen.length >= clsCount);
             return `<div class="choice-pill ${isSel||isBg?'selected':''} ${isDis&&!isSel?'disabled':''}"
               ${isBg ? 'style="cursor:default;opacity:.6"' : `onclick="toggleClassSkill('${sk}', ${clsCount})"`}
@@ -44769,7 +44678,8 @@ function renderSkillSetupBody() {
           <div class="choice-label">${mcLabel} (Multiclass) - choose ${mcData.skillCount}</div>
           <div class="choice-pills-grid">
             ${mcPool.map(sk => {
-              const isSel = mcChosen === sk;
+              const isSel = mcChosen === sk, o = taken('multiclass ' + mcCls);
+              if (!isSel && o.has(sk)) return `<div class="choice-pill disabled"${pill(o.get(sk), sk)}>${sk} ✓</div>`;
               return `<div class="choice-pill ${isSel?'selected':''}"
                 onclick="toggleMulticlassSkill('${mcCls}','${sk.replace(/'/g,"\\'")}')">${sk}</div>`;
             }).join('')}
@@ -44814,16 +44724,17 @@ function renderSkillSetupBody() {
           <div class="choice-label">${raceLabel} Skills - choose ${racePools.count}</div>
           <div style="font-size:max(11px,var(--fmin,0px));color:var(--text3);margin-bottom:6px">${chosenAll.length}/${racePools.count} selected</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
-            ${pool.map(sk => `<div class="choice-pill${chosenAll.includes(sk) ? ' selected' : ''}" onclick="_toggleRaceSkill(${JSON.stringify(sk).replace(/"/g, '&quot;')}, ${racePools.count})">${sk}</div>`).join('')}
+            ${pool.map(sk => !chosenAll.includes(sk) && taken('species pick').has(sk) ? `<div class="choice-pill disabled"${pill(taken('species pick').get(sk), sk)}>${sk} ✓</div>` : `<div class="choice-pill${chosenAll.includes(sk) ? ' selected' : ''}" onclick="_toggleRaceSkill(${JSON.stringify(sk).replace(/"/g, '&quot;')}, ${racePools.count})">${sk}</div>`).join('')}
           </div>
         </div>
       ` : `
         <div style="margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border)">
           <div class="choice-label">${raceLabel} Skill - choose ${racePools.count}</div>
-          <select class="choice-select" onchange="_skillSetupState.raceSkill=this.value;_skillSetupState.raceSkills=this.value?[this.value]:[]">
+          <select class="choice-select" onchange="_skillSetupState.raceSkill=this.value;_skillSetupState.raceSkills=this.value?[this.value]:[];renderSkillSetupBody()">
             <option value="">- Choose skill -</option>
-            ${pool.map(sk=>`<option value="${sk}" ${chosenRace===sk?'selected':''}>${sk}</option>`).join('')}
+            ${pool.filter(sk => chosenRace === sk || !taken('species pick').has(sk)).map(sk=>`<option value="${sk}" ${chosenRace===sk?'selected':''}>${sk}</option>`).join('')}
           </select>
+          ${chosenRace && taken('species pick').has(chosenRace) ? `<div style="font-size:max(11px,var(--fmin,0px));color:var(--amber);margin-top:6px">You already have ${chosenRace} (${taken('species pick').get(chosenRace)}). Pick another so this one isn't wasted.</div>` : ''}
         </div>
       `;
     }
@@ -44898,6 +44809,7 @@ function renderSkillSetupBody() {
       ...(_skillSetupState.classSkills||[]),
       ...(_skillSetupState.raceSkills || (_skillSetupState.raceSkill ? [_skillSetupState.raceSkill] : [])),
       ...(racePools?.fixed||[]),
+      ...Object.values(_skillSetupState.multiclassSkills || {}).filter(Boolean),
     ]);
     const skilledChosen = Array.isArray(_skillSetupState.skilledSkills) ? _skillSetupState.skilledSkills : [];
     const skilledToolsChosen = Array.isArray(_skillSetupState.skilledTools) ? _skillSetupState.skilledTools : [];
@@ -50454,11 +50366,11 @@ function renderCompanionTab() {
       <div class="crc-vitals">
         <div class="crc-tile">
           <div style="font-family:var(--font-heading);font-size:28px;color:var(--text);line-height:1">${ac}</div>
-          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1))">ARMOUR CLASS</div>
+          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1))">Armour Class</div>
         </div>
         <div class="crc-tile" title="Initiative (Dexterity modifier)">
           <div style="font-family:var(--font-heading);font-size:28px;color:var(--text);line-height:1">${crInitRoll((scores || {}).dex)}</div>
-          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1))">INITIATIVE</div>
+          <div style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1))">Initiative</div>
         </div>
         <div class="crc-tile" style="flex:1;align-items:stretch;text-align:left">
           <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:6px">
@@ -50475,7 +50387,7 @@ function renderCompanionTab() {
               onclick="resetCompanionHP('${comp.id}', ${maxHP})">⟳</button>
           </div>
           <div style="display:flex;align-items:center;gap:6px">
-            <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1));white-space:nowrap">TEMP HP</span>
+            <span style="font-family:var(--font-ui);font-size:max(9px,var(--fmin,0px));color:var(--text3);letter-spacing:calc(.5px*var(--track,1));white-space:nowrap">Temp HP</span>
             <input type="number" min="0" value="${currentChar._companionTempHP?.[comp.id] || 0}"
               id="ctmp-${comp.id}"
               style="width:60px;font-family:var(--font-heading);font-size:max(14px,var(--fmin,0px));text-align:center;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);color:var(--amber);padding:3px 6px"

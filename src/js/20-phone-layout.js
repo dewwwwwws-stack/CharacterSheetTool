@@ -439,9 +439,8 @@ html.m-ui #m-backdrop.on { display: block; position: fixed; inset: 0; z-index: 1
     sheet.push(row('Theme and look', 'Colours, sheet style, text size', 'toggleThemePicker()'), row('Light or dark', '', 'toggleTheme()'));
     secs.push(['Sheet', sheet]);
     const acct = [];
-    if (hasSheet() && !window._previewMode) acct.push(row('Change PIN', '', 'openPINChange()'));
-    acct.push(row('Full sheet layout', 'The desktop layout, until you next open the sheet', "mSetLayout('full')"), row('Log out', '', 'doLogout()', 'danger'));
-    secs.push(['Account', acct]);
+    acct.push(row('Full sheet layout', 'The desktop layout, until you next open the sheet', "mSetLayout('full')"), row('Your characters', 'Back to the home page', 'doLogout()'));
+    secs.push(['More', acct]);
     host.innerHTML = pg.map(([t, T]) => `<section class="m-sec"><h2>${esc(t)}</h2><div class="m-pgs">${T.join('')}</div></section>`).join('') + secs.map(([t, rows]) => `<section class="m-sec"><h2>${esc(t)}</h2><div class="m-list">${rows.join('')}</div></section>`).join('');
   }
 
@@ -467,7 +466,7 @@ html.m-ui #m-backdrop.on { display: block; position: fixed; inset: 0; z-index: 1
       const host = $('page-companion'); if (!host) return [];
       return [...host.querySelectorAll('[id^="chp-"]')].map(el => {
         const p = el.closest('.panel'), hd = p?.querySelector('span > span');
-        const acl = p ? [...p.querySelectorAll('div')].find(d => d.textContent.trim() === 'ARMOUR CLASS') : null;
+        const acl = p ? [...p.querySelectorAll('div')].find(d => /^armour class$/i.test(d.textContent.trim())) : null;
         const id = el.id.slice(4);
         return { id, name: (hd?.childNodes[0]?.textContent || 'Companion').trim(), sub: (hd?.parentElement?.nextElementSibling?.textContent || '').trim(),
           ac: (acl?.previousElementSibling?.textContent || '').trim(), cur: parseInt(el.textContent, 10) || 0,

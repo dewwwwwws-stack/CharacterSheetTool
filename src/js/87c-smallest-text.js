@@ -26,9 +26,16 @@ html.big-text.m-ui .sp-known-row .sp-tags { flex-wrap:wrap; max-width:100%; }
 html.big-text.m-ui .sp-known-row .sp-tag { white-space:normal; }
 /* a dice result on a short window: wider and lower, so the dice stay in view */
 @media (max-height:760px) and (min-width:821px) { html.big-text #dr-card { min-width:min(560px, calc(100vw - 24px)); padding:8px 16px; line-height:1.3; } html.big-text #dr-card .t { font-size:32px; } html.big-text #dr-card .x { margin-top:2px; } }
-/* an ability's score box, arrows and modifier share one line; what a bonus adds goes under the box */
+/* ability scores: the score is a plain number between a quiet − and +, with no boxes; what a bonus adds goes under it */
 .ability-row { display:grid !important; grid-template-columns:44px minmax(0,1fr) auto !important; column-gap:8px; align-items:center; }
-.ability-bonus { grid-column:2 / -1; padding-left:20px; margin-top:2px; line-height:1.3; }
+.ability-row .ability-stepper { display:flex; flex-direction:row; align-items:center; gap:2px; justify-self:center; }
+.ability-row .ability-stepper button { width:28px; height:28px; border:0; border-radius:50%; background:none; color:var(--text3); font:400 20px/1 var(--font-ui); display:grid; place-items:center; padding:0; }
+.ability-row .ability-stepper button:hover, .ability-row .ability-stepper button:focus-visible { background:color-mix(in srgb,var(--text) 10%,transparent); color:var(--text); }
+.ability-row .ability-stepper .ability-input { width:40px; padding:2px 0; border:0; border-radius:6px; background:none; font-size:20px; }
+.ability-row .ability-stepper .ability-input:is(:hover,:focus) { background:color-mix(in srgb,var(--text) 8%,transparent); }
+body .ability-row .ability-mod { border-bottom:0 !important; text-decoration:none !important; background:none; }
+.ability-bonus { grid-column:2; justify-self:center; margin-top:-2px; line-height:1.2; color:var(--text3) !important; }
+@media (pointer:coarse) { .ability-row .ability-stepper button { width:40px; height:40px; } }
 html.big-text .sg-pick { grid-template-columns:auto 28px minmax(0,1fr) 28px; column-gap:6px; } html.big-text .sg-pick-label { min-width:64px; letter-spacing:0; text-transform:none; }
 /* Plain has no accent colour of its own, so in running text the links would look like the words around them: rules terms are blue, anything you can roll is amber */
 html:is([data-theme="plain-dark"],[data-theme="plain-light"]) :is([onclick*="openGlossaryTermModal"],[onclick*="openConditionInfoModal"],[onclick*="openSpellDetailModal"]):is(span,a,b,strong):not(button,.qp-feat,.sp-name,.attack-name) { color:var(--blue) !important; text-decoration-color:color-mix(in srgb,var(--blue) 45%,transparent) !important; }
@@ -38,6 +45,8 @@ html.big-text:not(.m-ui) #dr-panel { width:min(410px, calc(100vw - 24px)); }
 html.big-text #dr-panel .dr-hd { gap:8px; } html.big-text #dr-panel .dr-hd > .dr-h { display:none; } html.big-text #dr-panel .dr-hd .dr-seg { flex:1 0 auto; grid-auto-columns:auto; } html.big-text #dr-panel .dr-hd .dr-seg button { min-width:0; padding:0 10px; white-space:nowrap; }
 html.big-text #dr-theme-row { flex-wrap:wrap; } html.big-text #dr-theme-row .tbtn { padding-left:8px; padding-right:8px; } html.big-text #lp-spells-box span:has(> .vt-tag) { flex-wrap:wrap; }
 html.big-text .ability-label { width:auto; }
+/* windows: a plain dark veil instead of a blurred sheet behind them. The blur was worked out again for every frame that moved in front of it (dice, scrolling) */
+.modal-overlay { backdrop-filter:none !important; -webkit-backdrop-filter:none !important; background:rgba(0,0,0,.76) !important; }
 /* six buttons along the bottom of a phone: the words get as much room as they need */
 html.big-text #m-nav { grid-auto-columns:auto; justify-content:space-between; padding-left:8px; padding-right:8px; }
 html.big-text #m-nav button { padding-left:0; padding-right:0; letter-spacing:-.02em; min-width:52px; }

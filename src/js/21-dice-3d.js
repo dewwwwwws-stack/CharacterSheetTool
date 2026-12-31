@@ -158,7 +158,7 @@
       const dir = V.norm([target[0] - p[0], target[1] - p[1], 0]);
       const speed = tray ? rand(300, 560) * Math.min(1.1, Math.max(0.6, W / 300)) : rand(1000, 1600) * Math.min(1.25, Math.max(0.7, Math.min(innerWidth, innerHeight) / 700));
       return { b, sc, R, m: 1, I: 0.4 * R * R, p, v: [dir[0] * speed, dir[1] * speed, rand(-150, 250)], q: Q.axis(randAxis(), rand(0, 6.3)),
-        w: V.mul(randAxis(), rand(14, 26)), start: i * rand(0.03, 0.07) * Math.min(1, 26 / list.length), asleep: false, still: 0, inside: !!tray, frames: [], rd: sc * b.shape.rd, ci: sc * b.shape.ci, hits: [], lastHit: -1, ease: null };
+        w: V.mul(randAxis(), rand(14, 26)), start: i * rand(0.03, 0.07) * Math.min(1, 26 / list.length) + (b.late || 0), asleep: false, still: 0, inside: !!tray, frames: [], rd: sc * b.shape.rd, ci: sc * b.shape.ci, hits: [], lastHit: -1, ease: null };
     });
     if (lying) lying.forEach(b => { const f = b.frames[b.frames.length - 1]; dice.push({ b, sc: b.sc, R: b.sc, m: 1, I: .4 * b.sc * b.sc, p: f.p.slice(), v: [0, 0, 0], q: f.q.slice(), w: [0, 0, 0], start: 0, asleep: true, still: 0, inside: true, frames: [], hits: [], lastHit: -1, ease: null, slide: true }); });
     const T = 3.4, steps = Math.round(T * HZ);
@@ -565,7 +565,7 @@
     const list = [];
     dice.forEach(d => {
       if (d.die === 100) { const v = d.v % 100, tens = Math.floor(v / 10), units = v % 10; list.push({ kind: 10, want: tens === 0 ? 10 : tens, show: x => String((x % 10) * 10).padStart(2, '0'), kept: d.kept, crit: d.crit, key: d.key }, { kind: 10, want: units === 0 ? 10 : units, show: x => String(x % 10), kept: d.kept, crit: d.crit, key: d.key }); }
-      else if (sh[d.die]) list.push({ kind: d.die, want: d.v, show: d.die === 10 ? x => String(x % 10) : x => String(x), kept: d.kept, crit: d.crit, key: d.key });
+      else if (sh[d.die]) list.push({ kind: d.die, want: d.v, show: d.die === 10 ? x => String(x % 10) : x => String(x), kept: d.kept, crit: d.crit, key: d.key, zone: d.zone });
     });
     const cap = o.max || (opt.tray ? (r => limitFor(r.width - 6, (r.height - 6) / CT, true, 1))(opt.tray.getBoundingClientRect()) : limitFor(W - ((o.bounds && o.bounds.left) || 0) - ((o.bounds && o.bounds.right) || 0), (H - ((o.bounds && o.bounds.top) || 200) - ((o.bounds && o.bounds.bottom) || 8)) / CT, false, o.size));
     const shown = list.slice(0, cap), n = shown.length; try { o.onCount && o.onCount(list.length - n); } catch (e) {}
@@ -587,10 +587,15 @@
       const S2 = fitSize(S, shown, W - right - left, (H - bottom - top) / CT, own ? 6 : 14);
       if (S2 < S) { S = S2; const p2 = S * 1.15; B = { x0: left + p2, x1: W - right - p2, y0: (top + p2) / CT, y1: (H - p2 - bottom) / CT }; }
     }
+    // zones: the tray is split into compartments, each die (zone: which one) thrown and kept inside its own. Small separate throws, so nothing has to be sorted afterwards
+    const Z = o.zones && opt.tray && o.zones.map(rectOf), zoneB = Z && ((s, r) => ({ x0: r.x + 3 + s, x1: Math.max(r.x + 4 + s, r.x + r.w - 3 - s), y0: (r.y + 3 + s) / CT, y1: Math.max((r.y + 4 + s) / CT, (r.y + r.h - 3 - s) / CT) }));
+    if (Z) { S = 26; o.zones.forEach((_, z) => { const L = shown.filter(b => b.zone === z).concat((lying || []).filter(b => b.zone === z)); if (L.length) S = Math.min(S, Math.min(Z[z].w, Z[z].h) / 4.4, fitSize(S, L, Z[z].w - 6, (Z[z].h - 6) / CT, 8)); }); }
     if (lying && lastS && lastS < S) { const g = (S - lastS) * 1.15; B = { x0: B.x0 - g, x1: B.x1 + g, y0: B.y0 - g / CT, y1: B.y1 + g / CT }; S = lastS; } lastS = S;   // the same size as the ones lying there
-    const simT = performance.now(); let sim = simulate(shown, S, B, !!opt.tray, lying);
+    const simT = performance.now(); let sim;
+    if (Z) { sim = []; Z.forEach((r, z) => { const L = shown.filter(b => b.zone === z), old = (lying || []).filter(b => b.zone === z); L.forEach(b => { b.late = z * .045; }); if (L.length) sim.push(...simulate(L, S, zoneB(S, r), true, old)); else old.forEach(b => sim.push({ b, slide: true, sc: b.sc, p: lastOf(b).p, q: lastOf(b).q, frames: [lastOf(b)], hits: [] })); }); }
+    else sim = simulate(shown, S, B, !!opt.tray, lying);
     // the throw that really hits one of them, out of a few
-    if (lying) { const knocked = m => m.some(d => d.slide && Math.hypot(d.p[0] - d.frames[0].p[0], d.p[1] - d.frames[0].p[1]) > d.sc * .35); for (let i = 0; i < 8 && !knocked(sim); i++) sim = simulate(shown, S, B, !!opt.tray, lying); }
+    if (lying && !Z) { const knocked = m => m.some(d => d.slide && Math.hypot(d.p[0] - d.frames[0].p[0], d.p[1] - d.frames[0].p[1]) > d.sc * .35); for (let i = 0; i < 8 && !knocked(sim); i++) sim = simulate(shown, S, B, !!opt.tray, lying); }
     if (n >= 10) learn((performance.now() - simT) / n);
     bodies = sim.map(d => {
       if (d.slide) return Object.assign(d.b, { frames: d.frames });
@@ -643,7 +648,9 @@
     if (b.kind === 4) { let bi = 0, bz = -9; b.shape.v.forEach((p, i) => { const z = Q.rot(q, p)[2]; if (z > bz) { bz = z; bi = i; } }); const c4 = toScreen(f.p); return { key: b.key, kind: 4, want: b.want, top: b.shape.vval[bi], flat: 1, x: Math.round(c4[0] + (opt.tray && trayAt ? rectOf(opt.tray).x - trayAt.x : 0)), y: Math.round(c4[1] + (opt.tray && trayAt ? rectOf(opt.tray).y - trayAt.y : 0)), r: Math.round(b.sc), secs: +(b.frames.length / FPS).toFixed(2) }; }
     let best = null, bz = -2; b.shape.faces.forEach(fc => { const z = Q.rot(q, fc.n)[2]; if (z > bz) { bz = z; best = fc; } });
     const c = toScreen(f.p); if (opt.tray && trayAt) { const r = rectOf(opt.tray); c[0] += r.x - trayAt.x; c[1] += r.y - trayAt.y; } return { key: b.key, kind: b.kind, want: b.want, top: best.val, label: b.show(best.val), flat: +bz.toFixed(3), x: Math.round(c[0]), y: Math.round(c[1]), r: Math.round(b.sc), secs: +(b.frames.length / FPS).toFixed(2) }; }); }
-  window.Dice3D = { throw: throwDice, arrange, clear, fade, fading: () => !!stage && stage.classList.contains('fading'), redraw, busy: () => !landed, result, presets: Object.keys(PRESETS), setOwn, _snd: { makeBus, knock, toss, rest, load: loadWav, get hits() { return hits; } }, get own() { return own; }, ownTop: OWN_TOP, get auto() { return autoLimit(innerWidth, (innerHeight - (innerWidth < 600 ? 342 : 198)) / CT, false, 1); }, get max() { return limitFor(innerWidth, (innerHeight - (innerWidth < 600 ? 342 : 198)) / CT, false, 1); },
+  // dice that turned out not to count go dim where they lie
+  const dimNow = keys => { if (!landed || !bodies.length || !keys.length) return; bodies.forEach(b => { b.wasDim = b.kept === false; if (keys.includes(b.key)) b.kept = false; }); tLand = performance.now(); if (!raf) raf = requestAnimationFrame(frame); };
+  window.Dice3D = { throw: throwDice, dim: dimNow, arrange, clear, fade, fading: () => !!stage && stage.classList.contains('fading'), redraw, busy: () => !landed, result, presets: Object.keys(PRESETS), setOwn, _snd: { makeBus, knock, toss, rest, load: loadWav, get hits() { return hits; } }, get own() { return own; }, ownTop: OWN_TOP, get auto() { return autoLimit(innerWidth, (innerHeight - (innerWidth < 600 ? 342 : 198)) / CT, false, 1); }, get max() { return limitFor(innerWidth, (innerHeight - (innerWidth < 600 ? 342 : 198)) / CT, false, 1); },
     // a picture of a set, for the picker: a d20 lying with the 20 up
     thumb: key => { ensure(); return useGL() ? DiceGL.thumb(key, d20Pose()) : ''; }, warm, quality: () => QUAL[qual], speed: () => perDie };
 })();

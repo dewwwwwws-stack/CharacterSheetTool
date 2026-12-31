@@ -292,7 +292,6 @@ function pdfCollectCharacter() {
     return { ...e, text: pdfPlain(raw) };
   }), []);
   D.feats = D.features.filter(f => /feat/i.test(f.sourceType || '') || /\bfeat\b/i.test(f.kind || ''));
-  (c.boonsCurses || []).forEach(b => D.feats.push({ name: b.name || 'Boon/Curse', meta: _pdfCap(b.type || ''), text: pdfPlain(b.desc || ''), sourceType: 'Boon' }));
   D.tables = T('tables', () => (window._pdfFeatureTables || []).map(t => ({ name: t.name, text: pdfPlain(t.text), meta: t.meta })), []);
   D.racial = D.features.filter(f => f.sourceType === 'Race');
   D.classFeatures = D.features.filter(f => !D.feats.includes(f) && !D.racial.includes(f));

@@ -544,7 +544,7 @@ function renderHordeTab() {
     <div class="hz-row">All attacks: ${sel('opt.adv', O.adv, ADV)} <label><input type="checkbox" ${O.bless ? 'checked' : ''} onchange="hzSet('opt.bless',this.checked)"> Bless (+1d4)</label>
       to hit ${num('opt.hitB', O.hitB || '', 52, '+0')} extra damage on a hit ${txt('opt.dmgX', O.dmgX, 130, 'e.g. 1d4 radiant')}
       ${nec && nec.wither ? `<label title="Withering Strike works on Undead you control within 60 ft of you"><input type="checkbox" ${O.wither ? 'checked' : ''} onchange="hzSet('opt.wither',this.checked)"> Withering Strike (+${nec.wither} necrotic, within 60 ft)</label>` : ''}</div>
-    <div class="hz-row"><button class="vt-give hz-go" onclick="hzRollAttack()">⚔ Roll the horde's attacks</button><span class="hz-note">Natural 20 always hits and crits; natural 1 always misses. Each target's HP goes down as it's hit. Results go to the party roll log.</span></div>`;
+    <div class="hz-row"><button class="vt-give hz-go" onclick="hzRollAttack()">⚔ Roll the horde's attacks</button><span class="hz-note">Natural 20 always hits and crits; natural 1 always misses. Each target's HP goes down as it's hit.</span></div>`;
   if (H.last) {
     const L = H.last;
     h += `<div class="hz-res">${L.res.filter(r => r.atk).map(r => `<div class="hz-rc ${r.down ? 'hz-down' : ''}"><div class="hz-rt">${_hzE(r.name)} <span class="hz-note">AC ${r.ac}</span>${r.down ? ' <span class="hz-tag hz-bad">DOWN</span>' : ''}</div>

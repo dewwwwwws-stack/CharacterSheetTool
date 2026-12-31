@@ -293,7 +293,7 @@ html.m-ui ${N} #page-features .panel table{display:block;max-width:100%;overflow
     ['active-effects-strip', 'attacks-panel-body'].forEach(i => park(panelOf(i), M)); park($('ui-turn'), M); park($('ms-spellcasting-wrap'), M);
     park(panelOf('conditions-grid'), M); M.appendChild(two); park(panelOf('hp-max'), two); park(panelOf('disp-ac'), two);
     ['class-choices-body', 'ci-features'].forEach(i => park(panelOf(i), M));
-    ['resource-tracker-body', 'stored-rolls-body', 'exh-pips', 'boons-curses-list', 'tool-profs-block', 'lang-profs-block', 'qs-prof', 'dc-calc-result', 'cont-pips', 'drunk-pips'].forEach(i => park(panelOf(i), R));
+    ['resource-tracker-body', 'stored-rolls-body', 'exh-pips', 'tool-profs-block', 'lang-profs-block', 'qs-prof', 'dc-calc-result', 'cont-pips', 'drunk-pips'].forEach(i => park(panelOf(i), R));
     // anything a later step added to the old columns comes along, so nothing can go missing
     page.querySelectorAll('.main-left > *, .main-mid > *, .main-right > *').forEach(e => { if (e.classList.contains('modal-overlay') || !e.classList.contains('panel') && !e.querySelector('.panel')) return; if (e.querySelector('.panel') || e.classList.contains('panel')) park(e, e.closest('.main-mid') ? M : R); });
     page.classList.add('ui-on'); measure();
